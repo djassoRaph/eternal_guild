@@ -2505,7 +2505,9 @@ func test_townsfolk_kit() -> void:
 	if hf is Dictionary:
 		for k in vill:
 			var n: Dictionary = ext[k]
-			var vid := str(n.props.get("variant_id", ""))
+			# a node at the script's default (variant_id "local") stores no variant_id: the editor drops default values on
+			# save (2026-11-29: an ExteriorWorld re-save did, and both checks here failed on "")
+			var vid := str(n.props.get("variant_id", load("res://scripts/npcs/villager.gd").get_property_default_value("variant_id")))
 			used.append(vid)
 			if not vid in ids:
 				problems.append("%s: unknown variant '%s'" % [k, vid])

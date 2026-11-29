@@ -3,11 +3,13 @@
 [ext_resource type="Script" uid="uid://m1w8a7v1jx7e" path="res://scripts/world/exteriorworld.gd" id="1_gqbs3"]
 [ext_resource type="Script" uid="uid://noiotjjcccpn" path="res://scripts/world/entrance_zone_exterior.gd" id="2_hxdmn"]
 [ext_resource type="Script" uid="uid://m3qqf3byxsem" path="res://scripts/camera/exterior_camera.gd" id="2_o6ei4"]
-[ext_resource type="PackedScene" uid="uid://bbwn5kvsw20fr" path="res://assets/environment/custom/a1_guild_tavern.gltf" id="s258_a1"]
 [ext_resource type="PackedScene" uid="uid://qlgdt2hqvybt" path="res://assets/environment/hexagons/props/crate_A_big.gltf" id="10_crateA"]
 [ext_resource type="PackedScene" uid="uid://d0wpj7pdw8ctl" path="res://assets/environment/hexagons/props/barrel.gltf" id="11_barrel"]
 [ext_resource type="PackedScene" uid="uid://beus7k3vfrjim" path="res://assets/environment/hexagons/props/tent.gltf" id="12_tent"]
 [ext_resource type="PackedScene" uid="uid://b1g6kl84dss3e" path="res://assets/environment/furniture/barrel.glb" id="17_2grdy"]
+[ext_resource type="PackedScene" uid="uid://bbwn5kvsw20fr" path="res://assets/environment/custom/a1_guild_tavern.gltf" id="s258_a1"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/Villager.tscn" id="s2514_villager"]
+[ext_resource type="PackedScene" path="res://scenes/game/TheCat.tscn" id="s2515_cat"]
 [ext_resource type="PackedScene" uid="uid://nkpwt1r3bpjr" path="res://assets/environment/custom/a6_exterior_terrain.gltf" id="s2529_1"]
 [ext_resource type="PackedScene" uid="uid://c5f83moq8ylt2" path="res://assets/environment/custom/a6_bridge.gltf" id="s2529_2"]
 [ext_resource type="PackedScene" uid="uid://ce55py5dxe43l" path="res://assets/environment/hexagons/props/sack.gltf" id="s2529_6"]
@@ -15,11 +17,9 @@
 [ext_resource type="PackedScene" uid="uid://c7od0ebtte1ki" path="res://assets/environment/hexagons/props/wheelbarrow.gltf" id="s2529_14"]
 [ext_resource type="PackedScene" uid="uid://djbriq3cpcftj" path="res://assets/environment/hexagons/props/crate_open.gltf" id="s2529_16"]
 [ext_resource type="PackedScene" uid="uid://b2qhntcjy00es" path="res://assets/environment/hexagons/props/bucket_empty.gltf" id="s2529_17"]
-[ext_resource type="PackedScene" path="res://scenes/npcs/Villager.tscn" id="s2514_villager"]
-[ext_resource type="PackedScene" path="res://scenes/game/TheCat.tscn" id="s2515_cat"]
 [ext_resource type="PackedScene" uid="uid://cqkipr5iuq4dh" path="res://assets/environment/village_kit/S_fountain.gltf" id="s2535_1"]
 [ext_resource type="PackedScene" uid="uid://sqsssspxcjbh" path="res://assets/environment/village_kit/S_watermill.gltf" id="s2535_2"]
-[ext_resource type="Script" uid="uid://cqunnglfb8egd" path="res://scripts/world/water_wheel.gd" id="s2535_3"]
+[ext_resource type="Script" path="res://scripts/world/water_wheel.gd" id="s2535_3"]
 [ext_resource type="PackedScene" uid="uid://cgaurukngd35u" path="res://assets/environment/village_kit/S_smithy.gltf" id="s2535_4"]
 [ext_resource type="PackedScene" uid="uid://l3c72f5yp6p7" path="res://assets/environment/village_kit/S_pottery.gltf" id="s2535_5"]
 [ext_resource type="PackedScene" uid="uid://b113f8ijfj42r" path="res://assets/environment/village_kit/H01.gltf" id="s2535_6"]
@@ -71,6 +71,15 @@ albedo_color = Color(0.36, 0.24, 0.15, 1)
 [sub_resource type="BoxShape3D" id="BoxShape3D_1"]
 size = Vector3(0.7, 2.5, 2.4)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_crate_A_big"]
+size = Vector3(0.21, 0.21, 0.21)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_barrel"]
+size = Vector3(0.2015, 0.2117, 0.2015)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_barrel_glb"]
+size = Vector3(0.8458, 1, 0.8458)
+
 [sub_resource type="ArrayMesh" id="ArrayMesh_cxfs3"]
 _surfaces = [{
 "aabb": AABB(-0.096594, 0, -0.098085, 0.193188, 1.05108, 0.190254),
@@ -120,6 +129,54 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_cxfs3")
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_tent"]
+size = Vector3(0.516, 0.516, 0.516)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_crate_open"]
+size = Vector3(0.3316, 0.2056, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_fountain_0"]
+size = Vector3(3.5, 1, 3.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_watermill_0"]
+size = Vector3(6.2, 6, 6.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_smithy_0"]
+size = Vector3(6.2, 3, 6.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_smithy_1"]
+size = Vector3(2, 1, 1.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_pottery_0"]
+size = Vector3(4.2, 3, 6.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_pottery_1"]
+size = Vector3(3.5, 4.7, 3.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_pottery_2"]
+size = Vector3(0.5, 1.7, 2.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_H01_0"]
+size = Vector3(4.2, 6, 4.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_H11_0"]
+size = Vector3(4.2, 3, 4.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_H08_0"]
+size = Vector3(4.2, 6, 8.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_wheelbarrow"]
+size = Vector3(0.238, 0.1884, 0.5057)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_sack"]
+size = Vector3(0.1065, 0.06468, 0.1595)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_bucket_empty"]
+size = Vector3(0.14, 0.125, 0.14)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_resource_lumber"]
+size = Vector3(0.6859, 0.21, 0.3305)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_s2529_bounds_North"]
 size = Vector3(98, 12, 2)
 
@@ -164,6 +221,8 @@ tracks/2/type = "animation"
 tracks/2/imported = false
 tracks/2/enabled = true
 tracks/2/path = NodePath("TheCat/AnimationPlayer")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
 tracks/2/keys = {
 "clips": PackedStringArray("Walk", "Idle", "Walk", "Idle", "Walk", "Idle", "Walk"),
 "times": PackedFloat32Array(0, 4.596, 12.596, 16.217, 22.217, 27.345, 37.345)
@@ -174,65 +233,7 @@ _data = {
 &"Stroll": SubResource("Animation_catstroll")
 }
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_barrel"]
-size = Vector3(0.2015, 0.2117, 0.2015)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_barrel_glb"]
-size = Vector3(0.8458, 1, 0.8458)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_bucket_empty"]
-size = Vector3(0.14, 0.125, 0.14)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_crate_A_big"]
-size = Vector3(0.21, 0.21, 0.21)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_crate_open"]
-size = Vector3(0.3316, 0.2056, 0.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_resource_lumber"]
-size = Vector3(0.6859, 0.21, 0.3305)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_sack"]
-size = Vector3(0.1065, 0.06468, 0.1595)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_tent"]
-size = Vector3(0.516, 0.516, 0.516)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2529col_wheelbarrow"]
-size = Vector3(0.238, 0.1884, 0.5057)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_fountain_0"]
-size = Vector3(3.5, 1, 3.5)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_watermill_0"]
-size = Vector3(6.2, 6, 6.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_smithy_0"]
-size = Vector3(6.2, 3, 6.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_smithy_1"]
-size = Vector3(2, 1, 1.4)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_pottery_0"]
-size = Vector3(4.2, 3, 6.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_pottery_1"]
-size = Vector3(3.5, 4.7, 3.5)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_S_pottery_2"]
-size = Vector3(0.5, 1.7, 2.3)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_H01_0"]
-size = Vector3(4.2, 6, 4.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_H11_0"]
-size = Vector3(4.2, 3, 4.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_s2535_H08_0"]
-size = Vector3(4.2, 6, 8.2)
-
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_s2535_rock"]
-height = 2.0
 radius = 1.3
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_s2535_trunk"]
@@ -241,7 +242,6 @@ radius = 0.45
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_s2535_bush"]
 height = 1.2
-radius = 0.5
 
 [node name="ExteriorWorld" type="Node3D" groups=["player_scene"]]
 script = ExtResource("1_gqbs3")
@@ -363,16 +363,15 @@ metadata/asset_placer_res_id = "uid://beq6c37iwy0dn"
 [node name="Terrain" type="Node3D" parent="."]
 
 [node name="TerrainMesh" parent="Terrain" instance=ExtResource("s2529_1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
 [node name="Bridge" parent="Terrain" instance=ExtResource("s2529_2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, -3, 10)
 
+[node name="Streets" parent="Terrain" instance=ExtResource("s2535_9")]
+
 [node name="Village" type="Node3D" parent="."]
 
 [node name="Street" type="Node3D" parent="Village"]
-
-[node name="Yard" type="Node3D" parent="."]
 
 [node name="StallTent1" parent="Village/Street" instance=ExtResource("12_tent")]
 transform = Transform3D(2.5981, 0, 1.5, 0, 3, 0, -1.5, 0, 2.5981, 12, -3.01, 13.2)
@@ -409,107 +408,6 @@ transform = Transform3D(2.7189, 0, 1.2679, 0, 3, 0, -1.2679, 0, 2.7189, 10.4, -3
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Village/Street/StreetCrateOpen/Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06578, 0.09718, 0)
 shape = SubResource("BoxShape3D_s2529col_crate_open")
-
-[node name="YardWheelbarrow" parent="Yard" instance=ExtResource("s2529_14")]
-transform = Transform3D(2.8191, 0, -1.0261, 0, 3, 0, 1.0261, 0, 2.8191, -21.9, -0.01, 26.8)
-
-[node name="Body" type="StaticBody3D" parent="Yard/YardWheelbarrow"]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Yard/YardWheelbarrow/Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.204e-07, 0.09421, 0.04004)
-shape = SubResource("BoxShape3D_s2529col_wheelbarrow")
-
-[node name="YardSacks" parent="Yard" instance=ExtResource("s2529_6")]
-transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -22.4, -0.01, 29.8)
-
-[node name="Body" type="StaticBody3D" parent="Yard/YardSacks"]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Yard/YardSacks/Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.941e-06, 0.02989, -0.005902)
-shape = SubResource("BoxShape3D_s2529col_sack")
-
-[node name="YardBucket" parent="Yard" instance=ExtResource("s2529_17")]
-transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -29.4, -0.01, 30.2)
-
-[node name="Body" type="StaticBody3D" parent="Yard/YardBucket"]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Yard/YardBucket/Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0625, 0)
-shape = SubResource("BoxShape3D_s2529col_bucket_empty")
-
-[node name="YardFirewood" parent="Yard" instance=ExtResource("s2529_9")]
-transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -32.6, -0.01, 14.4)
-
-[node name="Body" type="StaticBody3D" parent="Yard/YardFirewood"]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Yard/YardFirewood/Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00156, 0.105, 0.001614)
-shape = SubResource("BoxShape3D_s2529col_resource_lumber")
-
-[node name="Bounds" type="StaticBody3D" parent="."]
-
-[node name="North" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -27)
-shape = SubResource("BoxShape3D_s2529_bounds_North")
-
-[node name="South" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 47)
-shape = SubResource("BoxShape3D_s2529_bounds_South")
-
-[node name="West" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49, 0, 10)
-shape = SubResource("BoxShape3D_s2529_bounds_West")
-
-[node name="East" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0, 10)
-shape = SubResource("BoxShape3D_s2529_bounds_East")
-
-[node name="Villagers" type="Node3D" parent="."]
-
-[node name="Guard" parent="Villagers" instance=ExtResource("s2514_villager")]
-transform = Transform3D(0.371391, 0, -0.928477, 0, 1, 0, 0.928477, 0, 0.371391, 10.8, -2.98, 7.4)
-variant_id = "guard"
-
-[node name="Merchant" parent="Villagers" instance=ExtResource("s2514_villager")]
-transform = Transform3D(-0.480535, 0, -0.876976, 0, 1, 0, 0.876976, 0, -0.480535, 24.8, -2.98, 12)
-variant_id = "merchant"
-
-[node name="OldWoman" parent="Villagers" instance=ExtResource("s2514_villager")]
-transform = Transform3D(-0.723356, 0, 0.690476, 0, 1, 0, -0.690476, 0, -0.723356, 15.4, -2.98, 10.2)
-variant_id = "old_woman"
-
-[node name="Local" parent="Villagers" instance=ExtResource("s2514_villager")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -2.98, 4.9)
-variant_id = "local"
-waypoints = PackedVector3Array(14, -2.98, 4.9, 21, -2.98, 4.2, 22, -2.98, 10.8, 14, -2.98, 11.6)
-
-[node name="Farmer" parent="Villagers" instance=ExtResource("s2514_villager")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.6, -2.98, 8.5)
-variant_id = "farmer"
-waypoints = PackedVector3Array(25.6, -2.98, 8.5, 33, -2.98, 8.9, 43, -2.98, 8.3, 33, -2.98, 8.9)
-
-[node name="Traveller" parent="Villagers" instance=ExtResource("s2514_villager")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, -2.98, 9.2)
-variant_id = "traveller"
-waypoints = PackedVector3Array(12.6, -2.98, 9.2, 9.4, -2.98, 10, 3.4, -2.98, 10, -3, -2.64, 9.6, -7.5, -0.14, 10, -12, 0.02, 10.4, -16.6, 0.02, 10.6, -12, 0.02, 10.4, -7.5, -0.14, 10, -3, -2.64, 9.6, 3.4, -2.98, 10, 9.4, -2.98, 10)
-pause_range = Vector2(0.3, 1.2)
-
-[node name="CatStroll" type="Node3D" parent="."]
-
-[node name="TheCat" parent="CatStroll" instance=ExtResource("s2515_cat")]
-transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 24.2, -3, 16)
-bubble_scale = 1.5
-
-[node name="AnimationPlayer" parent="CatStroll/TheCat" index="1"]
-autoplay = "Walk"
-
-[node name="StrollPlayer" type="AnimationPlayer" parent="CatStroll"]
-libraries = {
-&"": SubResource("AnimationLibrary_catstroll")
-}
-autoplay = "Stroll"
-
-[editable path="CatStroll/TheCat"]
 
 [node name="Fountain" parent="Village" groups=["village_kit"] instance=ExtResource("s2535_1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, -3.02, 8)
@@ -750,7 +648,105 @@ metadata/glow = Vector3(0, 1.3, 3.2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 shape = SubResource("BoxShape3D_s2535_H01_0")
 
-[node name="Streets" parent="Terrain" instance=ExtResource("s2535_9")]
+[node name="Yard" type="Node3D" parent="."]
+
+[node name="YardWheelbarrow" parent="Yard" instance=ExtResource("s2529_14")]
+transform = Transform3D(2.8191, 0, -1.0261, 0, 3, 0, 1.0261, 0, 2.8191, -21.9, -0.01, 26.8)
+
+[node name="Body" type="StaticBody3D" parent="Yard/YardWheelbarrow"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Yard/YardWheelbarrow/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.204e-07, 0.09421, 0.04004)
+shape = SubResource("BoxShape3D_s2529col_wheelbarrow")
+
+[node name="YardSacks" parent="Yard" instance=ExtResource("s2529_6")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -22.4, -0.01, 29.8)
+
+[node name="Body" type="StaticBody3D" parent="Yard/YardSacks"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Yard/YardSacks/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.941e-06, 0.02989, -0.005902)
+shape = SubResource("BoxShape3D_s2529col_sack")
+
+[node name="YardBucket" parent="Yard" instance=ExtResource("s2529_17")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -29.4, -0.01, 30.2)
+
+[node name="Body" type="StaticBody3D" parent="Yard/YardBucket"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Yard/YardBucket/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0625, 0)
+shape = SubResource("BoxShape3D_s2529col_bucket_empty")
+
+[node name="YardFirewood" parent="Yard" instance=ExtResource("s2529_9")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, -32.6, -0.01, 14.4)
+
+[node name="Body" type="StaticBody3D" parent="Yard/YardFirewood"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Yard/YardFirewood/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00156, 0.105, 0.001614)
+shape = SubResource("BoxShape3D_s2529col_resource_lumber")
+
+[node name="Bounds" type="StaticBody3D" parent="."]
+
+[node name="North" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -27)
+shape = SubResource("BoxShape3D_s2529_bounds_North")
+
+[node name="South" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 47)
+shape = SubResource("BoxShape3D_s2529_bounds_South")
+
+[node name="West" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49, 0, 10)
+shape = SubResource("BoxShape3D_s2529_bounds_West")
+
+[node name="East" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0, 10)
+shape = SubResource("BoxShape3D_s2529_bounds_East")
+
+[node name="Villagers" type="Node3D" parent="."]
+
+[node name="Guard" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(0.371391, 0, -0.928477, 0, 1, 0, 0.928477, 0, 0.371391, 10.8, -2.98, 7.4)
+variant_id = "guard"
+
+[node name="Merchant" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(-0.480535, 0, -0.876976, 0, 1, 0, 0.876976, 0, -0.480535, 24.8, -2.98, 12)
+variant_id = "merchant"
+
+[node name="OldWoman" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(-0.723356, 0, 0.690476, 0, 1, 0, -0.690476, 0, -0.723356, 15.4, -2.98, 10.2)
+variant_id = "old_woman"
+
+[node name="Local" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -2.98, 4.9)
+waypoints = PackedVector3Array(14, -2.98, 4.9, 21, -2.98, 4.2, 22, -2.98, 10.8, 14, -2.98, 11.6)
+
+[node name="Farmer" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.6, -2.98, 8.5)
+variant_id = "farmer"
+waypoints = PackedVector3Array(25.6, -2.98, 8.5, 33, -2.98, 8.9, 43, -2.98, 8.3, 33, -2.98, 8.9)
+
+[node name="Traveller" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, -2.98, 9.2)
+variant_id = "traveller"
+waypoints = PackedVector3Array(12.6, -2.98, 9.2, 9.4, -2.98, 10, 3.4, -2.98, 10, -3, -2.64, 9.6, -7.5, -0.14, 10, -12, 0.02, 10.4, -16.6, 0.02, 10.6, -12, 0.02, 10.4, -7.5, -0.14, 10, -3, -2.64, 9.6, 3.4, -2.98, 10, 9.4, -2.98, 10)
+pause_range = Vector2(0.3, 1.2)
+
+[node name="CatStroll" type="Node3D" parent="."]
+
+[node name="TheCat" parent="CatStroll" instance=ExtResource("s2515_cat")]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 24.2, -3, 16)
+bubble_scale = 1.5
+
+[node name="AnimationPlayer" parent="CatStroll/TheCat" index="1"]
+autoplay = "Walk"
+
+[node name="StrollPlayer" type="AnimationPlayer" parent="CatStroll"]
+libraries = {
+&"": SubResource("AnimationLibrary_catstroll")
+}
+autoplay = "Stroll"
 
 [node name="Forest" type="Node3D" parent="."]
 
@@ -5451,3 +5447,5 @@ transform = Transform3D(0.46579, 0, -0.11172, 0, 0.479, 0, 0.11172, 0, 0.46579, 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Forest/Rock_521/Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("CylinderShape3D_s2535_rock")
+
+[editable path="CatStroll/TheCat"]
