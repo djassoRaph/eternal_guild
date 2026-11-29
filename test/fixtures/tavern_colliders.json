@@ -1,5 +1,5 @@
 {
-	"_comment": "Story 25.3 T0.3: world AABBs of the seven original tavern architecture colliders at baseline e3d4bde. The navmesh is baked from static colliders; these must never change.",
+	"_comment": "Story 25.3 T0.3: world AABBs of the original tavern architecture colliders at baseline e3d4bde. The navmesh is baked from static colliders; these must never change. The tavern rebuild (2026-11-29, layout C2) took out the partition, so IndoorNorthwall's collider went with it: six remain.",
 	"colliders": {
 		"Floor": [
 			[
@@ -41,20 +41,6 @@
 			[
 				-19.47,
 				-19.17
-			]
-		],
-		"IndoorNorthwall": [
-			[
-				1.47,
-				15.15
-			],
-			[
-				0.0,
-				4.0
-			],
-			[
-				-15.0,
-				-14.22
 			]
 		],
 		"WallSouth": [

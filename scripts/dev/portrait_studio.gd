@@ -12,6 +12,9 @@
 # mipmaps/generate=true and detect_3d/compress_to=0 (compress/mode is already 0; DP-5), and import again; a
 # re-render of an existing PNG keeps its .import and is re-imported by the editor or the next --import.
 #
+# (2026-11-29: the edge pass, edge_detection.gdshader, was removed from the game and from PortraitStudio.tscn. The
+# lines below on the EdgeQuad, linePixels and the ink light describe how the existing portraits were rendered; a
+# re-render draws no screen-space ink.)
 # The look is the game's: LookDev's copy of MainTavern's render path (the tavern's effective ambient, one
 # DirectionalLight, the EdgeQuad ink pass with the game's parameters), the body's runtime look (anime_look.apply
 # for a variant or model whose look is "anime", the imported materials otherwise). Two portrait-scale changes:

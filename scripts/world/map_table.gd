@@ -46,7 +46,6 @@ extends Node3D
 
 const TABLE_SCENE := "res://assets/environment/furniture/table.glb"
 const HEX_MAP_SCENE := "res://scenes/HexMapTest.tscn"
-const EDGE_SHADER := "res://assets/shaders/edge_detection.gdshader"
 const WINDOW_SHADER := "res://assets/shaders/map_window.gdshader"
 const WORLD_MANAGER := "res://systems/WorldManager.gd"   # is_mission_eligible(), static
 const WORLD_GEN_V2 := "res://scripts/world/world_gen_v2.gd"
@@ -772,7 +771,6 @@ func _build_map_view() -> void:
 	_map_cam.far = 3000.0
 	_sv.add_child(_map_cam)
 	_map_cam.current = true
-	_add_ink(_map_cam)
 
 
 func _build_table() -> void:
@@ -839,7 +837,6 @@ func _build_table() -> void:
 	_cam.far = 3000.0
 	add_child(_cam)
 	_cam.current = true
-	_add_ink(_cam)
 
 
 func _unroll(seconds: float) -> void:
@@ -969,25 +966,6 @@ func _bar(size: Vector3, pos: Vector3) -> MeshInstance3D:
 	mi.position = pos
 	mi.material_override = _mat(FRAME_INK)
 	return mi
-
-
-## The game's ink pass (edge_detection.gdshader), set up the way HexMapTest's camera has it.
-func _add_ink(cam: Camera3D) -> void:
-	var quad := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.flip_faces = true
-	q.size = Vector2(2.0, 2.0)
-	quad.mesh = q
-	quad.extra_cull_margin = 16384.0
-	var m := ShaderMaterial.new()
-	m.shader = load(EDGE_SHADER)
-	m.set_shader_parameter("lightIntensity", 1.25)
-	m.set_shader_parameter("lineAlpha", 0.7)
-	m.set_shader_parameter("useLighting", true)
-	m.set_shader_parameter("lineHighlight", 0.2)
-	m.set_shader_parameter("lineShadow", 0.55)
-	quad.material_override = m
-	cam.add_child(quad)
 
 
 func _mat(c: Color) -> StandardMaterial3D:

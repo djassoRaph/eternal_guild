@@ -80,7 +80,7 @@ func _apply_preset() -> void:
 
 ## LM-12 (Story 25.23): the "tavern" preset follows the hall's configured mood (game_config.json › tavern_light_mood)
 ## through TavernLighting's static helpers, so a quick check doesn't lie about the hall: the ambient, whether the sun
-## lights the scene (else it only inks: the EdgeQuad moves to layer 20 with it, as in MainTavern), the cool fill, and
+## lights the scene (else it moves to layer 20 alone, as in MainTavern, and lights nothing), the cool fill, and
 ## the warm fill standing in for the hearth (x the mood's hearth_scale). "today" (the default) changes nothing.
 func _follow_hall_mood(mood := "") -> void:
 	if mood == "":
@@ -94,7 +94,6 @@ func _follow_hall_mood(mood := "") -> void:
 	env.ambient_light_energy = float(v.ambient_energy)
 	env.tonemap_exposure = float(v.exposure)
 	if not v.sun_lights_hall:
-		(_camera.get_node("EdgeQuad") as VisualInstance3D).layers = TAVERN_LIGHTING.INK_LAYER_MASK
 		(%OutdoorsLight as DirectionalLight3D).light_cull_mask = TAVERN_LIGHTING.INK_LAYER_MASK
 	(%CoolFill as OmniLight3D).light_energy = float(v.fill_energy)
 	(%WarmFill as OmniLight3D).light_energy = 1.5 * float(v.hearth_scale)

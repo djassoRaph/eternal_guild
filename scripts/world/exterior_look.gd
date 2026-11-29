@@ -20,7 +20,6 @@ const COBBLE_SHADER := preload("res://assets/shaders/ext_cobble.gdshader")
 const WATER_SHADER := preload("res://assets/shaders/ext_water.gdshader")
 const BUILDING_SHADER := preload("res://assets/shaders/ext_building.gdshader")
 const KIT_ROOF_SHADER := preload("res://assets/shaders/kit_roof.gdshader")
-const EDGE_PASS := preload("res://scripts/game/edge_pass.gd")
 const PHASES := ["morning", "day", "dusk", "evening", "late_night", "dawn"]
 const PHASE_ALIASES := {"reveal": "late_night"}
 const DEFAULT_PHASE := "day"
@@ -164,9 +163,6 @@ func _input(event: InputEvent) -> void:
 	match k.keycode:
 		KEY_2:
 			set_phase(PHASES[(PHASES.find(phase) + 1) % PHASES.size()], 0.0)
-		KEY_4:
-			for q in EDGE_PASS.quads(_world.get_node_or_null("Camera3D") if _world else null):
-				(q as MeshInstance3D).visible = not (q as MeshInstance3D).visible
 		KEY_5:
 			set_on(not is_on())
 		_:

@@ -1,10 +1,12 @@
 # anime_look.gd — the anime cast's look at runtime (Story 25.30, route AN; A-1: toon shading and dark ink outlines).
+# 2026-11-29 (Raphael: "Yes, remove it"): the ink outline is gone. The hull (anime_outline.tres, a grown, front-culled
+# copy drawn as next_pass) broke into a dotted rim at the game's half resolution, so it was removed with the screen's
+# edge pass; no toon copy carries a next_pass now. The toon shading stays.
 #
 # One entry point, apply(model): every imported StandardMaterial3D surface of a loaded body gets a toon copy of its
 # material as a surface override. One copy per source material and look preset, shared by every instance (a static
 # cache); the imported material itself is never edited: imported materials are shared resources (hearth.gd,
-# hourglass_pillar.gd). A second call on the same model with the same preset changes nothing. A surface that is
-# not opaque gets no outline: the hull has no texture or alpha test and would ink a cut-out card's whole shape.
+# hourglass_pillar.gd). A second call on the same model with the same preset changes nothing.
 # staff_npc.gd calls it for variants whose look is "anime" (not on a fallback body); 25.31 calls it for the player,
 # the class bodies and the townsfolk. Loaded by path: no class_name.
 #
@@ -12,27 +14,23 @@
 # anime_look_preset names the preset; "approved" (the default, and what an unknown name falls back to, with a
 # warning) is the approved anime test's look, set here in code and never by the config:
 #   - a StandardMaterial3D copy: toon diffuse (the band width is TOON_BAND, carried by roughness), no specular,
-#     no metal, culling as imported (glTF doubleSided gives CULL_DISABLED), emission as imported;
-#   - the shared ink outline (anime_outline.tres: grow 0.011, ink (0.17, 0.09, 0.12)) as next_pass.
+#     no metal, culling as imported (glTF doubleSided gives CULL_DISABLED), emission as imported.
 # Every other preset is a game_config.json › anime_look_presets entry: a ShaderMaterial on anime_toon.gdshader
 # (the source's albedo, texture and filter, UV1, vertex colour and emission; the preset's band, lit gain and
-# shadow numbers, SHADER_DEFAULTS for any it leaves out) with its own copy of the outline (outline_grow,
-# outline_ink) as next_pass. A source the shader can't draw (not opaque, or culling its front faces) gets the
-# approved StandardMaterial3D toon instead, no outline when it isn't opaque. set_preset() switches at runtime:
+# shadow numbers, SHADER_DEFAULTS for any it leaves out). A source the shader can't draw (not opaque, or culling
+# its front faces) gets the approved StandardMaterial3D toon instead. set_preset() switches at runtime:
 # apply() then re-tones a body toned with another preset (from each toon's source material).
 # An EMISSIVE source (AH-3 / V5, Story 25.31 S3: only a prop's own material may emit, the Healer's crystal) gets, in
-# every preset, a StandardMaterial3D copy that keeps its emission at roughness 0 with no outline: light, not ink.
+# every preset, a StandardMaterial3D copy that keeps its emission at roughness 0: light, not ink.
 # Emissive means emits() (25.31 review P10): the colour x energy (or an added texture), not the bare emission flag.
 # KEEP_AS_IMPORTED (Story 25.32, DC-4): a source material whose resource_name is listed is LEFT AS IMPORTED: no toon
-# copy, no outline hull. Den Fa's mirror mask (den_fa_mask) keeps its metal and its reflection probes' warm glints
-# (the toon copy forces "no metal", which would kill the mirror); the screen-space ink pass still outlines it
-# (roughness 0.10 > 0.004). An explicit name list, not a "metallic" rule, so no cast body slips metal through. It lives
-# here, not in den_fa.gd, because the portrait studio calls apply() too.
+# copy. Den Fa's mirror mask (den_fa_mask) keeps its metal and its reflection probes' warm glints (the toon copy
+# forces "no metal", which would kill the mirror). An explicit name list, not a "metallic" rule, so no cast body
+# slips metal through. It lives here, not in den_fa.gd, because the portrait studio calls apply() too.
 extends RefCounted
 
 const KEEP_AS_IMPORTED := [&"den_fa_mask"]
 
-const OUTLINE := preload("res://assets/characters/materials/anime_outline.tres")
 const TOON_SHADER := preload("res://assets/characters/materials/anime_toon.gdshader")
 const TOON_BAND := 0.12            # the approved anime test's value (> 0: the edge shader and Test 19's roughness rule)
 const GAME_CONFIG_PATH := "res://data/config/game_config.json"
@@ -46,12 +44,9 @@ const SHADER_DEFAULTS := {
 	"shadow_fill": 0.0,            # 0..1: × every light on the unlit side (a toon shadow colour; 0: ambient only)
 	"shadow_tint": [1.0, 1.0, 1.0],    # the unlit side's colour cast (each channel 0.05..1)
 	"shadow_desaturate": 0.0,      # 0..1: the unlit side's albedo towards grey
-	"outline_grow": 0.011,         # the ink hull's grow_amount (m), 0..0.1
-	"outline_ink": [0.17, 0.09, 0.12], # the ink hull's colour
 }
 
 static var _toon := {}             # preset name -> {source material -> its toon copy}
-static var _outlines := {}         # shader preset name -> its outline copy
 static var _preset := ""           # the active preset ("" = not read from the config yet)
 static var _presets := {}          # shader preset name -> its game_config entry
 static var _config_read := false
@@ -121,12 +116,11 @@ static func set_preset(preset_name: String) -> String:
 	return _preset
 
 
-## Read game_config.json again (after tuning a preset's numbers): the shader presets' copies and outlines are made
-## anew; the approved copies stay (the config can't change them).
+## Read game_config.json again (after tuning a preset's numbers): the shader presets' copies are made anew; the
+## approved copies stay (the config can't change them).
 static func reload() -> String:
 	_config_read = false
 	_preset = ""
-	_outlines.clear()
 	for k in _toon.keys():
 		if k != APPROVED:
 			_toon.erase(k)
@@ -161,8 +155,6 @@ static func params(preset_name: String) -> Dictionary:
 				match key:
 					"band_softness":
 						ok = float(got) > 0.0 and float(got) <= 1.0
-					"outline_grow":
-						ok = float(got) > 0.0 and float(got) <= 0.1
 					"lit_gain":
 						ok = float(got) >= 0.0 and float(got) <= 4.0
 					"shadow_level", "shadow_fill", "shadow_desaturate":
@@ -241,10 +233,10 @@ static func _toon_of(src: StandardMaterial3D, look: String, owner_name: String) 
 	if emits(src):
 		toon = _glow_toon(src)             # AH-3 / V5 (25.31): a prop's light, whatever the preset
 	elif look == APPROVED:
-		toon = _standard_toon(src, OUTLINE, owner_name)
+		toon = _standard_toon(src)
 	elif src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or src.cull_mode == BaseMaterial3D.CULL_FRONT:
 		_warn("[Staff] anime look: %s's material %s can't take the %s shader (not opaque, or culling its front); the approved toon instead" % [owner_name, src.resource_name, look])
-		toon = _standard_toon(src, _outline_of(look), owner_name)
+		toon = _standard_toon(src)
 	else:
 		toon = _shader_toon(src, look)
 	toon.set_meta(TOON_META, look)
@@ -263,9 +255,8 @@ static func emits(src: BaseMaterial3D) -> bool:
 	return maxf(c.r, maxf(c.g, c.b)) > 0.0 or (src.emission_texture != null and src.emission_operator == BaseMaterial3D.EMISSION_OP_ADD)
 
 
-## AH-3 / V5 (Story 25.31 S3): an emissive source is light, not ink: its toon copy KEEPS the emission, stays at
-## roughness 0 (the edge shader leaves roughness 0 un-inked) and gets no outline next_pass; toon diffuse, no specular,
-## no metal.
+## AH-3 / V5 (Story 25.31 S3): an emissive source is light, not ink: its toon copy KEEPS the emission and stays at
+## roughness 0; toon diffuse, no specular, no metal, no next_pass.
 static func _glow_toon(src: StandardMaterial3D) -> StandardMaterial3D:
 	var toon := src.duplicate() as StandardMaterial3D
 	toon.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
@@ -279,8 +270,8 @@ static func _glow_toon(src: StandardMaterial3D) -> StandardMaterial3D:
 	return toon
 
 
-## The approved look's toon copy (unchanged since Story 25.30).
-static func _standard_toon(src: StandardMaterial3D, outline: Material, owner_name: String) -> StandardMaterial3D:
+## The approved look's toon copy (Story 25.30's, without the ink hull since 2026-11-29).
+static func _standard_toon(src: StandardMaterial3D) -> StandardMaterial3D:
 	var toon := src.duplicate() as StandardMaterial3D       # shallow: it keeps the albedo texture
 	toon.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	toon.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
@@ -289,10 +280,7 @@ static func _standard_toon(src: StandardMaterial3D, outline: Material, owner_nam
 	toon.metallic_texture = null       # the maps would bring the metal and the band back per texel
 	toon.roughness = TOON_BAND
 	toon.roughness_texture = null
-	if toon.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
-		toon.next_pass = outline
-	else:
-		_warn("[Staff] anime look: %s's material %s is not opaque; no outline" % [owner_name, src.resource_name])
+	toon.next_pass = null              # no ink hull (removed 2026-11-29)
 	return toon
 
 
@@ -323,22 +311,4 @@ static func _shader_toon(src: StandardMaterial3D, look: String) -> ShaderMateria
 	var tint: Color = p.shadow_tint
 	m.set_shader_parameter("shadow_tint", Vector3(tint.r, tint.g, tint.b))
 	m.set_shader_parameter("ink_roughness", TOON_BAND)
-	m.next_pass = _outline_of(look)
 	return m
-
-
-## A shader preset's ink hull: a copy of the shared outline with the preset's width and colour (one per preset).
-static func _outline_of(look: String) -> Material:
-	if look == APPROVED:
-		return OUTLINE
-	var o: StandardMaterial3D = _outlines.get(look)
-	if o:
-		return o
-	var p := params(look)
-	o = OUTLINE.duplicate() as StandardMaterial3D
-	o.resource_name = "anime_outline_%s" % look
-	o.grow_amount = p.outline_grow
-	var ink: Color = p.outline_ink
-	o.albedo_color = Color(ink.r, ink.g, ink.b, 1.0)
-	_outlines[look] = o
-	return o

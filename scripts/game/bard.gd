@@ -29,7 +29,7 @@ const FIRST_FLAG := "bard_first_visit"   # set by door_first (bridge.mark_seen) 
 const DEFAULTS := {
 	"bard": {"body": "merchant", "speaker": "bard", "dialogue": "res://data/dialogue/bard.dialogue",
 		"porch": [9.6, -0.33, 6.2], "route_in": [[9.6, 0.0, 3.4]], "wait_spot": [13.5, 2.5, -115.0],
-		"perform_spot": [-3.25, 0.5, 90.0], "walk_in_timeout_seconds": 12.0, "perform_clip": "Interact",
+		"perform_spot": [-3.6, -1.2, 90.0], "walk_in_timeout_seconds": 12.0, "perform_clip": "Interact",
 		"lute": {"carry": {"bone": "chest", "offset": [0.0, 0.05, -0.22], "rotation_deg": [0.0, 0.0, 35.0]},
 			"play": {"bone": "chest", "offset": [0.0, -0.12, 0.24], "rotation_deg": [0.0, 0.0, 60.0]}, "scale": 1.0},
 		"indicator": "♪", "music_path": "", "music_volume_db": -10.0},
@@ -42,7 +42,7 @@ const DEFAULTS := {
 	"closing_lines": ["That's the last song. Good night, keeper."],
 	"rumours": ["The Bard sang of {place}."],
 }
-const PERFORM_POINT_GROUP := "bard_perform_point"   # Story 25.12's corner: a node in this group wins over perform_spot
+const PERFORM_POINT_GROUP := "bard_perform_point"   # the stage's BardMark (BardStage.tscn, the tavern rebuild 2026-11-29) wins over perform_spot
 const PLACEHOLDER_LUTE := "res://scripts/audio/placeholder_lute.gd"
 const POINT_KEYS := ["porch"]
 const SPOT_KEYS := ["wait_spot", "perform_spot"]

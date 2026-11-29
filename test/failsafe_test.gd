@@ -49,8 +49,10 @@ const OLD_TAVERN_PATH := "res://assets/environment/hexagons/blue/building_tavern
 const EXTERIOR_SCENE_PATH := "res://scenes/world/ExteriorWorld.tscn"
 const EXIT_ZONE_SCRIPT_PATH := "res://scripts/world/exit_zone_interior.gd"
 const ENTRANCE_ZONE_SCRIPT_PATH := "res://scripts/world/entrance_zone_exterior.gd"
+# the screen's edge pass, removed on 2026-11-29: Test 22 checks nothing outside the tests still names these
 const EDGE_SHADER_PATH := "res://assets/shaders/edge_detection.gdshader"
 const EDGE_SHADER_OLD_PATH := "res://edge_detection-old.gdshader"
+const EDGE_SHADER_UIDS := ["uid://dluc7tau70k3i", "uid://uqpthorhne6x"]
 const PLAYER_RADIUS := 0.5   # Player.tscn CapsuleShape3D radius
 # Story 25.29: the exterior terrain (hill, path, stream), bridge, village and forest.
 const TERRAIN_PATH := "res://assets/environment/custom/a6_exterior_terrain.gltf"
@@ -107,8 +109,8 @@ const BOARD_PATH := "res://assets/environment/custom/b4_mission_board.gltf"
 const DESK_SCENE_PATH := "res://scenes/game/GuildDesk.tscn"
 const NOTICE_SCENE_PATH := "res://scenes/game/GuildNoticeBoard.tscn"
 const NOTICE_SCRIPT_PATH := "res://scripts/game/notice_board.gd"
-const DESK_SPOT := Vector3(11.6, 0.1, -4.3)      # the guild desk's floor centre, facing +z (the room)
-const BOARD_SPOT := Vector3(4.3, 0.1, -14.5)     # under the board on the partition's face, facing +z
+const DESK_SPOT := Vector3(7.74, 0.7, -16.25)    # the guild desk's floor centre on the dais, on the pillar's axis, facing +z (the tavern rebuild, 2026-11-29)
+const BOARD_SPOT := Vector3(3.3, 0.7, -19.169)   # under the board on the back wall, on the dais, facing +z (the partition went, 2026-11-29)
 const OLD_DESK_NODES := ["Furniture/Desk/MissionDesk", "Furniture/Chairs/Chair6", "Furniture/MissionBoard", "Environment/DeskLight"]
 
 const DEMO_CLASSES := ["Fighter", "Rogue", "Mage", "Healer", "Barbarian", "Ranger"]   # D-3, 2026-09-24
@@ -167,12 +169,15 @@ const CAT_SCENE_PATH := "res://scenes/game/TheCat.tscn"
 const CAT_SCRIPT_PATH := "res://scripts/game/the_cat.gd"
 const CAT_LOOPS := ["Idle", "Sleep", "Walk"]
 const HEARTH_INTERACT := Vector3(-2.98, 0.13, -9.30)   # the Hearth's interact_point in MainTavern: where the fire is tended
-const DEN_FA_PATH := "res://assets/characters/custom/g9_den_fa_real_v6.glb"   # Story 25.32: realistic, his own rig minus the wings (R-8); v6: broader shoulders and legs (v5 g9_den_fa_real.glb stays on disk)
+const DEN_FA_PATH := "res://assets/characters/custom/g9_den_fa_real_v8.glb"   # Story 25.32: realistic, his own rig; v8 (2026-11-29): the golden dragon wings back on (Raphael's redesign, lifting R-8), a smaller head (v6 and v5 stay on disk)
 const DEN_FA_OLD_PATH := "res://assets/characters/custom/g9_den_fa.glb"    # Story 25.10's body: kept on disk (N5), not instanced
-## Story 25.32 (AC 2, R-8): his 30 bones, exactly; no d_wing* bone.
+## Story 25.32 (AC 2): his 30 body bones, exactly ...
 const DEN_FA_BONES := ["d_root", "d_hips", "d_spine", "d_chest", "d_collar", "d_neck", "d_head", "d_mask",
 	"d_ear1.L", "d_ear2.L", "d_shoulder.L", "d_upperarm.L", "d_forearm.L", "d_hand.L", "d_index.L", "d_thumb.L", "d_thigh.L", "d_shin.L", "d_foot.L",
 	"d_ear1.R", "d_ear2.R", "d_shoulder.R", "d_upperarm.R", "d_forearm.R", "d_hand.R", "d_index.R", "d_thumb.R", "d_thigh.R", "d_shin.R", "d_foot.R"]
+## ... plus v8's 16 wing bones (2026-11-29), each wing's root on d_chest so the folds ride on any body pose.
+const DEN_FA_WING_BONES := ["d_wing_arm.L", "d_wing_fore.L", "d_wing_f1.L", "d_wing_f1b.L", "d_wing_f2.L", "d_wing_f2b.L", "d_wing_f3.L", "d_wing_f3b.L",
+	"d_wing_arm.R", "d_wing_fore.R", "d_wing_f1.R", "d_wing_f1b.R", "d_wing_f2.R", "d_wing_f2b.R", "d_wing_f3.R", "d_wing_f3b.R"]
 const DEN_FA_TOP := 2.91                 # his ear tips (canon, R-3), ± 0.05
 const DEN_FA_MASK_MAT := "den_fa_mask"   # anime_look.gd KEEP_AS_IMPORTED: the mirror keeps its imported metal (DC-4)
 const DEN_FA_SCENE_PATH := "res://scenes/game/DenFa.tscn"
@@ -182,7 +187,7 @@ const DEN_FA_ONE_SHOTS := ["Point", "StandUp", "SitDown"]
 const DEN_FA_STATES := ["Sit", "SitDown", "StandUp", "Idle", "Walk", "Point"]
 const KNIGHT_TOP := 2.315          # KayKit Knight head top, the tallest of the chibi cast
 const FIRE_ANCHOR := Vector3(-2.970, 0.100, -9.300)   # the Hearth's interact_point, world (MainTavern)
-const CAT_WORLD := Vector3(-2.937, 0.160, -6.895)
+const CAT_WORLD := Vector3(-2.277, 0.160, -6.935)   # 2026-11-29: slid 0.66 m along the hearth front (was (-2.937, -6.895)) so Den Fa's walk clears her basket
 const BAR_SPOT := Vector3(3.95, 0.10, -7.55)            # between Stool03 and Stool04
 const STAFF_DATA_PATH := "res://data/characters/staff.json"          # Story 25.13
 const BARTENDER_PATH := "res://assets/characters/custom/g12_bartender_real.glb"       # Story 25.31: the realistic body (route RL)
@@ -203,8 +208,10 @@ const BARTENDER_MESH_ALLOW := ["Barbarian_Body", "Barbarian_Head", "Barbarian_Ar
 const DEALER_MESH_ALLOW := ["Mage_Body", "Mage_ArmLeft", "Mage_ArmRight", "Mage_LegLeft", "Mage_LegRight", "Rogue_Head"]
 const RING_CENTER := Vector3(7.740, 0.100, -8.215)     # the RoundBar's origin (MainTavern, no rotation)
 const DOOR_CENTER := Vector3(9.6, 0.0, 4.48)            # the FrontDoor's origin
-const DESK_WORLD := Vector3(11.600, 0.100, -4.300)      # the GuildDesk's origin (Furniture offset included)
-const DESK_SLAB_BACK := -4.776                          # the desk top's back edge (world z); its slab is y 0.88..0.95
+const DESK_WORLD := Vector3(7.740, 0.700, -16.250)      # the GuildDesk's origin (Furniture offset included), on the dais since 2026-11-29
+const DAIS_FRONT_Z := -14.2                             # the guild dais' front edge (GuildDais.tscn, the tavern rebuild 2026-11-29)
+const DAIS_TOP_Y := 0.7                                # its top (the hall floor is 0.1)
+const DESK_SLAB_BACK := -16.726                         # the desk top's back edge (world z: DESK_WORLD.z - 0.476); its slab is 0.78..0.85 above the dais
 const DEALER_IDLE_FRONT := 0.363                        # the Mage body's Idle front at desk-top height (measured, T0)
 const LINTEL_Y := 2.30                                  # the door frame's lintel
 # Story 25.30: the anime cast (route AN). Per-role clip lists: the dealer's file carries the 76 KayKit clips + her three.
@@ -214,7 +221,7 @@ const DEALER_LOOPS := ["Idle", "Walking_A", "Walk_Bar", "Sit_Chair_Idle", "Write
 const DEALER_ONE_SHOTS := ["Sit_Chair_Down", "Sit_Chair_StandUp", "Interact"]
 const DEALER_BODY_KEYS := ["hip_back", "stool_pull", "seated_front", "walk_half_at_desk", "idle_front", "bubble_seated", "hall_speed", "bar_speed"]
 const ANIME_LOOK_SCRIPT := "res://scripts/game/anime_look.gd"
-const ANIME_OUTLINE := "res://assets/characters/materials/anime_outline.tres"
+const ANIME_OUTLINE := "res://assets/characters/materials/anime_outline.tres"   # the cast's ink hull, removed 2026-11-29 (Test 23 checks it's gone)
 const ANIME_TOON_SHADER := "res://assets/characters/materials/anime_toon.gdshader"
 const AN_TRI_CAP := 10000              # the hard cap per AN body (whole GLB, props included)
 const AN_BODY_SURFACES := 3            # surfaces on <Role>_Body (props counted apart)
@@ -270,7 +277,7 @@ const RUNE_CUE_SPOTS := {"FireplaceArea": "Hearth", "MissionBoard": "GuildNotice
 const CAMERA_SCRIPT := "res://scripts/camera/camera_3d.gd"
 const BEDROOM_SCRIPT := "res://scenes/bedroom_popup.gd"
 const BRIEFING_SCRIPT := "res://scenes/ui/script/morning_briefing.gd"
-const INK_LAYER_MASK := 524288             # render layer 20: the EdgeQuad's alone (LM-3)
+const INK_LAYER_MASK := 524288             # render layer 20 alone (LM-3; the edge pass quad lived there until 2026-11-29)
 const TAVERN_ENV := "SubViewportContainer/SubViewport/TavernNavigation/Environment/"
 const TAVERN_EDGE_QUAD := "SubViewportContainer/SubViewport/TavernNavigation/Camera3D/MeshInstance3D"
 const LM_PHASES := ["morning", "day", "dusk", "evening", "late_night", "dawn"]
@@ -794,7 +801,7 @@ func test_tavern_shell() -> void:
 		print("")
 		return
 	var expected = fixture.get("colliders", {})
-	check(expected is Dictionary and expected.size() == 7, "collider fixture lists the seven original colliders (%d)" % [expected.size() if expected is Dictionary else -1])
+	check(expected is Dictionary and expected.size() == 6, "collider fixture lists the six original colliders the rebuild kept (the partition's went, 2026-11-29) (%d)" % [expected.size() if expected is Dictionary else -1])
 	if not expected is Dictionary:
 		expected = {}
 	for name in expected:
@@ -1054,9 +1061,10 @@ func test_tavern_exterior() -> void:
 	check(label != null and int(label.props.get("render_priority", 0)) > 0 and label.props.get("no_depth_test", false),
 		"'Press E' label draws after the ink quad and through the wall")
 	_check_entrance_prompt_toggle()
+	# D2's ink-outline quad went with the edge pass (removed 2026-11-29): the exterior camera carries no shader quad
 	var has_edge := ext.keys().any(func(k): return str(k).begins_with("Camera3D/") and \
-		_is_edge_material(ext[k].props.get("surface_material_override/0")))
-	check(has_edge, "exterior camera has the ink-outline quad (D2)")
+		ext[k].props.get("surface_material_override/0") is ShaderMaterial)
+	check(not has_edge, "exterior camera has no ink-outline quad (D2's, removed with the edge pass 2026-11-29)")
 	print("")
 
 
@@ -3010,8 +3018,8 @@ static func _waiting_patron_script() -> GDScript:
 	return gs
 
 # --- Test 18: Den Fa, the Architect (Story 25.10) ---
-# A tall construct on his own rig (ears and mask; Story 25.32: no bone wings, R-8; restyled realistic on route RL's
-# rules, his mirror mask kept as imported by anime_look), a
+# A tall construct on his own rig (ears and mask; Story 25.32: restyled realistic on route RL's rules, his mirror mask
+# kept as imported by anime_look; v8, 2026-11-29: golden dragon wings on 16 wing bones, folded in the clips), a
 # metallic mirror mask that keeps its ink outline, seated at the Hearth's SitPoint by his own seat
 # convention, talkable (his E opens the dialogue box: Story 10.2, Test 20), a walk to the bar and a point at the
 # pillar, two reflection probes, and one E owner near the hearth (J6: the nearest zone wins, behind a
@@ -3027,11 +3035,18 @@ func test_den_fa() -> void:
 		if not sks.is_empty():
 			for b in (sks[0] as Skeleton3D).get_bone_count():
 				names.append((sks[0] as Skeleton3D).get_bone_name(b))
-		var missing := DEN_FA_BONES.filter(func(n): return not names.has(n))
-		var extra := names.filter(func(n): return not DEN_FA_BONES.has(n))
-		var wings := names.filter(func(n): return str(n).begins_with("d_wing"))
-		check(names.size() == DEN_FA_BONES.size() and missing.is_empty() and extra.is_empty() and wings.is_empty(),
-			"his rig: exactly the %d d_ bones (ears, mask, index, thumb kept), no d_wing bone (R-8) (%d; missing %s, extra %s, wings %s)" % [DEN_FA_BONES.size(), names.size(), missing, extra.slice(0, 3), wings.slice(0, 3)])
+		var all_bones := DEN_FA_BONES + DEN_FA_WING_BONES
+		var missing := all_bones.filter(func(n): return not names.has(n))
+		var extra := names.filter(func(n): return not all_bones.has(n))
+		var off_chest := []
+		if not sks.is_empty():
+			var sk := sks[0] as Skeleton3D
+			for w in ["d_wing_arm.L", "d_wing_arm.R"]:
+				var bi := sk.find_bone(w)
+				if bi < 0 or sk.get_bone_parent(bi) < 0 or sk.get_bone_name(sk.get_bone_parent(bi)) != "d_chest":
+					off_chest.append(w)
+		check(names.size() == all_bones.size() and missing.is_empty() and extra.is_empty() and off_chest.is_empty(),
+			"his rig: exactly the %d d_ bones (ears, mask, index, thumb kept) and the %d wing bones, the wings on d_chest (%d; missing %s, extra %s, not on d_chest %s)" % [DEN_FA_BONES.size(), DEN_FA_WING_BONES.size(), names.size(), missing.slice(0, 3), extra.slice(0, 3), off_chest])
 		var aps := inst.find_children("*", "AnimationPlayer", true, false)
 		var ap: AnimationPlayer = aps[0] if not aps.is_empty() else null
 		var wrong_clips := []
@@ -3075,12 +3090,12 @@ func test_den_fa() -> void:
 		var lods_off: bool = gcf.load(DEN_FA_PATH + ".import") == OK and not bool(gcf.get_value("params", "meshes/generate_lods", true))
 		check(meshes.size() == 1 and body_mi != null and nsurf >= 1 and nsurf <= RL_BODY_SURFACES and texs.size() >= 1 and texs.size() <= RL_TEXTURES
 			and tex_wrong.is_empty() and lods_off and metal.is_empty(),
-			"g9_den_fa_real_v6.glb: one DenFa_Body (%d meshes) with %d surfaces (≤ %d, the mask included); %d textures (≤ %d at ≤ %d², Lossless, mipmaps, Detect 3D off; wrong %s); no LODs (%s); metal only on den_fa_mask (also: %s)"
-			% [meshes.size(), nsurf, RL_BODY_SURFACES, texs.size(), RL_TEXTURES, RL_TEX_SIZE, tex_wrong, lods_off, metal])
+			"%s: one DenFa_Body (%d meshes) with %d surfaces (≤ %d, the mask included); %d textures (≤ %d at ≤ %d², Lossless, mipmaps, Detect 3D off; wrong %s); no LODs (%s); metal only on den_fa_mask (also: %s)"
+			% [DEN_FA_PATH.get_file(), meshes.size(), nsurf, RL_BODY_SURFACES, texs.size(), RL_TEXTURES, RL_TEX_SIZE, tex_wrong, lods_off, metal])
 		inst.free()
 		var st := _mesh_stats(DEN_FA_PATH)
 		check(st.tris > 0 and st.tris <= RL_TRI_BUDGET and st.glow == 0 and st.wrong.is_empty(),
-			"g9_den_fa_real_v6.glb: %d tris (≤ RL_TRI_BUDGET %d), nothing glows, roughness > 0 (wrong: %s)" % [st.tris, RL_TRI_BUDGET, st.wrong])
+			"%s: %d tris (≤ RL_TRI_BUDGET %d), nothing glows, roughness > 0 (wrong: %s)" % [DEN_FA_PATH.get_file(), st.tris, RL_TRI_BUDGET, st.wrong])
 		# KEEP_AS_IMPORTED (AC 6, DC-4): after anime_look.apply the mask keeps its imported mirror; the rest is toned
 		var look = load(ANIME_LOOK_SCRIPT)
 		var toned := (load(DEN_FA_PATH) as PackedScene).instantiate()
@@ -3122,13 +3137,13 @@ func test_den_fa() -> void:
 			"the mirror mask is metallic, roughness in (0.05, 0.20] (ink outline), opaque, not glowing (%s)"
 			% ["missing" if mask == null else "metallic %.2f roughness %.2f" % [mask.metallic, mask.roughness]])
 	else:
-		for what in ["his 30 bones, no wings", "his six clips' loop modes", "route RL's rules on DenFa_Body", "≤ RL_TRI_BUDGET tris",
+		for what in ["his 30 bones and 16 wing bones", "his six clips' loop modes", "route RL's rules on DenFa_Body", "≤ RL_TRI_BUDGET tris",
 				"anime_look KEEP_AS_IMPORTED keeps his mask", "his height (2.91 ± 0.05)", "the mirror mask material"]:
 			check(false, "%s: %s not checked (missing)" % [DEN_FA_PATH.get_file(), what])
 	var den_inst: Dictionary = _scene_nodes(DEN_FA_SCENE_PATH).get(".", {}) if ResourceLoader.exists(DEN_FA_SCENE_PATH) else {}
 	check(str(den_inst.get("instance", "")) == DEN_FA_PATH and str(den_inst.get("props", {}).get("look", "")) == "realistic",
-		"DenFa.tscn instances g9_den_fa_real_v6.glb (not an old body: %s) with look = \"realistic\" (%s)"
-		% [str(den_inst.get("instance", "")).get_file(), den_inst.get("props", {}).get("look", "unset")])
+		"DenFa.tscn instances %s (not an old body: %s) with look = \"realistic\" (%s)"
+		% [DEN_FA_PATH.get_file(), str(den_inst.get("instance", "")).get_file(), den_inst.get("props", {}).get("look", "unset")])
 	var sp_data = _read_json(SPEAKERS_PATH)
 	var den_src = sp_data.get("speakers", {}).get("den_fa", {}).get("portrait_source", {}) if sp_data is Dictionary else {}
 	check(den_src is Dictionary and str(den_src.get("model", "")) == DEN_FA_PATH and str(den_src.get("look", "")) == "realistic"
@@ -3176,7 +3191,7 @@ func test_den_fa() -> void:
 	check(seat != Vector3.INF and absf(seat.y - 0.10) < 0.02 and ahead > 0.25 and ahead < 0.7,
 		"seat_root: on the floor (y %.2f), %.2f m in front of the SitPoint" % [seat.y if seat != Vector3.INF else -1.0, ahead])
 	var side := (seat - sit_world.origin).dot(Vector3(-fwd.z, 0, fwd.x)) if seat != Vector3.INF else 0.0
-	check(absf(side - 0.48) < 0.02, "seat_root: also 0.48 m to his right, the room side, so he stands up clear of the chimney (%.2f)" % side)
+	check(absf(side - 0.78) < 0.02, "seat_root: also 0.78 m to his right, the room side, so he and his wings stand clear of the chimney (%.2f)" % side)
 	var hs := _scene_nodes(HEARTH_SCENE_PATH)
 	check(hs.has("SitPoint") and not (hs.SitPoint.groups as Array).has("patron_seat"), "the SitPoint is not a patron seat")
 	# Story 25.32 (DC-15, the 25.5 review's "two SitPoint sources"): one seat source. The Marker3D his seat_path names
@@ -3361,7 +3376,7 @@ func test_den_fa_e() -> void:
 	var texts := {"fire": "Press E - Tend Fire", "cat": cat.PROMPT, "den_fa": den.PROMPT}
 	var owners := func() -> Array:
 		return zones.keys().filter(func(k): return ui.owns_e(zones[k]))
-	for c in [["den_fa", Vector3(-3.4, 0, -7.9)], ["cat", Vector3(-3.2, 0, -7.2)], ["fire", Vector3(-3.0, 0, -8.6)]]:
+	for c in [["den_fa", Vector3(-3.4, 0, -7.9)], ["cat", Vector3(-2.6, 0, -7.0)], ["fire", Vector3(-3.0, 0, -8.6)]]:
 		player.position = outside
 		await settle.call(4)
 		player.position = c[1]
@@ -3371,13 +3386,14 @@ func test_den_fa_e() -> void:
 			"at (%.1f, %.1f) E and the prompt go to the nearest, %s (owners %s, prompt '%s')" % [c[1].x, c[1].z, c[0], o, ui.prompt_label.text])
 	player.position = outside
 	await settle.call(4)
-	player.position = Vector3(-3.2, 0, -7.2)
+	player.position = Vector3(-2.6, 0, -7.0)    # beside the cat (her basket slid along the hearth front, 2026-11-29)
 	await settle.call(6)
-	player.position = Vector3(-3.43, 0, -7.21)  # Den Fa's root 0.49, the cat 0.59: within the 0.2 m hysteresis
+	player.position = Vector3(-3.13, 0, -7.23)  # Den Fa's talk anchor ~0.75, the cat's ~0.90: within the 0.2 m hysteresis
 	await settle.call(6)
-	var hp := Vector2(-3.43, -7.21)
-	var d_den := hp.distance_to(Vector2(den.global_position.x, den.global_position.z))
-	var d_cat := hp.distance_to(Vector2(cat.global_position.x, cat.global_position.z))
+	# the distances the prompt UI compares: to each zone's anchor (v8 moved his root 0.30 m to his right; den_fa.gd's
+	# TALK_ANCHOR keeps his E anchor over his seated body, where the root stood before: the root no longer stands in for it)
+	var d_den: float = ui._flat_distance(player.global_position, ui._anchor_position(talk))
+	var d_cat: float = ui._flat_distance(player.global_position, ui._anchor_position(cat._zone))
 	var in_both: bool = talk.overlaps_body(player) and cat._zone.overlaps_body(player)
 	check(in_both and d_den < d_cat and d_cat - d_den < 0.2 and owners.call() == ["cat"],
 		"hysteresis: in both zones and nearer Den Fa (%.2f vs %.2f), the cat keeps E (owners %s)" % [d_den, d_cat, owners.call()])
@@ -3502,7 +3518,7 @@ func test_staff() -> void:
 	print("[Test 19] The Bartender and the Quest Dealer")
 	_t19_ms = Time.get_ticks_msec()
 	for p in [BARTENDER_PATH, BARTENDER_FALLBACK_PATH, DEALER_PATH, DEALER_FALLBACK_PATH, BARTENDER_SCENE, DEALER_SCENE, STAFF_BASE_SCRIPT, BARTENDER_SCRIPT, DEALER_SCRIPT,
-			ANIME_LOOK_SCRIPT, ANIME_OUTLINE]:
+			ANIME_LOOK_SCRIPT]:
 		check(ResourceLoader.exists(p), "exists: %s" % p.get_file())
 	check(FileAccess.file_exists(STAFF_DATA_PATH), "exists: staff.json")
 
@@ -3710,7 +3726,7 @@ func test_staff() -> void:
 	var hip_back := float(dconst.get("DEALER_HIP_BACK", 0.0))
 	var pull := float(dconst.get("STOOL_PULL", 0.0))
 	var seated: Vector3 = ds.seated_root(wp_world) if ds != null and ds.get_script_method_list().any(func(m): return m.name == "seated_root") else Vector3.INF
-	var expect := Vector3(wp_world.origin.x, 0.10, wp_world.origin.z + hip_back)
+	var expect := Vector3(wp_world.origin.x, DESK_WORLD.y, wp_world.origin.z + hip_back)   # the floor under the desk (the dais since 2026-11-29)
 	var walk_half := float(dconst.get("WALK_HALF_AT_DESK", 9.0))
 	var seated_front := float(dconst.get("SEATED_FRONT", 9.0))
 	check(seated != Vector3.INF and seated.distance_to(expect) < 0.005 and hip_back > 0.25 and hip_back < 0.40
@@ -3728,7 +3744,7 @@ func test_staff() -> void:
 	var wh_d := float(bd.get("walk_half_at_desk", NAN))
 	var if_d := float(bd.get("idle_front", NAN))
 	var seated_d := _dealer_seated_root(ds, wp_world, hb_d)
-	var expect_d := Vector3(wp_world.origin.x, 0.10, wp_world.origin.z + hb_d)
+	var expect_d := Vector3(wp_world.origin.x, DESK_WORLD.y, wp_world.origin.z + hb_d)
 	check(seated_d != Vector3.INF and seated_d.distance_to(expect_d) < 0.005 and hb_d >= 0.18 and hb_d <= 0.57
 		and seated_d.z + sf_d <= DESK_SLAB_BACK - 0.02,
 		"her anime body's seated root (staff.json hip_back %.2f): over the stool, on the floor; seated, she clears the desk top by ≥ 0.02 m" % hb_d)
@@ -3939,10 +3955,8 @@ func test_staff_tavern() -> void:
 			var t: Transform3D = (n as Node3D).global_transform
 			var f := Vector3(t.basis.z.x, 0, t.basis.z.z).normalized()
 			seats.append(t.origin + f * 0.40)
-	var ps = load("res://scripts/npcs/PatronSpawner.gd").new()
-	for p in ps.table_positions:
+	for p in _hall_table_positions():
 		seats.append(p)
-	ps.free()
 	var foots := []
 	for parent in ["Furniture", "Props"]:
 		for m in tn.get_node(parent).find_children("*", "MeshInstance3D", true, false):
@@ -3951,7 +3965,8 @@ func test_staff_tavern() -> void:
 				foots.append(ab)
 	var legs := {
 		"Bartender": func(q: Vector3) -> bool: return q.z >= 3.69 and q.z <= 5.25,
-		"QuestDealer": func(q: Vector3) -> bool: return (q.z >= 3.69 and q.z <= 5.25) or (q.x < 10.2 and q.z >= -5.6 and q.z <= -5.2),
+		# her last leg, behind the desk to her approach point (the desk on the dais since 2026-11-29)
+		"QuestDealer": func(q: Vector3) -> bool: return (q.z >= 3.69 and q.z <= 5.25) or (q.x < DESK_WORLD.x - 0.3 and q.z >= DESK_WORLD.z - 1.35 and q.z <= DESK_WORLD.z - 0.95),
 	}
 	# the route ends from the scripts' own constants and the live bar and desk: a re-measured FLAP_R or
 	# APPROACH_LOCAL without a matching MainTavern route fails here
@@ -3980,7 +3995,7 @@ func test_staff_tavern() -> void:
 			for i in route.size() - 1:
 				var a := route[i]
 				var b := route[i + 1]
-				if a.z < 3.69 and absf(a.y - 0.10) > 0.05:
+				if a.z < 3.69 and absf(a.y - _hall_floor_y(a)) > 0.05:
 					why.append("hall point y %.2f" % a.y)
 				if (a.z - 4.48) * (b.z - 4.48) < 0.0:
 					crossings += 1
@@ -4003,7 +4018,7 @@ func test_staff_tavern() -> void:
 							why.append("by furniture at (%.2f, %.2f)" % [q.x, q.z])
 							break
 			var last := route[route.size() - 1]
-			if last.z < 3.69 and absf(last.y - 0.10) > 0.05:
+			if last.z < 3.69 and absf(last.y - _hall_floor_y(last)) > 0.05:
 				why.append("hall point y %.2f" % last.y)
 			if crossings != 1:
 				why.append("%d door crossings" % crossings)
@@ -5105,6 +5120,24 @@ func test_staff_runtime() -> void:
 	print("  [Test 19] %.1f s of real time (AC 8: ≤ 10 s)" % ((Time.get_ticks_msec() - _t19_ms) / 1000.0))
 
 
+## The hall's fallback table spots (PatronSpawner.table_positions): MainTavern's own when the scene sets them (the
+## tavern rebuild set none, 2026-11-29: every table has chairs with seat markers), else the script's.
+func _hall_table_positions() -> Array:
+	var nodes := _scene_nodes(TAVERN_SCENE_PATH)
+	for k in nodes:
+		if str(k).ends_with("TavernNavigation/PatronSpawner") and (nodes[k].props as Dictionary).has("table_positions"):
+			return (nodes[k].props.table_positions as Array).duplicate()
+	var ps = load("res://scripts/npcs/PatronSpawner.gd").new()
+	var out: Array = (ps.table_positions as Array).duplicate()
+	ps.free()
+	return out
+
+
+## The hall's floor height under a point: the guild dais' top behind its front edge, the hall floor elsewhere (Test 19).
+static func _hall_floor_y(q: Vector3) -> float:
+	return DAIS_TOP_Y if q.z <= DAIS_FRONT_Z else 0.10
+
+
 ## A staff node's loaded body (Test 19): staff.json's own model (no fallback), every tree state bound to its own
 ## clip, the tree owning each state's loop mode, and no physics body or Area3D brought in with the model.
 func _check_staff_body(x, who: String, want_path: String, anime := false) -> void:
@@ -5116,7 +5149,7 @@ func _check_staff_body(x, who: String, want_path: String, anime := false) -> voi
 	check(loops.is_empty(), "%s: the tree owns every state's loop mode, whatever the import says (the loops loop, the one-shots play once, each on its clip's own length) (wrong: %s)" % [who, loops])
 	check(x.find_children("*", "CollisionObject3D", true, false).is_empty(), "%s: the loaded body adds no physics body or Area3D (AC 6)" % who)
 	var look := _staff_look_wrong(x, anime)
-	check(look.is_empty(), ("%s: the anime look on every surface (toon, no specular, no metal, roughness > 0, opaque, the shared outline as next_pass), the imported materials untouched (wrong: %s)" if anime
+	check(look.is_empty(), ("%s: the anime look on every surface (toon, no specular, no metal, roughness > 0, opaque, no ink hull), the imported materials untouched (wrong: %s)" if anime
 		else "%s: its imported materials as they are, no toon override (wrong: %s)") % [who, look.slice(0, 4)])
 
 
@@ -5154,18 +5187,16 @@ func _check_look_under_presets(x) -> void:
 
 ## What is wrong with a loaded staff body's look (Test 19, Story 25.30; F48; preset-aware since the 25.31 review, P4):
 ## an anime / realistic body's surfaces carry anime_look's toon copy for the ACTIVE preset (shared, never the imported
-## material edited): "approved" a StandardMaterial3D toon (roughness > 0, no specular, no metal, opaque) with the shared
-## anime_outline.tres as next_pass; a shader preset (25.23's darker_a / darker_b) its anime_toon ShaderMaterial (ink
-## roughness > 0) with that preset's own outline copy (or the approved toon with it on a source the shader can't
-## draw). V5: a PROP's (unskinned) glowing source gets the glow toon (emission kept, roughness 0, no outline) in every
-## preset; the skinned body never glows. Any other body has no override. Fails when fewer than two surfaces were
-## inspected (never vacuous).
+## material edited): "approved" a StandardMaterial3D toon (roughness > 0, no specular, no metal, opaque); a shader
+## preset (25.23's darker_a / darker_b) its anime_toon ShaderMaterial (ink roughness > 0), or the approved toon on a
+## source the shader can't draw. No toon copy carries a next_pass: the ink hull was removed on 2026-11-29. V5: a
+## PROP's (unskinned) glowing source gets the glow toon (emission kept, roughness 0) in every preset; the skinned body
+## never glows. Any other body has no override. Fails when fewer than two surfaces were inspected (never vacuous).
 static func _staff_look_wrong(x, anime: bool) -> Array:
 	if x.model == null:
 		return ["no body"]
 	var al = load(ANIME_LOOK_SCRIPT)
 	var look: String = al.preset()
-	var outline: Material = al._outline_of(look)
 	var toon_shader = load(ANIME_TOON_SHADER)
 	var out := []
 	var n := 0
@@ -5189,8 +5220,10 @@ static func _staff_look_wrong(x, anime: bool) -> Array:
 				var sm := ov as ShaderMaterial
 				if sm.shader != toon_shader or float(sm.get_shader_parameter("ink_roughness")) <= 0.0:
 					out.append(tag + " look")
-				if sm.next_pass != outline or look == al.APPROVED:
-					out.append(tag + " no outline")
+				if sm.next_pass != null:
+					out.append(tag + " an ink hull")
+				if look == al.APPROVED:
+					out.append(tag + " a shader toon under approved")
 				continue
 			if not ov is StandardMaterial3D:
 				out.append(tag + " not toned")
@@ -5207,15 +5240,8 @@ static func _staff_look_wrong(x, anime: bool) -> Array:
 				continue
 			if not base_ok or m.roughness <= 0.0 or _emits(m):
 				out.append(tag + " look")
-			if outline == null or m.next_pass != outline:
-				out.append(tag + " no outline")
-	if anime:
-		var o := outline as StandardMaterial3D
-		if o == null or o.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED or o.cull_mode != BaseMaterial3D.CULL_FRONT or not o.grow \
-				or o.grow_amount <= 0.0 or o.metallic > 0.0 or o.emission_enabled or o.roughness <= 0.0 or o.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-			out.append("the outline material (%s)" % look)
-		if look == al.APPROVED and o != load(ANIME_OUTLINE):
-			out.append("approved without the shared outline")
+			if m.next_pass != null:
+				out.append(tag + " an ink hull")
 	if n < 2:
 		out.append("only %d surfaces inspected" % n)
 	return out
@@ -7245,11 +7271,6 @@ static func _dist_to_polyline(p: Vector2, pts: Array) -> float:
 	return best
 
 
-static func _is_edge_material(mat) -> bool:
-	return mat is ShaderMaterial and (mat as ShaderMaterial).shader != null \
-		and (mat as ShaderMaterial).shader.resource_path == EDGE_SHADER_PATH
-
-
 # --- Test 22: Dialogue portraits (Story 25.17) ---
 # The portrait studio (scenes/dev/PortraitStudio.tscn, a windowed run: it needs the GPU) renders each speaker's
 # portrait from speakers.json's portrait_source into assets/characters/portraits/npc/<id>.png. Headless, this
@@ -7370,76 +7391,28 @@ func test_dialogue_portraits() -> void:
 		for p in st.get_node_property_count(0):
 			if st.get_node_property_name(0, p) == &"script":
 				root_script = st.get_node_property_value(0, p)
-	# Its render path is the game's: the edge shader with the game's parameters (only linePixels widened, and its
-	# default stays 1 so the game draws as before), exactly one DirectionalLight (the edge pass multiplies by each).
-	var shader_src := FileAccess.get_file_as_string(EDGE_SHADER_PATH)
-	# Every scene and material that uses the edge shader (found by its path or uid, not a list) keeps linePixels at
-	# its default: only the studio widens it; no script sets it either.
-	# Raphael's copy at the project root (edge_detection-old.gdshader, MainTavern's since 2026-10-08) counts as the
-	# edge shader too.
-	var edge_refs: Array[String] = []
-	for shader_path in [EDGE_SHADER_PATH, EDGE_SHADER_OLD_PATH]:
-		if not FileAccess.file_exists(shader_path):
-			continue
-		edge_refs.append(shader_path)
-		var uid_text := FileAccess.get_file_as_string(shader_path + ".uid").strip_edges()
-		if uid_text.begins_with("uid://"):
-			edge_refs.append(uid_text)
+	# 2026-11-29 (Raphael: "remove it altogether"): the screen's edge pass is gone. Neither shader file is on disk, and
+	# no scene, resource, shader, script or config outside the tests names their paths, their uids or edge_pass.gd;
+	# the studio's camera has no EdgeQuad.
+	var gone_refs := [EDGE_SHADER_PATH, EDGE_SHADER_OLD_PATH, EDGE_SHADER_UIDS[0], EDGE_SHADER_UIDS[1], "res://scripts/game/edge_pass.gd"]
 	var res_files: Array[String] = []
-	_collect_files("res://", ["tscn", "tres", "material", "gd"], res_files)
-	var users := res_files.filter(func(p): return p.get_extension() != "gd" and edge_refs.any(func(r): return FileAccess.get_file_as_string(p).contains(r)))
-	# A game scene may carry linePixels at its default 1.0 (Godot's editor writes the default out on a re-save,
-	# 2026-10-04); it fails only when a value is > 1 or can't be read.
-	var game_scenes_wide := users.filter(func(p): return p != PORTRAIT_STUDIO_SCENE and _edge_line_pixels_widened(FileAccess.get_file_as_string(p)))
-	game_scenes_wide += res_files.filter(func(p): return (p.get_extension() == "gd" and p != PORTRAIT_STUDIO_SCRIPT and not p.begins_with("res://test/")
-		and FileAccess.get_file_as_string(p).contains("linePixels")))
-	var known_users := [PORTRAIT_STUDIO_SCENE, "res://scenes/MainTavern.tscn", "res://scenes/world/ExteriorWorld.tscn", "res://scenes/dev/LookDev.tscn"]
-	var unfound := known_users.filter(func(p): return not users.has(p))
-	check(unfound.is_empty() and game_scenes_wide.is_empty(),
-		"the edge shader's %d users (scanned by path/uid): only PortraitStudio.tscn widens linePixels (> 1; the default 1.0 written out is fine), no script sets it (widening it: %s; known users not found: %s)" % [users.size(), game_scenes_wide, unfound])
-	check(not _edge_line_pixels_widened("shader_parameter/linePixels = 1.0\n") and _edge_line_pixels_widened("shader_parameter/linePixels = 1.5\n")
-		and _edge_line_pixels_widened("shader_parameter/linePixels = 2\n") and _edge_line_pixels_widened("linePixels = nope\n")
-		and not _edge_line_pixels_widened("shader_parameter/lineAlpha = 0.7\n"),
-		"the linePixels scan passes the default 1.0 and fails a widened (1.5, 2) or unreadable value")
-	# Story 25.23 (AC 8): the EdgeQuad sits at the far plane; under fog it would be fogged. If any of its scenes turns
-	# fog on, the shader carries fog_disabled.
-	var fogged := users.filter(func(p): return FileAccess.get_file_as_string(p).contains("volumetric_fog_enabled = true") or FileAccess.get_file_as_string(p).contains("\nfog_enabled = true"))
-	check(fogged.is_empty() or shader_src.contains("fog_disabled"), "the edge shader is fog_disabled wherever a scene of it turns fog on (fogged scenes: %s)" % [fogged])
-	var edge_ok := false
+	_collect_files("res://", ["tscn", "tres", "material", "gd", "gdshader", "json"], res_files)
+	var still_named := res_files.filter(func(p): return not p.begins_with("res://test/") and gone_refs.any(func(r): return FileAccess.get_file_as_string(p).contains(r)))
+	var still_on_disk := [EDGE_SHADER_PATH, EDGE_SHADER_OLD_PATH, "res://scripts/game/edge_pass.gd"].filter(func(p): return FileAccess.file_exists(p))
+	var studio_quad := true
 	var directional := -1
 	if ps is PackedScene:
 		var inst: Node = (ps as PackedScene).instantiate()
-		var quad := inst.get_node_or_null("SubViewportContainer/Studio/Camera3D/EdgeQuad") as MeshInstance3D
-		var mat: ShaderMaterial = quad.get_surface_override_material(0) as ShaderMaterial if quad != null else null
-		edge_ok = mat != null and _is_edge_material(mat) and is_equal_approx(float(mat.get_shader_parameter("lightIntensity")), 1.25) \
-			and is_equal_approx(float(mat.get_shader_parameter("lineAlpha")), 0.7) and bool(mat.get_shader_parameter("useLighting")) \
-			and float(mat.get_shader_parameter("linePixels")) > 1.0
+		studio_quad = inst.get_node_or_null("SubViewportContainer/Studio/Camera3D/EdgeQuad") != null
 		directional = inst.find_children("*", "DirectionalLight3D", true, false).size()
 		inst.free()
-	check(shader_src.contains("uniform float linePixels = 1.0;") and game_scenes_wide.is_empty() and edge_ok and directional == 1,
-		"the studio draws through the game's edge shader and parameters (linePixels widened there only (> 1); the game's scenes keep the default 1) with exactly one DirectionalLight (%d)" % directional)
+	check(still_named.is_empty() and still_on_disk.is_empty() and not studio_quad and directional == 1,
+		"the edge pass is removed (2026-11-29): not on disk (%s), named nowhere outside the tests (%s), no EdgeQuad in the studio, which keeps its one DirectionalLight (%d)" % [still_on_disk, still_named, directional])
 	check(ps is PackedScene and root_script is GDScript and (root_script as GDScript).resource_path == PORTRAIT_STUDIO_SCRIPT and not "player_scene" in groups,
 		"PortraitStudio.tscn: its root runs portrait_studio.gd, not in player_scene (PlayerManager stands down)")
 	if studio_ok:
 		_check_portrait_studio_guard(studio)
 	print("")
-
-
-## True when a resource's text widens the edge shader's linePixels: any "linePixels = v" with v > 1, or a value
-## that doesn't read as a number (Test 22; the default 1.0 the editor writes out is not a widening).
-func _edge_line_pixels_widened(text: String) -> bool:
-	if not text.contains("linePixels"):
-		return false
-	var re := RegEx.new()
-	re.compile("linePixels\\s*=\\s*([^\\s]+)")
-	var found := re.search_all(text)
-	if found.size() != text.count("linePixels"):
-		return true
-	for m in found:
-		var v: String = m.get_string(1)
-		if not v.is_valid_float() or float(v) > 1.0:
-			return true
-	return false
 
 
 ## The studio's save guard (Test 22, Story 25.17 review): it asks to quit, then a watchdog thread kills the
@@ -7650,15 +7623,23 @@ func _check_portrait_source(studio: GDScript, id: String, src: Dictionary, staff
 
 
 # --- Test 23: Anime look presets (2026-10-03, Raphael: "a tad darker") ---
-# anime_look.gd reads game_config.json › anime_look_preset. The default is "approved": exactly the look approved in
-# Story 25.30 (a StandardMaterial3D toon copy, TOON_BAND 0.12, the shared anime_outline.tres: grow 0.011, ink
-# (0.17, 0.09, 0.12)). An unknown name falls back to approved with a warning. The darker presets (anime_look_presets)
-# are ShaderMaterials on anime_toon.gdshader with their own outline copy; the imported materials are never edited.
+# anime_look.gd reads game_config.json › anime_look_preset. The default is "approved": the look approved in Story
+# 25.30 (a StandardMaterial3D toon copy, TOON_BAND 0.12) without its ink hull, which was removed on 2026-11-29 (Raphael:
+# "Yes, remove it"; anime_outline.tres is gone and no toon copy has a next_pass). An unknown name falls back to approved
+# with a warning. The darker presets (anime_look_presets) are ShaderMaterials on anime_toon.gdshader; the imported
+# materials are never edited.
 func test_anime_look_presets() -> void:
 	print("[Test 23] Anime look presets")
 	var cfg = _read_json(GAME_CONFIG_PATH)
 	var look = load(ANIME_LOOK_SCRIPT)
-	var outline = load(ANIME_OUTLINE)
+	var presets_cfg = cfg.get("anime_look_presets", {}) if cfg is Dictionary else {}
+	var outline_keys := []
+	if presets_cfg is Dictionary:
+		for k in presets_cfg:
+			if presets_cfg[k] is Dictionary and ((presets_cfg[k] as Dictionary).has("outline_grow") or (presets_cfg[k] as Dictionary).has("outline_ink")):
+				outline_keys.append(k)
+	check(not ResourceLoader.exists(ANIME_OUTLINE) and not look.SHADER_DEFAULTS.has("outline_grow") and outline_keys.is_empty(),
+		"the cast's ink hull is removed (2026-11-29): no anime_outline.tres, no outline numbers in anime_look or game_config's presets (%s)" % [outline_keys])
 	# Story 25.23 (AC 11): the default is Raphael's pick from the D2 sheet ("approved" until he picks), and it resolves
 	# without a warning (an unknown name would fall back to approved and warn).
 	var pick = cfg.get("anime_look_preset") if cfg is Dictionary else null
@@ -7684,7 +7665,7 @@ func test_anime_look_presets() -> void:
 	want.metallic_texture = null
 	want.roughness = 0.12
 	want.roughness_texture = null
-	want.next_pass = outline
+	want.next_pass = null
 	var mk := func() -> Node3D:
 		var n := Node3D.new()
 		var mi := MeshInstance3D.new()
@@ -7708,13 +7689,9 @@ func test_anime_look_presets() -> void:
 				diff.append(prop.name)
 	else:
 		diff.append("not a StandardMaterial3D")
-	var o := outline as StandardMaterial3D
-	check(look.TOON_BAND == 0.12 and n1 == 1 and n1b == 0 and diff.is_empty() and ap.next_pass == outline
+	check(look.TOON_BAND == 0.12 and n1 == 1 and n1b == 0 and diff.is_empty() and ap.next_pass == null
 			and mi2.get_surface_override_material(0) == ap and src.diffuse_mode != BaseMaterial3D.DIFFUSE_TOON and is_equal_approx(src.roughness, 0.85),
-		"approved: exactly today's toon (TOON_BAND 0.12, toon diffuse, no specular, no metal, the shared outline as next_pass), one copy shared, the source untouched (differs in %s)" % [diff])
-	check(o != null and is_equal_approx(o.grow_amount, 0.011) and o.albedo_color.is_equal_approx(Color(0.17, 0.09, 0.12, 1.0))
-			and o.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and o.cull_mode == BaseMaterial3D.CULL_FRONT and o.grow,
-		"approved: the shared outline as approved (grow %.3f, ink %s)" % [o.grow_amount if o else 0.0, o.albedo_color if o else Color()])
+		"approved: exactly today's toon (TOON_BAND 0.12, toon diffuse, no specular, no metal, no ink hull), one copy shared, the source untouched (differs in %s)" % [diff])
 
 	# an unknown preset: approved, with a warning
 	look.last_warning = ""
@@ -7722,7 +7699,7 @@ func test_anime_look_presets() -> void:
 	check(got == "approved" and look.preset() == "approved" and str(look.last_warning).contains("unknown preset 'chibi'") and look.apply(m1) == 0,
 		"an unknown preset falls back to approved with a warning (%s; %s)" % [got, look.last_warning])
 
-	# the darker presets: a shader toon per source (shared), their own outline, roughness > 0; back to approved re-tones
+	# the darker presets: a shader toon per source (shared), no ink hull, roughness > 0; back to approved re-tones
 	var presets: Dictionary = cfg.get("anime_look_presets", {}) if cfg is Dictionary and cfg.get("anime_look_presets") is Dictionary else {}
 	for name in ["darker_a", "darker_b"]:
 		var entry: Dictionary = presets.get(name, {}) if presets.get(name) is Dictionary else {}
@@ -7733,18 +7710,17 @@ func test_anime_look_presets() -> void:
 		var ok: bool = on == name and k1 == 1 and k2 == 1 and look.apply(m1) == 0 and sm is ShaderMaterial and look.is_toon(sm)
 		ok = ok and mi2.get_surface_override_material(0) == sm and (sm as ShaderMaterial).shader == load(ANIME_TOON_SHADER)
 		ok = ok and float(sm.get_shader_parameter("ink_roughness")) > 0.0 and sm.get_shader_parameter("albedo_nearest") == src.albedo_texture
-		var np = sm.next_pass if sm is Material else null
-		ok = ok and np is StandardMaterial3D and np != outline and is_equal_approx(np.grow_amount, float(entry.get("outline_grow", -1)))
+		ok = ok and sm is Material and (sm as Material).next_pass == null
 		var p: Dictionary = look.params(name)
 		for key in ["band_threshold", "band_softness", "lit_gain", "shadow_level", "shadow_fill", "shadow_desaturate"]:
 			ok = ok and entry.has(key) and is_equal_approx(float(sm.get_shader_parameter(key)), float(entry[key])) and is_equal_approx(float(p[key]), float(entry[key]))
-		check(ok and src.diffuse_mode != BaseMaterial3D.DIFFUSE_TOON and src.next_pass == null and is_equal_approx(o.grow_amount, 0.011),
-			"%s: a shared anime_toon ShaderMaterial (its numbers from game_config, ink roughness > 0) with its own outline (grow %s), the source and the shared outline untouched" % [name, entry.get("outline_grow", "?")])
+		check(ok and src.diffuse_mode != BaseMaterial3D.DIFFUSE_TOON and src.next_pass == null,
+			"%s: a shared anime_toon ShaderMaterial (its numbers from game_config, ink roughness > 0), no ink hull, the source untouched" % name)
 	look.set_preset("approved")
 	check(look.apply(m1) == 1 and mi1.get_surface_override_material(0) == ap, "back to approved: the body is re-toned with the same approved copy")
 
 	# Story 25.31 review P10: only a source that really emits is light (V5's glow toon: roughness 0, no ink). An inert
-	# emission flag from import (black colour, or energy 0, no texture) is a body surface: the ink toon, outlined.
+	# emission flag from import (black colour, or energy 0, no texture) is a body surface: the toon at TOON_BAND.
 	var glow_why := []
 	for case in [["black", Color(0, 0, 0), 1.0, false], ["energy 0", Color(0.2, 1.0, 0.35), 0.0, false],
 			["green", Color(0.2, 1.0, 0.35), 1.6, true]]:
@@ -7761,17 +7737,17 @@ func test_anime_look_presets() -> void:
 		look.apply(n)
 		var t = emi.get_surface_override_material(0)
 		var glow_ok: bool = t is StandardMaterial3D and t.emission_enabled and t.roughness == 0.0 and t.next_pass == null
-		var ink_ok: bool = t is StandardMaterial3D and is_equal_approx(t.roughness, 0.12) and t.next_pass == outline
+		var ink_ok: bool = t is StandardMaterial3D and is_equal_approx(t.roughness, 0.12) and t.next_pass == null
 		if (case[3] and not glow_ok) or (not case[3] and not ink_ok):
-			glow_why.append("%s -> %s" % [case[0], "rough %s, outline %s" % [t.roughness, t.next_pass == outline] if t is StandardMaterial3D else str(t)])
+			glow_why.append("%s -> %s" % [case[0], "rough %s, emission %s" % [t.roughness, t.emission_enabled] if t is StandardMaterial3D else str(t)])
 		n.free()
 	check(glow_why.is_empty(), "an emissive source is light only when it emits (colour x energy): an inert emission flag (black, energy 0) gets the ink toon (wrong: %s)" % [glow_why])
 
 	# bad numbers in a preset: the approved defaults, with a warning
-	look._presets["t23_bad"] = {"lit_gain": -1, "shadow_tint": [0, 0, 0], "outline_grow": "x", "band_softness": 0.3}
+	look._presets["t23_bad"] = {"lit_gain": -1, "shadow_tint": [0, 0, 0], "shadow_level": "x", "band_softness": 0.3}
 	look.last_warning = ""
 	var bad: Dictionary = look.params("t23_bad")
-	check(bad.lit_gain == 1.0 and bad.shadow_tint == Color(1, 1, 1) and is_equal_approx(bad.outline_grow, 0.011) and is_equal_approx(bad.band_softness, 0.3)
+	check(bad.lit_gain == 1.0 and bad.shadow_tint == Color(1, 1, 1) and is_equal_approx(bad.shadow_level, 1.0) and is_equal_approx(bad.band_softness, 0.3)
 			and is_equal_approx(look.params("t23_none").band_softness, 0.12) and str(look.last_warning) != "",
 		"a preset's bad numbers take the approved defaults, with a warning; good ones and the defaults stay")
 	look.reload()
@@ -7983,20 +7959,23 @@ func test_light_and_mood() -> void:
 	pinned = pinned and tt.shadow_lights == [] and float(tt.hearth_scale) == 1.0 and float(tt.pillar_glow) == 1.0 and float(tt.exposure) == 1.0
 	check(pinned, "today pinned: MainTavern's sun, TavernLight, BarLight, Environment (Background ambient, no source set), the hearth's FireLight (range 6, no shadow) and the desk's DeskLight are the 2026-10-04 values, and TODAY matches them")
 
-	# the ink rule in the scene
+	# the ink rule in the scene (the edge pass quad was removed on 2026-11-29: nothing draws on layer 20 now)
 	var dirs := tav.keys().filter(func(k): return tav[k].type == "DirectionalLight3D")
-	var quad: Dictionary = tav.get(TAVERN_EDGE_QUAD, {}).get("props", {})
-	var on20 := tav.keys().filter(func(k): return k != TAVERN_EDGE_QUAD and int(tav[k].props.get("layers", 1)) & INK_LAYER_MASK != 0)
-	check(dirs.size() == 1 and int(quad.get("layers", 1)) == INK_LAYER_MASK and int(quad.get("cast_shadow", 1)) == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and on20.is_empty(),
-		"the ink light: one DirectionalLight in MainTavern (%d), the EdgeQuad on layer 20 alone with cast_shadow off, no other node on layer 20 (%s)" % [dirs.size(), on20])
+	var on20 := tav.keys().filter(func(k): return int(tav[k].props.get("layers", 1)) & INK_LAYER_MASK != 0)
+	check(dirs.size() == 1 and not tav.has(TAVERN_EDGE_QUAD) and on20.is_empty(),
+		"the ink light: one DirectionalLight in MainTavern (%d), no edge pass quad (removed 2026-11-29), no node on layer 20 (%s)" % [dirs.size(), on20])
 	var cam := Camera3D.new()
 	cam.set_script(load(CAMERA_SCRIPT))
 	root.add_child(cam)
 	var cmask := cam.cull_mask
 	cam.free()
-	check(cmask & INK_LAYER_MASK != 0 and cmask & 3 == 3, "the tavern camera sees layers 1, 2 and the EdgeQuad's 20 (cull mask %d)" % cmask)
+	check(cmask & INK_LAYER_MASK != 0 and cmask & 3 == 3, "the tavern camera sees layers 1, 2 and 20 (cull mask %d)" % cmask)
 	var svp: Dictionary = tav.get("SubViewportContainer/SubViewport", {}).get("props", {})
 	check(int(svp.get("positional_shadow_atlas_size", 0)) == 4096, "the hall's SubViewport has a positional shadow atlas set (%s; 0 renders no omni shadow)" % [svp.get("positional_shadow_atlas_size")])
+	# 2026-11-29 (Raphael: "tooo pixelie ... I thought we killed that"): the hall renders at full resolution, no 2x shrink
+	var svc: Dictionary = tav.get("SubViewportContainer", {}).get("props", {})
+	check(int(svc.get("stretch_shrink", 1)) == 1 and svp.get("size", Vector2i()) == Vector2i(1920, 1080),
+		"the hall renders at full resolution: stretch_shrink 1, its SubViewport 1920x1080 (%s, %s)" % [svc.get("stretch_shrink", 1), svp.get("size")])
 
 	# blends, the identity day, the glow floor, the ink mask, over every mood x phase
 	var a := {"x": 1.0, "c": Color(0, 0, 0), "b": true, "s": ["hearth"]}
@@ -8084,26 +8063,9 @@ func test_light_and_mood() -> void:
 	check(cm0 is StandardMaterial3D and cm1 is StandardMaterial3D and (cm0 as StandardMaterial3D).roughness == 0.0
 		and (cm1 as StandardMaterial3D).roughness == 0.0 and shared_mat.roughness == 1.0,
 		"window light cards: each copy at roughness 0 (no ink) even when the saved material lost it; the shared material untouched")
-	# the screen's edge pass (edge_pass.gd): found by its shader under a camera, hidden or shown by game_config "edge_pass"
-	var EP = load("res://scripts/game/edge_pass.gd")
-	var ep_cam := Camera3D.new()
-	var ep_quad := MeshInstance3D.new()
-	ep_quad.mesh = QuadMesh.new()
-	var ep_mat := ShaderMaterial.new()
-	ep_mat.shader = load(EP.EDGE_SHADER_PATH)
-	ep_quad.set_surface_override_material(0, ep_mat)
-	ep_cam.add_child(ep_quad)
-	var ep_other := MeshInstance3D.new()
-	ep_cam.add_child(ep_other)
-	var ep_cfg = JSON.parse_string(FileAccess.get_file_as_string(EP.GAME_CONFIG_PATH))
-	var ep_n: int = EP.apply(ep_cam, false)
-	var ep_hidden := not ep_quad.visible and ep_other.visible
-	EP.apply(ep_cam, true)
-	check(ep_n == 1 and ep_hidden and ep_quad.visible and ep_cfg is Dictionary and EP.enabled() == bool(ep_cfg.get("edge_pass", true)),
-		"edge_pass.gd: the camera's edge-shader quad (only it) hidden and shown; enabled() follows game_config edge_pass (%s)" % [ep_cfg.get("edge_pass", "absent") if ep_cfg is Dictionary else "no config"])
-	ep_cam.free()
-	# 2026-11-03: the hall's quad draws Raphael's copy (edge_detection-old.gdshader), which edge_pass.gd didn't know,
-	# so "edge_pass": false and dev key 4 left the hall inked. Each game scene's camera carries one quad it finds.
+	# the screen's edge pass was removed on 2026-11-29 (Raphael: "remove it altogether"): no game scene's camera carries
+	# a shader quad any more, edge_pass.gd is gone, and game_config has no "edge_pass" key
+	var ep_cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/game_config.json"))
 	for ep_scene in [TAVERN_SCENE_PATH, "res://scenes/world/ExteriorWorld.tscn"]:
 		var ep_nodes := _scene_nodes(ep_scene)
 		var ep_found := []
@@ -8112,9 +8074,11 @@ func test_light_and_mood() -> void:
 			if ep_nodes[p].type != "MeshInstance3D" or not ep_nodes.has(parent) or ep_nodes[parent].type != "Camera3D":
 				continue
 			var props: Dictionary = ep_nodes[p].props
-			if EP.is_edge_material(props.get("material_override", props.get("surface_material_override/0"))):
+			if props.get("material_override", props.get("surface_material_override/0")) is ShaderMaterial:
 				ep_found.append(p)
-		check(ep_found.size() == 1, "%s: the camera's edge pass quad is one edge_pass.gd finds (the config and dev key 4 reach it): %s" % [ep_scene.get_file(), ep_found])
+		check(ep_found.is_empty(), "%s: no shader quad under a camera (the edge pass is removed): %s" % [ep_scene.get_file(), ep_found])
+	check(not FileAccess.file_exists("res://scripts/game/edge_pass.gd") and ep_cfg is Dictionary and not (ep_cfg as Dictionary).has("edge_pass"),
+		"edge_pass.gd is gone and game_config.json has no edge_pass key")
 	# the hall look (hall_look.gd, brainstorm 2026-11-03): the shell kit takes its materials, the lanterns join
 	# tavern_candle hidden with a base_energy, the banners hang; off puts each piece's own material back and frees the props
 	var HL = load("res://scripts/game/hall_look.gd")
@@ -8459,16 +8423,16 @@ func test_light_and_mood() -> void:
 	root.add_child(ld)
 	var ldenv: Environment = (ld.get_node("SubViewportContainer/SubViewport/WorldEnvironment") as WorldEnvironment).environment
 	var ldsun := ld.get_node("SubViewportContainer/SubViewport/OutdoorsLight") as DirectionalLight3D
-	var ldquad := ld.get_node("SubViewportContainer/SubViewport/Camera3D/EdgeQuad") as VisualInstance3D
-	var ld_today: bool = TL.configured_mood() != "today" or (ldenv.ambient_light_source == Environment.AMBIENT_SOURCE_BG and ldsun.light_cull_mask == 4294967295 and ldquad.layers == 1)
+	var ld_noquad := ld.get_node_or_null("SubViewportContainer/SubViewport/Camera3D/EdgeQuad") == null    # removed 2026-11-29
+	var ld_today: bool = TL.configured_mood() != "today" or (ldenv.ambient_light_source == Environment.AMBIENT_SOURCE_BG and ldsun.light_cull_mask == 4294967295)
 	ld._follow_hall_mood("moody_a")
 	var mav: Dictionary = TL.mood_params("moody_a")
 	var ld_moody: bool = ldenv.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR and ldenv.ambient_light_color.is_equal_approx(mav.ambient_color) \
-		and ldsun.light_cull_mask == INK_LAYER_MASK and ldquad.layers == INK_LAYER_MASK and ldsun.light_energy == 1.5 \
+		and ldsun.light_cull_mask == INK_LAYER_MASK and ldsun.light_energy == 1.5 \
 		and is_equal_approx((ld.get_node("SubViewportContainer/SubViewport/CoolFill") as OmniLight3D).light_energy, float(mav.fill_energy))
 	ld.free()
 	ldenv.ambient_light_source = Environment.AMBIENT_SOURCE_BG
-	check(ld_today and ld_moody, "LookDev's tavern preset follows the hall's mood: today changes nothing; moody_a moves the ambient, the sun to an ink light (EdgeQuad on layer 20, energy kept), the cool fill")
+	check(ld_today and ld_moody and ld_noquad, "LookDev's tavern preset follows the hall's mood: today changes nothing; moody_a moves the ambient, the sun to layer 20 (energy kept), the cool fill; no EdgeQuad")
 
 	# the floor rune cue
 	var cue_scene = load(RUNE_CUE_SCENE) if ResourceLoader.exists(RUNE_CUE_SCENE) else null
@@ -14097,7 +14061,7 @@ const T37_REP_FULL := {"rep_mission_success": 2, "rep_mission_failure": -1, "rep
 const T37_REP_DEMO := {"rep_mission_success": 3, "rep_mission_failure": -1, "rep_party_mission_success": 3,
 	"rep_party_mission_failure": -1, "rep_dismiss": -1, "rep_patron_satisfied": 1}
 ## Keys tools read straight from game_config.json by file path (no DataManager): a profile can't override them.
-const T37_DIRECT_READ_KEYS := ["anime_look_preset", "anime_look_presets", "edge_pass", "hall_look", "tavern_light_mood",
+const T37_DIRECT_READ_KEYS := ["anime_look_preset", "anime_look_presets", "hall_look", "tavern_light_mood",
 	"tavern_light_phase_default", "tavern_light_blend_seconds", "tavern_light_moods",
 	"tavern_light_phases", "autosave_interval_seconds"]   # Story 3.7: the morning hold's key is gone (the day clock)
 ## The 40-gold model's typical row (sprint-change-proposal-2026-10-31.md; 14.6 "Run arc"): cumulative day-end medians.
@@ -14315,10 +14279,10 @@ func _check_t37_one_source(dm) -> void:
 				bad.append("%s.%s: read straight from the file by a tool" % [p, k])
 	check(bad.is_empty(), "every profile key exists at the top level; profile, profiles, demo_start_staff, demo_party_missions and the tool-read keys stay out of the blocks %s" % [bad])
 	var direct := []
-	for f in ["res://scripts/game/anime_look.gd", "res://scripts/game/edge_pass.gd", "res://scripts/game/tavern_lighting.gd", "res://scripts/dev/portrait_studio.gd"]:
+	for f in ["res://scripts/game/anime_look.gd", "res://scripts/game/tavern_lighting.gd", "res://scripts/dev/portrait_studio.gd"]:
 		if FileAccess.get_file_as_string(f).contains("GAME_CONFIG_PATH"):
 			direct.append(f.get_file())
-	check(direct.size() == 4, "the tools that read game_config.json by path are the ones the direct-read list covers %s" % [direct])
+	check(direct.size() == 3, "the tools that read game_config.json by path are the ones the direct-read list covers (edge_pass.gd went with the edge pass, 2026-11-29) %s" % [direct])
 
 
 ## AC 6 (DP-9): no script names Farmland or the Apothecary without asking features.json.
@@ -15191,7 +15155,7 @@ func _check_t38_spots(gm) -> void:
 	var den := scene.get_node_or_null(tn_path + "/Furniture/DenFa")
 	var den_route = den.get("bar_route") if den else null
 	var psn = load("res://scripts/npcs/PatronSpawner.gd").new()
-	var tables: Array = (psn.table_positions as Array).duplicate()
+	var tables: Array = _hall_table_positions()
 	psn.free()
 	_strip_scripts(scene)
 	root.add_child(scene)
@@ -16140,7 +16104,7 @@ func _check_t53_spot() -> void:
 	var den := scene.get_node_or_null(tn_path + "/Furniture/DenFa")
 	var den_route = den.get("bar_route") if den else null
 	var psn = load("res://scripts/npcs/PatronSpawner.gd").new()
-	var tables: Array = (psn.table_positions as Array).duplicate()
+	var tables: Array = _hall_table_positions()
 	psn.free()
 	_strip_scripts(scene)
 	root.add_child(scene)
@@ -17730,7 +17694,7 @@ func _check_t48_tavern() -> void:
 	var fire_d: float = flat.call(anchor, FIRE_ANCHOR)
 	var cat_d: float = flat.call(zone, CAT_WORLD)
 	var zone_fire_d: float = flat.call(zone, FIRE_ANCHOR)   # review P11: the zone's centre, not only its anchor
-	var den_d: float = flat.call(zone, Vector3(-3.8521, 0, -7.48206))
+	var den_d: float = flat.call(zone, Vector3(-3.72531, 0, -7.21017))   # Den Fa's node (v8's seat root, 2026-11-29)
 	check(ext_ok and text.count(header) == 1 and on_lid and fire_d > 2.0 and zone_fire_d >= 1.0 and cat_d > 3.0 and den_d > 3.0,
 		"MainTavern: one book whose rest stands on TrunkLargeA's flat lid in the world frame (%s on %s); its anchor %.2f m and its zone's centre %.2f m from the fire's anchor, its zone %.2f m from the cat and %.2f m from Den Fa" % [book, trunk, fire_d, zone_fire_d, cat_d, den_d])
 
@@ -18274,8 +18238,8 @@ func _check_t4r_hall(gm) -> void:
 	var cover_top := cover.position + Vector3(0, ((cover.mesh as BoxMesh).size.y) * 0.5, 0)
 	var eye_pos := eye.position
 	lec2.free()
-	var book := Vector3(-3.6866, 1.1, -12.1953)   # the node's world spot (MainTavern; Test 48 checks it)
-	var head := Vector3(book.x + zone_local.x, 1.9, book.z + zone_local.z)   # a 1.8 m reader standing on the 0.1 floor
+	var book := Vector3(13.3793, 1.7, -16.3953)   # the node's world spot (MainTavern; Test 48 checks it): on the dais since 2026-11-29
+	var head := Vector3(book.x + zone_local.x, 2.5, book.z + zone_local.z)   # a 1.8 m reader standing on the dais (0.7)
 	var up_head := head.dot(T4R_CAMERA_UP)
 	var up_cover := (book + cover_top).dot(T4R_CAMERA_UP)
 	var up_eye := (book + eye_pos).dot(T4R_CAMERA_UP)
@@ -18413,7 +18377,7 @@ func _check_t70_rules(R) -> void:
 	var d2: Dictionary = R.DEFAULTS.duplicate(true)
 	d2["wake_spot"] = [1, 2]
 	var rw: Dictionary = R.config_from(d2, 18)
-	if not (rw.wake_spot as Vector3).is_equal_approx(Vector3(14.0, 0.5, -13.4)) or (rw.warnings as Array).size() != 1:
+	if not (rw.wake_spot as Vector3).is_equal_approx(Vector3(-0.2, 0.8, -17.0)) or (rw.warnings as Array).size() != 1:
 		fb_bad.append(["wake_spot", rw.wake_spot])
 	for sph in [0, -1, 601, "x"]:
 		var r: Dictionary = R.config_from(R.DEFAULTS, sph)
@@ -18424,7 +18388,7 @@ func _check_t70_rules(R) -> void:
 	var rm: Dictionary = R.config_from(missing_key, 18)
 	var rn: Dictionary = R.config_from(null, null)
 	var rc: Dictionary = R.config_from({"_comment": "x", "start_hour": 6, "end_hour": 26, "phases": {"_comment": "x", "morning": 6, "day": 9, "dusk": 17, "evening": 19, "late_night": 23},
-		"sleep_from_hour": 20, "closing_hour": 24, "tired_warning_hour": 25, "display_step_minutes": 10, "wake_spot": [14.0, 0.5, -13.4]}, 18)
+		"sleep_from_hour": 20, "closing_hour": 24, "tired_warning_hour": 25, "display_step_minutes": 10, "wake_spot": [-0.2, 0.8, -17.0]}, 18)
 	check(fb_bad.is_empty() and rm.closing == 1440.0 and (rm.warnings as Array).size() == 1 and (rn.warnings as Array).is_empty() and rn.seconds_per_hour == 30.0
 		and (rc.warnings as Array).is_empty(),
 		"config_from: each bad value (hours out of range, a non-number, a bad step, a phase table that doesn't start at 6, doesn't rise, names an unknown phase or runs past the end, a short wake spot, seconds per hour 0/-1/601/'x') its default with one warning; a missing key: its default + warning; no object: the defaults silently; _comment keys skipped %s" % [fb_bad])
@@ -18803,8 +18767,8 @@ func _check_t70_outside(R, gm, dm, gb, pc) -> void:
 	pc.manual_tick(1.5)   # 2.5 s after the nod-off: the hall is asked for again (a door transition can swallow it)
 	var asked_again: bool = changes.size() == 2
 	check(up_now and line_ok and pending_now == "nod_off" and reason_now == "the night" and none_yet and once and first.size() == 1
-		and first[0][0] == "res://scenes/MainTavern.tscn" and (first[0][1] as Vector3).is_equal_approx(Vector3(14.0, 0.5, -13.4)) and asked_again,
-		"2:00 outside: the screen goes black with the nod-off line (the clock's own overlay), the night pending, the hall asked for at the wake spot (14.0, 0.5, -13.4), again 2 s later if still outside %s" % [first])
+		and first[0][0] == "res://scenes/MainTavern.tscn" and (first[0][1] as Vector3).is_equal_approx(Vector3(-0.2, 0.8, -17.0)) and asked_again,
+		"2:00 outside: the screen goes black with the nod-off line (the clock's own overlay), the night pending, the hall asked for at the wake spot (-0.2, 0.8, -17.0), again 2 s later if still outside %s" % [first])
 	var hall = _t70_scene("T70HallAgain", true)
 	hall.add_to_group("main_tavern")
 	root.add_child(hall)
@@ -19483,7 +19447,7 @@ func _check_t39_spots() -> void:
 			if r is PackedVector3Array and r.size() > 1:
 				routes.append(Array(r).map(func(q): return Vector2(q.x, q.z)))
 	var psn = load("res://scripts/npcs/PatronSpawner.gd").new()
-	var tables: Array = (psn.table_positions as Array).duplicate()
+	var tables: Array = _hall_table_positions()
 	psn.free()
 	_strip_scripts(scene)
 	root.add_child(scene)

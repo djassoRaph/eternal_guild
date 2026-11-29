@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/custom/t1_low_stool.gltf" id="1_model"]
+
+[node name="LowStool" type="Node3D"]
+metadata/_note = "Tavern rebuild 2026-11-29 (layout C2). SeatPoint markers face the way the sitter looks (+Z); metadata/seat_height is the seat above the floor."
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="SeatPoint" type="Marker3D" parent="." groups=["patron_seat"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+metadata/seat_height = 0.45

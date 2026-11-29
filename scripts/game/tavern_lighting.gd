@@ -6,10 +6,10 @@
 # colour on top of the mood; "day" is the identity, so the mood Raphael picks is what he sees in play. Moods switch
 # at once (a dev/pick action, LM-4); phases blend every number over tavern_light_blend_seconds.
 #
-# The ink light (LM-3): the edge pass (edge_detection.gdshader light()) multiplies the screen by every
-# DirectionalLight reaching the EdgeQuad. So the hall keeps exactly one ("Outdoors Light") and this script NEVER
-# writes its transform, colour or energy: a mood only chooses whether it ALSO lights the hall (sun_lights_hall:
-# true = its saved cull mask, false = the EdgeQuad's layer 20 alone, a pure ink light).
+# The ink light (LM-3): the hall keeps exactly one DirectionalLight ("Outdoors Light") and this script NEVER writes
+# its transform, colour or energy: a mood only chooses whether it lights the hall (sun_lights_hall: true = its saved
+# cull mask, false = render layer 20 alone). Layer 20 was the edge pass's quad; the edge pass (edge_detection.gdshader)
+# was removed on 2026-11-29 (Raphael: "remove it altogether"), so false now means the sun lights nothing.
 #
 # Shadows are data (LM-5): a mood lists the lights that cast (shadow_lights: hearth, bar, desk, fill); candles and
 # window lights never do. Hard edges (shadow_blur 0, light_size 0). The hearth's light is scaled through hearth.gd's
@@ -34,16 +34,15 @@
 # tavern_candle_flame, show only while the mood lights the candles). The look off (the config, or key 5) also puts the
 # mood back to "today", the hall's old light (Story 25.33 review, Raphael's call "(b) swap the mood too"): key 5 is a
 # before/after; the look on puts the configured mood back. An empty hall_path (the tests' rigs) leaves the look out.
-# Dev selector (debug builds): 1 the mood, 2 the phase, 3 the cast's shading preset (anime_look.gd), 4 the edge pass on/off,
-# 5 the hall look on/off.
+# Dev selector (debug builds): 1 the mood, 2 the phase, 3 the cast's shading preset (anime_look.gd), 5 the hall look
+# on/off (4 was the edge pass on/off, removed with it on 2026-11-29).
 extends Node
 
 const GAME_CONFIG_PATH := "res://data/config/game_config.json"
 const ANIME_LOOK := preload("res://scripts/game/anime_look.gd")
-const EDGE_PASS := preload("res://scripts/game/edge_pass.gd")
 const HALL_LOOK := preload("res://scripts/game/hall_look.gd")
 const TODAY := "today"
-const INK_LAYER_MASK := 524288      # render layer 20: the EdgeQuad's alone
+const INK_LAYER_MASK := 524288      # render layer 20 alone (the removed edge pass quad's): no node draws on it
 const PHASES := ["morning", "day", "dusk", "evening", "late_night", "dawn"]
 const PHASE_ALIASES := {"reveal": "late_night"}
 const SHADOW_NAMES := ["hearth", "bar", "desk", "fill"]
@@ -425,8 +424,6 @@ func _ready() -> void:
 				(own as BaseMaterial3D).roughness = 0.0
 			mi.set_surface_override_material(0, own)
 	reload_config()
-	# the screen's edge pass by game_config "edge_pass" (deferred: the hall's camera is made current after this node)
-	_apply_edge_pass.call_deferred()
 	if not hall_path.is_empty() and hall_look_enabled():
 		HALL_LOOK.apply(get_node_or_null(hall_path), self, true)
 	for l in _group("tavern_candle") + _group("tavern_window"):
@@ -744,8 +741,6 @@ func _input(event: InputEvent) -> void:
 			var presets: Array = ANIME_LOOK.preset_names()
 			ANIME_LOOK.set_preset(presets[(presets.find(ANIME_LOOK.preset()) + 1) % presets.size()])
 			retone_cast()
-		KEY_4:
-			toggle_edge_pass()
 		KEY_5:
 			toggle_hall_look()
 		_:
@@ -769,29 +764,6 @@ func toggle_hall_look() -> bool:
 ## The hall look is off in a hall that has one to dress (a rig without a hall_path keeps the configured mood).
 func _look_off() -> bool:
 	return not hall_path.is_empty() and not HALL_LOOK.is_on(self)
-
-
-## Dev: show/hide the screen's edge pass (edge_detection.gdshader on the camera's quad, render layer 20) to see the
-## hall without the ink. Returns the new visibility (true when there is no quad).
-func toggle_edge_pass() -> bool:
-	var q := edge_pass()
-	if q == null:
-		push_warning("[TavernLighting] no edge pass quad under the camera")
-		return true
-	q.visible = not q.visible
-	return q.visible
-
-
-## The camera's edge pass quad (drawn with edge_detection.gdshader), or null.
-func edge_pass() -> MeshInstance3D:
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var qs: Array = EDGE_PASS.quads(cam)
-	return qs[0] if not qs.is_empty() else null
-
-
-func _apply_edge_pass() -> void:
-	if is_inside_tree():
-		EDGE_PASS.apply(get_viewport().get_camera_3d())
 
 
 ## Re-tone every body in the hall with the active shading preset (each toned body's mesh parents).
@@ -829,8 +801,7 @@ func _show_label() -> void:
 		_label.add_theme_constant_override("outline_size", 4)
 		layer.add_child(_label)
 	var c := current()
-	var q := edge_pass()
-	_label.text = "[1] mood %s  [2] phase %s  [3] preset %s  [4] edges %s  [5] hall %s" % [c.mood, c.phase, c.preset,
-		"off" if q and not q.visible else "on", "new" if HALL_LOOK.is_on(self) else "old"]
+	_label.text = "[1] mood %s  [2] phase %s  [3] preset %s  [5] hall %s" % [c.mood, c.phase, c.preset,
+		"new" if HALL_LOOK.is_on(self) else "old"]
 	_label.visible = true
 	_label_left = 3.0

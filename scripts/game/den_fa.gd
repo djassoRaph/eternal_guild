@@ -10,9 +10,12 @@
 # there for Epic 10's beats (the walk to the bar, the point at the pillar).
 # No autoload, not a patron, no physics body (the bench collider must not push him): a hand-placed
 # scene with one small script (J7), driven by an AnimationTree state machine built here.
-# Story 25.32: his realistic body (g9_den_fa_real_v6.glb: his own rig, no bone wings, R-8; v6 has broader shoulders and
-# legs on the same rig and clips, so the seat and mask constants below hold) takes the cast's runtime look:
-# `look` "realistic" (or "anime") runs anime_look.apply on him in _ready; anime_look keeps his mirror mask as imported.
+# Story 25.32: his realistic body takes the cast's runtime look: `look` "realistic" (or "anime") runs anime_look.apply
+# on him in _ready; anime_look keeps his mirror mask as imported. Since 2026-11-29 the body is g9_den_fa_real_v8.glb:
+# his own rig plus golden dragon wings (wing bones on d_chest), a smaller head and longer wings. The wings fold in
+# the clips themselves: tucked seated, 45 % folded standing (Idle, Point), 80 % walking. The seat's root moved
+# 0.30 m to his right with them (SEAT_SIDE 0.78), so the wings clear the chimney and bench whichever way he turns
+# there; the mask constants below are v8's, measured at that root (real_den_fa_check.numbers).
 #
 # One E never does two things (J6): while seated he claims his TalkZone with the scene's ZonePromptUI,
 # which gives E and the prompt to the nearest zone the player stands in (the hearth's fire and the cat
@@ -28,13 +31,14 @@ const FIRST_CONTACT_FLAG := "den_fa_first_contact"   # set by the file's first_c
 const FLAG_PREFIX := "den_fa_"    # a state's entry title <state>_enter is seen once den_fa_<state>_enter is set
 const DEN_FA_STATES := ["early", "mid", "late"]   # his states in order (GameManager.den_fa_state, Story 10.3)
 const DEN_FA_HIP_BACK := 0.55     # his root (feet) stands this far in front of the seat marker ...
-const SEAT_SIDE := 0.48           # ... and this far to his right (the room side): he stands up clear of the chimney
+const SEAT_SIDE := 0.78           # ... and this far to his right (the room side): he and his wings stand clear of the chimney
+                                  # (0.48 before v8's wings; the Sit clip's hips are placed from this root: keep them equal)
 const SEAT_HEIGHT := 0.45         # the bench top above his feet
 const WALK_SPEED := 1.1           # m/s, the Walk clip's stride (about 1.4 m per 1.25 s cycle)
 const TURN_SECONDS := 0.6
 const COOLDOWN := 3.0
-const MASK_SEATED := Vector3(0.107, 1.762, -0.269)   # the mask surface's centre from his root (x his left, z forward), Sit
-const MASK_STANDING := Vector3(-0.009, 2.375, 0.217) # ... Idle (Story 25.32: re-measured on the realistic body in Blender)
+const MASK_SEATED := Vector3(0.446, 1.826, -0.295)   # the mask surface's centre from his root (x his left, z forward), Sit
+const MASK_STANDING := Vector3(-0.007, 2.434, 0.177) # ... Idle (v8, measured in Blender 2026-11-29 at the 0.78 root)
 const BUBBLE_SEATED := 2.44       # seated head top (the ear tips) + 0.1: where the fallback prompt label floats
 const ANIME_LOOK := "res://scripts/game/anime_look.gd"   # loaded by path (no class_name)
 const LOOKS := ["realistic", "anime"]
@@ -127,7 +131,7 @@ func _ready() -> void:
 	_prompt_label.font_size = 40
 	_prompt_label.outline_size = 10
 	_prompt_label.modulate = Color(1, 1, 0)
-	_prompt_label.position = Vector3(0, BUBBLE_SEATED + 0.2, 0)   # he is only talkable seated
+	_prompt_label.position = Vector3(MASK_SEATED.x, BUBBLE_SEATED + 0.2, 0)   # he is only talkable seated: over his seated head
 	_prompt_label.visible = false
 	add_child(_prompt_label)
 
@@ -283,9 +287,15 @@ func _turn_to(yaw: float, then: Callable) -> void:
 		then.call())
 
 
+## E's distance anchor while he is seated (he claims only then), from his root (x his left): over his seated body,
+## where the root stood before v8 moved it 0.30 m to his right (SEAT_SIDE 0.48 -> 0.78). DenFa.tscn's TalkZone
+## sphere is shifted the same, so the hand-off of E between him, the cat and the fire is unchanged.
+const TALK_ANCHOR := Vector3(0.30, 0.0, 0.0)
+
+
 func _claim() -> void:
 	if _prompt_ui and is_instance_valid(_prompt_ui):
-		_prompt_ui.claim(_talk, PROMPT, self)
+		_prompt_ui.claim(_talk, PROMPT, to_global(TALK_ANCHOR))
 
 
 func _process(delta: float) -> void:

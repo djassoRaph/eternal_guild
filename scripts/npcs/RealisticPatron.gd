@@ -8,11 +8,13 @@ const GRAVITY = 9.8
 
 # Seats and drinks (Story 25.6; re-measured for the realistic cast in Story 25.31 S2.0, R-5). The realistic
 # sit clips (REAL-1 and REAL-2, refit_sit for a 0.45 m chair) put the hips 0.397 m behind the character root,
-# the seat 0.45 m up and the soles on the floor (KayKit's: 0.40 / 0.44). Every patron_seat marker is a bar stool
-# (BarStool.tscn: b2_bar_stool_tall.gltf, seat 0.72 m, seated elbows at the 1.10 m counter top, a foot ring and a
-# footrest 0.45 m under the seat), so a patron on a seat marker stands its root on the floor SIT_HIP_BACK in front
-# of the seat centre, facing the way the marker's +Z points, and its body rides up SIT_LIFT onto the stool (the
-# soles on the footrest). Table spots (no marker) sit at the clip's own 0.45 m with no lift.
+# the seat 0.45 m up and the soles on the floor (KayKit's: 0.40 / 0.44). A patron on a seat marker stands its root on
+# the floor SIT_HIP_BACK in front of the seat centre, facing the way the marker's +Z points, and its body rides up
+# (seat height - SIT_CLIP_SEAT) onto the seat. A bar stool (BarStool.tscn, seat 0.72 m, seated elbows at the 1.10 m
+# counter top, a footrest 0.45 m under the seat) lifts it SIT_LIFT, the soles on the footrest. Since the tavern rebuild
+# (2026-11-29) a marker may carry metadata seat_height (the chairs, the fireside armchairs and benches, the low stools:
+# 0.45, no lift); without it a marker is a bar stool (BAR_STOOL_SEAT). Table spots (no marker) sit at the clip's own
+# 0.45 m with no lift.
 const SIT_HIP_BACK := 0.397
 const SIT_CLIP_SEAT := 0.45      # the sit clips' seat height (realistic bodies; KayKit's 0.44)
 const BAR_STOOL_SEAT := 0.72     # the bar stool's seat_point above the floor
@@ -59,6 +61,7 @@ var table_position: Vector3
 var entrance_position: Vector3
 var table_index: int = -1
 var seat_transform = null        # Transform3D of the patron_seat marker, or null at a table spot
+var seat_height := BAR_STOOL_SEAT   # that marker's seat above the floor (its metadata seat_height; a bar stool's 0.72 without)
 
 # Service
 var wants_service = false
@@ -445,13 +448,18 @@ func _physics_process(delta: float):
 		var time = Time.get_ticks_msec() / 1000.0
 		service_indicator.position.y = seated_head_height(INDICATOR_GAP, INDICATOR_Y) + sin(time * 3.0) * 0.15
 
-## Height above the patron's origin `gap` over its seated head: the entry's measured sit_head_top (+ SIT_LIFT on a
-## stool), or `default` on a fallback body / an entry with no measurement.
+## Height above the patron's origin `gap` over its seated head: the entry's measured sit_head_top (+ the seat's lift on
+## a marker), or `default` on a fallback body / an entry with no measurement.
 func seated_head_height(gap: float, default: float) -> float:
 	var t = body_variant.get("sit_head_top")
 	if using_fallback or not (t is float or t is int) or not is_finite(float(t)):
 		return default
-	return float(t) + (SIT_LIFT if seat_transform != null else 0.0) + gap
+	return float(t) + (sit_lift() if seat_transform != null else 0.0) + gap
+
+
+## The body's lift onto this patron's seat: its height over the sit clips' 0.45 m (a bar stool's SIT_LIFT, 0 on a chair).
+func sit_lift() -> float:
+	return maxf(seat_height - SIT_CLIP_SEAT, 0.0)
 
 
 func _navigate_with_agent(delta: float):
@@ -564,27 +572,27 @@ func _walk_home(seated: bool) -> void:
 # =============================================================================
 
 ## Where the patron's root stands to sit on a seat marker: 0.40 m in front of the seat centre
-## (along the marker's +Z, the sitter's facing), on the floor under the seat.
-static func seat_root(seat: Transform3D) -> Vector3:
+## (along the marker's +Z, the sitter's facing), on the floor `seat_h` under the seat (a bar stool's 0.72 by default).
+static func seat_root(seat: Transform3D, seat_h := BAR_STOOL_SEAT) -> Vector3:
 	var f := seat.basis.z
 	f.y = 0.0
 	f = f.normalized()
 	var p := seat.origin + f * SIT_HIP_BACK
-	p.y = seat.origin.y - SIT_SEAT_HEIGHT
+	p.y = seat.origin.y - seat_h
 	return p
 
 func _settle_on_seat(animate: bool) -> void:
 	"""Slide onto the seat's root spot and face the way the seat faces (e.g. a bar stool → the bar)."""
-	var target := seat_root(seat_transform)
+	var target := seat_root(seat_transform, seat_height)
 	var dest := Vector3(target.x, global_position.y, target.z)
 	var f: Vector3 = seat_transform.basis.z
 	if patron_body_mesh:
 		patron_body_mesh.rotation.y = atan2(f.x, f.z)
 		if animate:
-			create_tween().tween_property(patron_body_mesh, "position:y", SIT_LIFT, SIT_LIFT_SECONDS) \
+			create_tween().tween_property(patron_body_mesh, "position:y", sit_lift(), SIT_LIFT_SECONDS) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		else:
-			patron_body_mesh.position.y = SIT_LIFT
+			patron_body_mesh.position.y = sit_lift()
 	if animate:
 		create_tween().tween_property(self, "global_position", dest, 0.25)
 	else:
@@ -885,11 +893,12 @@ func to_save() -> Dictionary:
 		"model_path": current_model_path,
 	}
 
-func restore_from_save(save: Dictionary, table_pos: Vector3, entrance: Vector3, idx: int, seat = null) -> void:
+func restore_from_save(save: Dictionary, table_pos: Vector3, entrance: Vector3, idx: int, seat = null, seat_h := BAR_STOOL_SEAT) -> void:
 	table_position = table_pos
 	entrance_position = entrance
 	table_index = idx
 	seat_transform = seat
+	seat_height = seat_h
 	patron_name = save.get("name", patron_name)
 	patron_origin = save.get("origin", "")
 	patron_origin_type = save.get("origin_type", "")
@@ -951,11 +960,12 @@ func _enter_restored_state(st: int, save: Dictionary) -> void:
 			if nav_agent:
 				nav_agent.target_position = entrance_position
 
-func setup_for_table(target_table: Vector3, entrance: Vector3, idx: int, seat = null):
+func setup_for_table(target_table: Vector3, entrance: Vector3, idx: int, seat = null, seat_h := BAR_STOOL_SEAT):
 	table_position = target_table
 	entrance_position = entrance
 	table_index = idx
 	seat_transform = seat
+	seat_height = seat_h
 
 	payment_amount = randi_range(6, 12)
 

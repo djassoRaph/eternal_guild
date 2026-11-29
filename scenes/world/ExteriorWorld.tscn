@@ -1,10 +1,9 @@
-[gd_scene load_steps=89 format=4 uid="uid://c8yad3n2k4p7q"]
+[gd_scene load_steps=86 format=4 uid="uid://c8yad3n2k4p7q"]
 
 [ext_resource type="Script" uid="uid://m1w8a7v1jx7e" path="res://scripts/world/exteriorworld.gd" id="1_gqbs3"]
 [ext_resource type="Script" uid="uid://noiotjjcccpn" path="res://scripts/world/entrance_zone_exterior.gd" id="2_hxdmn"]
 [ext_resource type="Script" uid="uid://m3qqf3byxsem" path="res://scripts/camera/exterior_camera.gd" id="2_o6ei4"]
 [ext_resource type="PackedScene" uid="uid://bbwn5kvsw20fr" path="res://assets/environment/custom/a1_guild_tavern.gltf" id="s258_a1"]
-[ext_resource type="Shader" uid="uid://dluc7tau70k3i" path="res://assets/shaders/edge_detection.gdshader" id="s258_edge"]
 [ext_resource type="PackedScene" uid="uid://qlgdt2hqvybt" path="res://assets/environment/hexagons/props/crate_A_big.gltf" id="10_crateA"]
 [ext_resource type="PackedScene" uid="uid://d0wpj7pdw8ctl" path="res://assets/environment/hexagons/props/barrel.gltf" id="11_barrel"]
 [ext_resource type="PackedScene" uid="uid://beus7k3vfrjim" path="res://assets/environment/hexagons/props/tent.gltf" id="12_tent"]
@@ -120,19 +119,6 @@ _surfaces = [{
 }]
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_cxfs3")
-
-[sub_resource type="QuadMesh" id="QuadMesh_s258_edge"]
-flip_faces = true
-size = Vector2(2, 2)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_s258_edge"]
-render_priority = 0
-shader = ExtResource("s258_edge")
-shader_parameter/lightIntensity = 1.25
-shader_parameter/lineAlpha = 0.7
-shader_parameter/useLighting = true
-shader_parameter/lineHighlight = 0.2
-shader_parameter/lineShadow = 0.55
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_s2529_bounds_North"]
 size = Vector3(98, 12, 2)
@@ -275,11 +261,6 @@ projection = 1
 size = 25.0
 far = 200.0
 script = ExtResource("2_o6ei4")
-
-[node name="EdgeQuad" type="MeshInstance3D" parent="Camera3D"]
-extra_cull_margin = 16384.0
-mesh = SubResource("QuadMesh_s258_edge")
-surface_material_override/0 = SubResource("ShaderMaterial_s258_edge")
 
 [node name="Props" type="Node3D" parent="."]
 

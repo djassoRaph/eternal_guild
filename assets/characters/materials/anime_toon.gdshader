@@ -8,8 +8,8 @@
 //   ambient × shadow_level plus shadow_fill × each light (a toon shadow colour: 0 = the approved look, where an
 //   unlit pixel gets the ambient only, which in the tavern is nearly black). A lit pixel still shows its own
 //   albedo: the light band is divided by the same tint, so only the dark side changes colour;
-// - no specular, no metal, opaque. ROUGHNESS is written (> 0) because the edge pass inks only what has a
-//   roughness above 0 in the normal-roughness buffer. The ink hull is the material's next_pass (anime_look.gd).
+// - no specular, no metal, opaque. ROUGHNESS is written (> 0): the edge pass inked only what had a roughness
+//   above 0. The edge pass and the ink hull (the material's next_pass) were both removed on 2026-11-29.
 // anime_look.gd fills every uniform from the source material (albedo, its texture and filter, UV1, vertex
 // colour, emission) and from the preset's numbers (game_config.json › anime_look_presets).
 shader_type spatial;

@@ -70,7 +70,9 @@ Every new asset must look like it came in the same box as KayKit:
 - flat faces coloured from the **shared KayKit atlas**
   `assets/environment/hexagons/base/hexagons_medieval.png` (1024², 8 × 4 vertical-gradient
   swatches). No photo textures, no painted-on dirt, **no baked lighting**.
-- The Godot pixel-art and edge-detection shader adds the final look on top.
+- The Godot pixel-art and edge-detection shader adds the final look on top. *(2026-11-29: the
+  edge-detection shader, the cast's ink hull and the half-resolution pixel look are all removed: the game
+  renders at full resolution with no engine outlines.)*
 
 **The biggest risk:** AI image-to-3D tools output a dense, lumpy mesh with a painted texture and baked
 shadows. Under your shader, next to KayKit, that reads as "asset flip". The pipeline
@@ -88,7 +90,7 @@ below avoids it. Claude either **rebuilds** the asset in low-poly or **remaps** 
 **Target look (locked 2026-09-24): inked.** The style reference is the commissioned tavern
 artwork, saved as `<art>/refs/commission_tavern_pillar.webp`: confident black outlines, flat
 colours with two or three tones per material, hard Mignola-style shadow shapes. In game, most of
-this look comes from the edge-detection outlines, the flat atlas colours and hard lighting, not
+this look came from the edge-detection outlines (removed 2026-11-29), the flat atlas colours and hard lighting, not
 from the models, so the modelling rules above don't change. Picked key art: K1 inked v1, K2 =
 style test S2 v1 (it came out inked despite its "pixel" prompt), K3 inked v1.
 
@@ -129,6 +131,8 @@ assumes them. **They stay in force for characters:** metres, +Y up, origin at bo
 
 - **Units and origin:** metres; +Y up in Godot (Z-up in Blender, exported with +Y Up ON); origin
   at bottom-centre on 0,0,0; all transforms applied.
+- *(2026-11-29: the edge pass is removed, so roughness no longer switches outlines; ink that must
+  show is painted into the texture. The rule below is kept as history.)*
 - **Roughness is the outline switch.** `edge_detection.gdshader` only draws ink outlines where
   screen roughness is above 0 (`ceil(roughness)`).
   - Every normal surface: roughness above 0 (KayKit-like, about 0.5–1.0).
@@ -771,7 +775,8 @@ Frames: Blender armature space is front −Y, left +X, up +Z. Godot (x, y, z) = 
   change: the picked mood (`game_config.json` › `tavern_light_mood`, scripts/game/tavern_lighting.gd)
   sets an explicit ambient colour and the day phase scales it, so the cast's dark side is albedo ×
   the picked mood's ambient. Characters still get no light of their own (A-5).
-- **The ink light (25.23, LM-3):** the edge pass multiplies the screen by every DirectionalLight that
+- **The ink light (25.23, LM-3; the edge pass and its EdgeQuad were removed 2026-11-29, so on layer
+  20 the sun now lights nothing):** the edge pass multiplies the screen by every DirectionalLight that
   reaches its EdgeQuad, so the hall keeps exactly one, and its transform, colour (1, 0.8, 0.5) and
   energy 1.5 never change in any mood or phase. A mood only moves its cull mask: all layers (it also
   lights the hall: "today") or render layer 20, the EdgeQuad's alone (a pure ink light: the moody

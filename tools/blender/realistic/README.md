@@ -226,6 +226,47 @@ below the knee, the shins: seated, only 0.17 m separate his thigh axis from the 
 brushes the chimney corner with the 25.10 body too; logged in deferred-work). The mask is his own material
 `den_fa_mask` (metallic 1.0, roughness 0.10, #d8dde3): `anime_look.gd` › `KEEP_AS_IMPORTED` leaves it as imported.
 
+**Den Fa v7** (2026-11-28, the redesign from `<art>/picked/C_G9_den_fa_v2.png`: the black spider-web frock coat, the
+red collar and cuffs, golden dragon wings; it reopens R-8). `den_fa/real_den_fa_v7.py` builds on v6 without changing
+it: a file copy of v6's `.blend` -> `<art>/blender/g9_den_fa_real_v7.blend`, `add_wing_bones()` (16 `d_wing_*` bones
+on `DenFa_Rig`: per side the upper arm, the forearm, three two-bone fingers; the 30 body bones' rest unchanged), then
+`python den_fa/real_den_fa_v7_paint.py` (the atlas; the wings in the boxes Den Fa never used: `cloth` the scaled bones,
+`straps` the membrane, `belt` the claws), `build()` (v6's parts + v7's mid-thigh skirt, trousers over dress shoes,
+the fur tuft, the folded wings; `real_den_fa.check`), `shots(folder)`, `export()` (to `g9_den_fa_real_v7.glb`, a
+new file). Look pass only: the clips don't move the wings yet; the seated tuck (the bench leaves 0.29-0.41 m between
+his back and the wall and none on his chimney side, measured on v6's Sit) is proved next with `real_den_fa_check`.
+v7b (2026-11-29, the refine pass, same files and steps): v7's own `build_collar` (short), `build_neck` (a fur ruff),
+`build_fur` (the head's shag, cheek tufts, nape), `build_ear` (broader), `build_leg` (one tube to the shoe) and the
+wings heavier and pleated; v6's gloves kept, because fuller ones hid wood-store logs from the seated sightline
+(`CK.log_hits("Sit", t)` must stay `[]` at t 0 / 0.5 / 0.75 and `[7]` at 0.25, as v6). Before a look change, take
+`CK.clearance()` (non-wing groups) and `CK.log_hits` as the baseline and compare after.
+
+**Den Fa v8** (2026-11-29, the pick's proportions: bigger wings, a smaller head). `den_fa/real_den_fa_v8.py`: a file
+copy of v7's `.blend` -> `<art>/blender/g9_den_fa_real_v8.blend` (`new_version()`, then open it), `reproportion_rig()`
+(once: each body bone through its old -> new map, the wing bones to `WING8`), `build()` (v7b's parts built as v7b
+builds them, then moved bone by bone: the trunk by height `ZMAP`, the head `HEAD_K` 0.80, the ears `EAR_K` to the same
+2.91 m tips, the arms shortened `ARM_K` below their joints, the legs unchanged; the wings built new from `WING8`),
+`shots(folder)`. `real_den_fa_v7`'s optional arguments (`build_wing(wing=, trunk=)`, `build_skirt_half(hem=)`,
+`build_ear(turn=)`, `chain(head=, tail=)`) default to v7b, vertex for vertex. v8 moves the 30 body bones, so the 25.10
+compare (DC-3) no longer applies: the clips must be rebuilt on v8's skeleton and re-proved before `export()`.
+`den_fa/real_den_fa_v8_anims.py` does that: `build_actions(rig)` solves the wings' seated tuck on the rig (`TUCK`
+targets behind his back, the lower finger bones compressed) and builds the six clips (25.10's body poses, `IDLE_ARMS`
+and `SIT_LARM` re-aimed for the shorter arms, the wings `STAND_FOLD` 0.45 standing, `WALK_FOLD` 0.8 walking). Prove
+them with `CK.clearance()`, `CK.log_hits("Sit", t)`, `CK.self_clips(band=W.BAND8)`, `CK.proofs(band=W.BAND8)`,
+`CK.walk_route_clearance()` (`CK.set_root(seat_side)` and `CK.ROUTE_1` try another standing spot / route point).
+
+**v8 in game** (2026-11-29, Raphael: "move both"). The standing spot moved 0.30 m from the chimney: `A.SEAT_SIDE` 0.78
+(the Sit clip's hips are placed from it; `den_fa.gd` `SEAT_SIDE` matches) and `CK.ROUTE_1` (-3.10, -7.55), MainTavern's
+`bar_route[1]` (`bar_route[0]` is the seat root, (-3.712, -7.206)). The pass: `A.build_actions(DF.rig())`,
+`CK.set_root(A.SEAT_SIDE)`, the proofs above, save; then `CK.numbers()` (den_fa.gd's MASK_SEATED / MASK_STANDING /
+BUBBLE_SEATED) and `W.export()` -> `assets/characters/custom/g9_den_fa_real_v8.glb` (46 bones, 9,120 tris; its `.import`
+from v6's keys: the loop modes, no LODs; the extracted texture Lossless, mipmaps, Detect 3D off). Results at 0.78: every
+clip, the walk and Idle facing any way clear the bench / wall / chimney; Point clips the chimney only facing 60-120 deg
+off the seat (the pillar is 20 deg the other way); self-clips: the 2 lap-seam opens seated; the logs clear seated, but
+standing at the spot (Idle, the standing ends of StandUp / SitDown) he hides the store's back pair (slots 8, 9; clear
+at 0.48). When the MCP can't reach Blender, the same calls run headless: `blender.exe -b <the .blend> --python <script>`
+with the runner's sys.path preamble.
+
 **The Cat** (`cat/`): planned in 25.32 from her concept pick (`C_G11_the_cat`); not built yet.
 
 ## Budgets (AH-15)

@@ -24,7 +24,18 @@ YAW = math.atan2(FWD.x, FWD.z)
 RIGHT = Vector((-FWD.z, 0.0, FWD.x))                 # his right, the room side
 ROOT_G = SIT_POINT + FWD * DA.HIP_BACK + RIGHT * DA.SEAT_SIDE
 ROOT_G.y = SIT_POINT.y - DA.SEAT_UP
-BENCH = ((-4.87, -4.13), (0.10, 0.55), (-8.05, -7.27))
+
+
+def set_root(seat_side=None):
+    """Move the seat's root (den_fa.gd seat_root: HIP_BACK ahead, seat_side to his right; default 25.10's
+    DA.SEAT_SIDE) for every check after it (real_den_fa_v8_anims tries a root further from the chimney)."""
+    global ROOT_G
+    ROOT_G = SIT_POINT + FWD * DA.HIP_BACK + RIGHT * (DA.SEAT_SIDE if seat_side is None else seat_side)
+    ROOT_G.y = SIT_POINT.y - DA.SEAT_UP
+    return ROOT_G
+
+
+BENCH =((-4.87, -4.13), (0.10, 0.55), (-8.05, -7.27))
 WALL_X = -4.83
 CHIMNEY_Z, CHIMNEY_Y, CHIMNEY_X = -7.97, 0.68, -3.40
 LOGS_G = [Vector((-4.49, y, -7.445 - 0.115 * i)) for i in range(5) for y in (0.16, 0.265)]   # 10 slots (WoodStore)
@@ -129,7 +140,9 @@ def clearance():
     return total, rep
 
 
-ROUTE_1 = Vector((-3.3, 0.1, -7.8))     # bar_route's second point: his walk leaves the seat root toward it (and returns)
+# bar_route's second point: his walk leaves the seat root toward it (and returns). (-3.10, -7.55) since 2026-11-29 (was
+# (-3.3, -7.8), which crossed the chimney corner: deferred-work), moved with v8's seat root (set_root(0.78))
+ROUTE_1 = Vector((-3.10, 0.1, -7.55))
 WALK_SPEED = 1.1
 
 
@@ -220,7 +233,11 @@ def _polys_in(ob, verts):
     return [i for i, p in enumerate(ob.data.polygons) if all(v in verts for v in p.vertices)]
 
 
-def _sel():
+BAND = (0.70, 1.10)        # check (b)'s thigh band (rest z): v6's knee-length coat; v8's shorter coat passes its own
+
+
+def _sel(band=None):
+    lo, hi = band or BAND
     arm, ob = _rig_body()
     DF.rest(arm)
     rest = np.array([v.co[:] for v in ob.data.vertices])
@@ -238,7 +255,7 @@ def _sel():
         if ws and max(ws)[1].startswith("d_thigh."):
             side[int(i)] = max(ws)[1][-1]
     thighs = np.array([i for i in legs if int(i) in side])
-    band = thighs[(rest[thighs][:, 2] > 0.70) & (rest[thighs][:, 2] < 1.10)]
+    band = thighs[(rest[thighs][:, 2] > lo) & (rest[thighs][:, 2] < hi)]
     return {"arm": arm, "ob": ob, "rest": rest, "coat_polys": _polys_in(ob, coat_front), "skirt_polys": _polys_in(ob, skirt),
             "band": band, "side": side, "gloves": gloves, "sleeves": sleeves,
             "cuffs": {s: np.array(sorted(i for i in _region_verts(ob, ("roll",)) if (rest[i][0] > 0) == (s == "L"))) for s in "LR"},
@@ -344,9 +361,10 @@ A_CLIPS = ("Idle", "Point", "Sit")
 B_CLIPS = ("Walk", "Sit", "StandUp", "SitDown")
 
 
-def self_clips(step=2):
-    """(a) in Idle, Point and Sit; (b) in Walk, Sit, StandUp, SitDown; (c) every clip; every key frame (step)."""
-    sel = _sel()
+def self_clips(step=2, band=None):
+    """(a) in Idle, Point and Sit; (b) in Walk, Sit, StandUp, SitDown; (c) every clip; every key frame (step).
+    band: check (b)'s thigh band (default BAND)."""
+    sel = _sel(band)
     band, cov = _covered(sel)
     arm, ob = sel["arm"], sel["ob"]
     place(arm, False)
@@ -378,7 +396,7 @@ def self_clips(step=2):
     return total, rep
 
 
-def proofs():
+def proofs(band=None):
     """Every check reports on a deliberately bad pose (else its zero proves nothing): world (the rig sunk 0.3 m into
     the bench in Sit), logs (a pose with both legs straight out over the store), (a) the left hand pushed into the
     coat's belly, (b) the left thigh swung out and up through the skirt, (c) the left hand pushed 9 cm back up into its cuff and 6 cm sideways (through its wall)."""
@@ -398,7 +416,7 @@ def proofs():
         bad['d_thigh.%s' % s] = {'r': [('X', -60), ('Z', -45)]}
         bad['d_shin.%s' % s] = {'r': [('X', 0)]}
     out["logs"] = len(log_hits(pose=bad))
-    sel = _sel()
+    sel = _sel(band)
     _covered(sel)
     arm = sel["arm"]
     place(arm, False)

@@ -27,7 +27,7 @@
 			"colour": "#1b4a4c",
 			"plate": "mask",
 			"portrait_source": {
-				"model": "res://assets/characters/custom/g9_den_fa_real_v6.glb",
+				"model": "res://assets/characters/custom/g9_den_fa_real_v8.glb",
 				"look": "realistic",
 				"clip": "Idle",
 				"time": 0.0,

@@ -26,8 +26,6 @@ func _ready() -> void:
 	pause_menu.set_script(preload("res://scripts/menus/pause_menu.gd"))
 	pause_menu.handles_escape = true
 	add_child(pause_menu)
-	# the screen's edge pass by game_config "edge_pass" (scripts/game/edge_pass.gd)
-	preload("res://scripts/game/edge_pass.gd").apply(get_node_or_null("Camera3D"))
 	# the exterior look (scripts/world/exterior_look.gd; brainstorm 2026-11-03: Raphael's Octopath shot): always there,
 	# it reads game_config "exterior_look" (true when absent) itself, so dev key 5 can turn it on when the config is off
 	var look: Node = preload("res://scripts/world/exterior_look.gd").new()

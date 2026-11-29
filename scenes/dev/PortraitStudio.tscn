@@ -1,8 +1,6 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/dev/portrait_studio.gd" id="1_studio"]
-[ext_resource type="Shader" uid="uid://dluc7tau70k3i" path="res://assets/shaders/edge_detection.gdshader" id="2_edge"]
-
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_mirror"]
 sky_top_color = Color(0.03, 0.025, 0.025, 1)
 sky_horizon_color = Color(1, 0.72, 0.42, 1)
@@ -42,20 +40,6 @@ disable_receive_shadows = true
 
 [sub_resource type="QuadMesh" id="QuadMesh_backdrop"]
 size = Vector2(4, 4)
-
-[sub_resource type="QuadMesh" id="QuadMesh_edge"]
-flip_faces = true
-size = Vector2(2, 2)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
-render_priority = 0
-shader = ExtResource("2_edge")
-shader_parameter/lightIntensity = 1.25
-shader_parameter/lineAlpha = 0.7
-shader_parameter/useLighting = true
-shader_parameter/lineHighlight = 0.2
-shader_parameter/lineShadow = 0.55
-shader_parameter/linePixels = 4.0
 
 [node name="PortraitStudio" type="Node3D"]
 script = ExtResource("1_studio")
@@ -108,12 +92,6 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 3)
 fov = 24.0
-
-[node name="EdgeQuad" type="MeshInstance3D" parent="SubViewportContainer/Studio/Camera3D"]
-unique_name_in_owner = true
-extra_cull_margin = 16384.0
-mesh = SubResource("QuadMesh_edge")
-surface_material_override/0 = SubResource("ShaderMaterial_edge")
 
 [node name="Backdrop" type="MeshInstance3D" parent="SubViewportContainer/Studio/Camera3D"]
 unique_name_in_owner = true

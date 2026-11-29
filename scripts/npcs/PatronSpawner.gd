@@ -12,6 +12,9 @@ const PATRON_SCENE = preload("res://scenes/npcs/RealisticPatron.tscn")
 var entrance_position = Vector3(8.7, 0.0, 3.3)
 
 
+# The fallback table spots, for a scene without seat markers (the tests' stand-in halls). MainTavern sets its own to
+# none since the tavern rebuild (2026-11-29, layout C2): every table there has chairs, each a seat marker, and these
+# five old west-table spots (x -4.2..-1.5, z -3.5..-0.9) lie where the bard's stage and its tables are now.
 var table_positions = [
 	Vector3(-3.847, 0.0, -0.915),   # Table 1 - adjust these!
 	Vector3(-2.1, 0.0, -2.5),   # Table 2
@@ -20,8 +23,8 @@ var table_positions = [
 	Vector3(-1.5, 0.0, -1.2),
 ]
 
-# Seats (Story 25.6): scene seats first (Marker3D nodes in group "patron_seat", e.g. the bar stools),
-# then the table spots above as the fallback (the tables get seat markers in Story 25.26).
+# Seats (Story 25.6): scene seats first (Marker3D nodes in group "patron_seat": the bar stools, and since the tavern
+# rebuild the chairs, the fireside armchairs and benches), then the table spots above as the fallback.
 # Each seat: {"approach": Vector3 (nav target), "sit": Transform3D of the marker, or null at a table spot}.
 # occupied_tables / table_index keep their names (saves store table_index) but index this list.
 var seats: Array = []
@@ -183,31 +186,36 @@ func can_spawn_patron() -> bool:
 const SEAT_APPROACH_BACK := 0.3
 
 ## Seats from scene markers first, then each fallback spot unless it is within 0.8 m of a scene seat.
-## With no scene seats this is exactly the old table list.
-static func build_seats(seat_transforms: Array, fallback_positions: Array) -> Array:
+## With no scene seats this is exactly the old table list. `seat_heights` (one per marker, the tavern rebuild's
+## metadata seat_height) defaults each missing one to a bar stool's; every seat records it as "height".
+static func build_seats(seat_transforms: Array, fallback_positions: Array, seat_heights: Array = []) -> Array:
 	var out := []
-	for t in seat_transforms:
-		var f: Vector3 = (t as Transform3D).basis.z
+	for i in seat_transforms.size():
+		var t: Transform3D = seat_transforms[i]
+		var h: float = float(seat_heights[i]) if i < seat_heights.size() else RealisticPatron.BAR_STOOL_SEAT
+		var f: Vector3 = t.basis.z
 		f.y = 0.0
-		var app: Vector3 = RealisticPatron.seat_root(t) - f.normalized() * SEAT_APPROACH_BACK
-		out.append({"approach": app, "sit": t})
+		var app: Vector3 = RealisticPatron.seat_root(t, h) - f.normalized() * SEAT_APPROACH_BACK
+		out.append({"approach": app, "sit": t, "height": h})
 	for p in fallback_positions:
 		var near := false
 		for s in out:
-			var r: Vector3 = RealisticPatron.seat_root(s.sit) if s.sit != null else s.approach
+			var r: Vector3 = RealisticPatron.seat_root(s.sit, s.height) if s.sit != null else s.approach
 			if s.sit != null and Vector2(r.x - p.x, r.z - p.z).length() < 0.8:
 				near = true
 				break
 		if not near:
-			out.append({"approach": p, "sit": null})
+			out.append({"approach": p, "sit": null, "height": RealisticPatron.SIT_CLIP_SEAT})
 	return out
 
 func _collect_seats() -> void:
 	var marks := []
+	var heights := []
 	for n in get_tree().get_nodes_in_group("patron_seat"):
 		if n is Node3D and (n as Node3D).is_inside_tree():
 			marks.append((n as Node3D).global_transform)
-	seats = build_seats(marks, table_positions)
+			heights.append(float(n.get_meta("seat_height", RealisticPatron.BAR_STOOL_SEAT)))
+	seats = build_seats(marks, table_positions, heights)
 	print("PatronSpawner: %d seats (%d from the scene, %d table spots)" % [seats.size(), marks.size(), seats.size() - marks.size()])
 
 # Story 25.31 (AC 12; re-measured in the code review, P3): the widest seated half-width (Sit_Chair_Idle, every frame,
@@ -231,7 +239,8 @@ static func pick_seat(seat_list: Array, occupied: Array, roll: float) -> int:
 		var crowded := false
 		for j in occupied:
 			if j >= 0 and j < seat_list.size() and seat_list[i].sit != null and seat_list[j].sit != null \
-					and RealisticPatron.seat_root(seat_list[i].sit).distance_to(RealisticPatron.seat_root(seat_list[j].sit)) < SEAT_ELBOW_ROOM:
+					and RealisticPatron.seat_root(seat_list[i].sit, seat_list[i].get("height", RealisticPatron.BAR_STOOL_SEAT)).distance_to(
+						RealisticPatron.seat_root(seat_list[j].sit, seat_list[j].get("height", RealisticPatron.BAR_STOOL_SEAT))) < SEAT_ELBOW_ROOM:
 				crowded = true
 				break
 		if not crowded:
@@ -265,7 +274,8 @@ func spawn_patron():
 		seat.approach,
 		entrance_position,
 		table_index,
-		seat.sit
+		seat.sit,
+		float(seat.get("height", RealisticPatron.BAR_STOOL_SEAT))
 	)
 	
 	# Connect signals
@@ -288,7 +298,8 @@ func restore_patrons(saved: Array) -> void:
 		var patron = PATRON_SCENE.instantiate()
 		add_child(patron)  # _ready runs (random model); restore_from_save overrides it below
 		var table_pos = seats[idx].approach if idx >= 0 else entrance_position
-		patron.restore_from_save(s, table_pos, entrance_position, idx, seats[idx].sit if idx >= 0 else null)
+		patron.restore_from_save(s, table_pos, entrance_position, idx, seats[idx].sit if idx >= 0 else null,
+			float(seats[idx].get("height", RealisticPatron.BAR_STOOL_SEAT)) if idx >= 0 else RealisticPatron.BAR_STOOL_SEAT)
 		patron.patron_finished.connect(_on_patron_finished)
 		patron.wants_to_be_served.connect(_on_patron_wants_service)
 		active_patrons.append(patron)

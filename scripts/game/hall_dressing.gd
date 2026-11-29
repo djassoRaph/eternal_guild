@@ -5,7 +5,8 @@
 # candle), a horned beast skull over the hearth with two candles on the mantel (#24), a ring of hanging tankards over the back bar (#27), a living bar
 # top (#33: candles, plants, the brass service bell), old notices round the guild board (#23), past guildmasters'
 # portraits with the last frame left empty (#26), roots wrapping the hourglass pillar with runes glowing in them (#30,
-# #11), and a little dust in the light (#10). Candle lights join tavern_candle hidden with a base_energy, like the
+# #11), a little dust in the light (#10), and since the tavern rebuild (2026-11-29) a candle on every round table, a
+# few tankards left on them and a rug in the fireside arc. Candle lights join tavern_candle hidden with a base_energy, like the
 # lanterns, so the mood lights them. Positions are MainTavern's, measured 2026-11-03. Loaded by path: no class_name.
 extends RefCounted
 
@@ -16,7 +17,12 @@ const TANKARD := preload("res://assets/environment/custom/h1_tankard_empty.gltf"
 
 const BAR_CENTER := Vector3(7.74015, 0.0, -8.21504)
 const COUNTER_TOP := 1.215          # the round bar's counter, between radius 2.2 and 3.0
-const PARTITION_Z := -14.483        # the partition's hall face
+# The tavern rebuild (2026-11-29, layout C2): the partition is gone; the back 5 m of the hall is the guild dais (top
+# 0.7 m, scenes/game/GuildDais.tscn) along the back wall. The memorial (the Wall of the Fallen) and the board's old
+# notices hang on that wall now, raised by the dais.
+const BACK_WALL_Z := -19.15         # the back (north) wall's inside face
+const DAIS_RISE := 0.6              # the dais' top above the hall floor
+const BOARD_SHIFT_X := -1.0         # the guild board moved 1 m west with the rebuild (centre x 3.3): its notices follow
 const WEST_WALL_X := -4.82          # the west wall's inside face
 const CHIMNEY_X := -4.21            # the chimney breast's face above 3 m
 const HEARTH_Z := -8.96
@@ -30,8 +36,8 @@ const TROPHY_CANDLE_DZ := 0.24
 const TROPHY_LIGHT_AT := Vector3(0.4, 0.55, 0.0)
 const TROPHY_LIGHT_ENERGY := 0.9
 const TROPHY_LIGHT_RANGE := 2.2
-## The memorial: a shelf centred here on the partition, between the two banners.
-const MEMORIAL_X := 11.0
+## The memorial (the Wall of the Fallen): a shelf centred here on the back wall, on the dais, right of the guild desk.
+const MEMORIAL_X := 12.2
 ## The bar top (angle in degrees round the bar centre, atan2(z, x); the staff opening is at -90): candles, plants, bell.
 const BAR_CANDLES := [-30.0, 160.0, -150.0]
 const BAR_PLANTS := [15.0, -125.0]
@@ -58,12 +64,24 @@ const ROOT_ANGLES := [115.0, 145.0, 265.0, 290.0]
 const CANDLE_ENERGY := 0.45
 const FLAME_GROUP := "tavern_candle_flame"   # hall_look.gd's: the lit flames TavernLighting shows with the candles
 const CANDLE_COLOR := Color(1.0, 0.7, 0.4)
+## The tavern rebuild's tables (2026-11-29, layout C2): every round table under the hall (RoundTable.tscn, top
+## 0.76 m) gets a candle in the middle (lit by the mood), and every TABLE_TANKARD_EVERY-th one an empty tankard.
+const ROUND_TABLE_SCENE := "res://scenes/game/tavern/RoundTable.tscn"
+const TABLE_TOP := 0.76
+const TABLE_CANDLE_ENERGY := 0.35
+const TABLE_CANDLE_RANGE := 1.8
+const TABLE_TANKARD_EVERY := 3
+## The rug in the fireside arc (on the hearth's flagstones, hall floor 0.1): an oval clear of the benches, the
+## armchairs (their inner edges 2.6 m from the arc's centre) and the cat's basket.
+const RUG_CENTER := Vector3(-1.9, 0.1, -9.3)
+const RUG_RADII := Vector2(0.95, 1.25)
 
 static var _mats := {}
 
 
-## Build the dressing under `props`; returns how many of each it made.
-static func build(props: Node3D) -> Dictionary:
+## Build the dressing under `props`; returns how many of each it made. `nav` (MainTavern's TavernNavigation) is where
+## the round tables are found for their candles; without it the tables get none.
+static func build(props: Node3D, nav: Node = null) -> Dictionary:
 	props.add_child(_memorial())
 	props.add_child(_trophy())
 	var ring := _tankard_ring()
@@ -77,11 +95,16 @@ static func build(props: Node3D) -> Dictionary:
 	for k in ROOT_ANGLES.size():
 		props.add_child(_root(k))
 	props.add_child(_dust())
+	props.add_child(_hearth_rug())
+	var tables := _table_dressing(props, nav)
+	props.add_child(tables)
 	# counted from what was built, not from the loops' bounds
 	var count := func(parent: Node, pattern: String) -> int: return parent.find_children(pattern, "", false, false).size()
 	return {"memorial": count.call(props, "MemorialWall"), "trophy": count.call(props, "BeastTrophy"),
 		"tankards": count.call(ring, "Tankard*"), "bar_top": top.get_child_count(), "notices": count.call(props, "OldNotice*"),
-		"portraits": count.call(props, "Portrait*"), "roots": count.call(props, "Root*"), "dust": count.call(props, "Dust")}
+		"portraits": count.call(props, "Portrait*"), "roots": count.call(props, "Root*"), "dust": count.call(props, "Dust"),
+		"rug": count.call(props, "HearthRug"), "table_candles": count.call(tables, "TableCandle*"),
+		"table_tankards": count.call(tables, "TableTankard*")}
 
 
 # ---------------------------------------------------------------- materials and parts ----------------------------
@@ -237,12 +260,13 @@ static func _round(deg: float, r: float, y: float) -> Vector3:
 
 # ---------------------------------------------------------------- the pieces --------------------------------------
 
-## The memorial wall on the partition: a shelf of fallen adventurers' helmets with brass name plates, a shield with a
-## crossed sword and axe above, and a memorial candle.
+## The memorial wall on the back wall, on the dais (raised by DAIS_RISE): a shelf of fallen adventurers' helmets with
+## brass name plates, a shield with a crossed sword and axe above, and a memorial candle.
 static func _memorial() -> Node3D:
 	var m := Node3D.new()
 	m.name = "MemorialWall"
-	var z := PARTITION_Z
+	m.position.y = DAIS_RISE
+	var z := BACK_WALL_Z
 	var shelf_y := 1.95
 	m.add_child(_part(_box(Vector3(2.0, 0.05, 0.22)), _wood(), Vector3(MEMORIAL_X, shelf_y, z + 0.11)))
 	for dx in [-0.8, 0.8]:
@@ -384,7 +408,7 @@ static func _notice(i: int, spec: Array) -> MeshInstance3D:
 	mat.shader = PAPER_SHADER
 	mat.set_shader_parameter("seed", float(i) * 1.37 + 0.5)
 	mat.set_shader_parameter("age", 0.5 + 0.08 * i)
-	var mi := _part(quad, mat, Vector3(spec[0], spec[1], PARTITION_Z + 0.012), Vector3(0, 0, deg_to_rad(spec[2])))
+	var mi := _part(quad, mat, Vector3(spec[0] + BOARD_SHIFT_X, spec[1] + DAIS_RISE, BACK_WALL_Z + 0.012), Vector3(0, 0, deg_to_rad(spec[2])))
 	mi.name = "OldNotice%d" % (i + 1)
 	return mi
 
@@ -432,6 +456,52 @@ static func _root(k: int) -> MeshInstance3D:
 	mat.set_shader_parameter("seed", float(k) * 3.1 + 1.0)
 	mi.material_override = mat
 	return mi
+
+
+## The tables' dressing: a candle on every round table under `nav`, an empty tankard on every TABLE_TANKARD_EVERY-th
+## (none when `nav` or `props` is out of the tree: their places come from the tables' global positions).
+static func _table_dressing(props: Node3D, nav: Node) -> Node3D:
+	var root := Node3D.new()
+	root.name = "TableDressing"
+	if nav == null or not nav.is_inside_tree() or not props.is_inside_tree():
+		return root
+	var tables := nav.find_children("*", "Node3D", true, false).filter(
+		func(n: Node) -> bool: return n.scene_file_path == ROUND_TABLE_SCENE)
+	for i in tables.size():
+		var at := props.to_local((tables[i] as Node3D).global_position) + Vector3(0, TABLE_TOP, 0)
+		var c := _candle(at, TABLE_CANDLE_ENERGY, TABLE_CANDLE_RANGE)
+		c.name = "TableCandle%d" % (i + 1)
+		root.add_child(c)
+		if i % TABLE_TANKARD_EVERY == 0:
+			var mug: Node3D = TANKARD.instantiate()
+			mug.name = "TableTankard%d" % (i + 1)
+			var a := 0.9 + i * 1.7
+			mug.position = at + Vector3(cos(a) * 0.27, 0.085, sin(a) * 0.27)   # its base 0.085 under its origin
+			mug.rotation = Vector3(0, -a, 0)
+			root.add_child(mug)
+	return root
+
+
+## The rug in the fireside arc: an ink edge, a dark red border, a gold band, a red field and a gold medallion, flat ovals
+## each a hair higher than the last (the engine draws no outlines: the ink edge is a layer of its own).
+static func _hearth_rug() -> Node3D:
+	var r := Node3D.new()
+	r.name = "HearthRug"
+	r.position = RUG_CENTER
+	var layers := [
+		[1.04, Color(0.17, 0.09, 0.12)],   # the ink edge
+		[1.0, Color(0.34, 0.08, 0.09)],    # the border
+		[0.86, Color(0.60, 0.42, 0.17)],   # the gold band
+		[0.80, Color(0.50, 0.13, 0.12)],   # the field
+		[0.34, Color(0.17, 0.09, 0.12)],   # the medallion's ink
+		[0.30, Color(0.60, 0.42, 0.17)],   # the medallion
+	]
+	for k in layers.size():
+		var h := 0.008 + 0.002 * k
+		var s: float = layers[k][0]
+		r.add_child(_part(_cyl(1.0, 1.0, h, 40), _mat("rug%d" % k, layers[k][1], 0.0, 0.95), Vector3(0, h * 0.5, 0),
+			Vector3.ZERO, Vector3(RUG_RADII.x * s, 1.0, RUG_RADII.y * s)))
+	return r
 
 
 ## A little dust in the air: tiny lit motes that only show where the light is (Raphael: "not too much").

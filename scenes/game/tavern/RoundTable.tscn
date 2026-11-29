@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/custom/t1_round_table.gltf" id="1_model"]
+
+[sub_resource type="CylinderShape3D" id="Shape_top"]
+height = 0.76
+radius = 0.55
+
+[node name="RoundTable" type="Node3D"]
+metadata/_note = "Tavern rebuild 2026-11-29 (layout C2): a round table, 0.76 m, with a collider on physics layer 3 (the player's mask takes it, the patrons' does not: a seated patron's root stands 0.52 m from the centre, inside it) that the navmesh bake carves, so walkers go round it."
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Body" type="StaticBody3D" parent="."]
+collision_layer = 4
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+shape = SubResource("Shape_top")

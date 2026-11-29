@@ -27,7 +27,7 @@ const DEFAULTS := {
 	"closing_hour": 24.0,
 	"tired_warning_hour": 25.0,
 	"display_step_minutes": 10,
-	"wake_spot": [14.0, 0.5, -13.4],
+	"wake_spot": [-0.2, 0.8, -17.0],   # on the dais by the stairs up to the guildmaster's room (the tavern rebuild, 2026-11-29)
 }
 ## A patron row when the table has none for a phase: the spawner's own values (today's 20 s, 5).
 const RATE_FALLBACK := {"spawn_interval": 20.0, "max_patrons": 5}

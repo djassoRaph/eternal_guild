@@ -1,7 +1,6 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/dev/look_dev.gd" id="1_lookdev"]
-[ext_resource type="Shader" uid="uid://dluc7tau70k3i" path="res://assets/shaders/edge_detection.gdshader" id="2_edge"]
 [ext_resource type="PackedScene" uid="uid://bvnvvrun1rn04" path="res://assets/characters/models/kaykit_adventurers/Knight.glb" id="3_knight"]
 [ext_resource type="PackedScene" uid="uid://d0wpj7pdw8ctl" path="res://assets/environment/hexagons/props/barrel.gltf" id="4_barrel"]
 [ext_resource type="ArrayMesh" uid="uid://ua1d67la0dkg" path="res://assets/environment/decorations/barrel_small.obj" id="5_barrelsmall"]
@@ -31,19 +30,6 @@ height = 1.0
 albedo_color = Color(0.3, 0.78, 0.74, 1)
 roughness = 0.0
 
-[sub_resource type="QuadMesh" id="QuadMesh_edge"]
-flip_faces = true
-size = Vector2(2, 2)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
-render_priority = 0
-shader = ExtResource("2_edge")
-shader_parameter/lightIntensity = 1.25
-shader_parameter/lineAlpha = 0.7
-shader_parameter/useLighting = true
-shader_parameter/lineHighlight = 0.2
-shader_parameter/lineShadow = 0.55
-
 [node name="LookDev" type="Node3D"]
 script = ExtResource("1_lookdev")
 
@@ -56,11 +42,10 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 stretch = true
-stretch_shrink = 2
 
 [node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
 handle_input_locally = false
-size = Vector2i(960, 540)
+size = Vector2i(1920, 1080)
 render_target_update_mode = 4
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewportContainer/SubViewport"]
@@ -130,11 +115,6 @@ unique_name_in_owner = true
 transform = Transform3D(0.707107, -0.353553, 0.612373, 0, 0.866026, 0.5, -0.707107, -0.353553, 0.612373, 8.57322, 7, 8.57322)
 projection = 1
 size = 12.0
-
-[node name="EdgeQuad" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/Camera3D"]
-extra_cull_margin = 16384.0
-mesh = SubResource("QuadMesh_edge")
-surface_material_override/0 = SubResource("ShaderMaterial_edge")
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 

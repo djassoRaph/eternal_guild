@@ -1,6 +1,7 @@
 # hall_look.gd — the guild hall's look, pass 1 (brainstorm 2026-11-03, BMAD _bmad-output/brainstorming-session-2026-11-03.md:
-# "this place has history"). The b9 shell kit gets world-space materials (hall_floor.gdshader: dark worn planks, the
-# tiled ring and the compass rose round the bar; hall_wall.gdshader: ruin stone to waist height, plaster in a timber
+# "this place has history"). The b9 shell kit gets world-space materials (hall_floor.gdshader: since the tavern rebuild
+# of 2026-11-29, the inked planks (planks_ink_2m.png) laid toward the door, a ring of Prior stones round the bar, the
+# hearth's flagstones and the compass rose; hall_wall.gdshader: ruin stone to waist height, plaster in a timber
 # frame, soot toward the top), its beams and posts go soot-dark, and code-made placeholder props join the hall:
 # lanterns on chains (each an OmniLight3D in group tavern_candle, saved hidden with base_energy, so TavernLighting's
 # mood lights them like the hall's other candles) and two faded banners on the partition. Pass 2's set dressing
@@ -13,6 +14,7 @@
 extends RefCounted
 
 const FLOOR_SHADER := preload("res://assets/shaders/hall_floor.gdshader")
+const FLOOR_PLANKS := preload("res://assets/environment/hall/planks_ink_2m.png")   # the approved inked planks (2026-11-29)
 const WALL_SHADER := preload("res://assets/shaders/hall_wall.gdshader")
 const BANNER_SHADER := preload("res://assets/shaders/hall_banner.gdshader")
 const HALL_DRESSING := preload("res://scripts/game/hall_dressing.gd")   # pass 2: the set dressing
@@ -29,32 +31,35 @@ const PROPS_NAME := "HallLookProps"
 ## the candles (candle_scale > 0), so a dark lantern doesn't glow.
 const FLAME_GROUP := "tavern_candle_flame"
 ## The hall's numbers (MainTavern, measured 2026-11-03): the round bar's centre, the room's inside (min x, min z,
-## max x, max z), and the worn lanes (ax, az, bx, bz): door -> bar front, door -> desk, door -> the west tables,
-## bar -> hearth, bar -> notice board.
+## max x, max z), and the worn lanes (ax, az, bx, bz; the floor shader takes 8). Re-laid for the tavern rebuild
+## (2026-11-29, layout C2): door -> bar front, on to the rose and the bar's east side, door -> the stage aisle and up it
+## to the stage's step, the bar's west side -> the fireside's open side, the bar's two back corners -> the dais steps.
 const BAR_CENTER := Vector2(7.74, -8.215)
 const ROSE_CENTER := Vector2(7.74, -4.3)
 const ROOM := Vector4(-5.0, -19.3, 15.2, 4.66)
 const LANES := [
 	Vector4(9.6, 4.4, 8.6, -1.0), Vector4(8.6, -1.0, 7.74, -4.0), Vector4(8.6, -1.0, 11.4, -2.9),
-	Vector4(8.6, -1.0, 1.2, -2.6), Vector4(1.2, -2.6, -2.4, -3.4), Vector4(3.6, -8.4, -2.7, -9.2),
-	Vector4(4.4, -11.4, 4.3, -13.1),
+	Vector4(8.6, -1.0, 2.4, -1.2), Vector4(2.4, -1.2, -2.3, -1.2), Vector4(3.6, -8.4, 0.6, -8.4),
+	Vector4(4.6, -11.2, 6.0, -13.2), Vector4(11.6, -10.8, 9.8, -13.2),
 ]
-## Lanterns (x, z): over the west tables, beside the door lane (off it: a lamp on the lane hangs over walkers' heads
-## on screen), the hall's middle, the bar's east side, the notice board, the lectern corner, the keg corner, behind
-## the bar. They hang from CHAIN_TOP down to LANTERN_Y.
+## Lanterns (x, z), re-hung for the tavern rebuild (2026-11-29): over four of the stage's tables (the two inner ones
+## by the stage and the two by the aisle), beside the door lane (off it: a lamp on a lane hangs over walkers' heads on
+## screen), the bar's east side, west of the dais steps, over the fireside's north bench. They hang from CHAIN_TOP
+## down to LANTERN_Y.
 const LANTERNS := [
-	Vector2(-2.6, -3.2), Vector2(10.8, 0.4), Vector2(3.6, -0.2), Vector2(13.4, -8.6), Vector2(4.3, -12.8),
-	Vector2(-2.2, -12.4), Vector2(-1.2, 1.6), Vector2(7.7, -13.0),
+	Vector2(-2.43, -4.26), Vector2(10.8, 0.4), Vector2(1.28, -2.42), Vector2(13.4, -8.6), Vector2(3.0, -12.6),
+	Vector2(-2.2, -12.4), Vector2(-2.43, 1.86), Vector2(1.28, 0.02),
 ]
 const LANTERN_Y := 2.55
 const CHAIN_TOP := 4.0
 const LANTERN_ENERGY := 1.3
 const LANTERN_RANGE := 4.6
 const LANTERN_COLOR := Color(1.0, 0.66, 0.36)
-## Faded banners on the partition's hall side (top centre of the cloth; QuadMesh faces +z).
+## Faded banners on the back wall, either side of the guild desk on the dais (top centre of the cloth; QuadMesh faces
+## +z). They hung on the partition until the tavern rebuild (2026-11-29) took it out.
 const BANNERS := [
-	{"pos": Vector3(9.4, 3.55, -14.44), "cloth": Color(0.24, 0.33, 0.34), "seed": 1.0},
-	{"pos": Vector3(12.6, 3.55, -14.44), "cloth": Color(0.40, 0.17, 0.16), "seed": 2.0},
+	{"pos": Vector3(6.0, 3.55, -19.12), "cloth": Color(0.24, 0.33, 0.34), "seed": 1.0},
+	{"pos": Vector3(9.5, 3.55, -19.12), "cloth": Color(0.40, 0.17, 0.16), "seed": 2.0},
 ]
 const BANNER_SIZE := Vector2(0.85, 1.7)
 
@@ -97,7 +102,7 @@ static func apply(nav: Node, host: Node, on: bool) -> Dictionary:
 			props.add_child(_banner(b))
 		out.lanterns = props.find_children("Lantern*", "", false, false).size()
 		out.banners = props.find_children("Banner*", "", false, false).size()
-		out.merge(HALL_DRESSING.build(props))
+		out.merge(HALL_DRESSING.build(props, nav))
 	return out
 
 
@@ -111,6 +116,7 @@ static func floor_material() -> ShaderMaterial:
 	if _floor_mat == null:
 		_floor_mat = ShaderMaterial.new()
 		_floor_mat.shader = FLOOR_SHADER
+		_floor_mat.set_shader_parameter("planks", FLOOR_PLANKS)
 		_floor_mat.set_shader_parameter("bar_center", BAR_CENTER)
 		_floor_mat.set_shader_parameter("rose_center", ROSE_CENTER)
 		_floor_mat.set_shader_parameter("room", ROOM)
