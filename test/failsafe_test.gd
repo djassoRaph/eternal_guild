@@ -387,6 +387,7 @@ func _initialize() -> void:
 	await test_day_clock()   # Story 3.7
 	await test_bard_visit()   # Story 9.1
 	await test_bard_performs()   # Story 9.2
+	await test_bard_hooks()   # Story 9.4
 	await test_town_kit()   # Story 25.35
 	await test_story_panels()   # Story 10.1
 	test_map_distances()   # 2026-11-08: mission distances on the map
@@ -8709,7 +8710,8 @@ const D1_GM_FIELDS := ["gold", "beer_stock", "current_day", "tax_due_day", "adve
 	"codex_first_opened",   # Story 18.5: Den Fa's line about the hall's Codex, once a run
 	"day_clock_minutes", "_day_clock_warnings", "pending_night",   # Story 3.7: the day clock
 	"bard_visit", "bard_last_visit_day", "_bard_warnings",   # Story 9.1: the Bard's visit
-	"bard_performed_today", "bard_tips_today", "bard_narrates_reveal"]   # Story 9.2: his performance
+	"bard_performed_today", "bard_tips_today", "bard_narrates_reveal",   # Story 9.2: his performance
+	"quest_hooks"]   # Story 9.4: the leads from his songs
 
 
 func test_load_and_resume() -> void:
@@ -20037,6 +20039,220 @@ func _check_t40_hall(gm, dm, nm) -> void:
 	world.queue_free()
 	await process_frame
 	await process_frame
+
+
+# --- Test 42: the Bard's quest hooks (Story 9.4, Epic 9) ---
+const T42_HOOKS := "res://scripts/quests/quest_hooks.gd"
+const T42_BOARD := "res://scenes/world/world_map_board.gd"
+
+func test_bard_hooks() -> void:
+	print("[Test 42] The Bard's quest hooks (Story 9.4)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	if gm == null or wm == null or dm == null or ss == null or nm == null:
+		check(false, "the autoloads Test 42 needs")
+		return
+	if not ResourceLoader.exists(T42_HOOKS) or not gm.has_method("_maybe_add_bard_hook"):
+		check(false, "quest_hooks.gd and GameManager._maybe_add_bard_hook")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var world_keep := [wm.faction_data, wm.capital_definitions, wm.overheard_rumours.duplicate()]
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active]
+	ss.run_active = false
+	ss.save_path = T39_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T39_DIR + "/codex.dat"
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	dm.set("run_profile", "full")
+	gm.game_over_active = false
+	gm.quest_hooks = []
+	nm.clear_banners()
+
+	_check_t42_wrapper()
+	_check_t42_roll(gm, wm, nm, capture)
+	_check_t42_sources()
+
+	wm.faction_data = world_keep[0]
+	wm.capital_definitions = world_keep[1]
+	wm.overheard_rumours = world_keep[2]
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	nm.clear_banners()
+	await process_frame
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 42 never touched the real save or codex")
+	print("")
+
+
+## AC 1: the wrapper (pure).
+func _check_t42_wrapper() -> void:
+	var Q = load(T42_HOOKS)
+	var base := {"id": "slime", "name": "Clear Slimes", "reward_range": [3, 8], "duration_days": 1, "danger": 1}
+	var made: Dictionary = Q.make(5, 1, {"name": "The Drowned Bell of {place}", "description": "A bell in {place}, the {faction}'s."}, base,
+		{"place": "Mistfen Marshes", "faction": "Black Raven Company", "capital": "Khaz'Akar"}, 3, 2.0)
+	var h: Dictionary = made.hook
+	var m: Dictionary = made.mission
+	check(h == {"id": "bard_5_1", "origin": "bard", "day": 5, "expires_day": 8, "name": "The Drowned Bell of Mistfen Marshes", "place": "Mistfen Marshes",
+		"faction": "Black Raven Company", "hex_id": "", "state": "open"}
+		and m.name == "The Drowned Bell of Mistfen Marshes" and m.description == "A bell in Mistfen Marshes, the Black Raven Company's." and m.reward_range == [6, 16]
+		and m.origin == "bard" and m.hook_id == "bard_5_1" and m.expires_day == 8 and m.place == "Mistfen Marshes" and base.name == "Clear Slimes"
+		and Q.make(5, 2, {"name": "X"}, {"reward_range": [1, 1]}, {}, 1, 0.4).mission.reward_range == [1, 1],
+		"make: the hook record (origin bard, until day 5 + 3, a place and a faction from the world) and a tagged copy of the contract (renamed, reward x2: [6, 16]; the low end at least 1)")
+	var tied: Dictionary = Q.make(5, 3, {"name": "X"}, {"name": "Deliver", "reward_range": [2, 4], "posted_by": "town", "landmark": "slime_bog",
+		"monument": ["watchtower"], "teaser": "messages", "posted_in": "Dunder"}, {}, 1, 1.0).mission
+	check(Q.TEMPLATE_TIES.all(func(k): return not tied.has(k)) and tied.name == "X",
+		"make: a lead drops its template's ties to a kind of place (landmark, town, monument; 2026-11-29): it goes where the song points, by its band")
+	var hooks := []
+	Q.add(hooks, h.duplicate())
+	Q.add(hooks, {"id": "b", "day": 2, "expires_day": 4, "state": "open"})
+	Q.add(hooks, {"id": "c", "day": 2, "expires_day": 9, "state": "expired"})
+	check(Q.open(hooks).size() == 2 and Q.expired(hooks, 5).map(func(x): return x.id) == ["b"] and Q.expired(hooks, 4).is_empty()
+		and Q.for_mission_desk(hooks, 5).map(func(x): return x.id) == ["bard_5_1"] and Q.set_state(hooks, "b", "done") and not Q.set_state(hooks, "b", "lost")
+		and not Q.set_state(hooks, "zz", "done") and Q.count_on_day(hooks, 2) == 2 and Q.is_hook_mission(m) and not Q.is_hook_mission(base),
+		"open / expired (past expires_day) / for_mission_desk (the Mission Desk's stub: open and in their window) / set_state / count_on_day / is_hook_mission")
+	var fs: Dictionary = Q.from_save([h, {"id": "", "expires_day": 3, "state": "open"}, {"id": "x", "expires_day": 2.5, "state": "open"}, "junk",
+		{"id": "y", "expires_day": 7.0, "state": "done", "day": 4.0}])
+	check(Q.from_save(null).hooks.is_empty() and Q.from_save(null).warning == "" and Q.from_save("x").warning != ""
+		and fs.hooks.size() == 2 and fs.hooks[1].expires_day == 7 and fs.hooks[1].day == 4 and fs.warning != "",
+		"from_save: none silently; not a list: none with a warning; unreadable records dropped (one warning), whole numbers back")
+
+
+## AC 2-6: the roll, the contract on the map, its window, where it shows, the save.
+func _check_t42_roll(gm, wm, nm, capture) -> void:
+	wm.faction_data = {"biomes": [{"name": "Thornwood Forest"}], "rival_guild_names": ["Black Raven Company"]}
+	wm.capital_definitions = {"a": {"name": "King's Crossing"}}
+	wm.overheard_rumours = []
+	var hexes := [_t28_center()]
+	for i in 6:
+		hexes.append(_t28_hex("t42_h%d" % i, 1 + i % 3, i / 3, null))
+	wm.world_map = hexes
+	wm.chosen_center = {"id": "t28_home", "coord": Vector2i(0, 0)}
+	gm.current_day = 5
+	gm.mission_tier_unlocked = 1
+	gm.quest_hooks = []
+	var changed := [0]
+	var spy := func(): changed[0] += 1
+	gm.missions_changed.connect(spy)
+	var none_roll: Dictionary = gm._maybe_add_bard_hook(false, [0.5])
+	var hook: Dictionary = gm._maybe_add_bard_hook(false, [0.49, 0.0, 0.0, 0.0, 0.0])
+	var hex := {}
+	for x in wm.world_map:
+		if str(x.get("id", "")) == str(hook.get("hex_id", "")):
+			hex = x
+	var m = hex.get("active_mission")
+	var news: Array = wm.overheard_rumours.duplicate()
+	var banners: Array = _t38_banners(nm)
+	var want_line := "The Bard's song points to Thornwood Forest: a new contract is on the map until day 8."
+	check(none_roll.is_empty() and not hook.is_empty() and gm.quest_hooks.size() == 1 and m is Dictionary and m.get("hook_id") == hook.id
+		and m.get("origin") == "bard" and int(m.get("expires_day", 0)) == 8 and not str(m.get("name", "")).contains("{")
+		and ["Thornwood Forest", "Black Raven Company", "King's Crossing"].any(func(n): return str(m.get("name", "")).contains(n))
+		and gm.required_party_size(m) == 1 and news.back() == want_line and banners.has([want_line, true]) and changed[0] == 1,
+		"the roll: 0.5 at chance 0.5: none; 0.49: a lead on the map (a solo contract, renamed with a world name, origin bard, until day 8), a Latest News line and an event banner, missions_changed (%s)" % [m.get("name", "") if m is Dictionary else m])
+	var forced: Dictionary = gm._maybe_add_bard_hook(true, [0.99, 0.0, 0.0, 0.0, 0.9])
+	check(not forced.is_empty() and forced.id == "bard_5_2" and gm.quest_hooks.size() == 2, "forced (the scheduled visit's hook): a lead whatever the roll; numbered per day")
+	var keep_map: Array = wm.world_map
+	wm.world_map = []
+	var no_world: Dictionary = gm._maybe_add_bard_hook(true, [])
+	var full := [_t28_center()]
+	full.append(_t28_hex("t42_busy", 1, 0, {"name": "Busy", "reward_range": [1, 2]}))
+	wm.world_map = full
+	var no_hex: Dictionary = gm._maybe_add_bard_hook(true, [])
+	wm.world_map = keep_map
+	check(no_world.is_empty() and no_hex.is_empty() and gm.quest_hooks.size() == 2, "no world, or no free hex: no lead (nothing stored)")
+	# the window: a refresh keeps the hook's hex and still fills the others
+	var hook_hex_mission = hex.get("active_mission")
+	wm.assign_missions_to_hexes([{"name": "Fresh A", "duration_days": 1, "danger": 1, "reward_range": [1, 2]}, {"name": "Fresh B", "duration_days": 1, "danger": 1, "reward_range": [1, 2]}])
+	var kept: bool = is_same(hex.get("active_mission"), hook_hex_mission)
+	var fresh: int = wm.world_map.filter(func(x): return x.get("active_mission") is Dictionary and str(x.active_mission.get("name", "")).begins_with("Fresh")).size()
+	check(kept and fresh == 2, "a mission refresh keeps a lead on its hex for its window (WorldManager.holds_hook) and places the new contracts elsewhere")
+	# expiry: day 8 still open; day 9 gone (log line); a taken lead stays until it resolves, then it is done
+	gm.current_day = 8
+	gm._expire_quest_hooks()
+	var open_on_8: bool = load(T42_HOOKS).open(gm.quest_hooks).size() == 2
+	var adv := _t28_adv(9042, "T42 Rider", 0, 6, 6)
+	gm.adventurers = [adv]
+	var forced_hex := {}
+	for x in wm.world_map:
+		if str(x.get("id", "")) == str(forced.hex_id):
+			forced_hex = x
+	var why: String = gm.dispatch_adventurers([9042], forced_hex.get("active_mission"), str(forced.hex_id))
+	gm.current_day = 9
+	capture.lines.clear()
+	gm._expire_quest_hooks()
+	var first_expired: bool = hex.get("active_mission") == null and gm.quest_hooks[0].state == "expired" and capture.lines.has("The Bard's lead, %s, has gone cold." % hook.name)
+	var taken_kept: bool = gm.quest_hooks[1].state == "open" and forced_hex.get("active_mission") is Dictionary
+	var entry: Dictionary = gm.active_missions[-1] if not gm.active_missions.is_empty() else {}
+	gm._release_hex(entry)
+	gm.active_missions.erase(entry)
+	gm._expire_quest_hooks()
+	check(open_on_8 and why == "" and first_expired and taken_kept and gm.quest_hooks[1].state == "done"
+		and load(T42_HOOKS).for_mission_desk(gm.quest_hooks, 9).is_empty(),
+		"the window: still open on its last day; the morning after, a lead nobody took leaves the map (a log line); one someone is out on stays, and is done once it resolved; the Mission Desk's stub lists none now")
+	gm.missions_changed.disconnect(spy)
+	# the scroll's line
+	var B = load(T42_BOARD)
+	check(B.hook_text({"origin": "bard", "hook_id": "bard_5_1", "expires_day": 8}) == "From the Bard's song · until day 8" and B.hook_text({"name": "x"}) == "",
+		"the dispatch scroll says where a lead comes from and until when ('From the Bard's song · until day 8'); nothing on other contracts")
+	# the save: the records through the wrapper, the contract on its hex through world_data
+	gm.quest_hooks = []
+	gm.current_day = 5
+	var h2: Dictionary = gm._maybe_add_bard_hook(true, [0.0, 0.0, 0.0, 0.0])
+	var data: Dictionary = gm._bard_save_data()
+	var world: Dictionary = wm.get_save_data()
+	var parsed = JSON.parse_string(JSON.stringify(data))
+	var wparsed = JSON.parse_string(JSON.stringify(world))
+	gm._reset_bard_state()
+	var reset_ok: bool = gm.quest_hooks.is_empty()
+	gm._load_bard_data(parsed)
+	wm.load_save_data(wparsed)
+	var back := {}
+	for x in wm.world_map:
+		if str(x.get("id", "")) == str(h2.hex_id):
+			back = x
+	var bm = back.get("active_mission")
+	check(reset_ok and gm.quest_hooks.size() == 1 and gm.quest_hooks[0].id == h2.id and int(gm.quest_hooks[0].expires_day) == 8
+		and bm is Dictionary and bm.get("hook_id") == h2.id and int(bm.get("expires_day", 0)) == 8 and D1_GM_FIELDS.has("quest_hooks"),
+		"saved: the lead's record round-trips (New Game clears it) and its contract comes back on its hex with its tags (world_data)")
+	gm.quest_hooks = []
+
+
+## The wiring: the day's end makes the lead; the morning expires them; only GameManager and the wrapper touch the list;
+## no quest plugin's names in the code.
+func _check_t42_sources() -> void:
+	var gms := FileAccess.get_file_as_string("res://scripts/GameManager.gd")
+	check(_func_body(gms, "_end_bard_day").contains("_maybe_add_bard_hook(") and _func_body(gms, "_advance_bard").contains("_expire_quest_hooks()")
+		and _func_body(gms, "_maybe_add_bard_hook").contains("WorldManager.assign_one_mission("),
+		"the night after a performance rolls the lead; each morning expires the old ones; the lead goes on the map through WorldManager.assign_one_mission")
+	var touch := []
+	var plugin := []
+	for dir in ["res://scripts", "res://scenes", "res://systems"]:
+		for f in _t42_gd_files(dir):
+			var src := FileAccess.get_file_as_string(f)
+			var code := "\n".join(Array(src.split("\n")).filter(func(l): return not str(l).strip_edges().begins_with("#")))
+			if code.contains("quest_hooks") and not (f.ends_with("GameManager.gd") or f.ends_with("quest_hooks.gd") or f.ends_with("debug_panel.gd")):
+				touch.append(f)
+			if code.contains("QuestSystem") or code.contains("QuestManager"):
+				plugin.append(f)
+	check(touch.is_empty() and plugin.is_empty(), "only GameManager (and the wrapper) hold the hooks' list; no script calls a quest plugin directly (%s %s)" % [touch, plugin])
+
+
+static func _t42_gd_files(dir: String) -> Array:
+	var out := []
+	var d := DirAccess.open(dir)
+	if d == null:
+		return out
+	for f in d.get_files():
+		if f.ends_with(".gd"):
+			out.append(dir + "/" + f)
+	for sub in d.get_directories():
+		out.append_array(_t42_gd_files(dir + "/" + sub))
+	return out
 
 
 # --- Test 72: The kit town (Story 25.35) ---

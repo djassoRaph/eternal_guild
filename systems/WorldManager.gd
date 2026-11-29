@@ -100,19 +100,25 @@ static func is_mission_eligible(hex: Dictionary) -> bool:
 		or hex.get("biome", "") == "sea" or hex.get("is_ruin", false))
 
 
+## Story 9.4: a quest hook's contract (it carries a hook_id): a refresh keeps it on its hex until GameManager expires it.
+static func holds_hook(hex: Dictionary) -> bool:
+	var m = hex.get("active_mission")
+	return m is Dictionary and str(m.get("hook_id", "")) != ""
+
+
 func assign_missions_to_hexes(missions: Array) -> void:
 	if world_map.is_empty():
 		return
-	# Clear old, non-locked assignments.
+	# Clear old, non-locked assignments (Story 9.4: a quest hook's contract stays for its window).
 	for hex in world_map:
-		if not hex.get("locked", false):
+		if not hex.get("locked", false) and not holds_hook(hex):
 			hex["active_mission"] = null
 
 	# Eligible hexes, each annotated with its hex-distance from the tavern.
 	var center_coord := _center_coord()
 	var eligible: Array = []
 	for hex in world_map:
-		if not is_mission_eligible(hex):
+		if not is_mission_eligible(hex) or holds_hook(hex):
 			continue
 		eligible.append({"hex": hex, "d": _hex_distance(center_coord, _coord_of(hex))})
 	if eligible.is_empty():

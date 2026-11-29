@@ -2210,6 +2210,7 @@ func bard_today() -> bool:
 func _advance_bard(rolls: Array = []) -> void:
 	if game_over_active:
 		return
+	_expire_quest_hooks()   # Story 9.4: a lead past its window leaves the map
 	var v := bard_visit
 	bard_narrates_reveal = bard_performed_today   # Story 9.5: this morning's reveal is his when he played yesterday
 	if not v.is_empty() and int(v.get("day", 0)) != current_day:
@@ -2258,20 +2259,96 @@ func _end_bard_day(v: Dictionary, rolls: Array = []) -> void:
 		print("[GameManager] bard: rumour: %s" % line)
 	if bard_tips_today > 0:
 		log_message(BardRules.fill(str(lines.get("day_end", "The Bard kept {share} gold of the day's tips.")), {"share": str(bard_tips_today)}))
+	_maybe_add_bard_hook(v.get("hook") is bool and v.hook)   # Story 9.4: a lead from his songs (forced by a scheduled visit)
 
-## The Bard's words (data/narrative/bard.json, read once): rumours, the day's end, the payment suffix. {} parts missing.
+## The Bard's words (data/narrative/bard.json, read once): rumours, hooks (Story 9.4), the day's end, the payment suffix,
+## the hook lines. {} parts missing.
 var _bard_lines_cache: Dictionary = {}
 func bard_lines() -> Dictionary:
 	if _bard_lines_cache.is_empty():
 		var d = DataManager.load_data_file(BARD_DATA_PATH, {}) if DataManager.has_method("load_data_file") else {}
 		var text = d.get("text", {}) if d is Dictionary else {}
+		if not (text is Dictionary):
+			text = {}
 		_bard_lines_cache = {"rumours": d.get("rumours", []) if d is Dictionary and d.get("rumours") is Array else [],
-			"day_end": str(text.get("day_end", "")) if text is Dictionary else "",
-			"payment_suffix": str(text.get("payment_suffix", "")) if text is Dictionary else ""}
+			"hooks": (d.get("hooks", []) as Array).filter(func(h): return h is Dictionary and str(h.get("name", "")) != "") if d is Dictionary and d.get("hooks") is Array else [],
+			"day_end": str(text.get("day_end", "")), "payment_suffix": str(text.get("payment_suffix", "")),
+			"banner_hook": str(text.get("banner_hook", "")), "hook_expired": str(text.get("hook_expired", ""))}
 		if (_bard_lines_cache.rumours as Array).is_empty():
 			push_warning("[GameManager] fallback: %s has no rumours; the Bard's songs leave no news" % BARD_DATA_PATH)
 	return _bard_lines_cache
 const BARD_DATA_PATH := "res://data/narrative/bard.json"
+
+# --- Story 9.4: the Bard's quest hooks (the records behind scripts/quests/quest_hooks.gd, the one door; saved) ---
+const QuestHooks := preload("res://scripts/quests/quest_hooks.gd")
+var quest_hooks: Array = []
+
+## After a performance (the night, _end_bard_day): a lead from his songs, forced (the scheduled visit's hook) or by a
+## bard_hook_chance roll. It is a real contract on the World Map (a tier-unlocked template, solo first; renamed from a
+## bard.json hook with world names; reward x bard_hook_reward_mult; origin "bard"; until day + bard_hook_days), placed by
+## WorldManager.assign_one_mission; a line in Latest News and an event banner. No world, no template or no free hex: none
+## (a log line). Returns the hook record, or {}. `rolls` (tests): numbers in [0, 1).
+func _maybe_add_bard_hook(force: bool, rolls: Array = []) -> Dictionary:
+	var cfg := bard_config()
+	var r := rolls.duplicate()
+	var next_roll := func() -> float: return float(r.pop_front()) if not r.is_empty() else randf()
+	if not force and float(next_roll.call()) >= float(cfg.hook_chance):
+		return {}
+	var templates: Array = bard_lines().get("hooks", [])
+	if templates.is_empty() or WorldManager.world_map.is_empty():
+		print("[GameManager] bard: no hook (%s)" % ("no hook lines" if templates.is_empty() else "no world"))
+		return {}
+	var cands: Array = DataManager.generate_daily_missions_with_tiers(3, mission_tier_unlocked) if DataManager.has_method("generate_daily_missions_with_tiers") else []
+	cands = cands.filter(func(m): return m is Dictionary and m.get("reward_range") is Array)
+	if cands.is_empty():
+		print("[GameManager] bard: no hook (no contract template)")
+		return {}
+	var base: Dictionary = cands[0]
+	for m in cands:
+		if required_party_size(m) == 1:
+			base = m
+			break
+	var warn: Array = []
+	var names := BardRules.world_names(WorldManager.faction_data, WorldManager.capital_definitions, [next_roll.call(), next_roll.call(), next_roll.call()], warn)
+	_warn_bard(warn)
+	var tpl: Dictionary = templates[int(clampf(next_roll.call(), 0.0, 0.999999) * templates.size())]
+	var n := 1 + QuestHooks.count_on_day(quest_hooks, current_day)
+	var made := QuestHooks.make(current_day, n, tpl, base, names, int(cfg.hook_days), float(cfg.hook_reward_mult))
+	if not WorldManager.assign_one_mission(made.mission):
+		print("[GameManager] bard: no hook (no free hex for '%s')" % made.mission.name)
+		return {}
+	for hex in WorldManager.world_map:
+		if hex is Dictionary and is_same(hex.get("active_mission"), made.mission):
+			made.hook.hex_id = str(hex.get("id", ""))
+	QuestHooks.add(quest_hooks, made.hook)
+	var line := BardRules.fill(str(bard_lines().get("banner_hook", "")), {"place": made.hook.place, "expires": str(made.hook.expires_day), "name": made.hook.name})
+	if line != "":
+		WorldManager.overheard_rumours.append(line)   # Latest News
+		NotificationManager.show_banner(line, true)
+	print("[GameManager] bard: hook %s \"%s\" on %s until day %d" % [made.hook.id, made.hook.name, made.hook.hex_id, int(made.hook.expires_day)])
+	missions_changed.emit()
+	return made.hook
+
+## The morning (_advance_bard): an open hook whose contract left its hex (dispatched and resolved, or gone) is done; one
+## past its window (expires_day < today) and not taken leaves the map: expired, a log line.
+func _expire_quest_hooks() -> void:
+	var changed := false
+	for h in QuestHooks.open(quest_hooks):
+		var hex := _hex_record(str(h.get("hex_id", "")))
+		var on = hex.get("active_mission")
+		var holds: bool = on is Dictionary and str(on.get("hook_id", "")) == str(h.id)
+		if not holds:
+			QuestHooks.set_state(quest_hooks, str(h.id), "done")
+		elif int(h.get("expires_day", 0)) < current_day and not is_hex_taken(hex):
+			hex["active_mission"] = null
+			QuestHooks.set_state(quest_hooks, str(h.id), "expired")
+			var line := BardRules.fill(str(bard_lines().get("hook_expired", "")), {"name": str(h.get("name", ""))})
+			if line != "":
+				log_message(line)
+			print("[GameManager] bard: hook %s expired (day %d)" % [h.id, current_day])
+			changed = true
+	if changed:
+		missions_changed.emit()
 
 ## Story 9.2: a patron pays `amount` (RealisticPatron, when they finish their drink: the one payment seam). While the
 ## Bard plays today he keeps bard_rules.cut(amount, bard_tip_share) (bard_tips_today); the guild gets the rest in one
@@ -2341,7 +2418,8 @@ func debug_queue_bard(hook := false) -> bool:
 
 func _bard_save_data() -> Dictionary:
 	return {"bard_visit": bard_visit.duplicate(), "bard_last_visit_day": bard_last_visit_day,
-		"bard_performed_today": bard_performed_today, "bard_tips_today": bard_tips_today}   # Story 9.2 (D1's deferred flag)
+		"bard_performed_today": bard_performed_today, "bard_tips_today": bard_tips_today,   # Story 9.2 (D1's deferred flag)
+		"quest_hooks": quest_hooks.duplicate(true)}   # Story 9.4 (their contracts are on the hexes, in world_data)
 
 ## The saved visit, read defensively (junk -> none, with a warning; an older save -> none and 0); Story 9.2's flag and
 ## share (junk -> false / 0, with a warning).
@@ -2357,6 +2435,10 @@ func _load_bard_data(data: Dictionary) -> void:
 	bard_performed_today = p is bool and p
 	bard_tips_today = maxi(0, _save_int(data.get("bard_tips_today"), 0))
 	bard_narrates_reveal = false
+	var qh := QuestHooks.from_save(data.get("quest_hooks"))   # Story 9.4
+	if str(qh.warning) != "":
+		push_warning(qh.warning)
+	quest_hooks = qh.hooks
 
 func _reset_bard_state() -> void:
 	bard_visit = {}
@@ -2365,6 +2447,7 @@ func _reset_bard_state() -> void:
 	bard_performed_today = false
 	bard_tips_today = 0
 	bard_narrates_reveal = false
+	quest_hooks = []   # Story 9.4
 
 # === THE DAY CLOCK (Story 3.7; decision log K-14…K-19) ===
 # The time of day is GameManager's (day_clock_minutes: minutes since midnight of the day's start, 6:00 = 360, 2:00 the

@@ -778,6 +778,13 @@ static func party_text(n: int) -> String:
 	return "Party of %d" % n
 
 
+## Story 9.4: a quest hook's line on the scroll ("From the Bard's song · until day 7", DRAFT); "" for any other contract.
+static func hook_text(mission: Dictionary) -> String:
+	if str(mission.get("origin", "")) != "bard" or str(mission.get("hook_id", "")) == "":
+		return ""
+	return "From the Bard's song · until day %d" % int(mission.get("expires_day", 0))
+
+
 static func chance_text(chance: int, chosen: int, need: int) -> String:
 	if chosen <= 0 or chance < 0:
 		return "Chance of success: — (pick an adventurer)"
@@ -902,6 +909,10 @@ func _open_detail_panel(rec: Dictionary) -> void:
 		_assigned_ids.append(null)
 
 	var vbox := _make_scroll(mission)
+
+	var lead := hook_text(mission)   # Story 9.4: a lead from the Bard's song, and its window
+	if lead != "":
+		vbox.add_child(_ink_label(lead, 13, Color(0.36, 0.20, 0.34, 1.0)))
 
 	_party_label = _ink_label(party_text(_panel_n), 15, INK)
 	_party_label.visible = _panel_n > 1

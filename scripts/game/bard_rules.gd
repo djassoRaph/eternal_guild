@@ -19,11 +19,13 @@ const KEYS := {
 	"bard_schedule": "schedule", "bard_arrival_hours": "arrival_hours", "bard_arrival_delay_seconds": "arrival_delay_seconds",
 	"bard_wait_hours": "wait_hours",
 	"bard_tip_share": "tip_share", "bard_rumours_per_performance": "rumours_per_performance",   # Story 9.2
+	"bard_hook_chance": "hook_chance", "bard_hook_days": "hook_days", "bard_hook_reward_mult": "hook_reward_mult",   # Story 9.4
 }
 const DEFAULTS := {
 	"daily_chance": 0.25, "cooldown_days": 3, "min_tier": "Known", "schedule": [], "arrival_hours": [11.0, 19.0],
 	"arrival_delay_seconds": 5.0, "wait_hours": 3.0,
 	"tip_share": 0.25, "rumours_per_performance": 2,
+	"hook_chance": 0.5, "hook_days": 3, "hook_reward_mult": 2.0,
 }
 ## Story 9.2: the world names a rumour falls back to when the world data has none (MOD-7's fallbacks, as Story 8.5's).
 const NAME_FALLBACKS := {"place": "the frontier", "faction": "a rival guild", "capital": "the capital"}
@@ -74,6 +76,18 @@ static func config_from(raw: Dictionary, warn: Array = []) -> Dictionary:
 			"rumours_per_performance":
 				if _whole(v) and int(v) >= 1 and int(v) <= 5:
 					out[name] = int(v)
+					continue
+			"hook_chance":
+				if _num(v) and float(v) >= 0.0 and float(v) <= 1.0:
+					out[name] = float(v)
+					continue
+			"hook_days":
+				if _whole(v) and int(v) >= 1 and int(v) <= 30:
+					out[name] = int(v)
+					continue
+			"hook_reward_mult":
+				if _num(v) and float(v) > 0.0 and float(v) <= 10.0:
+					out[name] = float(v)
 					continue
 			"schedule":
 				if v is Array:
