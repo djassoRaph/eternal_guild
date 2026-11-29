@@ -7,6 +7,31 @@ then **front / side / top reference views**. Those images are the inputs for the
 It follows the same pattern as the sticker pipeline: a manual trigger, Code nodes, `$env` keys, and WSL paths.
 Your sticker, Odoo, and Prodigi workflows are untouched and aren't used here.
 
+## v2 (2026-11-28): Gemini and OpenAI, side by side
+
+`eternal_guild_asset_images_v2.json` ("Eternal Guild Asset Images v2", n8n id `EgAssetImgsV2x01`) replaces v1 for new
+work. It reads the same `asset_prompts.json` and the same `generated/status.json`, so nothing v1 made is regenerated.
+v1 stays in n8n untouched as the fallback.
+
+- **Two providers.** A job's `"models": ["gemini", "openai"]` makes its `variants` with each model, and the gallery
+  labels every image with the model that made it. The aliases live in the Load Jobs CONFIG: `gemini` = Nano Banana 2.1
+  (`gemini-nano-banana-2.1`), `gemini-pro` = Nano Banana Pro (`gemini-3-pro-image`), `openai` = `gpt-image-2.6-sunburst`.
+  A job without a list keeps v1's `gemini-2.5-flash-image` (Google shuts it down on 2027-03-15).
+- **Per-job options:** `image_size` (Gemini `1K`/`2K`/`4K`), `quality` (OpenAI `low`/`medium`/`high`, default
+  `medium`), `openai_size` (e.g. `1536x1024`), `background: "transparent"` (OpenAI only), and `prompt_extra`
+  (`{"gemini": "...", "openai": "..."}`, added to the prompt per provider).
+- **No more timeouts.** A "One Image at a Time" loop gives each image its own Code task, so the 300 s limit no longer
+  applies. `MAX_IMAGES_PER_RUN` (24) is now only a cost cap, and the gallery shows the estimated spend.
+- **A missing key skips that provider.** The other one still runs, and the gallery says what was skipped. Billing and
+  bad-key errors stop retrying at once, and identical errors are listed once.
+- **OpenAI setup:** in WSL, add `export OPENAI_API_KEY=...` to `~/.bashrc` (next to `GEMINI_API_KEY`), then restart
+  n8n. GPT Image models may first need API Organization Verification on platform.openai.com.
+- **Picking:** copy (don't move) the image into `picked/` and rename it to `<job id>.png`. **A job with its pick is
+  finished**: v2 makes no new images for it from any model (an OpenAI key added later, a changed reference, a moved
+  original), so nothing already decided is paid for twice. Set `"repick": true` on the job to make more.
+- **Testing without the editor:** with n8n stopped, `n8n execute --id=EgAssetImgsV2x01` runs the whole workflow from
+  the command line, with the env lines from `~/.bashrc` exported first.
+
 ## One-time setup
 
 1. Pull this branch on your PC, so that `tools/n8n/` exists inside your project folder.
@@ -57,6 +82,6 @@ Your sticker, Odoo, and Prodigi workflows are untouched and aren't used here.
 
 ## Not included (on purpose, for v1)
 
-- **GPT-image as a second generator.** You can add it later as a copy of the Generate + Save node.
+- ~~**GPT-image as a second generator.**~~ Done in v2 (above).
 - **Image-to-3D.** That's Route 2 in Blender, through the Blender MCP.
 - **An automatic "does this match KayKit?" check by Claude.** Your eye is the check for now.

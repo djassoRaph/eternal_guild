@@ -6,10 +6,403 @@
     "enabled:false skips a job. Bump 'rev' (default 1) to force a job to regenerate. 'variants' = images per prompt.",
     "views jobs use views_template with {view} replaced by each entry in 'views'. An optional 'prompt' is appended.",
     "2026-09-24: views jobs switched off. Nano Banana mostly redraws the concept's own angle instead of turning to front/side/top, so model from the picked concept + the card sizes. Set enabled:true to retry.",
-    "stage: character (Story 25.31): anime concept turnaround sheets, one job per cast member, first in the file so the 30-image cap takes the player and the Bartender (S1) and the townsfolk (S2) in run 1; picks go to picked/<id>.png (e.g. picked/C_G12_bartender.png)."
+    "stage: character (Story 25.31): anime concept turnaround sheets, one job per cast member, first in the file so the 30-image cap takes the player and the Bartender (S1) and the townsfolk (S2) in run 1; picks go to picked/<id>.png (e.g. picked/C_G12_bartender.png).",
+    "v2 (2026-11-28, eternal_guild_asset_images_v2.json): a job's optional 'models' list names model aliases from the Load Jobs CONFIG (gemini = Nano Banana 2.1, gemini-pro = Nano Banana Pro, openai = GPT Image); each model makes 'variants' images, so ['gemini', 'openai'] puts both side by side in the gallery. A job with no list keeps v1's model (gemini-2.5-flash-image), so v1's images are never re-made.",
+    "v2 options per job: image_size (Gemini 1K/2K/4K), quality (OpenAI low/medium/high), openai_size (e.g. 1536x1024), background ('transparent', OpenAI only), prompt_extra {gemini: '...', openai: '...'} appended per provider. Stages added: menu, portrait, tarot.",
+    "v2 rule (2026-11-28): a job that has its pick (picked/<id>.png) is finished: no new images for it from any model, even after a new key or a changed reference. Set \"repick\": true on the job to make more."
   ],
   "views_template": "Use the attached image as the exact design. Show the same object as a clean orthographic {view} view, like a modelling reference sheet: same shapes, proportions, colours and details, nothing added or removed. Single object only, centred, whole object in frame, plain flat light-grey background, even soft lighting, no cast shadows, no perspective distortion, no text, no labels.",
   "jobs": [
+    {
+      "id": "intro_priors",
+      "stage": "intro",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for one slide of a dark-fantasy game's opening story. Use the two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: the subject sits in the upper two thirds of the frame and well inside the edges (the picture slowly zooms in, so its edges get cropped); the bottom third is calm, dark and simple, because the story's words are printed over it. No text, no letters, no readable writing, no logo, no frame, no border. THE PRIORS. Ruins older than any kingdom on a lonely hilltop at dusk: tall standing stones and a broken stone arch of smooth grey stone that has not weathered at all, too perfect for its age, fallen blocks half-sunk in the grass; strange carved glyphs on the stones glow a faint teal. No people. A deep blue-violet sky, mist in the valley below. Ancient, silent, uncanny."
+    },
+    {
+      "id": "intro_forgetting",
+      "stage": "intro",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for one slide of a dark-fantasy game's opening story. Use the two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: the subject sits in the upper two thirds of the frame and well inside the edges (the picture slowly zooms in, so its edges get cropped); the bottom third is calm, dark and simple, because the story's words are printed over it. No text, no letters, no readable writing, no logo, no frame, no border. THE FORGETTING. A small medieval village square at evening, built right around a tall ancient stone pillar wrapped in old tree roots, faint teal light in its carved cracks; washing lines are tied to it, a market stall leans on it and a tavern's wall is built into its side. A few small villagers walk past without looking at it, seen from a distance or from behind. Warm windows, cool blue shadows. Something extraordinary that became ordinary furniture."
+    },
+    {
+      "id": "intro_you",
+      "stage": "intro",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for one slide of a dark-fantasy game's opening story. Use the two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: the subject sits in the upper two thirds of the frame and well inside the edges (the picture slowly zooms in, so its edges get cropped); the bottom third is calm, dark and simple, because the story's words are printed over it. No text, no letters, no readable writing, no logo, no frame, no border. YOU. An old adventurer's sword hung across two wooden pegs on the rough plank wall of a small dark room, a worn travelling cloak on a hook beside it, scuffed boots and a dented helmet on the floor below, dust on everything, a thin bar of grey daylight through a shutter. Nobody in the picture. A life of adventure, put away."
+    },
+    {
+      "id": "intro_letter",
+      "stage": "intro",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for one slide of a dark-fantasy game's opening story. Use the two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: the subject sits in the upper two thirds of the frame and well inside the edges (the picture slowly zooms in, so its edges get cropped); the bottom third is calm, dark and simple, because the story's words are printed over it. No text, no letters, no readable writing, no logo, no frame, no border. THE LETTER. A short folded letter lying open on a dark wooden table by candlelight, its handwriting only illegible ink strokes (no readable words), sealed with red wax pressed with an hourglass shape; a lit candle and an old iron key beside it. Close and still, warm amber light pooled in the dark."
+    },
+    {
+      "id": "intro_road",
+      "stage": "intro",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for one slide of a dark-fantasy game's opening story. Use the two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: the subject sits in the upper two thirds of the frame and well inside the edges (the picture slowly zooms in, so its edges get cropped); the bottom third is calm, dark and simple, because the story's words are printed over it. No text, no letters, no readable writing, no logo, no frame, no border. THE ROAD. A lone dirt road through wide autumn hills at dusk, a cloaked traveller with a pack and a walking staff seen from behind, small in the frame; leafless trees cast long shadows across the road; far off on the horizon, past the border hills, a low wall of unnatural darkness swallows the sky and the land. Quiet unease."
+    },
+    {
+      "id": "intro_map",
+      "stage": "intro",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for one slide of a dark-fantasy game's opening story. Use the two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: the subject sits in the upper two thirds of the frame and well inside the edges (the picture slowly zooms in, so its edges get cropped); the bottom third is calm, dark and simple, because the story's words are printed over it. No text, no letters, no readable writing, no logo, no frame, no border. THE MAP. An old hand-drawn map unrolled on a tavern table, held flat by a dagger and a tankard: coastlines, forests, mountains and rivers in faded ink and watercolour, a faint hexagonal grid over the land, no names and no writing anywhere; one single place circled in red ink. Candlelight from the side."
+    },
+    {
+      "id": "panel_the_inheritance_tavern",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for page 1 of 3 of a dark-fantasy game's story panel, \"The Inheritance\". Use the two attached images for the art style: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The first attached image also shows this very tavern: keep its building (half-timbered walls with dark beams, a steep red tile roof, a tall stone chimney, small warm windows, lanterns by the door), but NOT its isometric toy-like view. Composition: the whole picture is shown inside a framed panel with the story's words printed below it, so keep the subject well inside the edges, one clear focal point that still reads small. No text, no letters, no readable writing, no logo, no frame, no border. THE TAVERN. Arriving at dusk: the lonely two-storey tavern at the end of a cobbled path through twisted bare trees and mossy rocks, seen from the path at eye level, slightly from below, so it stands tall and quiet. Its heavy oak door stands just ajar, an old iron key with an ornate bow still turned in its lock. A blank wooden sign hangs from an iron bracket, nothing painted on it. Most windows are dark, but one downstairs window glows with warm amber firelight and another with a cold, eerie teal light from somewhere deep inside. A thin line of smoke rises from the chimney. A deep blue-violet sky with the last orange of sunset low on the horizon. No people. Quiet, welcoming and strange."
+    },
+    {
+      "id": "panel_the_inheritance_pillar",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "picked/B6_hourglass_pillar.png",
+        "refs/commission_tavern_pillar.webp"
+      ],
+      "prompt": "A cinematic 16:9 illustration for page 2 of 3 of a dark-fantasy game's story panel, \"The Inheritance\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The third attached image is the design of the pillar (keep its pale stone shaft, its bands of teal runes, the bronze-and-glass hourglass of glowing teal sand set in its middle and its broken stone crown); the fourth shows how it stands in the tavern: rising through the middle of a round wooden bar counter. Do not copy the fourth image's isometric cutaway view. Composition: the whole picture is shown inside a framed panel with the story's words printed below it, so keep the subject well inside the edges, one clear focal point that still reads small. No text, no letters, no readable writing, no logo, no frame, no border. THE PILLAR. Inside the dark, dusty, long-closed tavern hall at night, seen at eye level from just inside the door: in the middle of the room the ancient pillar of pale, smooth, unweathered stone rises from below the floor up into the shadows of the rafters, through the middle of the round wooden bar counter that circles its base. Its carved rune bands glow teal; the large hourglass in its middle is full of glowing teal sand and is the room's main light, casting long teal shadows. Around it: chairs stacked upside down on tables, cobwebs, dusty bottles on shelves, a faint warm firelight spilling in from one side. No people. Ancient, silent, uncanny: something nobody can explain."
+    },
+    {
+      "id": "panel_the_inheritance_stranger",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "picked/C_G9_den_fa_v2.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for page 3 of 3 of a dark-fantasy game's story panel, \"The Inheritance\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. REALISTIC adult proportions: NOT anime, NOT chibi. The third attached image is this character's design: keep his tall bat ears, mirror mask, black coat, red collar and cuffs, white gloves and golden dragon wings. Composition: the whole picture is shown inside a framed panel with the story's words printed below it, so keep the subject well inside the edges, one clear focal point that still reads small. No text, no letters, no readable writing, no logo, no frame, no border. THE STRANGER. In the otherwise dark tavern, by a big stone hearth with a crackling fire, a very tall, thin, otherworldly figure sits on a low wooden bench as if he has been waiting there a long time; seen from the side and a little behind, his long legs folded, white-gloved hands resting on one knee. Tall pointed bat-like ears; his face completely hidden behind a smooth, featureless, mirror-polished silver mask turned toward the fire, the flames reflected in it. A fitted black high-collared frock coat with a red standing collar and red cuffs. Huge golden dragon wings folded tight against his back like a cloak, the firelight glowing through their amber membranes. A second cup set out on the bench beside him, as if for a guest. Warm amber firelight on him, the rest of the room in cold teal-blue shadow. Calm, patient, unsettling. Never show a face: only the featureless mask."
+    },
+    {
+      "id": "N11_menu_keyart",
+      "stage": "menu",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png"
+      ],
+      "prompt": "Main menu background for a dark-fantasy tavern-management game. Use the attached illustration for the art style, the colour palette and this exact building (the same half-timbered guild tavern with its hourglass-in-a-flame sign), redrawn as a wide cinematic establishing shot from a little above. The guild tavern at blue dusk beside a lonely road: warm amber light pouring from its small arched windows and its open door, thin chimney smoke, lanterns and a lit brazier by the door, cobbles, barrels; soft haze in the valley behind, gnarled leafless trees and big boulders, a few early stars in a deep teal-blue sky. Inside is warm and safe; the world outside is sparse, mythic and a little uneasy. Composition for a title screen: the tavern sits in the right half of the frame; the left third is calm, darker, low-detail land and sky (the menu buttons go there); the top quarter is open sky (the logo goes there). Style: hand-inked comic illustration like the reference: confident variable-weight black outlines, light hatching, flat colours with two or three tones per material, hard graphic shadow shapes (Mike Mignola inspired). No text, no letters, no logo, no UI, no frame, no border."
+    },
+    {
+      "id": "N9_logo",
+      "stage": "menu",
+      "aspect": "3:2",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "background": "transparent",
+      "prompt": "A game logo, the title only. It reads exactly \"ETERNAL GUILD\" in large letters, with \"Chronicles of the\" in small letters above it, spelled exactly so. Hand-lettered fantasy display capitals with an engraved, slightly worn look: antique gold with dark ink outlines and a thin teal inner glow, like brass inlaid in old dark wood. One small emblem centred above or between the words: an hourglass inside a flame. Centred, a strong readable silhouette, no busy filigree. Only the logo: no scene, no characters, no other words, no frame.",
+      "prompt_extra": {
+        "gemini": "Plain flat solid black background around the logo (it will be cut out).",
+        "openai": "Transparent background around the logo."
+      }
+    },
+    {
+      "id": "U16_app_icon",
+      "stage": "menu",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "prompt": "A square app icon for a dark-fantasy tavern-management game that still reads at 32 pixels: the tavern's emblem, an hourglass inside a flame, gold and amber with glowing teal sand, set in a round medallion of dark wood and brass, centred and filling about 80% of the square, on a plain deep teal-blue background. Bold dark ink outlines, simple flat shapes with two tones. No text, no letters."
+    },
+    {
+      "id": "P9_den_fa_portrait",
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "picked/C_G9_den_fa.png"
+      ],
+      "prompt": "Character portrait for a dialogue box: head and shoulders, three-quarter view, the character centred with a little room above the head. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. The third attached image is this character's design: keep his mask, ears and coat. He has NO wings at all (no bone wings, no struts on his back), even though the design image shows them. DEN FA, a very tall, thin, otherworldly mage: tall pointed bat-like ears; his face completely hidden behind a smooth, featureless, mirror-polished dark metal mask (no eyes, no mouth, no features at all) that reflects the warm firelight; a worn, high-collared deep teal-blue coat (#26587e) with dark trim. He sits by the tavern hearth: warm amber firelight on one side of him, cool shadow on the other. Calm, serene, unsettling: he watches like a craftsman watches a tool. Plain dark, softly lit background. Never show what is under the mask. No text, no frame, no border."
+    },
+    {
+      "id": "P9_the_cat_portrait",
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "refs/the_cat_current.png"
+      ],
+      "prompt": "Portrait of a tavern cat: head, chest and front paws, three-quarter view, centred. Use the first two attached images only for the rendering style: a hand-drawn cel-shaded look with two-tone shading, deep hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette. The third attached image is this cat's current 3D design: keep ONLY her markings and colours: a short charcoal-grey coat, a white chest and a white muzzle, white paws, pale green eyes, a pink nose. REALISTIC cat anatomy (a real adult house cat): NOT anime, NOT cute, NO big eyes, no collar. A lean, slightly scruffy tavern cat lying on a warm hearthstone, amber firelight on her fur, half-closed eyes, calm and self-possessed: she was not invited, she stayed. Plain dark, softly lit background. No text, no frame, no border."
+    },
+    {
+      "id": "C_G11_the_cat",
+      "stage": "character",
+      "aspect": "16:9",
+      "variants": 2,
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "refs/the_cat_current.png"
+      ],
+      "prompt": "Animal turnaround sheet of ONE domestic cat shown four times side by side: side view standing (facing right), front view sitting upright, back view sitting, and curled up asleep seen from above at three-quarters. Orthographic, plain mid-grey background, no text, no labels, no frames. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette. REALISTIC cat anatomy and proportions (a real adult house cat: a small head, a long body, long legs, a long tail): NOT anime, NOT chibi, NOT cute, NO big eyes, no human features, no clothes, no collar. The third attached image is this same cat's current 3D design: keep ONLY her markings and colours: a short charcoal-grey coat, a white chest and a white muzzle, four white socks (white paws), pale green eyes, a pink nose. A lean, slightly scruffy tavern cat with a calm, self-possessed look; she was not invited, she stayed. Nothing in the image but the cat.",
+      "models": [
+        "gemini",
+        "openai"
+      ]
+    },
+    {
+      "id": "P5_card_frame_major",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "prompt": "An empty Tarot card frame for a MAJOR ARCANA card in a dark-fantasy tavern game. Hand-inked style: confident black outlines, flat colours with two tones, hard shadow shapes. Front view, perfectly flat and symmetrical left to right, the card filling the whole image edge to edge (the image IS the card). An ornate but readable border of aged brass and dark wood with thin gold linework; small motifs of tree roots, an hourglass and a flame in the corners; a small teal gem at the top centre. A top band holding an EMPTY plaque (for a Roman numeral) and a slightly taller bottom band holding an EMPTY plaque (for the card's name). The large central window is EMPTY: a perfectly flat, solid, plain dark brown-black area (#231c18) with nothing in it. No text, no numbers, no letters, no figures, no art inside the window."
+    },
+    {
+      "id": "P5_card_frame_minor",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "prompt": "An empty Tarot card frame for a MINOR ARCANA card in a dark-fantasy tavern game, plainer than a Major card's. Hand-inked style: confident black outlines, flat colours with two tones, hard shadow shapes. Front view, perfectly flat and symmetrical left to right, the card filling the whole image edge to edge (the image IS the card). A sturdy border of dark wood with worn iron corner brackets and a thin gold rule. A top band with one EMPTY round socket in its centre (for a suit icon) and a slightly taller bottom band holding an EMPTY plaque (for the card's name). The large central window is EMPTY: a perfectly flat, solid, plain dark brown-black area (#231c18) with nothing in it. No text, no numbers, no letters, no figures, no art inside the window."
+    },
+    {
+      "id": "P6_card_back",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "prompt": "The BACK of a Tarot card for a dark-fantasy tavern game, filling the whole image edge to edge. Perfectly symmetrical top to bottom and left to right (it must look the same upside down). A deep teal-blue field with a thin gold double border and small corner flourishes; at the centre a single watchful dragon's eye in teal and gold, ringed by twisting tree roots and a circle of tiny hourglasses. Hand-inked style: confident black outlines, flat colours with two tones, a little worn like an old printed card. No text, no letters."
+    },
+    {
+      "id": "P7_suit_icons",
+      "stage": "tarot",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "background": "transparent",
+      "prompt": "Four Tarot suit icons in a 2 by 2 grid, evenly spaced, each the same size and each standing alone: top left WANDS, a burning hearth torch, burnt orange (#c8722e); top right CUPS, a carved wooden goblet, blue (#5b8fd0); bottom left SWORDS, a plain worn soldier's sword pointing up, steel grey (#a9b3bc); bottom right PENTACLES, a stamped gold guild coin with a five-pointed star, gold (#c9a23a). Bold dark ink outlines, flat two-tone colours, simple shapes that read at 32 pixels. No text, no labels.",
+      "prompt_extra": {
+        "gemini": "Plain flat solid white background.",
+        "openai": "Transparent background."
+      }
+    },
+    {
+      "id": "major_01_the_magician",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "refs/commission_tavern_pillar.webp"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE MAGICIAN, the guild's master mage: a sharp, composed scholar in worn dark robes, hands raised over a glowing stone pillar wrapped in roots (teal light in its cracks; the third attached image shows the pillar and the hall), candles flaring alight around them as if by will. On the bar in front lie four tools: a torch, a wooden goblet, a sword and a gold coin. Will and craft: the tavern as a place where things are made to happen."
+    },
+    {
+      "id": "major_07_the_chariot",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE CHARIOT, the guild's champion fighter: an armoured rider on a dark warhorse charging across wild hills at dusk, a guild banner with an hourglass-in-a-flame emblem snapping behind, dust kicked up, the road ahead lit by a low sun. Goes out alone and comes back with the job done. Momentum."
+    },
+    {
+      "id": "major_08_strength",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. STRENGTH, the calm barbarian: the biggest one in the room and the quietest, a huge scarred warrior kneeling at a tavern hearth, one bare hand held out, calming a small fire spirit (a living flame with two bright eyes, trailing sparks like a shooting star) that curls around the fingers; warm ember glow on a patient face. The hand that could crush, and doesn't."
+    },
+    {
+      "id": "major_09_the_hermit",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "picked/C_G9_den_fa.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE HERMIT is Den Fa, the masked architect (the third attached image is his design: keep his mirror mask, tall bat-like ears and long teal-blue coat). He has NO wings at all (no bone wings, no struts on his back), even though the design image shows them. A very tall, thin figure descending a narrow stone stair into the dark dungeon beneath the tavern, holding a single lantern; ink-black shadow swallows everything but the flame and its reflection in his featureless mirror mask. Solitary seeking."
+    },
+    {
+      "id": "major_13_death",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. DEATH, shown without any skeleton, reaper, blood or gore: a single empty wooden chair at a tavern table in a dim hall, an untouched tankard in front of it, a small framed portrait turned to face the wall above it, one candle guttering. Absence: the one who didn't come back. Quiet and grieving, the warm light failing into cold shadow."
+    },
+    {
+      "id": "major_14_temperance",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. TEMPERANCE, the guild's brewer: a calm, broad-shouldered brewer in a leather apron pouring a steady stream of ale between two vessels, a copper kettle warm from the fire and a cool clay jug beaded with water; warm steam rises where they meet; barrels and hanging hops behind. Patience and balance."
+    },
+    {
+      "id": "major_17_the_star",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini",
+        "openai"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE STAR, the healer of the spirit: a gentle healer in a patched travelling cloak at the edge of a quiet hamlet at dusk, a lantern and rolled bandages in hand, looking up as a shooting-star fire spirit descends from a deep teal sky, one warm point of light above the dark roofs. Hope, after the worst has already happened."
+    },
     {
       "id": "C_G1_player",
       "stage": "character",
@@ -59,16 +452,49 @@
       "prompt": "Character turnaround sheet of ONE character shown three times side by side: front view, right side view, back view. Full body, standing upright, arms relaxed about 35 degrees away from the body, orthographic, plain mid-grey background, no text, no labels, no frames. Use the first two attached images only for the proportions, the rendering style and the three-view layout, NOT for their design or colours: REALISTIC adult human proportions (about 7 to 7.5 heads tall, a normal-sized head, normal-sized eyes): NOT anime, NOT chibi, NOT cute, NO big eyes. Grounded, gritty low-fantasy people drawn exactly in the style of the two attached style references: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn, patched and dirtied clothes, weathered serious faces. A hard world where adventurers die; these people have seen it. The third attached image is this same character's current 3D design (his mask, ears and coat): keep his design but redraw him in the style of the first two images. DEN FA, a mysterious non-human mage who sits by the tavern fire: much TALLER than a human (about 2.9 metres, a head and a half above a tall man), sylphlike and very thin, long-limbed and elegant; tall pointed BAT-LIKE EARS rising from his head; FOUR large ivory BONE WINGS folded down his back like a cloak (bare bone struts, no feathers, no membrane); his face is completely hidden behind a smooth, featureless, mirror-polished metal MASK (no eyes, no mouth, no features at all — it reflects the room); a long deep teal-blue Mages-Guild coat with a high collar and dark trim, worn and old; long gloved hands, empty. Calm, serene, unsettling: he watches like a craftsman watches a tool. Not a demon, not a bat-man; a constructed, otherworldly scholar. Never show what is under the mask."
     },
     {
-      "id": "C_G11_the_cat",
+      "id": "C_G9_den_fa_v2",
       "stage": "character",
       "aspect": "16:9",
-      "variants": 3,
+      "variants": 2,
+      "models": ["gemini", "gemini-pro"],
+      "image_size": "2K",
       "refs": [
         "refs/style_realistic_local_d2.png",
         "refs/style_realistic_traveller_d3.png",
-        "refs/the_cat_current.png"
+        "refs/den_fa_2015_full.png",
+        "refs/den_fa_2015_back.png"
       ],
-      "prompt": "Animal turnaround sheet of ONE domestic cat shown four times side by side: side view standing (facing right), front view sitting upright, back view sitting, and curled up asleep seen from above at three-quarters. Orthographic, plain mid-grey background, no text, no labels, no frames. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette. REALISTIC cat anatomy and proportions (a real adult house cat: a small head, a long body, long legs, a long tail): NOT anime, NOT chibi, NOT cute, NO big eyes, no human features, no clothes, no collar. The third attached image is this same cat's current 3D design: keep ONLY her markings and colours: a short charcoal-grey coat, a white chest and a white muzzle, four white socks (white paws), pale green eyes, a pink nose. A lean, slightly scruffy tavern cat with a calm, self-possessed look; she was not invited, she stayed. Nothing in the image but the cat."
+      "prompt": "Character turnaround sheet of ONE character shown three times side by side: front view, right side view, back view. Full body, standing upright, arms relaxed about 35 degrees away from the body, orthographic, plain mid-grey background, no text, no labels, no frames. Use the first two attached images only for the proportions, the rendering style and the three-view layout, NOT for their design or colours: realistic adult proportions, a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines. NOT anime, NOT chibi, NOT cute. The third and fourth attached images are this character's own design, from the front and from the back: keep his mask, his ears, his black coat and its spider webs exactly as drawn there, but REPLACE the bare golden bone wings they show with the dragon wings described below. DEN FA, a mysterious non-human mage: very tall and slender (about 2.9 metres), long-limbed and elegant. Tall pointed BAT EARS with pale pink insides rise from a tuft of light-brown fur on his head; his face is completely hidden behind a smooth, featureless, oval, mirror-polished silver MASK (no eyes, no mouth, no features at all; it reflects the room). A fitted BLACK high-collared military frock coat reaching mid-thigh, with a stiff RED standing collar, red cuffs and small round gold buttons; a large silver-white SPIDER WEB embroidered across the whole chest and a second spider web across the upper back; black trousers, black leather shoes, white gloves, hands empty. On his back a pair of large folded GOLDEN DRAGON WINGS: true dragon-wing anatomy (a strong arm bone with a hooked claw at the wrist and four long finger bones), polished gold scales along every bone, and a thin translucent amber-gold membrane stretched between the fingers, slightly ragged at the trailing edge; the wrist claws rise above his ears and the wing tips trail down to his ankles. NOT bare bones, NOT feathers. Calm, serene, unsettling: a constructed, otherworldly scholar, not a demon, not a bat-man. Never show what is under the mask."
+    },
+    {
+      "id": "K4_den_fa_codex",
+      "stage": "keyart",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": ["gemini", "gemini-pro"],
+      "image_size": "2K",
+      "refs": [
+        "refs/den_fa_2015_reading_study.png",
+        "refs/den_fa_2015_reading_codex.png",
+        "refs/den_fa_2015_full.png",
+        "refs/codex_paint_gold_dragon_eye.png"
+      ],
+      "prompt": "A finished fantasy illustration in portrait format, digitally painted like the first two attached paintings: soft painterly rendering, clean dark outlines, warm candlelight against cool blue-grey shadows. The third attached image is the character's design and the fourth is the design of his book. DEN FA, a tall, slender, non-human mage, sits in a high-backed carved wooden chair in a cluttered stone study at night, reading a large book held open in his white-gloved hands. Tall pointed bat ears with pale pink insides rise from a tuft of light-brown fur; his face is completely hidden behind a smooth, featureless, oval, mirror-polished silver mask that reflects the candle flame. He wears his fitted black high-collared military coat with a stiff red standing collar, red cuffs and small gold buttons, a large silver-white spider web embroidered across the chest. Behind him a pair of huge GOLDEN DRAGON WINGS half-open like a canopy over the chair: true dragon-wing anatomy with hooked wrist claws, polished gold scales along the bones and a translucent amber-gold membrane that the candlelight glows through. THE BOOK: a thick ancient tome bound in deep emerald-green leather; on its cover a raised gold ring with a gold line-drawn dragon curled around a DRAGON EYE: a glowing green iris with a SHARP, narrow, black vertical slit pupil; its faint green glow lights his gloved fingers. Around him: towering stacks of loose paper, a tall bookcase, a desk with a quill, an inkwell and a candle, a tall arched window with a pale storm outside. Quiet, scholarly, uncanny. No other characters. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "B15_dragon_eye_book",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": ["gemini", "gemini-pro"],
+      "image_size": "2K",
+      "refs": [
+        "refs/codex_paint_gold_dragon_eye.png",
+        "refs/codex_paint_green_slit_eye.png",
+        "refs/codex_photo_brown_stitched.png",
+        "refs/codex_photo_ornate_green_eye.png"
+      ],
+      "prompt": "A high-quality 3D render of one object, like a studio product shot of a hero prop for a fantasy game: a large, thick, ancient grimoire lying closed, seen in three-quarter view from slightly above. The first two attached images show its design (a green book with a dragon eye on the cover, cropped from two paintings); the last two attached photos show the materials and the level of sculpted detail to aim for (real moulded leather, stitched seams, metal hardware, a lifelike glass eye), NOT their colours. THE BOOK: bound in deep emerald-green leather, worn and scuffed at the edges and corners, raised bands across the spine, stitched ridges moulded into the cover leather; aged brass corner caps and a brass clasp; thick cream, deckle-edged pages. The centre of the front cover is a lifelike DRAGON EYE set into the leather between sculpted leathery lids: a glassy, wet-looking emerald-green iris with fine gold flecks and a SHARP, narrow, black vertical slit pupil, glowing softly green. Around the eye a raised GOLD ring, and a slender gold dragon drawn in raised gold line-work curls around the ring (fine scales, a small horned head, a tail curling back towards it), with thin gold filigree lines running out to the corners. Ancient, precious and alive: the eye seems to watch. Soft studio key light, a subtle rim light, a gentle contact shadow, plain dark-grey gradient background, nothing else in frame. No hands, no people. No text, no letters, no watermark."
     },
     {
       "id": "C_G19_farmer",
