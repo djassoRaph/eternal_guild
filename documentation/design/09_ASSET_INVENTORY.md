@@ -424,10 +424,15 @@ speech bubbles; narrative panels (Den Fa, Hidden Threshold, Kingdom Chronicle, n
 started); Story 10.1's story panels, `placeholder` since 2026-11-07 (`assets/ui/panels/placeholder_panel_<name>.png`,
 `tools/ui/make_placeholder_panels.py`; swap: write the inked art at the same path, or point the panel's or page's
 `illustration` in `data/narrative/panels.json` elsewhere): `the_inheritance_tavern`, `the_inheritance` (the pillar) and
-`the_inheritance_stranger` (the opening's three pages), `the_kings_request` (the King's panel), `the_first_death`
+`the_inheritance_stranger` (the opening's three pages; `in game` since 2026-11-29 as AI-generated inked art,
+`assets/ui/panels/panel_the_inheritance_<tavern|pillar|stranger>.png`, 1920x1080, Gemini Nano Banana 2.1 through the n8n
+v2 pipeline, jobs `panel_the_inheritance_<page>`, picked by Raphael; their placeholders stay as the rollback), `the_kings_request` (the King's panel), `the_first_death`
 (shipped off); the New Game intro's six slides (the Priors, the Forgetting, you, the letter, the road, the map):
-`placeholder` since 2026-11-07 (`assets/ui/panels/placeholder_intro_<id>.png`, `tools/ui/make_placeholder_intro.py`),
-the inked art to come at the same paths; New Game's map table (2026-11-08, `scripts/world/map_table.gd`): the stock
+`in game` since 2026-11-28 as AI-generated inked art (`assets/ui/panels/intro_<id>.png`, 1920x1080, Gemini Nano Banana
+2.1 through the n8n v2 pipeline, jobs `intro_<id>`; source and disclosure in that folder's LICENSE-SOURCE.md); the
+2026-11-07 placeholders (`placeholder_intro_<id>.png`, `tools/ui/make_placeholder_intro.py`) stay as the rollback; its words
+in the "Chronicle" style since 2026-11-28 (`intro.json` `text_style`: Simonetta body, the opening words in Mate SC gold
+capitals), the game's first bundled fonts (`assets/fonts/`, SIL OFL 1.1; Story 25.20's UI fonts can build on them); New Game's map table (2026-11-08, `scripts/world/map_table.gd`): the stock
 `table.glb` is real, the scroll's paper, its two rollers and the window's frame are `placeholder` (plain shapes built in
 code: a noise-textured box, cylinders, dark bars), to be replaced by modelled pieces. Sources: 04_Art_and_Interaction:42-66, EPIC_PROGRESS:9,206-252,329-346,
 05_REVEAL_REWORK_PLAN:99.

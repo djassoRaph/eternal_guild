@@ -8,6 +8,9 @@
 # Space, Enter or Right goes on (a press while the line is still writing finishes the line first); holding Esc, or the
 # Skip button, leaves at once. The words are Labels over the art, never baked into it (Story 10.1's rule), so the art
 # and the words are swapped apart. Built in code on its own CanvasLayer at 118 (Story 10.1's story-panel layer).
+# The words' look is data too (intro.json text_style, Raphael 2026-11-28: the "Chronicle" style): a body font, and each
+# slide's opening words (lead_words, per slide or the style's default) set apart in the lead font, in capitals and gold.
+# The line is laid out whole before it writes itself out (VC_CHARS_AFTER_SHAPING), so no word jumps lines while typing.
 # Nothing here blocks a new run: a missing or broken JSON means straight to the map, a slide without art shows on the
 # dark ground. No autoload state is touched, and SaveSystem never saves here (this root isn't a player_scene).
 extends Node
@@ -28,9 +31,18 @@ var _hold := 3.5
 var _skip_hold := 0.8
 var _grace := 0.3
 
+## The words' look (intro.json text_style). The defaults are the look before 2026-11-28: the theme's font, 30 px, cream.
+var _style := {
+	"font": "", "font_size": 30, "color": TEXT_COLOR,
+	"lead_font": "", "lead_font_size": 30, "lead_color": TEXT_COLOR, "lead_words": 0, "lead_spacing": 0,
+	"outline_size": 7, "shadow_size": 0,
+}
+var _body_font: Font = null
+var _lead_font: Font = null
+
 var _layer: CanvasLayer
 var _art: TextureRect
-var _line: Label
+var _line: RichTextLabel
 var _dots: Label
 var _black: ColorRect
 var _skip_fill: ColorRect
@@ -74,12 +86,12 @@ func _show(i: int) -> void:
 		push_warning("[Intro] slide '%s': no art at %s" % [s.get("id", i), path])
 	_art.pivot_offset = get_viewport().get_visible_rect().size * 0.5
 	_art.scale = Vector2.ONE
-	_line.text = str(s.get("text", ""))
+	_write_line(s)
 	_line.visible_ratio = 0.0
 	_dots.text = _dots_for(i)
 	_advance = false
 	_accept_after = Time.get_ticks_msec() + int(_grace * 1000.0)
-	var type_s := maxf(_line.text.length() / _cps, 0.3)
+	var type_s := maxf(_line.get_parsed_text().length() / _cps, 0.3)
 	_kill(_push_tween)
 	_push_tween = create_tween()
 	_push_tween.tween_property(_art, "scale", Vector2.ONE * (1.0 + PUSH), type_s + _hold + _fade * 2.0) \
@@ -113,6 +125,31 @@ func _fade_to(alpha: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(_black, "color:a", alpha, _fade)
 	await tw.finished
+
+
+## A slide's line, centred: its first lead_words words (the slide's own count, else the style's) in the lead font,
+## capitals and the lead colour, then the rest in the body font. Built with push_* calls, never BBCode, so no character
+## in the words can be read as markup.
+func _write_line(s: Dictionary) -> void:
+	var text := str(s.get("text", "")).strip_edges()
+	var n := int(s.get("lead_words", _style["lead_words"]))
+	var words := text.split(" ", false)
+	var lead := ""
+	var rest := text
+	if n > 0 and _lead_font != null and words.size() > n:
+		lead = " ".join(words.slice(0, n)).to_upper()
+		rest = " ".join(words.slice(n))
+	_line.clear()
+	_line.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+	if lead != "":
+		_line.push_font(_lead_font, int(_style["lead_font_size"]))
+		_line.push_color(_style["lead_color"])
+		_line.add_text(lead)
+		_line.pop()
+		_line.pop()
+		_line.add_text(" ")
+	_line.add_text(rest)
+	_line.pop()
 
 
 ## To black, then the world map (already loaded on its thread, or waited for under "Inking the map…").
@@ -179,6 +216,9 @@ func _load_data() -> void:
 	_hold = _num(d, "hold_seconds", _hold)
 	_skip_hold = _num(d, "skip_hold_seconds", _skip_hold)
 	_grace = _num(d, "input_grace_seconds", _grace)
+	var ts = d.get("text_style", {})
+	if ts is Dictionary:
+		_load_style(ts)
 	var slides = d.get("slides", [])
 	if slides is Array:
 		for s in slides:
@@ -186,6 +226,43 @@ func _load_data() -> void:
 				_slides.append(s)
 			else:
 				push_warning("[Intro] a slide without text was left out")
+
+
+## text_style from the JSON over the defaults: fonts by res:// path (a missing one keeps the theme's font, with a
+## warning), colours as "#rrggbb", sizes and counts as numbers. Anything unreadable keeps its default.
+func _load_style(ts: Dictionary) -> void:
+	for key in _style.keys():
+		if not ts.has(key):
+			continue
+		var v = ts[key]
+		var cur = _style[key]
+		if cur is Color:
+			if v is String and Color.html_is_valid(v):
+				_style[key] = Color.html(v)
+			else:
+				push_warning("[Intro] text_style.%s = %s is not a colour" % [key, v])
+		elif cur is String:
+			_style[key] = str(v)
+		elif (v is float or v is int) and float(v) >= 0.0:
+			_style[key] = int(v)
+		else:
+			push_warning("[Intro] text_style.%s = %s is not a number" % [key, v])
+	_body_font = _font_at(str(_style["font"]))
+	var lead_base := _font_at(str(_style["lead_font"]))
+	if lead_base != null:
+		var fv := FontVariation.new()
+		fv.base_font = lead_base
+		fv.spacing_glyph = int(_style["lead_spacing"])
+		_lead_font = fv
+
+
+func _font_at(path: String) -> Font:
+	if path == "":
+		return null
+	var f: Font = load(path) as Font if ResourceLoader.exists(path) else null
+	if f == null:
+		push_warning("[Intro] no font at %s; the theme's font is used" % path)
+	return f
 
 
 ## A positive number from the JSON, or the default (with a warning) when it is missing or not one.
@@ -234,21 +311,36 @@ func _build_ui() -> void:
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(band)
 
-	_line = Label.new()
-	_line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_line.offset_left = 180.0
-	_line.offset_right = -180.0
-	_line.offset_top = -230.0
-	_line.offset_bottom = -64.0
+	# the words: a rich-text line, centred in the band (the box keeps it centred whatever its height)
+	var text_box := VBoxContainer.new()
+	text_box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	text_box.offset_left = 220.0
+	text_box.offset_right = -220.0
+	text_box.offset_top = -250.0
+	text_box.offset_bottom = -64.0
+	text_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	text_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(text_box)
+	_line = RichTextLabel.new()
+	_line.bbcode_enabled = false
+	_line.fit_content = true
+	_line.scroll_active = false
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_line.add_theme_font_size_override("font_size", 30)
-	_line.add_theme_color_override("font_color", TEXT_COLOR)
+	_line.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _body_font != null:
+		_line.add_theme_font_override("normal_font", _body_font)
+	_line.add_theme_font_size_override("normal_font_size", int(_style["font_size"]))
+	_line.add_theme_color_override("default_color", _style["color"])
 	_line.add_theme_color_override("font_outline_color", INK)
-	_line.add_theme_constant_override("outline_size", 7)
+	_line.add_theme_constant_override("outline_size", int(_style["outline_size"]))
+	if int(_style["shadow_size"]) > 0:
+		_line.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.6))
+		_line.add_theme_constant_override("shadow_offset_x", 0)
+		_line.add_theme_constant_override("shadow_offset_y", 3)
+		_line.add_theme_constant_override("shadow_outline_size", int(_style["shadow_size"]))
 	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(_line)
+	text_box.add_child(_line)
 
 	_dots = Label.new()
 	_dots.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
