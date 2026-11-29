@@ -405,6 +405,267 @@
       "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE STAR, the healer of the spirit: a gentle healer in a patched travelling cloak at the edge of a quiet hamlet at dusk, a lantern and rolled bandages in hand, looking up as a shooting-star fire spirit descends from a deep teal sky, one warm point of light above the dark roofs. Hope, after the worst has already happened."
     },
     {
+      "id": "major_00_the_fool",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE FOOL, the young heir: a young adventurer in a worn travelling cloak, a bindle on a stick over one shoulder and a fresh rolled map in the other hand, stepping out onto a rocky ledge at the very edge of the world at dawn, unafraid and smiling, while a vast chasm yawns below, filled with cold teal mist. Reckless hope: a guild reborn."
+    },
+    {
+      "id": "major_02_the_high_priestess",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE HIGH PRIESTESS, the keeper of what was forgotten: a veiled woman seated perfectly still between two weathered pillars of ancient stone carved with faintly glowing teal runes, a cracked stone tablet of teal runes resting in her lap, cold teal moonlight pouring down, one small warm candle at her feet. The secrets the world forgot it was built on."
+    },
+    {
+      "id": "major_03_the_empress",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE EMPRESS, the heart of the hearth: a strong, warm woman crowned with woven hops and barley, standing before golden fields at harvest, sheaves, baskets of apples and an ale barrel at her side, the tavern's lit windows behind her; rich amber evening light. Plenty and nurture."
+    },
+    {
+      "id": "major_04_the_emperor",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE EMPEROR, the distant King: a stern older monarch on a cold throne of antlers and grey stone in a high, bare hall, heavy fur mantle, an iron crown, banners hanging still; behind his shoulder, half lost in shadow, a very tall thin figure in a featureless mirror mask leans down to whisper at his ear. Cold teal light from a high window, one brazier. Order that is less free than it believes."
+    },
+    {
+      "id": "major_05_the_hierophant",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE HIEROPHANT, the old Mages Guild: an elderly robed runecaster with a tall staff before a stone altar of floating, glowing teal sigils, two young apprentices kneeling below with open books, copying the shapes without understanding them; a dusty vaulted hall, candles. Tradition that kept the forms and lost the meaning."
+    },
+    {
+      "id": "major_06_the_lovers",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE LOVERS, a bond between two adventurers: a young ranger and a young fighter standing close on the tavern's front step at night, hands clasped, the open door behind them spilling warm hearth light, the cold blue road ahead of them winding away into dark hills. A bond that a dispatch may one day break."
+    },
+    {
+      "id": "major_10_wheel_of_fortune",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE WHEEL OF FORTUNE, the eternal return: a great wheel of dark wood and brass turning in a night sky, its spokes hung with old tavern signs and fallen guild crests, some rising into warm light, some sinking into shadow, hexagonal map tiles flipping and tumbling around it like dealt cards. Runs rise and fall, and the wheel keeps turning."
+    },
+    {
+      "id": "major_11_justice",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. JUSTICE, the cost of every dispatch: a stern arbiter seated at a heavy guild desk, holding up brass scales; on one pan a single gold coin, on the other a small grey stone grave-token; an open ledger and a quill before them, no dice anywhere. Even, cold light. The true cost of every dispatch, measured."
+    },
+    {
+      "id": "major_12_the_hanged_man",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "refs/commission_tavern_pillar.webp"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE HANGED MAN, the surrender that built the world: a serene figure in plain pale robes suspended upside-down inside a tall pillar of ancient stone that glows teal from within (the third attached image shows the pillar), roots wrapping the legs and arms, eyes closed, face at peace, a faint ring of teal light around the head."
+    },
+    {
+      "id": "major_15_the_devil",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "picked/C_G9_den_fa_v2.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE DEVIL, the hidden hand: Den Fa (the third attached image is his design: keep his featureless mirror mask, tall bat-like ears, black coat with silver spider webs and golden dragon wings), wings folded, standing in cosy warm lamplight, holding many fine golden chains that drape down to the wrists of kneeling, smiling tavern folk who raise their hands willingly; deep shadow behind him. A false, comfortable serenity: the hidden hand you mistake for comfort."
+    },
+    {
+      "id": "major_16_the_tower",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "refs/commission_tavern_pillar.webp"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE TOWER, sudden ruin: the tavern's hourglass pillar of ancient stone (the third attached image shows the pillar and the hall) cracking down its middle, teal light bursting from the cracks, the plank floor around it splitting open onto a dark dungeon below, tables and tankards tumbling, ink-black lightning forking through the hall. Truth erupting."
+    },
+    {
+      "id": "major_18_the_moon",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "picked/C_G9_den_fa_v2.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE MOON, the architect half-seen: Den Fa (the third attached image is his design: keep his featureless mirror mask, tall bat-like ears, black coat with silver spider webs and golden dragon wings) as a dark silhouette on a ridge against a huge pale moon, wings half spread, the moonlight catching only his mirror mask; below, an uncertain path winds between two standing stones into mist, a dog and a wolf howling at either side. Illusion."
+    },
+    {
+      "id": "major_19_the_sun",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "refs/commission_tavern_pillar.webp"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE SUN, a good run: the guild hall (the third attached image shows the hall and its pillar) ablaze with warm golden light, crowded and happy: patrons laughing at round tables, a bard playing a lute on a small stage, full tankards raised, the hearth roaring, the glowing hourglass pillar at the centre; gold light catching every edge. Earned contentment."
+    },
+    {
+      "id": "major_20_judgement",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. JUDGEMENT, the final reckoning: five small framed portraits of adventurers hanging in the air above a long tavern table, turned face-up and glowing, a lone guildmaster standing below looking up at them; through a broken wall, a great horn sounds over a vast chasm at dawn, teal and gold light. The roster's fates spoken."
+    },
+    {
+      "id": "major_21_the_world",
+      "stage": "tarot",
+      "aspect": "2:3",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png",
+        "refs/commission_tavern_pillar.webp"
+      ],
+      "prompt": "Tarot card painting: only the artwork that sits INSIDE the card's frame, portrait orientation, filling the whole image edge to edge. Use the first two attached images only for the rendering style, NOT for their design or colours: a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, weathered faces. REALISTIC adult proportions: NOT anime, NOT chibi, NOT cute, NO big eyes. Lit by warm amber firelight against cold teal-blue shadow, with heavy ink-black shadow shapes (Mike Mignola inspired). One clear focal subject that still reads when the card is small; quiet, darker edges so a frame can sit on top. No text, no letters, no numbers, no title, no card border, no frame. THE WORLD, the player's own card: the chosen heir seen from behind at the edge of a vast new land that unrolls like a hand-drawn map, the old tavern's glowing hourglass pillar still standing far behind them (the third attached image shows the pillar), a full circle of guild crests wreathed around the whole scene like a garland. An ending that is a beginning."
+    },
+    {
+      "id": "C_W1_varr_ironhand",
+      "stage": "character",
+      "aspect": "16:9",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Character turnaround sheet of ONE character shown three times side by side: front view, right side view, back view. Full body, standing upright, arms relaxed about 35 degrees away from the body, orthographic, plain mid-grey background, no text, no labels, no frames. Use the attached images only for the proportions, the rendering style and the three-view layout, NOT for their design or colours: realistic adult proportions, a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, a weathered face. NOT anime, NOT chibi, NOT cute, NO big eyes. VARR IRONHAND, a travelling mercenary in his forties: broad-shouldered and heavily built, about 1.90 m, a weathered square face crossed by old scars (one across the chin, one through an eyebrow), cropped dark brown hair going grey at the temples, short stubble, tired grey eyes. A dented, unpainted steel breastplate over a padded brown gambeson, a patched dark-green travelling cloak with a frayed hem, worn leather bracers, brown trousers and scuffed knee boots, a few travel pouches on the belt. His RIGHT forearm and hand are bare: a normal muscular human arm, only a cloth bandage wrapped round the wrist. His LEFT hand and forearm are NOT armour and NOT a gauntlet: the arm was lost, and in its place is a crude, heavy PROSTHETIC of dark forged iron, clearly bulkier than his real hand: thick plates held by big visible rivets, a clumsy hinge at the wrist, three blunt iron fingers and a thumb, the whole thing strapped onto the stump just above the elbow with buckled leather straps over a padded cuff. No armour on either arm apart from that iron prosthetic. A heavy single-edged sword shaped like a long butcher's cleaver: a wide flat blade with a squared, chopping tip, normal sword length, sheathed on his back with the grip over his right shoulder. Grim, patient, exhausted, unbroken. No helmet, no black armour, no eyepatch, no marks or symbols on the skin."
+    },
+    {
+      "id": "C_W2_ithra",
+      "stage": "character",
+      "aspect": "16:9",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Character turnaround sheet of ONE character shown three times side by side: front view, right side view, back view. Full body, standing upright, arms relaxed about 35 degrees away from the body, orthographic, plain mid-grey background, no text, no labels, no frames. Use the attached images only for the proportions, the rendering style and the three-view layout, NOT for their design or colours: realistic adult proportions, a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, a weathered face. NOT anime, NOT chibi, NOT cute, NO big eyes. ITHRA, an elf mage who has lived far longer than she looks: small and slight, about 1.55 m, the face of a woman in her twenties with calm, unhurried, faintly amused eyes, long pointed elf ears, warm chestnut-brown hair (clearly brown, NOT grey, NOT silver, NOT white) in a loose side braid. A weathered grey hooded travelling cloak over a simple dark-teal tunic belted at the waist, brown leggings, soft worn leather boots, a small satchel stuffed with folded papers and pressed flowers. She holds a plain wooden staff taller than herself, topped with a cracked pale crystal bound in copper wire. No jewellery, no earrings, no white or silver hair, no white-and-gold clothing. Quiet, patient, a little absent-minded."
+    },
+    {
+      "id": "C_W3_brannoc",
+      "stage": "character",
+      "aspect": "16:9",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/style_realistic_local_d2.png",
+        "refs/style_realistic_traveller_d3.png"
+      ],
+      "prompt": "Character turnaround sheet of ONE character shown three times side by side: front view, right side view, back view. Full body, standing upright, arms relaxed about 35 degrees away from the body, orthographic, plain mid-grey background, no text, no labels, no frames. Use the attached images only for the proportions, the rendering style and the three-view layout, NOT for their design or colours: realistic adult proportions, a hand-drawn cel-shaded look with two-tone shading, DEEP hard-edged shadows and thick dark ink outlines, a muted desaturated earthy palette, worn clothes, a weathered face. NOT anime, NOT chibi, NOT cute, NO big eyes. BRANNOC, a dungeon cook who adventures: a short, very stout man (perhaps part dwarf), about 1.50 m, barrel-chested and strong, a weathered ruddy face, bushy eyebrows, bald on top with a short fringe of hair, a long tidy beard in two thick braids, chestnut brown going grey. A stained leather cook's apron over a short shirt of chain mail, rolled sleeves over thick forearms, a wide leather belt hung with a cleaver, a ladle, spice pouches and a coil of rope, sturdy boots. On his LEFT forearm, strapped on as a shield, a large battered black-iron cooking pot, its dented base facing out, two iron handles. A big pack on his back with a bedroll and a frying pan. Practical, gruff and kind. No helmet, no horns."
+    },
+    {
       "id": "C_G1_player",
       "stage": "character",
       "aspect": "16:9",
