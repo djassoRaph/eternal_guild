@@ -104,11 +104,18 @@ const SITE_NEAR := 12
 ## What a place to settle might offer (2026-11-29, _work_lines): the stages (Tier 1, 2, 3), how many untied monuments it
 ## names at most, and the lines' words. DRAFT.
 const STAGE_NAMES := ["Early", "Middle", "Late"]
+## The paper and inks of the table's 2D UI: the hall's contract scroll's (one palette), each stage's tag ink, the tag's
+## width, the scroll's margin, and the untied monuments' tag.
+const BOARD := preload("res://scenes/world/world_map_board.gd")
+const STAGE_INKS := [BOARD.INK_GREEN, BOARD.INK_GOLD, BOARD.INK_RED]
+const STAGE_TAG_W := 62.0
+const SCROLL_MARGIN := 16.0
+const WORK_ALSO_TAG := "Nearby"
 ## The click panel's width: any hex, and a place to settle (its longer lines wrap less).
 const DETAIL_W := 320.0
 const DETAIL_W_SITE := 420.0
 const WORK_MONUMENTS_MAX := 3
-const WORK_HEADER := "What you might find here:"
+const WORK_HEADER := "What you might find here"
 const WORK_CLOSE := "%s close by"
 const WORK_ALSO := "Also nearby: %s"
 ## new_run: game_config world_gen_tavern_sites, [least, most] places to settle per world (whole numbers 1..RUN_SITES_MAX).
@@ -552,66 +559,83 @@ func _terrain(rec: Dictionary) -> String:
 	return t
 
 
-## The click panel (a popup: freed on close, never hidden). DRAFT text throughout.
+## The click panel (a popup: freed on close, never hidden): a parchment scroll like the hall's contract scroll
+## (world_map_board.gd's paper and inks; 2026-11-29, Raphael: "ux ui that"). Its facts in soft ink; a place to settle
+## then says what it might offer, stage by stage (a tag in the stage's ink, one row per place, a rule between stages);
+## then the contract line, Settle here (the wax-red button) and Close. DRAFT text throughout.
 func _open_detail(rec: Dictionary) -> void:
 	_close_detail()
 	if rec.is_empty():
 		return
+	var site: bool = rec.get("settle_site", false)
+	var width: float = DETAIL_W_SITE if site else DETAIL_W
+	var inner := width - 2.0 * SCROLL_MARGIN
 	var panel := PanelContainer.new()
-	var wide: bool = rec.get("settle_site", false)   # a place to settle says more: wider, so it stays short enough
-	panel.custom_minimum_size = Vector2(DETAIL_W_SITE if wide else DETAIL_W, 0.0)
-	panel.add_theme_stylebox_override("panel", _panel_style(0.94))
+	panel.custom_minimum_size = Vector2(width, 0.0)
+	panel.add_theme_stylebox_override("panel", _scroll_style())
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 5)
 	panel.add_child(box)
-	var title := Label.new()
-	title.text = _short_name(rec)
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", GOLD)
+	var title := _ink(_short_name(rec), 22, BOARD.INK, inner)
 	box.add_child(title)
 	var c: Vector2i = rec.coord
-	var lines: Array = ["Terrain: %s" % _terrain(rec)]
+	var facts: Array = ["Terrain: %s" % _terrain(rec)]
 	if str(rec.get("region", "")) != "":
-		lines.append("Land: %s" % rec.region)
+		facts.append("Land: %s" % rec.region)
 	if str(rec.get("river", "")) != "" and title.text != str(rec.river):
-		lines.append("River: %s" % rec.river)
+		facts.append("River: %s" % rec.river)
 	if str(rec.get("feature", "")) != "" and title.text != str(rec.feature):
-		lines.append(str(rec.feature))
-	if rec.get("settle_site", false):
-		lines.append_array(_site_lines(rec))
-		lines.append_array(_work_lines(rec))
-	lines.append_array(MAP_PLACES.detail_lines(rec))
-	lines.append("Hex %d, %d" % [c.x, c.y])
+		facts.append(str(rec.feature))
+	if site:
+		facts.append_array(_site_lines(rec))
+	facts.append_array(MAP_PLACES.detail_lines(rec))
+	if not new_run:
+		facts.append("Hex %d, %d" % [c.x, c.y])   # the dev table's
 	if not rec.get("is_center", false) and _map != null and _sites.is_empty():   # a tavern stands: how far from it
 		var d: int = _map.call("_hex_distance", _home, c)   # HexMapGenerator's (offset coords, static)
 		var per_day: float = 3.0
 		var dm := get_node_or_null("/root/DataManager")
 		if dm:
 			per_day = float(dm.get_config("mission_hexes_per_day", 3.0))
-		lines.append("From the tavern: %d hexes, about %d days out" % [d, maxi(1, ceili(d / maxf(per_day, 0.1)))])
-	lines.append(_contract_line(rec))
+		facts.append("From the tavern: %d hexes, about %d days out" % [d, maxi(1, ceili(d / maxf(per_day, 0.1)))])
+	for f in facts:
+		box.add_child(_ink(f, 14, BOARD.INK_SOFT, inner))
+	if site:
+		var work := _work_sections(rec)
+		if not work.stages.is_empty() or not work.also.is_empty():
+			box.add_child(_rule(BOARD.INK, 0.45, 2))
+			box.add_child(_ink(WORK_HEADER, 15, BOARD.INK_GOLD, inner))
+			for i in work.stages.size():
+				if i > 0:
+					box.add_child(_rule(BOARD.INK_SOFT, 0.3, 1))
+				var st: Dictionary = work.stages[i]
+				box.add_child(_stage_row(STAGE_NAMES[st.tier - 1], STAGE_INKS[st.tier - 1], st.items, inner))
+			if not work.also.is_empty():
+				box.add_child(_rule(BOARD.INK_SOFT, 0.3, 1))
+				box.add_child(_stage_row(WORK_ALSO_TAG, BOARD.INK_SOFT, work.also, inner))
+	box.add_child(_rule(BOARD.INK, 0.45, 2))
+	box.add_child(_ink(_contract_line(rec), 14, BOARD.INK, inner))
 	if not new_run:
-		lines.append("Mission types: shown here once missions use the big map")
-	for line in lines:
-		var l := Label.new()
-		l.text = line
-		l.add_theme_font_size_override("font_size", 15)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2((DETAIL_W_SITE if wide else DETAIL_W) - 24.0, 0.0)   # a wrap width up front, so the panel sizes to its text
-		if line == WORK_HEADER:
-			l.add_theme_color_override("font_color", GOLD)
-		box.add_child(l)
+		box.add_child(_ink("Mission types: shown here once missions use the big map", 13, BOARD.INK_SOFT, inner))
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
 	if new_run and _can_settle(rec):
 		var settle_btn := Button.new()
 		settle_btn.name = "SettleButton"
 		settle_btn.text = "Settle here"   # DRAFT
 		settle_btn.focus_mode = Control.FOCUS_NONE
+		settle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_button(settle_btn, true)
 		settle_btn.pressed.connect(_on_settle_pressed.bind(rec))
-		box.add_child(settle_btn)
+		buttons.add_child(settle_btn)
 	var close := Button.new()
 	close.text = "Close"
+	close.focus_mode = Control.FOCUS_NONE
+	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_button(close, false)
 	close.pressed.connect(_close_detail)
-	box.add_child(close)
+	buttons.add_child(close)
+	box.add_child(buttons)
 	_ui.add_child(panel)
 	panel.reset_size()
 	_place_detail(panel)
@@ -619,13 +643,78 @@ func _open_detail(rec: Dictionary) -> void:
 	_detail = panel
 
 
+## One stage of what a place might offer: its tag (paper letters on the stage's ink) and one row per place,
+## "what  ·  where" (the place in soft ink).
+func _stage_row(tag_text: String, tag_ink: Color, items: Array, inner: float) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var tag := Label.new()
+	tag.text = tag_text.to_upper()
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.add_theme_font_size_override("font_size", 11)
+	tag.add_theme_color_override("font_color", BOARD.SCROLL_PAPER)
+	var ts := StyleBoxFlat.new()
+	ts.bg_color = tag_ink
+	ts.set_corner_radius_all(3)
+	ts.content_margin_left = 5.0
+	ts.content_margin_right = 5.0
+	ts.content_margin_top = 1.0
+	ts.content_margin_bottom = 1.0
+	tag.add_theme_stylebox_override("normal", ts)
+	tag.custom_minimum_size = Vector2(STAGE_TAG_W, 0.0)
+	tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(tag)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 2)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for it in items:
+		var t := RichTextLabel.new()
+		t.bbcode_enabled = true
+		t.fit_content = true
+		t.scroll_active = false
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size = Vector2(inner - STAGE_TAG_W - 8.0, 0.0)
+		t.add_theme_font_size_override("normal_font_size", 14)
+		t.add_theme_color_override("default_color", BOARD.INK)
+		t.text = "%s[color=#%s]  ·  %s[/color]" % [str(it.what).replace("[", "[lb]"), BOARD.INK_SOFT.to_html(false),
+			str(it.where).replace("[", "[lb]")]
+		list.add_child(t)
+	row.add_child(list)
+	return row
+
+
+## A line of ink, wrapped at `width`.
+func _ink(text: String, font_size: int, color: Color, width: float) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(width, 0.0)   # a wrap width up front, so the panel sizes to its text
+	return l
+
+
+## A ruled line across the scroll.
+func _rule(color: Color, alpha: float, height: int) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = Color(color, alpha)
+	r.custom_minimum_size = Vector2(0.0, float(height))
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
 ## The click panel at the screen's right edge, 24 px in, whatever size its lines settle to (2026-11-29: a long line
-## once pushed it past the edge), and lifted when it would run off the bottom (a short window).
+## once pushed it past the edge), lifted when it would run off the bottom, and scaled down to fit a window shorter than
+## it (the busiest place to settle is ~710 px tall).
 func _place_detail(panel: Control) -> void:
 	if not is_instance_valid(panel):
 		return
 	var vp := get_viewport().get_visible_rect().size
-	panel.position = Vector2(maxf(vp.x - panel.size.x - 24.0, 8.0), maxf(minf(90.0, vp.y - panel.size.y - 8.0), 8.0))
+	var k := minf(1.0, (vp.y - 16.0) / maxf(panel.size.y, 1.0))
+	panel.scale = Vector2(k, k)
+	var shown := panel.size * k
+	panel.position = Vector2(maxf(vp.x - shown.x - 24.0, 8.0), maxf(minf(90.0, vp.y - shown.y - 8.0), 8.0))
 
 
 func _contract_line(rec: Dictionary) -> String:
@@ -741,26 +830,28 @@ func _site_lines(rec: Dictionary) -> Array:
 
 ## What a place to settle might offer (Raphael 2026-11-29: "it must appear as if it is possible to get missions like
 ## that, not always a true thing ... to incite players to choose locations because of the monuments around them": the
-## old settlement-choice plan's visible indicators). By stage (STAGE_NAMES: the templates' tiers), each template tied to
-## a place (mission_types.json "landmark", "monument", "posted_by": "town") with the nearest such place it could go to
-## from here by WorldManager's own rule (its distance band, LANDMARK_SLACK of give; a town's contract lands beside the
-## town, so a hex more either way), said with its "teaser"; a Tier 1 landmark none of is in reach is still offered close
-## by (settling makes sure of one: World Gen v2's EARLY_LANDMARKS). Then the monuments within SITE_NEAR none of those
-## named. Contracts are rolled at random: these are possibilities, never promises. [] without DataManager or
+## old settlement-choice plan's visible indicators), as {"stages": [{"tier", "items": [{"what", "where"}]}], "also":
+## [{"what", "where"}]}. By stage (STAGE_NAMES: the templates' tiers), each template tied to a place (mission_types.json
+## "landmark", "monument", "posted_by": "town") with the nearest such place it could go to from here by WorldManager's
+## own rule (its distance band, LANDMARK_SLACK of give; a town's contract lands beside the town, so a hex more either
+## way), said with its "teaser" (a place's teasers joined); a Tier 1 landmark none of is in reach is still offered close
+## by (settling makes sure of one: World Gen v2's EARLY_LANDMARKS). "also": the monuments within SITE_NEAR none of those
+## named. Contracts are rolled at random: these are possibilities, never promises. Empty without DataManager or
 ## WorldManager. DRAFT words.
-func _work_lines(rec: Dictionary) -> Array:
+func _work_sections(rec: Dictionary) -> Dictionary:
+	var out := {"stages": [], "also": []}
 	var dm := get_node_or_null("/root/DataManager")
 	var wm := get_node_or_null("/root/WorldManager")
 	if dm == null or wm == null or not wm.has_method("_distance_band_for") or _map == null:
-		return []
+		return out
 	var c: Vector2i = rec.coord
 	var early: Array = load(WORLD_GEN_V2).EARLY_LANDMARKS
 	var slack: float = float(_wm_script.LANDMARK_SLACK)
 	var types = dm.get("mission_types")
 	var templates = types.get("mission_templates", []) if types is Dictionary else []
 	var heads := _towns.filter(func(z): return str(z.get("town_tier", "")) != "city_quarter")   # a city once, not per quarter
-	var by_stage := {}   # tier -> {place key: {"teasers": [...], "label": "..."}}, in the order found
-	var named := {}      # monument ids a line already names
+	var by_stage := {}   # tier -> {place key: {"teasers": [...], "where": "..."}}, in the order found
+	var named := {}      # monument ids a stage already names
 	for m in templates:
 		if not m is Dictionary or str(m.get("teaser", "")) == "":
 			continue
@@ -773,47 +864,56 @@ func _work_lines(rec: Dictionary) -> Array:
 		if kind != "":
 			var lm := _nearest_in(_landmarks, c, lo, hi, func(r): return str(r.landmark) == kind)
 			if not lm.is_empty():
-				place = {"key": str(lm.rec.id), "label": "%s, %s" % [str(lm.rec.get("landmark_name", kind)), _hexes(lm.d)]}
+				place = {"key": str(lm.rec.id), "where": "%s, %s" % [str(lm.rec.get("landmark_name", kind)), _hexes(lm.d)]}
 			elif kind in early:
-				place = {"key": "close:" + kind, "label": WORK_CLOSE % MAP_PLACES.KIND_WORDS.get(kind, kind)}
+				place = {"key": "close:" + kind, "where": WORK_CLOSE % MAP_PLACES.KIND_WORDS.get(kind, kind)}
 		elif kinds is Array and not kinds.is_empty():
 			var mo := _nearest_in(_monuments, c, lo, hi, func(r): return str(r.monument) in kinds)
 			if not mo.is_empty():
 				named[str(mo.rec.id)] = true
-				place = {"key": str(mo.rec.id), "label": "%s, %s" % [MAP_PLACES.short_line(mo.rec), _hexes(mo.d)]}
+				place = {"key": str(mo.rec.id), "where": "%s, %s" % [MAP_PLACES.short_line(mo.rec), _hexes(mo.d)]}
 		elif str(m.get("posted_by", "")) == "town":
 			var tw := _nearest_in(heads, c, lo - 1.0, hi + 1.0, func(_r): return true)
 			if not tw.is_empty():
-				place = {"key": str(tw.rec.id), "label": "%s, %s" % [str(tw.rec.get("location_name", "a town")), _hexes(tw.d)]}
+				place = {"key": str(tw.rec.id), "where": "%s, %s" % [str(tw.rec.get("location_name", "a town")), _hexes(tw.d)]}
 		if place.is_empty():
 			continue
 		var tier := clampi(int(m.get("tier", 1)), 1, STAGE_NAMES.size())
 		var stage: Dictionary = by_stage.get(tier, {})
 		if not stage.has(place.key):
-			stage[place.key] = {"teasers": [], "label": place.label}
+			stage[place.key] = {"teasers": [], "where": place.where}
 		if not str(m.teaser) in stage[place.key].teasers:
 			stage[place.key].teasers.append(str(m.teaser))
 		by_stage[tier] = stage
-	var lines := []
 	for tier in range(1, STAGE_NAMES.size() + 1):
 		if not by_stage.has(tier):
 			continue
-		var parts := []
+		var items := []
 		for key in by_stage[tier]:
 			var e: Dictionary = by_stage[tier][key]
-			parts.append("%s (%s)" % [_and_list(e.teasers), e.label])
-		lines.append("%s: %s" % [STAGE_NAMES[tier - 1], "; ".join(PackedStringArray(parts))])
+			items.append({"what": _and_list(e.teasers), "where": e.where})
+		out.stages.append({"tier": tier, "items": items})
 	var near := []
 	for mo in _monuments:
 		var d: int = _map.call("_hex_distance", c, mo.coord)
 		if d <= SITE_NEAR and not named.has(str(mo.id)):
 			near.append([d, mo])
 	near.sort_custom(func(a, b): return a[0] < b[0])
-	var also := []
 	for pair in near.slice(0, WORK_MONUMENTS_MAX):
-		also.append("%s (%s)" % [MAP_PLACES.short_line(pair[1]), _hexes(pair[0])])
-	if not also.is_empty():
-		lines.append(WORK_ALSO % ", ".join(PackedStringArray(also)))
+		out.also.append({"what": MAP_PLACES.short_line(pair[1]), "where": _hexes(pair[0])})
+	return out
+
+
+## _work_sections() as text lines: the header, "Early: what (where); what (where)", ..., "Also nearby: ..."; [] when it
+## has nothing (the suite reads these).
+func _work_lines(rec: Dictionary) -> Array:
+	var s := _work_sections(rec)
+	var lines := []
+	for st in s.stages:
+		var parts := PackedStringArray(st.items.map(func(i): return "%s (%s)" % [i.what, i.where]))
+		lines.append("%s: %s" % [STAGE_NAMES[st.tier - 1], "; ".join(parts)])
+	if not s.also.is_empty():
+		lines.append(WORK_ALSO % ", ".join(PackedStringArray(s.also.map(func(i): return "%s (%s)" % [i.what, i.where]))))
 	return [WORK_HEADER] + lines if not lines.is_empty() else []
 
 
@@ -894,7 +994,7 @@ func _build_run_buttons() -> void:
 	_ui.add_child(box)
 	_back_btn = _run_button("← Back", _on_back_pressed)   # DRAFT words
 	box.add_child(_back_btn)
-	_another_btn = _run_button("⟳ Another world", _on_another_pressed)
+	_another_btn = _run_button("Another world", _on_another_pressed)
 	_another_btn.disabled = true   # until the first reveal ends
 	box.add_child(_another_btn)
 
@@ -902,8 +1002,9 @@ func _build_run_buttons() -> void:
 func _run_button(text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(180.0, 40.0)
+	b.custom_minimum_size = Vector2(190.0, 42.0)
 	b.focus_mode = Control.FOCUS_NONE   # the keys slide the map; they never press these
+	_style_button(b, false)   # a paper tab (2026-11-29)
 	b.pressed.connect(on_press)
 	return b
 
@@ -1031,24 +1132,24 @@ func _build_ui() -> void:
 
 	_hover_panel = PanelContainer.new()
 	_hover_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hover_panel.add_theme_stylebox_override("panel", _panel_style(0.88))
+	_hover_panel.add_theme_stylebox_override("panel", _panel_style(0.96))
 	_hover_panel.visible = false
 	_hover_label = Label.new()
 	_hover_label.add_theme_font_size_override("font_size", 15)
-	_hover_label.add_theme_color_override("font_color", GOLD)
+	_hover_label.add_theme_color_override("font_color", BOARD.INK)
 	_hover_panel.add_child(_hover_label)
 	_ui.add_child(_hover_panel)
 
 	var hint_panel := PanelContainer.new()
 	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint_panel.add_theme_stylebox_override("panel", _panel_style(0.80))
+	hint_panel.add_theme_stylebox_override("panel", _panel_style(0.94))
 	hint_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint_panel.offset_left = 16.0
 	hint_panel.offset_bottom = -12.0
 	hint_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hint = Label.new()
 	_hint.add_theme_font_size_override("font_size", 15)
-	_hint.add_theme_color_override("font_color", Color(0.85, 0.80, 0.70, 0.95))
+	_hint.add_theme_color_override("font_color", BOARD.INK)
 	hint_panel.add_child(_hint)
 	_ui.add_child(hint_panel)
 
@@ -1159,14 +1260,70 @@ func _paper_mat() -> StandardMaterial3D:
 	return m
 
 
+## The table's 2D UI on paper (2026-11-29, Raphael: the buttons "need to be redone" in the game's art direction): the
+## hover tag and the hint strip are small parchment slips, alpha their paper's opacity.
 func _panel_style(alpha: float) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.10, 0.08, 0.07, alpha)
-	s.border_color = Color(0.80, 0.60, 0.20, 0.70)
+	s.bg_color = Color(BOARD.SCROLL_PAPER, alpha)
+	s.border_color = BOARD.SCROLL_EDGE
 	s.set_border_width_all(1)
-	s.set_corner_radius_all(4)
+	s.set_corner_radius_all(3)
 	s.content_margin_left = 12.0
 	s.content_margin_right = 12.0
+	s.content_margin_top = 5.0
+	s.content_margin_bottom = 5.0
+	s.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	s.shadow_size = 4
+	return s
+
+
+## The click panel's scroll: the hall's contract-scroll paper, its rolled ends top and bottom, a shadow on the table.
+func _scroll_style() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = BOARD.SCROLL_PAPER
+	s.border_color = BOARD.SCROLL_EDGE
+	s.set_border_width_all(2)
+	s.border_width_top = 10      # the rolled ends
+	s.border_width_bottom = 10
+	s.set_corner_radius_all(4)
+	s.set_content_margin_all(SCROLL_MARGIN)
+	s.shadow_color = Color(0.0, 0.0, 0.0, 0.5)
+	s.shadow_size = 10
+	s.shadow_offset = Vector2(0.0, 4.0)
+	return s
+
+
+## A paper button (a parchment tab, its sides rolled in the scroll's edge ink: Back, Another world, Close) or a wax one
+## (sealing-wax red with paper letters: Settle here, the one that decides). Hover darkens the paper or warms the wax;
+## disabled fades both.
+func _style_button(b: Button, wax: bool) -> void:
+	var base: Color = BOARD.INK_RED if wax else BOARD.SCROLL_PAPER
+	var edge: Color = BOARD.INK_RED.darkened(0.4) if wax else BOARD.SCROLL_EDGE
+	var letters: Color = BOARD.SCROLL_PAPER if wax else BOARD.INK
+	b.add_theme_stylebox_override("normal", _button_box(base, edge))
+	b.add_theme_stylebox_override("hover", _button_box(base.lightened(0.12) if wax else BOARD.SCROLL_SLOT, edge if wax else BOARD.INK))
+	b.add_theme_stylebox_override("pressed", _button_box(base.darkened(0.18), edge))
+	b.add_theme_stylebox_override("disabled", _button_box(Color(base, 0.5), Color(edge, 0.5)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, letters)
+	b.add_theme_color_override("font_disabled_color", Color(letters, 0.55))
+	b.add_theme_font_size_override("font_size", 16)
+
+
+func _button_box(bg: Color, edge: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = edge
+	s.set_border_width_all(2)
+	s.border_width_left = 6      # the rolled sides, like a small scroll's
+	s.border_width_right = 6
+	s.set_corner_radius_all(3)
+	s.content_margin_left = 14.0
+	s.content_margin_right = 14.0
 	s.content_margin_top = 6.0
 	s.content_margin_bottom = 6.0
+	s.shadow_color = Color(0.0, 0.0, 0.0, 0.4)
+	s.shadow_size = 3
+	s.shadow_offset = Vector2(0.0, 2.0)
 	return s
