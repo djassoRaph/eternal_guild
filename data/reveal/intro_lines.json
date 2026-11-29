@@ -1,0 +1,37 @@
+{
+	"_comment": "Story 9.5 (R-3): the morning reveal's opening line. EVERY WORD IS DRAFT: Raphael rewrites them. After a night the Bard played (GameManager.take_bard_narration), the reveal opens on his line, by the run's stage (GameManager.den_fa_state: bard.early / bard.mid / bard.late), or bard.loss when a report of the morning has a death; on any other morning, the narrator's shorter default line (no speaker). artifact: on a morning he narrates, a report with a Prior Artifact shows his line instead of the class flavor line (by_id: an artifact id from data/economy/artifacts.json, else any with {artifact} = its name). Placeholders: {day} (the day number), {artifact}. Each pool: at least 2 lines, never the same line twice in a row. A missing pool falls back (the stage's pool -> bard.early -> default -> a built-in line) with one warning.",
+	"bard": {
+		"early": [
+			"The door opens. Let us see who the darkness returned to us.",
+			"Gather in, keeper. Here's the part of the song I can't write myself."
+		],
+		"mid": [
+			"The road knows this guild now. Let's hear what it gave back.",
+			"Day {day}. The verses get longer. Let's see how this one goes."
+		],
+		"late": [
+			"I've sung this guild in towns you'll never see. Tonight's verse, you hear first.",
+			"They'll tell this story long after the both of us. Listen."
+		],
+		"loss": [
+			"Not every verse ends at the door. Hold on to the ones that do.",
+			"I'll sing this one quietly. Some names deserve that."
+		]
+	},
+	"default": [
+		"Morning. The reports are in.",
+		"The door opens on whoever came back.",
+		"Another day's news, carried in on muddy boots."
+	],
+	"artifact": {
+		"any": [
+			"{artifact}. I know a song about that. I'll sing it when you're ready to hear it.",
+			"{artifact}. Older than any tune I know, and I know the old ones."
+		],
+		"by_id": {
+			"hollow_bell": ["A bell that rings without a clapper. I've heard that note before. I've been looking for it a long time."],
+			"cracked_hourglass": ["The sand isn't stuck. It's waiting. Same as the rest of us."],
+			"teal_rune_shard": ["That rune hums when the fire's low. Older than any song. I'd keep it close."]
+		}
+	}
+}

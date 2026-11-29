@@ -1,5 +1,7 @@
 # morning_briefing.gd — Morning mission report screen
 # Shows mission results one at a time with Darkest Dungeon-style reveal
+# Story 9.5: the reveal opens on one line before report 1 (the Bard's after a night he played, else the narrator's),
+# and on a morning he narrates, a report with a Prior Artifact carries his line (data/reveal/intro_lines.json).
 extends CanvasLayer
 
 var reports: Array = []
@@ -21,6 +23,25 @@ var _death_pause_active: bool = false
 var _flavor_data: Dictionary = {}
 var _last_flavor: String = ""
 var group_row: HBoxContainer
+
+# Story 9.5: the opening line (R-2, R-4, R-5)
+const BARD_RULES := preload("res://scripts/game/bard_rules.gd")
+const INTRO_LINES_PATH := "res://data/reveal/intro_lines.json"
+const DIALOGUE_BOX_PATH := "res://scripts/ui/dialogue_box.gd"   # speakers.json's reader (the Bard's name, colour, portrait)
+const BARD_COLOUR := "#5c3458"     # speakers.json's, when it has none
+const NAME_LIGHTEN := 0.45         # his colour lifted for the dark panel (#5c3458 is ~1.9:1 on it); the hue stays
+const INTRO_INK := Color(0.92, 0.87, 0.76)
+const FLAVOR_INK := Color(0.6, 0.58, 0.5)
+const MISSION_INK := Color(0.85, 0.85, 0.8)
+const INTRO_GUARD_MS := 300        # report 1 ignores presses this long after the opening (one press never skips two)
+const ARTIFACT_PREFIX := "The Bard: "
+static var _last_intro := {}       # pool -> the last line it gave (a new briefing every morning: remembered here)
+static var _last_artifact := ""
+var intro_lines_path := INTRO_LINES_PATH   # the suite points it at a fixture
+var _intro_lines: Dictionary = {}
+var _narrated := false             # this morning is the Bard's (taken from GameManager in show_reports)
+var _intro_mode := false           # the opening line is on the panel
+var _guard_until_ms := 0
 
 func _ready():
 	layer = 100
@@ -157,13 +178,104 @@ func show_reports(mission_reports: Array):
 	"""Called by bedroom_popup to start the briefing sequence"""
 	reports = mission_reports
 	current_report_index = -1
+	# Story 9.5 (R-2): the narration is taken whatever the morning holds; a quiet morning shows nothing at all
+	_narrated = GameManager.take_bard_narration() if GameManager.has_method("take_bard_narration") else false
 
 	if reports.size() == 0:
 		queue_free()   # Story 3.7: no phase here (the day clock sends "day" at 9:00; the briefing only holds it)
 		return
 
 	title_label.text = "MORNING BRIEFING — Day " + str(GameManager.get_day())
-	_show_next_report()
+	_show_intro()
+
+
+## Story 9.5 (R-4): the opening line before report 1. After a night the Bard played, his line (by the run's stage, or his
+## loss line when someone died) under his name in his colour, his portrait once its file exists; on any other morning
+## the narrator's line, no name. The panel shows only the line and Continue.
+func _show_intro() -> void:
+	var lines := _intro_data()
+	var state := str(GameManager.get("den_fa_state")) if GameManager.get("den_fa_state") != null else "early"
+	var has_death := _has_death()
+	var pool := BARD_RULES.intro_pool(lines, _narrated, state, has_death)
+	var warn: Array = []
+	var pick: Dictionary = BARD_RULES.intro_line(lines, _narrated, state, has_death, GameManager.get_day(), randf(),
+		str(_last_intro.get(pool, "")), warn)
+	for w in warn:
+		push_warning(w)
+	_last_intro[str(pick.pool)] = str(pick.template)
+	_intro_mode = true
+	_death_pause_active = false
+	for n in [group_row, adventurer_label, result_label, details_label, report_counter, mission_name_label, portrait_socket]:
+		n.visible = false
+	if str(pick.speaker) == "bard":
+		var who := _bard_speaker()
+		mission_name_label.text = str(who.get("name", "The Bard"))
+		mission_name_label.add_theme_color_override("font_color", _bard_ink(who))
+		mission_name_label.visible = true
+		var portrait := str(who.get("portrait", ""))
+		if portrait != "" and ResourceLoader.exists(portrait):
+			portrait_socket.texture = load(portrait)
+			portrait_socket.modulate = Color(1, 1, 1, 1)
+			portrait_socket.visible = true
+	flavor_label.text = str(pick.line)
+	flavor_label.add_theme_font_size_override("font_size", 20)
+	flavor_label.add_theme_color_override("font_color", INTRO_INK)
+	panel_style.border_color = Color(0.85, 0.68, 0.35, 0.7)
+	panel_style.bg_color = Color(0.14, 0.12, 0.10, 1.0)
+	continue_button.text = "Continue"
+	continue_button.visible = true
+	continue_button.modulate.a = 1.0
+
+
+## The panel back to a report's look after the opening line (each report then sets its own portrait or group row).
+func _restore_report_look() -> void:
+	for n in [mission_name_label, adventurer_label, result_label, details_label, report_counter]:
+		n.visible = true
+	mission_name_label.add_theme_color_override("font_color", MISSION_INK)
+	flavor_label.add_theme_font_size_override("font_size", 13)
+	flavor_label.add_theme_color_override("font_color", FLAVOR_INK)
+
+
+## Any report of this morning with a death (a solo one not alive, a party one with a casualty or a dead member).
+func _has_death() -> bool:
+	for r in reports:
+		if not r is Dictionary:
+			continue
+		if str(r.get("type", "solo")) == "solo":
+			if r.get("alive", true) == false:
+				return true
+		else:
+			var cas = r.get("casualties", [])
+			if cas is Array and not (cas as Array).is_empty():
+				return true
+			for m in r.get("members", []):
+				if m is Dictionary and str(m.get("fate", "")) == "dead":
+					return true
+	return false
+
+
+## intro_lines.json, read once per briefing; missing or broken: {} (bard_rules falls back to its built-in line) and one
+## warning.
+func _intro_data() -> Dictionary:
+	if _intro_lines.is_empty():
+		var data = JSON.parse_string(FileAccess.get_file_as_string(intro_lines_path)) if FileAccess.file_exists(intro_lines_path) else null
+		if data is Dictionary:
+			_intro_lines = data
+		else:
+			push_warning("[MorningBriefing] fallback: %s is missing or broken; the built-in opening line" % intro_lines_path)
+			_intro_lines = {"_unreadable": true}
+	return _intro_lines
+
+
+func _bard_speaker() -> Dictionary:
+	var db = load(DIALOGUE_BOX_PATH)
+	var all = db.speakers() if db != null else {}
+	var who = all.get("bard", {}) if all is Dictionary else {}
+	return who if who is Dictionary else {}
+
+
+func _bard_ink(who: Dictionary) -> Color:
+	return Color.html(str(who.get("colour", BARD_COLOUR))).lightened(NAME_LIGHTEN)
 
 
 func _show_next_report():
@@ -181,6 +293,7 @@ func _show_next_report():
 
 func _display_report(report: Dictionary):
 	"""Show a single mission report"""
+	_restore_report_look()
 	mission_name_label.text = "" + report.get("mission_name", "Unknown Mission")
 
 	# Portrait + fate-based tone (Story 7.2) — solo only; party is the group panel (7.4)
@@ -192,6 +305,15 @@ func _display_report(report: Dictionary):
 		_apply_fate(report, fate)
 	else:
 		fate = _apply_group(report)
+
+	# Story 9.5 (R-5): on a morning the Bard narrates, a Prior Artifact's panel carries his line instead of the flavor one
+	var found = report.get("loot", null)
+	if _narrated and found is Dictionary and str(found.get("tier", "")) == "artifact":
+		var said := BARD_RULES.artifact_line(_intro_data(), str(found.get("id", "")), str(found.get("name", "")), randf(), _last_artifact)
+		if said != "":
+			_last_artifact = said
+			flavor_label.text = ARTIFACT_PREFIX + said
+			flavor_label.add_theme_color_override("font_color", _bard_ink(_bard_speaker()))
 
 	if report.type == "solo":
 		adventurer_label.text = report.get("adventurer_name", "?") + " (" + report.get("adventurer_class", "?") + ")"
@@ -390,6 +512,13 @@ func _on_continue_pressed():
 	"""Player acknowledges this report"""
 	if _death_pause_active:
 		return  # forced pause — input silently ignored (Story 7.3)
+	if _intro_mode:   # Story 9.5: the opening line gives way to report 1, which ignores presses for INTRO_GUARD_MS
+		_intro_mode = false
+		_guard_until_ms = Time.get_ticks_msec() + INTRO_GUARD_MS
+		_show_next_report()
+		return
+	if Time.get_ticks_msec() < _guard_until_ms:
+		return
 	_show_next_report()
 
 

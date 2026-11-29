@@ -388,6 +388,7 @@ func _initialize() -> void:
 	await test_bard_visit()   # Story 9.1
 	await test_bard_performs()   # Story 9.2
 	await test_bard_hooks()   # Story 9.4
+	await test_bard_reveal()   # Story 9.5
 	await test_town_kit()   # Story 25.35
 	await test_story_panels()   # Story 10.1
 	test_map_distances()   # 2026-11-08: mission distances on the map
@@ -20255,6 +20256,194 @@ static func _t42_gd_files(dir: String) -> Array:
 	for sub in d.get_directories():
 		out.append_array(_t42_gd_files(dir + "/" + sub))
 	return out
+
+
+# --- Test 43: The Bard narrates the reveal (Story 9.5, Epic 9) ---
+# After a night he played, the morning reveal opens on his line (by the run's stage, or his loss line), on any other
+# morning on the narrator's; a Prior Artifact's panel carries his line on his morning; one press never skips two panels.
+const T43_LINES := "res://data/reveal/intro_lines.json"
+const T43_BRIEFING := "res://scenes/ui/MorningBriefing.tscn"
+
+func test_bard_reveal() -> void:
+	print("[Test 43] The Bard narrates the reveal (Story 9.5)")
+	var gm = root.get_node_or_null("GameManager")
+	var R = load("res://scripts/game/bard_rules.gd")
+	if gm == null or R == null or not gm.has_method("take_bard_narration") or not ResourceLoader.exists(T43_BRIEFING):
+		check(false, "Test 43's GameManager seam, bard_rules and the briefing scene")
+		return
+	var keep_flag: bool = gm.bard_narrates_reveal
+	var lines = JSON.parse_string(FileAccess.get_file_as_string(T43_LINES))
+	_check_t43_data(lines)
+	_check_t43_rules(R, lines if lines is Dictionary else {})
+	await _check_t43_briefing(gm, lines if lines is Dictionary else {})
+	gm.bard_narrates_reveal = true
+	var took: bool = gm.take_bard_narration()
+	var gms := FileAccess.get_file_as_string("res://scripts/GameManager.gd")
+	check(took and not gm.bard_narrates_reveal and not gm.take_bard_narration()
+		and _func_body(gms, "_roll_and_apply_loot").contains("\"tier\": \"artifact\", \"name\": def.get(\"display_name\", artifact_id), \"id\": artifact_id"),
+		"take_bard_narration returns the flag and clears it; a found artifact's loot carries its id")
+	gm.bard_narrates_reveal = keep_flag
+	print("")
+
+
+## AC 1: the data file.
+func _check_t43_data(lines) -> void:
+	var arts = JSON.parse_string(FileAccess.get_file_as_string("res://data/economy/artifacts.json"))
+	var ids: Array = (arts as Dictionary).keys().filter(func(k): return not str(k).begins_with("_")) if arts is Dictionary else []
+	var bad := []
+	if not lines is Dictionary:
+		check(false, "intro_lines.json parses")
+		return
+	var pools := {"bard.early": 2, "bard.mid": 2, "bard.late": 2, "bard.loss": 2, "default": 2, "artifact.any": 2}
+	var R = load("res://scripts/game/bard_rules.gd")
+	for p in pools:
+		var pool: Array = R._pool(lines, p)
+		var raw = lines
+		for k in p.split("."):
+			raw = raw.get(k, null) if raw is Dictionary else null
+		if pool.size() < pools[p] or not raw is Array or (raw as Array).size() != pool.size():
+			bad.append("%s: %d" % [p, pool.size()])
+	for s in R._pool(lines, "artifact.any"):
+		if not str(s).contains("{artifact}"):
+			bad.append("any without {artifact}: " + str(s))
+	var by_id = lines.get("artifact", {}).get("by_id", {})
+	for k in (by_id as Dictionary).keys() if by_id is Dictionary else []:
+		if not k in ids or R._pool(lines, "artifact.by_id." + str(k)).is_empty():
+			bad.append("by_id " + str(k))
+	var re := RegEx.new()
+	re.compile("\\{([a-z_]+)\\}")
+	for p in ["bard.early", "bard.mid", "bard.late", "bard.loss", "default", "artifact.any"]:
+		for s in R._pool(lines, p):
+			for m in re.search_all(str(s)):
+				if not m.get_string(1) in ["day", "artifact"]:
+					bad.append("placeholder {%s}" % m.get_string(1))
+	check(bad.is_empty() and by_id is Dictionary and (by_id as Dictionary).size() >= 1,
+		"intro_lines.json: the Bard's early / mid / late / loss lines, the narrator's default ones and the artifact lines (2+ each; by_id keys are artifacts.json ids; only {day} and {artifact}) %s" % [bad])
+
+
+## AC 2: picking (pure).
+func _check_t43_rules(R, lines: Dictionary) -> void:
+	var w: Array = []
+	var early: Dictionary = R.intro_line(lines, true, "early", false, 4, 0.0, "", w)
+	var mid: Dictionary = R.intro_line(lines, true, "mid", false, 7, 0.99, "", w)
+	var late: Dictionary = R.intro_line(lines, true, "late", false, 9, 0.0, "", w)
+	var odd: Dictionary = R.intro_line(lines, true, "dawn", false, 4, 0.0, "", w)
+	var loss: Dictionary = R.intro_line(lines, true, "mid", true, 4, 0.0, "", w)
+	var plain: Dictionary = R.intro_line(lines, false, "late", true, 4, 0.0, "", w)
+	check(early.pool == "bard.early" and early.speaker == "bard" and mid.pool == "bard.mid" and late.pool == "bard.late"
+		and odd.pool == "bard.early" and loss.pool == "bard.loss" and plain.pool == "default" and plain.speaker == ""
+		and not str(mid.line).contains("{day}") and (str(mid.line).contains("Day 7") or not str(mid.template).contains("{day}")) and w.is_empty(),
+		"intro_line: his pool by the run's stage (an unknown stage: early), his loss lines when someone died, the narrator's default with no name; {day} filled")
+	var repeats := 0
+	var last := ""
+	for i in 50:
+		var pick: Dictionary = R.intro_line(lines, false, "early", false, 1, randf(), last)
+		if str(pick.template) == last:
+			repeats += 1
+		last = str(pick.template)
+	var no_loss := lines.duplicate(true)
+	no_loss["bard"]["loss"] = []
+	var w2: Array = []
+	var nl: Dictionary = R.intro_line(no_loss, true, "late", true, 1, 0.0, "", w2)
+	var w3: Array = []
+	var none: Dictionary = R.intro_line({}, true, "mid", false, 1, 0.0, "", w3)
+	var w4: Array = []
+	var only_default: Dictionary = R.intro_line({"default": ["Morning."]}, true, "mid", false, 1, 0.0, "", w4)
+	check(repeats == 0 and nl.pool == "bard.late" and w2.is_empty() and none.line == R.INTRO_BUILT_IN and none.speaker == "" and w3.size() == 1
+		and only_default.pool == "default" and only_default.speaker == "" and w4.size() == 1,
+		"no line twice in a row over 50 picks; an empty loss pool keeps the stage's; missing pools fall back (default, then a built-in line) with one warning")
+	var bell: String = R.artifact_line(lines, "hollow_bell", "The Hollow Bell", 0.0, "")
+	var seal: String = R.artifact_line(lines, "priors_seal", "The Prior's Seal", 0.0, "")
+	var seal2: String = R.artifact_line(lines, "priors_seal", "The Prior's Seal", 0.0, seal)
+	check(bell == R._pool(lines, "artifact.by_id.hollow_bell")[0] and seal.contains("The Prior's Seal") and not seal.contains("{")
+		and seal2 != seal and R.artifact_line({}, "x", "y", 0.0, "") == "",
+		"artifact_line: its own line by id, else one of the any lines with the artifact's name; never the same twice; none: ''")
+
+
+## AC 3-5: the briefing itself.
+func _check_t43_briefing(gm, lines: Dictionary) -> void:
+	var rep := func(n: String, extra: Dictionary) -> Dictionary:
+		var r := {"type": "solo", "mission_name": n, "adventurer_name": "Ash", "adventurer_class": "Fighter", "alive": true,
+			"injured": false, "success": true, "reward": 5, "roll": 20, "success_chance": 60, "loot": null}
+		r.merge(extra, true)
+		return r
+	var R = load("res://scripts/game/bard_rules.gd")
+	var state := str(gm.den_fa_state)
+	# narrated, two reports: his line first; two presses in one frame show report 1, not 2; after the guard, report 2
+	gm.bard_narrates_reveal = true
+	var b = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(b)
+	b.show_reports([rep.call("T43 One", {}), rep.call("T43 Two", {})])
+	var intro_text := str(b.flavor_label.text)
+	var his_pool: Array = R._pool(lines, "bard." + (state if state in R.INTRO_STATES else "early"))
+	var his: bool = b._intro_mode and b.current_report_index == -1 and b.mission_name_label.visible and b.mission_name_label.text == "The Bard"
+	var from_pool: bool = his_pool.any(func(s): return R.fill(str(s), {"day": str(gm.get_day())}) == intro_text)
+	var taken: bool = not gm.bard_narrates_reveal
+	var echo := InputEventKey.new()
+	echo.keycode = KEY_SPACE
+	echo.pressed = true
+	echo.echo = true
+	b._input(echo)
+	var echo_ignored: bool = b._intro_mode
+	b._on_continue_pressed()
+	b._on_continue_pressed()
+	var one: bool = b.current_report_index == 0 and b.mission_name_label.text == "T43 One" and b.result_label.visible
+	b._guard_until_ms = 0
+	b._on_continue_pressed()
+	var two: bool = b.current_report_index == 1 and b.mission_name_label.text == "T43 Two"
+	b.free()
+	check(his and from_pool and taken and echo_ignored and one and two,
+		"his morning: the Bard's line opens the reveal under his name (the %s pool), the flag taken; a held key does nothing; two presses at once show report 1, not 2; after the guard, report 2" % state)
+	# not narrated: the narrator's line, no name
+	gm.bard_narrates_reveal = false
+	var d = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(d)
+	d.show_reports([rep.call("T43 Plain", {})])
+	var plain_ok: bool = d._intro_mode and not d.mission_name_label.visible and R._pool(lines, "default").has(str(d.flavor_label.text))
+	d.free()
+	# a quiet morning: no screen, the flag still taken
+	gm.bard_narrates_reveal = true
+	var q = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(q)
+	q.show_reports([])
+	var quiet_ok: bool = q.is_queued_for_deletion() and not q._intro_mode and not gm.bard_narrates_reveal
+	await process_frame
+	check(plain_ok and quiet_ok, "any other morning: the narrator's line, no name; a morning with no report: no screen, the Bard's flag still taken")
+	# the artifact line: his on his morning (that panel only), the class flavor on another
+	var bell := {"loot": {"tier": "artifact", "id": "hollow_bell", "name": "The Hollow Bell"}}
+	gm.bard_narrates_reveal = true
+	var a = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(a)
+	a.show_reports([rep.call("T43 Bell", bell), rep.call("T43 After", {})])
+	a._on_continue_pressed()
+	var bell_line := str(a.flavor_label.text)
+	a._guard_until_ms = 0
+	a._on_continue_pressed()
+	var after_line := str(a.flavor_label.text)
+	a.free()
+	gm.bard_narrates_reveal = false
+	var n = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(n)
+	n.show_reports([rep.call("T43 Bell plain", bell)])
+	n._on_continue_pressed()
+	var plain_bell := str(n.flavor_label.text)
+	n.free()
+	check(bell_line == "The Bard: " + str(R._pool(lines, "artifact.by_id.hollow_bell")[0]) and not after_line.begins_with("The Bard: ")
+		and not plain_bell.begins_with("The Bard: ") and plain_bell != "",
+		"a Prior Artifact on his morning: his line on that panel ('%s'), the next panel's flavor as usual; on another morning the class flavor" % bell_line.left(40))
+	# a death after the opening still holds the reveal (the death pause), and his loss line opens it
+	gm.bard_narrates_reveal = true
+	var x = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(x)
+	x.show_reports([rep.call("T43 Fallen", {"alive": false, "success": false})])
+	var loss_ok: bool = R._pool(lines, "bard.loss").has(str(x.flavor_label.text))
+	x._on_continue_pressed()
+	var paused: bool = x._death_pause_active and not x.continue_button.visible
+	await create_timer(float(root.get_node("DataManager").get_config("reveal_death_pause_seconds", 2.0)) + 0.2).timeout
+	var resumed: bool = not x._death_pause_active and x.continue_button.visible
+	x.free()
+	gm.bard_narrates_reveal = false
+	check(loss_ok and paused and resumed, "a morning with a death: his loss line opens it, and the death pause still holds the fallen's panel")
 
 
 # --- Test 72: The kit town (Story 25.35) ---

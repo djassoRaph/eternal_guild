@@ -246,6 +246,70 @@ static func pick_index(count: int, last: int, roll: float) -> int:
 	return i + 1 if i >= last else i
 
 
+# --- Story 9.5: the reveal's opening line (data/reveal/intro_lines.json; R-1, R-3, R-6) ---
+
+## The run's stages a Bard pool exists for (GameManager.den_fa_state, R-1).
+const INTRO_STATES := ["early", "mid", "late"]
+## The last resort when no pool has a line.
+const INTRO_BUILT_IN := "The reports are in."
+
+## Which pool this morning's opening comes from (pure): narrated -> "bard.loss" when `has_death` and it has lines, else
+## "bard.<state>" (an unknown state: "bard.early"); not narrated -> "default".
+static func intro_pool(lines: Dictionary, narrated: bool, state: String, has_death: bool) -> String:
+	if not narrated:
+		return "default"
+	if has_death and not _pool(lines, "bard.loss").is_empty():
+		return "bard.loss"
+	return "bard." + (state if state in INTRO_STATES else "early")
+
+
+## This morning's opening (pure): {speaker: "bard" | "", line, pool, template}. The pool is intro_pool's; a pool with no
+## line falls back (the stage's pool -> bard.early -> default -> INTRO_BUILT_IN) with one text in `warn`, and only a
+## Bard pool speaks as the Bard. {day} filled; with 2+ lines never `last` (a template line) again; `roll` in [0, 1).
+static func intro_line(lines: Dictionary, narrated: bool, state: String, has_death: bool, day: int, roll: float, last: String,
+		warn: Array = []) -> Dictionary:
+	var wanted := intro_pool(lines, narrated, state, has_death)
+	var chain: Array = [wanted] + (["bard.early", "default"] if wanted.begins_with("bard.") else [])
+	for name in chain:
+		var pool := _pool(lines, name)
+		if pool.is_empty():
+			continue
+		if name != wanted:
+			warn.append("[MorningBriefing] fallback: intro_lines.json has no %s lines; using %s" % [wanted, name])
+		var template: String = pool[pick_index(pool.size(), pool.find(last), roll)]
+		return {"speaker": "bard" if name.begins_with("bard.") else "", "line": fill(template, {"day": str(day)}),
+			"pool": name, "template": template}
+	warn.append("[MorningBriefing] fallback: intro_lines.json has no %s lines; using the built-in line" % wanted)
+	return {"speaker": "", "line": INTRO_BUILT_IN, "pool": "", "template": INTRO_BUILT_IN}
+
+
+## The Bard's line on a report with a Prior Artifact (pure, R-5): artifact.by_id[`id`] first, else artifact.any with
+## {artifact} = `name`; with 2+ lines never `last` (as given, or filled) again; "" when there is none.
+static func artifact_line(lines: Dictionary, id: String, name: String, roll: float, last: String) -> String:
+	var pool := _pool(lines, "artifact.by_id." + id) if id != "" else []
+	if pool.is_empty():
+		pool = _pool(lines, "artifact.any")
+	if pool.is_empty():
+		return ""
+	var last_i := -1
+	for i in pool.size():
+		if str(pool[i]) == last or fill(str(pool[i]), {"artifact": name}) == last:
+			last_i = i
+	return fill(str(pool[pick_index(pool.size(), last_i, roll)]), {"artifact": name})
+
+
+## The non-empty strings at a dotted path of `lines` ("bard.early", "artifact.by_id.hollow_bell"), or [].
+static func _pool(lines: Dictionary, path: String) -> Array:
+	var v = lines
+	for key in path.split("."):
+		if not v is Dictionary or not (v as Dictionary).has(key):
+			return []
+		v = v[key]
+	if not v is Array:
+		return []
+	return (v as Array).filter(func(s): return s is String and str(s).strip_edges() != "")
+
+
 ## A value that is the boolean true (a junk value is false, never an error comparing types).
 static func _true(v) -> bool:
 	return v is bool and v

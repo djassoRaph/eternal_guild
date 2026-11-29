@@ -2181,6 +2181,12 @@ var bard_tips_today: int = 0
 ## not saved: the reveal isn't, Story 11.2 DS-6).
 var bard_narrates_reveal: bool = false
 
+## Story 9.5 (R-2): whether this morning's reveal is the Bard's, taken by the reveal (it returns the flag and clears it).
+func take_bard_narration() -> bool:
+	var narrated := bard_narrates_reveal
+	bard_narrates_reveal = false
+	return narrated
+
 ## The bard_* keys of the run's profile, checked (bard_rules.config_from), plus min_tier_index (the tier list of the
 ## profile); its warnings pushed once a run.
 func bard_config() -> Dictionary:
@@ -4201,7 +4207,7 @@ func _roll_and_apply_loot(recipient: Dictionary, base_reward: int) -> Dictionary
 				return {"tier": "gold", "bonus": 0}
 			SaveSystem.record_artifact_found(artifact_id, recipient)   # Story 18.3: the finder, for the Codex
 			var def: Dictionary = DataManager.artifacts.get(artifact_id, {})
-			return {"tier": "artifact", "name": def.get("display_name", artifact_id)}
+			return {"tier": "artifact", "name": def.get("display_name", artifact_id), "id": artifact_id}   # id: Story 9.5's Bard line
 		_:  # "gold"
 			var bonus := int(base_reward * randf_range(0.10, 0.25))
 			return {"tier": "gold", "bonus": bonus}

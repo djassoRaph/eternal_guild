@@ -282,7 +282,7 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 ## Epic 7: The End-of-Day Reveal
 **Status: ~95% — Stories 7.1–7.6 shipped (the "sacred ritual" reveal + crash-safe persistence). Only the optional "Begin the Day" closing flourish remains.**
 
-- [x] **Morning briefing sequence** — panels shown one at a time, "Report N of M" counter
+- [x] **Morning briefing sequence** — panels shown one at a time, "Report N of M" counter. Since 2026-11-29 (Story 9.5) it opens on one line before report 1: the Bard's after a night he played, else the narrator's
 - [x] **Report contains**: mission name, adventurer name/class, success/fail, alive/injured/dead status
 - [x] **Solo + party report types** with different data shapes
 - [x] **Mission resolution consequences** — success: +gold, +1 day rest. Failure: injury (2-5 days), possible death
@@ -324,7 +324,8 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 ## Epic 9: The Bard NPC
 **Status: in progress (corrected 2026-11-08; it read "0% — Not started")** — Story 9.1 (his visit: he walks in at his hour, waits at the door, is let in or turned away; Test 39) and Story 9.2 (he performs: his share of the tips, his rumours in Latest News; Test 40) were built and committed 2026-11-01 (`ac124a4`…`7ea23b6`), no code review recorded yet. Story 9.4 (quest hooks from his songs; Test 42) is built and committed 2026-11-29 (Raphael's work from 2026-11-01..08, finished: the test's one unparseable line typed, a hook dropping its template's place ties), in review; its Stage D shots not taken yet. 9.3 and 9.5 not started. The story files hold the details; this section is only the status.
 - [x] **Story 9.4 — the Bard's quest hooks (committed 2026-11-29, in review).** After a night he played, a lead from his songs may become a real contract on the World Map (`bard_hook_chance` 0.5; the demo's scheduled day-3 visit forces one): a tier-unlocked template, solo first, renamed from `bard.json` `hooks` with world names, its reward x `bard_hook_reward_mult` 2, tagged `origin: "bard"`, for `bard_hook_days` 3 days. Latest News and a banner say where; the dispatch scroll says "From the Bard's song · until day N"; refreshes keep it (`WorldManager.holds_hook`); the morning after its window it leaves the map unless someone is out on it. The records live in `GameManager.quest_hooks` (saved) behind one wrapper, `scripts/quests/quest_hooks.gd` (QuestSystem 2 is not installed for the demo: Q-1); `for_mission_desk()` is Epic 23's stub. Failsafe Test 42.
-- [ ] Not yet: allow vs refuse trade-off (9.3), reveal narration (9.5), the Bard's art (25.12), 9.4's Stage D shots
+- [x] **Story 9.5 — the Bard narrates the reveal (built 2026-11-29, in review).** After a night he played, the morning reveal opens on his line before report 1: his name, his portrait once 25.12 paints it, a line by the run's stage (`den_fa_state`: early / mid / late) or his loss line when someone died. Any other morning opens on the narrator's shorter line, no name; a quiet morning still shows nothing. On his morning a Prior Artifact's panel carries his line instead of the class flavour (by artifact id, else a line naming it). One press never skips two panels (report 1 ignores presses for 0.3 s). Lines in `data/reveal/intro_lines.json` (DRAFT); picking in `bard_rules.gd` (`intro_pool`, `intro_line`, `artifact_line`); `GameManager.take_bard_narration()`; the found artifact's loot carries its `id`. His name colour #5c3458 is lifted on the dark panel (it read at ~1.9:1). Failsafe Test 43. Stage D staged over the hall in `<art>/shots/demo/9-5/` (not from a full run).
+- [ ] Not yet: allow vs refuse trade-off (9.3), the Bard's art (25.12), 9.4's Stage D shots
 
 ---
 
