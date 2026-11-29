@@ -331,6 +331,7 @@ the player's `Rogue`).
 | P9 dialogue portraits: the Elder, the Bard | `assets/characters/portraits/npc/{elder,bard}.png` (allowlisted per path) | no body yet: the box draws their plates; Story 25.11 (the Elder) and Story 25.12 (the Bard) render them with the studio | `planned` |
 | K1–K3 key art | `<art>/picked/` | inked, picked 2026-09-24 | `concept` (done as key art) |
 | K4 Den Fa reading the codex | `<art>/picked/K4_den_fa_codex.png` | painted, picked 2026-11-28 (n8n `K4_den_fa_codex`, Nano Banana Pro): his redesign (black spider-web coat, golden dragon wings) reading the Dragon Eye Book in a cluttered stone study, after Raphael's 2015 painting | `concept` (done as key art) |
+| N11 main menu background | `assets/ui/main_menu_background.png` (1920 × 1080, cropped from `<art>/picked/N11_menu_keyart.png`) | inked, picked 2026-11-30 (n8n `N11_menu_keyart` v1, Nano Banana 2.1, refs: the Inheritance tavern page, the intro's road, Death): the guild tavern at dusk, the darkness on the left horizon, the Cat on the doorstep. The title is drawn by `scenes/MainMenu.tscn` in Mate SC, not baked in. The old `tavernbackgroundimage.png` stays on disk | `in game` |
 
 ---
 
@@ -511,5 +512,5 @@ AI-content disclosure).
 | `barbarian.jpg`, `drow-girl.jpg`, `fighter-girl.jpg`, `healer.jpg`, `mage portrait.jpg`, `rogue.jpg`, `unnamed.jpg`, `fighter.png`, `healer.png`, `mage.png`, `rogue.png` | `portraits` | the PNGs, via `portrait_socket.gd` | JPGs carry Picasa metadata |
 | `fighter.png`, `knight.png`, `mage.png`, `rogue.png` | `characters/portraits` | no | |
 | `coins.mp3`, `cointinkle.wav` | `audio/sfx` | yes (`sfx_manager.gd`) | |
-| `tavernbackgroundimage.png` | `ui` | yes (MainMenu) | replaced by Story 25.25 |
+| `tavernbackgroundimage.png` | `ui` | no (MainMenu used it until 2026-11-30) | replaced by `main_menu_background.png` (N11, §6) |
 | `fire/log.png` | `ui` | yes (fire minigame) | |

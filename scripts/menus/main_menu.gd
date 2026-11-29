@@ -2,6 +2,7 @@
 extends Control
 
 const TAVERN_SCENE = "res://scenes/MainTavern.tscn"
+const PAPER_STYLE := preload("res://scripts/ui/paper_style.gd")
 
 @onready var start_button = $VBoxContainer/StartButton
 @onready var continue_button = $VBoxContainer/ContinueButton
@@ -14,6 +15,15 @@ func _ready():
 	quit_button.pressed.connect(_on_quit_button_pressed)
 	continue_button.disabled = not has_save_game()
 	_add_settings_button()
+	_style_buttons()
+
+
+## 2026-11-30: the inked background (N11_menu_keyart) with the title in Mate SC; the buttons are paper scrolls like
+## the pause menu's, Enter Tavern in red wax (paper_style.gd).
+func _style_buttons() -> void:
+	for b in $VBoxContainer.get_children():
+		if b is Button:
+			PAPER_STYLE.style_button(b, b == start_button)
 
 
 func _add_settings_button() -> void:
@@ -48,6 +58,7 @@ func _on_start_button_pressed():
 		dialog.ok_button_text = "New Game"
 		dialog.confirmed.connect(_start_new_game)
 		dialog.canceled.connect(dialog.queue_free)
+		dialog.theme = PAPER_STYLE.dialog_theme()
 		add_child(dialog)
 		dialog.popup_centered()
 	else:
@@ -78,6 +89,7 @@ func _show_message(text: String) -> void:
 	dialog.title = "Continue"
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
+	dialog.theme = PAPER_STYLE.dialog_theme()
 	add_child(dialog)
 	dialog.popup_centered()
 

@@ -162,15 +162,16 @@
       "stage": "menu",
       "aspect": "16:9",
       "image_size": "2K",
-      "variants": 2,
+      "variants": 4,
       "models": [
-        "gemini",
-        "openai"
+        "gemini"
       ],
       "refs": [
-        "picked/K1_tavern_exterior.png"
+        "picked/panel_the_inheritance_tavern.png",
+        "picked/intro_road.png",
+        "picked/major_13_death.png"
       ],
-      "prompt": "Main menu background for a dark-fantasy tavern-management game. Use the attached illustration for the art style, the colour palette and this exact building (the same half-timbered guild tavern with its hourglass-in-a-flame sign), redrawn as a wide cinematic establishing shot from a little above. The guild tavern at blue dusk beside a lonely road: warm amber light pouring from its small arched windows and its open door, thin chimney smoke, lanterns and a lit brazier by the door, cobbles, barrels; soft haze in the valley behind, gnarled leafless trees and big boulders, a few early stars in a deep teal-blue sky. Inside is warm and safe; the world outside is sparse, mythic and a little uneasy. Composition for a title screen: the tavern sits in the right half of the frame; the left third is calm, darker, low-detail land and sky (the menu buttons go there); the top quarter is open sky (the logo goes there). Style: hand-inked comic illustration like the reference: confident variable-weight black outlines, light hatching, flat colours with two or three tones per material, hard graphic shadow shapes (Mike Mignola inspired). No text, no letters, no logo, no UI, no frame, no border."
+      "prompt": "Main menu background for a dark-fantasy tavern-management game: a wide cinematic 16:9 establishing shot. Use the attached images ONLY for the art style: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The first attached image also shows THIS building: keep its design (half-timbered walls on a stone ground floor, a tall stone chimney, a steep red-brown tile roof with a second gable, small arched windows, one window glowing teal, a hanging sign by the door). THE GUILD TAVERN AT DUSK, seen from a little above and some way off: the tavern stands alone on a low rise in the middle distance, slightly right of centre, warm amber light pouring from its windows and its open door, thin chimney smoke rising into a deep teal-blue dusk sky with the first few stars. A worn dirt road winds up through dark autumn hills from the bottom of the frame to its door. Leafless gnarled trees and big boulders frame the edges in near-black silhouette. Far away on the left horizon, past the hills, a low wall of unnatural darkness quietly swallows the land and the sky. A small dark cat with white paws sits on the lit doorstep, tiny in the frame. The tavern is warm and safe; the world around it is wide, sparse and uneasy. Composition for a title screen: the top quarter is open, calm, uncluttered sky (a title goes there); the bottom third is calm, dark and simple, the road and shadowed grass with little detail (the menu buttons are printed over its centre); the tavern and its light are the one clear focal point between them. Darker edges, like a vignette. No text, no letters, no readable writing, no logo, no UI, no frame, no border."
     },
     {
       "id": "N9_logo",

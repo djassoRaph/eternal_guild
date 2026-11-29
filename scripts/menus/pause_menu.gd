@@ -6,6 +6,15 @@ extends CanvasLayer
 
 const SAVE_FAILED_TEXT := "Save failed — please check disk space"
 const SAVED_BANNER_TEXT := "Game saved"   # DRAFT text
+const PAPER_STYLE := preload("res://scripts/ui/paper_style.gd")
+const TITLE_TEXT := "Paused"   # DRAFT text
+## The buttons top to bottom (node name, words); a rule goes before the first of the ways out (Save & Exit).
+const BUTTON_ORDER := [["Resume", "Resume"], ["Save", "Save Game"], ["Load", "Load Game"], ["Codex", "Codex"],
+	["Settings", "Settings"], ["Save&Exit", "Save & Exit"], ["MainMenuButton", "Main Menu"], ["QuitButton", "Quit Game"]]
+const SHEET_PAD := Vector2(34.0, 26.0)   # the paper around the buttons
+## Over the hall's HUD (GameUI and its prompts at 100), under the map board (105), the dialogue box (110) and the
+## settings and the Codex (128). Outside, _build_buttons() sets 110 as before.
+const MIN_LAYER := 102
 
 ## Story 11.3: set by a scene that has no Esc handler of its own (ExteriorWorld).
 var handles_escape := false
@@ -15,6 +24,7 @@ var load_button: Button
 var save_button: Button
 var save_exit_button: Button
 var quit_button: Button
+var resume_button: Button
 
 func _ready():
 	# Start hidden
@@ -76,7 +86,62 @@ func _ready():
 	if quit_button:
 		$VBoxContainer.move_child(codex_button, quit_button.get_index())
 
+	_dress()
 	print("Pause menu initialized with all buttons")
+
+
+## 2026-11-30 (Raphael: "the escape menu needs a bit of a refurbishing"): the title screen's paper look
+## (paper_style.gd). A dark veil over the paused game, a paper sheet behind the buttons (drawn by the box itself, so the
+## buttons keep their names and paths), a title, a Resume button on top in red wax, the buttons in BUTTON_ORDER, and
+## the confirmations on paper (show_confirmation / show_message).
+func _dress() -> void:
+	layer = maxi(layer, MIN_LAYER)
+	var veil = get_node_or_null("PauseBackground")
+	if not (veil is ColorRect):   # the hall's PauseBackground is a bare Control: it drew nothing
+		veil = ColorRect.new()
+		veil.name = "PauseVeil"
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(veil)
+		move_child(veil, 0)
+		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.color = PAPER_STYLE.VEIL
+
+	var box: VBoxContainer = $VBoxContainer
+	resume_button = Button.new()
+	resume_button.name = "Resume"
+	resume_button.pressed.connect(close_menu)
+	box.add_child(resume_button)
+	var at := 0
+	var title := PAPER_STYLE.title_label(TITLE_TEXT, 34, PAPER_STYLE.INK)
+	title.name = "Title"
+	box.add_child(title)
+	box.move_child(title, at)
+	at += 1
+	var top_rule := PAPER_STYLE.rule()
+	box.add_child(top_rule)
+	box.move_child(top_rule, at)
+	at += 1
+	for pair in BUTTON_ORDER:
+		var b := box.get_node_or_null(pair[0]) as Button
+		if b == null:
+			continue
+		if pair[0] == "Save&Exit":
+			var r := PAPER_STYLE.rule()
+			box.add_child(r)
+			box.move_child(r, at)
+			at += 1
+		b.text = pair[1]
+		PAPER_STYLE.style_button(b, b == resume_button)
+		box.move_child(b, at)
+		at += 1
+	box.custom_minimum_size.x = maxf(box.custom_minimum_size.x, 260.0)
+	box.add_theme_constant_override("separation", 10)
+	box.draw.connect(_draw_sheet.bind(box))
+
+
+## The paper behind the buttons, drawn under them by their box (a CanvasItem may draw outside its own rect).
+func _draw_sheet(box: VBoxContainer) -> void:
+	box.draw_style_box(PAPER_STYLE.sheet_box(), Rect2(-SHEET_PAD, box.size + SHEET_PAD * 2.0))
 
 
 ## Story 11.3: the same five buttons as MainTavern's PauseMenu, for a scene that adds this script on its own.
@@ -258,6 +323,7 @@ func show_confirmation(message: String, callback: Callable):
 		dialog.queue_free()
 	)
 	dialog.canceled.connect(func(): dialog.queue_free())
+	dialog.theme = PAPER_STYLE.dialog_theme()
 	add_child(dialog)
 	dialog.popup_centered()
 
@@ -268,5 +334,6 @@ func show_message(message: String):
 	dialog.title = "Info"
 	dialog.confirmed.connect(func(): dialog.queue_free())
 	dialog.canceled.connect(func(): dialog.queue_free())
+	dialog.theme = PAPER_STYLE.dialog_theme()
 	add_child(dialog)
 	dialog.popup_centered()

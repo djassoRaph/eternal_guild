@@ -111,6 +111,7 @@ Cross-references `epics.md` against working code in `shiningsun/`.
 - [x] Quit → `get_tree().quit()`
 - [x] "Overwrite existing save" confirmation on New Game when a save exists (2026-07-05)
 - [x] Settings button wired — opens the settings overlay from Main Menu + Pause Menu (2026-07-05)
+- [x] **The title screen in the inked look (2026-11-30, Raphael: "redo the main menu background")** — the background is n8n `N11_menu_keyart` v1 (`assets/ui/main_menu_background.png`, 1920 x 1080: the guild tavern at dusk, the darkness on the horizon, the Cat at the door), filling the window (keep-aspect-covered; the old picture was letterboxed and had the title painted in). The title is drawn by the scene: "Chronicles of the / Eternal Guild" in Mate SC, the intro's gold. The buttons are paper scrolls, Enter Tavern in red wax; the overwrite question is on paper. Shared look: `scripts/ui/paper_style.gd` (the map board's palette). `tavernbackgroundimage.png` stays on disk, unused.
 
 ### Story 2.2: Settings Screen — DONE (2026-07-05, verified headless)
 - [x] `SettingsManager` autoload — loads / applies / saves settings; `default_bus_layout.tres` adds Master/Music/SFX buses
@@ -133,6 +134,7 @@ Cross-references `epics.md` against working code in `shiningsun/`.
 - [x] The pause menu outside too (Esc in ExteriorWorld; Story 11.3)
 - [x] Pausing: in the hall the menu freezes the hall's SubViewport (main_tavern.gd `toggle_pause_menu()`, the tree keeps running); outside it pauses the tree (`get_tree().paused`)
 - [x] `process_mode = PROCESS_MODE_ALWAYS` (works while paused)
+- [x] **Refurbished (2026-11-30, Raphael: "the escape menu needs a bit of a refurbishing")** — the title screen's paper look (`scripts/ui/paper_style.gd`): a dark veil over the paused game (in the hall the menu now sits at layer 102, over the HUD at 100, under the map board at 105), a parchment sheet titled "Paused" (DRAFT) drawn behind the buttons by their own box (the buttons keep their names and paths), a new **Resume** button on top in red wax (`close_menu()`), then Save, Load, Codex, Settings, a rule, Save & Exit, Main Menu, Quit Game ("Quit game GTG!" renamed); the confirmations and messages on paper. `pause_menu.gd` `_dress()`, `BUTTON_ORDER`. Failsafe suite 1935 / 0.
 
 ---
 
