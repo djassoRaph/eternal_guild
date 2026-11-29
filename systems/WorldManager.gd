@@ -193,6 +193,9 @@ func _distance_band_for(mission: Dictionary, max_d: int) -> Vector2:
 const LANDMARK_SLACK := 2.0
 
 func _pick_hex(eligible: Array, used: Dictionary, mission: Dictionary, band: Vector2, target: float) -> int:
+	var tied := _pick_tied(eligible, used, mission, band, target)   # 2026-11-29: a town's or a monument's contract
+	if tied != -1:
+		return tied
 	var kind := str(mission.get("landmark", ""))
 	if kind != "":
 		var best := -1
@@ -235,6 +238,59 @@ func _closest_unused_to(eligible: Array, used: Dictionary, target: float) -> int
 			best_diff = diff
 			best = i
 	return best
+
+
+## 2026-11-29 (Raphael: a place to settle teases the work around it, and the game backs the tease): a template may say
+## "posted_by": "town" (the deliveries and escorts) or "monument": [kinds] (data/missions/mission_types.json). A town's
+## contract goes to a free hex beside a settlement in its band and says so ("Posted in <town>. " before its
+## description, `posted_in` on it); a monument's to a free monument hex of one of its kinds in its band. The same give
+## as a landmark (LANDMARK_SLACK), the one nearest its target. Contracts are still rolled at random: this only decides
+## where a rolled one goes. Returns -1 for an untied template or none in reach (the caller's plain rules follow).
+const TOWN_POST_PREFIX := "Posted in %s. "
+
+func _pick_tied(eligible: Array, used: Dictionary, mission: Dictionary, band: Vector2, target: float) -> int:
+	var by_town := str(mission.get("posted_by", "")) == "town"
+	var kinds = mission.get("monument", [])
+	var by_monument: bool = kinds is Array and not kinds.is_empty()
+	if not by_town and not by_monument:
+		return -1
+	var sides := _town_sides() if by_town else {}
+	var best := -1
+	var best_diff := INF
+	for i in eligible.size():
+		if used.has(i):
+			continue
+		var hex: Dictionary = eligible[i]["hex"]
+		if by_town:
+			if str(hex.get("landmark", "")) != "" or not sides.has(_coord_of(hex)):
+				continue
+		elif not str(hex.get("monument", "")) in kinds:
+			continue
+		var d := float(eligible[i]["d"])
+		if d < band.x - LANDMARK_SLACK or d > band.y + LANDMARK_SLACK:
+			continue
+		if absf(d - target) < best_diff:
+			best_diff = absf(d - target)
+			best = i
+	if best != -1 and by_town and not mission.has("posted_in"):
+		var town := str(sides[_coord_of(eligible[best]["hex"])])
+		mission["posted_in"] = town
+		mission["description"] = (TOWN_POST_PREFIX % town) + str(mission.get("description", ""))
+	return best
+
+
+## Every hex beside a settlement -> that settlement's name (a city's quarters carry the city's), from world_map.
+func _town_sides() -> Dictionary:
+	if _hex_gen_script == null:
+		_hex_gen_script = load(HEX_GENERATOR_PATH)
+	var out := {}
+	for hex in world_map:
+		if not hex.get("is_zone", false):
+			continue
+		for nb in _hex_gen_script._neighbors_of(_coord_of(hex)):
+			if not out.has(nb):
+				out[nb] = str(hex.get("location_name", "a town"))
+	return out
 
 
 func _center_coord() -> Vector2i:

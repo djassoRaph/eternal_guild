@@ -35,9 +35,17 @@ extends Node3D
 # When true, renders WorldManager.world_map statically instead of generating.
 @export var display_mode: bool = false
 
+# When true, _ready builds nothing: the caller runs prepare_async() and reveal_async() (New Game's map table).
+@export var deferred_reveal: bool = false
+
 # ── Signals ───────────────────────────────────────────────────────────────────
 signal reveal_finished
 signal tavern_hex_selected(record: Dictionary)
+# The async path (prepare_async / reveal_async): the records are built; every tile is spawned; the new tiles replaced
+# the cover (mid-turn, the moment the old world goes).
+signal records_ready
+signal prepared
+signal swapped
 
 # ── Animation constants ───────────────────────────────────────────────────────
 const LIFT_Y := 4.0
@@ -45,6 +53,10 @@ const SPIN_PERIOD := 0.5
 const TOTAL_ROTATIONS := 3.25
 const SETTLE_ROT_EXTRA := 0.75
 const SETTLE_DURATION := 0.8
+# The async path: tile spawning gets this much of each frame (the spin keeps moving), and the swap waits for this
+# fraction of a turn (the tiles edge-on, as TOTAL_ROTATIONS' quarter turn has it in _run_reveal).
+const SPAWN_BUDGET_USEC := 9000
+const SWAP_PHASE := 0.25
 
 # ── Asset paths ───────────────────────────────────────────────────────────────
 const GRASS_SCENE := "res://assets/environment/hexagons/base/hex_grass.gltf"
@@ -138,6 +150,11 @@ var _grass_tiles: Array = []
 var _biome_tiles: Array = []
 var _active_tweens: Array = []
 var _is_revealing: bool = false
+var _thread: Thread = null       # the async path's records build (prepare_async)
+var _prepared := false           # the async path: records built and every tile spawned
+var _spin_t0 := 0                # the async path: when the cover started spinning (usec), the one phase every tile shares
+var _tiles_root: Node3D = null    # the async path: the new tiles, hidden until the swap
+var _cover_root: Node3D = null    # the async path's own grass cover (a first reveal)
 var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
 var _scene_cache := {}   # path -> PackedScene; gltf loads are not free
@@ -153,7 +170,7 @@ func _ready() -> void:
 	_hex_look_on = hl
 	if display_mode:
 		display_stored_world()
-	else:
+	elif not deferred_reveal:
 		generate_and_reveal()
 
 
@@ -477,7 +494,7 @@ func _instantiate_tile(rec: Dictionary) -> Node3D:
 ## Dev (debug builds): key 5 puts the hex look on or takes it off every tile on the map.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
-	if not OS.is_debug_build() or k == null or not k.pressed or k.echo or k.keycode != KEY_5:
+	if not OS.is_debug_build() or k == null or not k.pressed or k.echo or k.keycode != KEY_5 or _thread != null:
 		return
 	_hex_look_on = not _hex_look_on
 	if _hex_look_on:
@@ -555,6 +572,204 @@ func _run_reveal() -> void:
 	await get_tree().create_timer(SETTLE_DURATION).timeout
 	_is_revealing = false
 	reveal_finished.emit()
+
+
+# ── Async reveal (New Game's map table, 2026-11-29) ──────────────────────────
+# Raphael: "Another world" showed a second of nothing before the spin that is meant to hide the loading; the spin must
+# start first. So no frame blocks here: prepare_async() builds the records on a worker thread (World Gen v2 touches no
+# node), then spawns the tiles SPAWN_BUDGET_USEC a frame under a hidden Tiles node, lifted and turned as the swap shows
+# them; reveal_async() spins a cover meanwhile (the last world's map, or this map's own grass on a first reveal) and,
+# once both are done and a whole spin has played, swaps cover for tiles edge-on (one visibility switch each) and
+# settles them as _run_reveal() does; the cover is freed a slice per frame after (a whole world freed at once stalled a
+# frame by ~0.5 s). Call prepare_async() first, then reveal_async(): prepare_async() clears the map, tweens included.
+
+## Builds the records off the main thread and spawns every tile, a slice per frame, under a hidden Tiles node.
+## own_cover: first a GrassCover of grass tiles (lifted, shown) for reveal_async() to spin. Emits records_ready, then
+## prepared.
+func prepare_async(own_cover: bool) -> void:
+	_prepared = false
+	if randomize_seed_on_generate:
+		map_seed = randi()
+	_clear_map()
+	_tiles_root = Node3D.new()
+	_tiles_root.name = "Tiles"
+	_tiles_root.visible = false   # shown in one switch at the swap
+	add_child(_tiles_root)
+	if own_cover:
+		_cover_root = Node3D.new()
+		_cover_root.name = "GrassCover"
+		add_child(_cover_root)
+	_thread = Thread.new()
+	_thread.start(_generate_records)
+	while _thread.is_alive():
+		if not await _next_frame():
+			return
+	_thread.wait_to_finish()
+	_thread = null
+	if _hex_look_on and own_cover:
+		HEX_LOOK.set_map(_records, global_position)   # no other world on show: the shoreline mask can switch now
+	records_ready.emit()
+	var slice := Time.get_ticks_usec()
+	if own_cover:
+		for rec in _records:
+			var gt := _grass_tile(rec)
+			_cover_root.add_child(gt)
+			_grass_tiles.append(gt)
+			if _is_revealing:
+				_spin(gt)   # the spin already started: join it in phase
+			if Time.get_ticks_usec() - slice > SPAWN_BUDGET_USEC:
+				if not await _next_frame():
+					return
+				slice = Time.get_ticks_usec()
+	var swap_rot: float = TOTAL_ROTATIONS * TAU
+	for rec in _records:
+		var bt := _instantiate_tile(rec)
+		_biome_tiles.append(bt)
+		if bt != null:
+			var pos := HexGrid.offset_to_world(rec.coord.x, rec.coord.y)
+			pos.y = LIFT_Y
+			bt.position = pos
+			bt.rotation.x = swap_rot   # as the swap shows it: edge-on, a quarter turn in
+			_tiles_root.add_child(bt)
+			if rec.is_center or rec.is_zone:
+				_make_tile_clickable(bt, rec)
+		if Time.get_ticks_usec() - slice > SPAWN_BUDGET_USEC:
+			if not await _next_frame():
+				return
+			slice = Time.get_ticks_usec()
+	_prepared = true
+	prepared.emit()
+
+
+## Spins the cover from now on, every tile in one phase: `cover_map`'s tiles (the last world, lifted to LIFT_Y), or
+## with none this map's own grass (tiles spawned later join in). Once prepare_async() is done and TOTAL_ROTATIONS
+## turns have played, at the next quarter turn the cover is hidden and the new tiles shown, then they settle. Emits
+## swapped, then reveal_finished. The cover is freed a slice per frame: its own grass during the settle, cover_map after.
+func reveal_async(cover_map: Node3D = null) -> void:
+	_is_revealing = true
+	_spin_t0 = Time.get_ticks_usec()
+	var cover: Array = cover_map.call("tile_nodes") if cover_map != null else _grass_tiles
+	for n in cover:
+		if is_instance_valid(n):
+			_spin(n)
+			if cover_map != null:
+				var lift := create_tween()
+				_active_tweens.append(lift)
+				lift.tween_property(n, "position:y", LIFT_Y, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var hold: float = TOTAL_ROTATIONS * SPIN_PERIOD
+	while not _prepared or _spin_seconds() < hold:
+		if not await _next_frame():
+			return
+	var wait := fposmod(SWAP_PHASE * SPIN_PERIOD - _spin_seconds(), SPIN_PERIOD)
+	if wait > 0.001:
+		await get_tree().create_timer(wait).timeout
+	if not is_inside_tree():
+		return
+
+	# Phase: swap (the cover edge-on, a quarter turn in)
+	for tw in _active_tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_active_tweens.clear()
+	if cover_map != null and is_instance_valid(cover_map):
+		cover_map.visible = false
+	_grass_tiles.clear()
+	if _cover_root != null:
+		var own := _cover_root
+		_cover_root = null
+		own.visible = false
+		_free_sliced(own)   # freed during the settle (not awaited): done before the next world can be asked for
+	if _hex_look_on:
+		HEX_LOOK.set_map(_records, global_position)
+	_tiles_root.visible = true
+	swapped.emit()
+
+	# Phase: settle (as _run_reveal's tweens draw it, one method tween for every tile)
+	var settle := create_tween()
+	_active_tweens.append(settle)
+	settle.tween_method(_settle_step.bind(_biome_tiles.filter(func(x): return x != null)), 0.0, SETTLE_DURATION, SETTLE_DURATION)
+	await settle.finished
+	_is_revealing = false
+	reveal_finished.emit()
+	if cover_map != null and is_instance_valid(cover_map):
+		await _free_sliced(cover_map)
+
+
+## The settle at `elapsed` seconds, on every tile: the last SETTLE_ROT_EXTRA turn (linear) and the drop from LIFT_Y
+## (quadratic ease-out), as _run_reveal()'s two tweens a tile have it.
+func _settle_step(elapsed: float, tiles: Array) -> void:
+	var rot: float = (TOTAL_ROTATIONS + SETTLE_ROT_EXTRA * minf(elapsed / (SETTLE_ROT_EXTRA * SPIN_PERIOD), 1.0)) * TAU
+	var k := 1.0 - clampf(elapsed / SETTLE_DURATION, 0.0, 1.0)
+	var y := LIFT_Y * k * k
+	for bt in tiles:
+		bt.rotation.x = rot
+		bt.position.y = y
+
+
+## Frees `node` and everything under it SPAWN_BUDGET_USEC a frame, tile by tile (a container's tiles one at a time).
+func _free_sliced(node: Node) -> void:
+	var slice := Time.get_ticks_usec()
+	for c in node.get_children():
+		var parts: Array = c.get_children() if c.get_child_count() > 64 else []   # a Tiles / GrassCover node
+		for part in parts:
+			if is_instance_valid(part):
+				part.free()
+			if Time.get_ticks_usec() - slice > SPAWN_BUDGET_USEC:
+				if not await _next_frame() or not is_instance_valid(node):
+					return
+				slice = Time.get_ticks_usec()
+		if is_instance_valid(c):
+			c.free()
+		if Time.get_ticks_usec() - slice > SPAWN_BUDGET_USEC:
+			if not await _next_frame() or not is_instance_valid(node):
+				return
+			slice = Time.get_ticks_usec()
+	if is_instance_valid(node):
+		node.free()
+
+
+## The tiles on show (the real ones, once revealed): New Game's table spins them as the next world's cover.
+func tile_nodes() -> Array:
+	return _biome_tiles.filter(func(t): return t != null and is_instance_valid(t))
+
+
+## One turn of the spin, looping, started at the phase every spinning tile shares (since reveal_async began).
+func _spin(n: Node3D) -> void:
+	var phase := fposmod(_spin_seconds(), SPIN_PERIOD) / SPIN_PERIOD * TAU
+	var tw := create_tween().set_loops()
+	_active_tweens.append(tw)
+	tw.tween_property(n, "rotation:x", phase + TAU, SPIN_PERIOD).from(phase).set_trans(Tween.TRANS_LINEAR)
+
+
+func _spin_seconds() -> float:
+	return (Time.get_ticks_usec() - _spin_t0) / 1000000.0
+
+
+## A grass placeholder for the spin, lifted (as _spawn_all_tiles makes them).
+func _grass_tile(rec: Dictionary) -> Node3D:
+	var pos := HexGrid.offset_to_world(rec.coord.x, rec.coord.y)
+	pos.y = LIFT_Y
+	var gt := _load_scene(GRASS_SCENE).instantiate() as Node3D
+	gt.name = rec.id + "_grass"
+	if _hex_look_on:
+		HEX_LOOK.dress(gt)
+	gt.position = pos
+	return gt
+
+
+## Waits one frame; false when this map has left the tree (Back mid-build): the coroutine stops there.
+func _next_frame() -> bool:
+	if not is_inside_tree():
+		return false
+	await get_tree().process_frame
+	return is_inside_tree()
+
+
+## A map freed mid-build waits for its records thread (a thread must be joined).
+func _exit_tree() -> void:
+	if _thread != null and _thread.is_started():
+		_thread.wait_to_finish()
+		_thread = null
 
 
 func _spawn_all_tiles() -> void:

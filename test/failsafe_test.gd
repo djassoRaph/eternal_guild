@@ -394,6 +394,7 @@ func _initialize() -> void:
 	await test_quest_scrolls()   # 2026-11-08: the World Map's quest scrolls
 	test_map_towns_and_monuments()   # 2026-11-08: the map's towns and monuments
 	test_mission_landmarks()   # 2026-11-08: the mission landmarks
+	await test_tied_contracts()   # 2026-11-29: town and monument contracts; what a place to settle might offer
 
 	_finish()
 
@@ -21739,4 +21740,137 @@ func test_mission_landmarks() -> void:
 	check(PLACES.short_line(glade) == glade.landmark_name and PLACES.detail_lines(glade).size() == 1
 		and PLACES.detail_lines(glade)[0].contains("herbs"),
 		"map_places: '%s': %s" % [PLACES.short_line(glade), PLACES.detail_lines(glade)])
+	print("")
+
+
+# --- Test 75: Town and monument contracts; what a place to settle might offer (2026-11-29) ---
+# Raphael: a place to settle teases the work around it ("it must appear as if it is possible to get missions like that,
+# not always a true thing ... to incite players to choose locations because of the monuments around them"), and the
+# game backs the tease: the deliveries and escorts are posted in a town (they land beside one, "Posted in <town>."), the
+# artefact hunt and the watch-post go to their monuments, each only when one lies in its band; the place's panel says
+# what it might offer by stage, by the same rules.
+func test_tied_contracts() -> void:
+	print("[Test 75] Town and monument contracts; what a place to settle might offer")
+	var V2 = load("res://scripts/world/world_gen_v2.gd")
+	var GEN = load("res://scripts/world/HexMapGenerator.gd")
+	var WMS = load("res://systems/WorldManager.gd")
+	var MT = load("res://scripts/world/map_table.gd")
+	if V2 == null or GEN == null or WMS == null or MT == null or root.get_node_or_null("WorldManager") == null:
+		check(false, "Test 75's scripts and autoloads load")
+		print("")
+		return
+
+	# 1. The data: the six deliveries and escorts are posted in a town, two late contracts name their monuments, and
+	# every tied template has its teaser.
+	var types = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/mission_types.json"))
+	var posted := []
+	var mons := {}
+	var no_teaser := []
+	for t in types.mission_templates:
+		if str(t.get("posted_by", "")) == "town":
+			posted.append(str(t.category))
+		if t.get("monument") is Array:
+			mons[str(t.id)] = t.monument
+		if (t.has("landmark") or t.has("posted_by") or t.has("monument")) and str(t.get("teaser", "")) == "":
+			no_teaser.append(str(t.id))
+	var del_esc: int = types.mission_templates.filter(func(t): return str(t.category) in ["delivery", "escort"]).size()
+	check(posted.size() == 6 and del_esc == 6 and posted.all(func(c): return c in ["delivery", "escort"])
+		and mons.size() == 2 and mons.get("ancient_artifact") == ["prior_pillar", "standing_stones"]
+		and mons.get("watchtower_construction") == ["watchtower"] and no_teaser.is_empty(),
+		"mission_types.json: every delivery and escort is posted in a town; the artefact hunt and the watch-post name their monuments; tied templates have a teaser %s %s" % [mons, no_teaser])
+
+	# 2. Placement (seed 4242, settled at its first place): a town's contract lands beside a town and says so; a
+	# monument's on its monument when one is in its band; an untied one is left alone; posting twice says it once.
+	var gen = V2.new()
+	gen.world_width = 100
+	gen.world_height = 64
+	gen.world_type = "random"
+	_generate_world(gen, 4242)
+	var recs: Array = gen._records
+	var sites: Array = recs.filter(func(r): return r.get("settle_site", false))
+	var site: Dictionary = sites[0]
+	for s in sites:   # one with a town in an urgent message's reach
+		if recs.any(func(z): return z.is_zone and GEN._hex_distance(z.coord, s.coord) <= 6):
+			site = s
+			break
+	gen.settle_at(site)
+	var wm = WMS.new()
+	wm.set_generated_world(recs, site)
+	var zones: Array = wm.world_map.filter(func(r): return r.get("is_zone", false))
+	var contracts := [
+		{"name": "T75 message", "id": "urgent_message", "posted_by": "town", "duration_days": 1, "danger": 1, "description": "Run."},
+		{"name": "T75 caravan", "id": "noble_caravan", "posted_by": "town", "duration_days": 2, "danger": 3, "description": "Guard."},
+		{"name": "T75 relic", "id": "ancient_artifact", "monument": ["prior_pillar", "standing_stones"], "duration_days": 3, "danger": 4, "description": "Dig."},
+		{"name": "T75 plain", "id": "missing_caravan", "duration_days": 2, "danger": 2, "description": "Look."}]
+	wm.assign_missions_to_hexes(contracts)
+	var at := {}
+	for r in wm.world_map:
+		var m = r.get("active_mission")
+		if m is Dictionary and str(m.get("name", "")).begins_with("T75"):
+			at[m.name] = r
+	var sides: Dictionary = wm._town_sides()
+	var town_bad := []
+	var reached := []
+	for i in 2:
+		var n: String = contracts[i].name
+		var band: Vector2 = wm._distance_band_for(contracts[i], 1 << 20)
+		var reach: bool = wm.world_map.any(func(r): return (WMS.is_mission_eligible(r) and str(r.get("landmark", "")) == ""
+			and sides.has(wm._coord_of(r)) and wm._hex_distance(wm._coord_of(r), site.coord) >= band.x - wm.LANDMARK_SLACK
+			and wm._hex_distance(wm._coord_of(r), site.coord) <= band.y + wm.LANDMARK_SLACK))
+		reached.append(reach)
+		var h: Dictionary = at.get(n, {})
+		var m: Dictionary = h.get("active_mission", {}) if not h.is_empty() else {}
+		if h.is_empty():
+			town_bad.append(n + " unplaced")
+		elif not reach:
+			if m.has("posted_in"):
+				town_bad.append(n + " posted with no town in reach")
+		else:
+			var beside: Array = zones.filter(func(z): return wm._hex_distance(wm._coord_of(z), wm._coord_of(h)) == 1)
+			if beside.is_empty() or str(m.get("posted_in", "")) == "" \
+					or not beside.any(func(z): return str(z.get("location_name", "")) == str(m.posted_in)) \
+					or str(m.get("description", "")) != "Posted in %s. %s" % [m.posted_in, "Run." if i == 0 else "Guard."]:
+				town_bad.append(n)
+	var relic_band: Vector2 = wm._distance_band_for(contracts[2], 1 << 20)
+	var relic_reach: bool = wm.world_map.any(func(r): return (str(r.get("monument", "")) in ["prior_pillar", "standing_stones"]
+		and wm._hex_distance(wm._coord_of(r), site.coord) >= relic_band.x - wm.LANDMARK_SLACK
+		and wm._hex_distance(wm._coord_of(r), site.coord) <= relic_band.y + wm.LANDMARK_SLACK))
+	var relic_hex: Dictionary = at.get("T75 relic", {})
+	var relic_ok: bool = not relic_hex.is_empty() and (str(relic_hex.get("monument", "")) in ["prior_pillar", "standing_stones"]) == relic_reach
+	var plain: Dictionary = at.get("T75 plain", {}).get("active_mission", {}) if at.has("T75 plain") else {}
+	var again: Dictionary = contracts[0].duplicate()
+	wm.assign_one_mission(again)
+	check(at.size() == 4 and reached[0] and town_bad.is_empty() and relic_ok and not plain.is_empty() and not plain.has("posted_in")
+		and str(plain.description) == "Look." and str(again.description).count("Posted in ") == 1,
+		"a town's contract lands beside a town in its band and is posted there (in reach: %s); the relic hunt on a pillar or stones when one is in its band (%s); an untied one is left alone; posting again says it once %s" % [reached, relic_reach, town_bad])
+	wm.free()
+	gen.free()
+
+	# 3. The panel (New Game's table): a place to settle says what it MIGHT offer, by stage, the header in gold.
+	var scene = (load("res://scenes/world/NewRunMap.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	var live := await _t57_until(func(): return bool(scene._live), 30.0)
+	var shape_bad := []
+	var town_named := 0
+	var with_lines := 0
+	if live:
+		for s in scene._sites:
+			var lines: Array = scene._work_lines(s)
+			if lines.is_empty():
+				continue
+			with_lines += 1
+			if str(lines[0]) != MT.WORK_HEADER or not MT.WORK_HEADER.contains("might"):
+				shape_bad.append("%s header" % [s.coord])
+			for l in lines.slice(1):
+				var ok: bool = MT.STAGE_NAMES.any(func(st): return str(l).begins_with(st + ": ")) or str(l).begins_with(MT.WORK_ALSO.split("%")[0])
+				if not ok or str(l).contains(" will ") or str(l).contains("guarantee"):
+					shape_bad.append("%s: %s" % [s.coord, l])
+			for z in scene._towns:
+				if lines.any(func(l): return str(l).contains("(%s, " % str(z.get("location_name", "?")))):
+					town_named += 1
+					break
+	scene.queue_free()
+	await _t57_frames(2)
+	check(live and with_lines > 0 and shape_bad.is_empty() and town_named > 0,
+		"the places to settle say what they might offer by stage (%d of them; %d name a town's work) %s" % [with_lines, town_named, shape_bad])
 	print("")

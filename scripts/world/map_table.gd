@@ -101,6 +101,16 @@ const RUN_HINT := "Drag or WASD / arrows: slide the map   ·   Wheel: lean in / 
 const SITE_GOLD := Color(0.98, 0.82, 0.38, 0.95)
 const SITE_SHADE := Color(0.10, 0.07, 0.05, 0.80)
 const SITE_NEAR := 12
+## What a place to settle might offer (2026-11-29, _work_lines): the stages (Tier 1, 2, 3), how many untied monuments it
+## names at most, and the lines' words. DRAFT.
+const STAGE_NAMES := ["Early", "Middle", "Late"]
+## The click panel's width: any hex, and a place to settle (its longer lines wrap less).
+const DETAIL_W := 320.0
+const DETAIL_W_SITE := 420.0
+const WORK_MONUMENTS_MAX := 3
+const WORK_HEADER := "What you might find here:"
+const WORK_CLOSE := "%s close by"
+const WORK_ALSO := "Also nearby: %s"
 ## new_run: game_config world_gen_tavern_sites, [least, most] places to settle per world (whole numbers 1..RUN_SITES_MAX).
 const RUN_SITES_DEFAULT := Vector2i(20, 30)
 const RUN_SITES_MAX := 60
@@ -142,6 +152,8 @@ var _wm_script = null
 
 var _sites: Array = []    # the world's places to settle (World Gen v2 records with settle_site), until one is settled
 var _towns: Array = []    # its settlements (is_zone)
+var _landmarks: Array = []    # its mission landmarks (World Gen v2 "landmark"): where landmark contracts go
+var _monuments: Array = []    # its monuments (World Gen v2 "monument")
 var _back_btn: Button = null      # new_run only
 var _another_btn: Button = null
 var _settled := false
@@ -160,11 +172,12 @@ func _ready() -> void:
 	_update_cameras()
 	get_viewport().size_changed.connect(_fit_map_view)
 	_hint.text = "Unrolling the map…"
+	_spawn_map()   # the world builds while the scroll unrolls (2026-11-29: no load once the window opens)
 	await get_tree().create_timer(0.6).timeout
 	await _unroll(2.0)
 	_window.visible = true
 	_frame.visible = true
-	_spawn_map()
+	_map.call("reveal_async")   # its own grass spins; the swap waits for the build if it isn't done yet
 
 
 func _process(delta: float) -> void:
@@ -179,16 +192,17 @@ func _process(delta: float) -> void:
 # ── The map ───────────────────────────────────────────────────────────────────
 
 ## The real HexMapTest, inside the map view: its own camera, light and buttons are dropped (the table's camera and the
-## map camera take over); _ready() then runs generate_and_reveal(). R calls this again for a new world.
+## map camera take over). It builds on the async path (HexMapGenerator.prepare_async: the records on a worker thread,
+## the tiles a slice per frame), so no frame freezes (Raphael 2026-11-29: "a second of nothingness" before the spin).
+## The first world builds behind the unrolling scroll and _ready() starts its reveal; Another world (R on the dev table)
+## starts the spin on the shown world's tiles at once, and they turn over into the new world when it is built.
 func _spawn_map() -> void:
 	_live = false
 	if _another_btn != null:
 		_another_btn.disabled = true
 	_close_detail()
 	_hover_rec = {}
-	if _map != null:
-		_map.queue_free()
-		_map = null
+	var old: Node3D = _map
 	var map = (load(HEX_MAP_SCENE) as PackedScene).instantiate()   # HexMapGenerator.gd: its fields are set by name
 	for child_name in ["CanvasLayer", "Camera3D", "DirectionalLight3D"]:
 		var n: Node = map.get_node_or_null(child_name)
@@ -206,14 +220,45 @@ func _spawn_map() -> void:
 	map.set("randomize_seed_on_generate", map_seed == 0)
 	if map_seed != 0:
 		map.set("map_seed", map_seed)
+	map.set("deferred_reveal", true)   # _ready() builds nothing: prepare_async() below does, without a freeze
 	map.connect("reveal_finished", _on_reveal_finished)
-	_sv.add_child(map)   # _ready(): the world is generated here, then revealed
+	map.connect("records_ready", _on_records_ready.bind(map, old == null))
+	map.connect("swapped", _on_swapped.bind(map, old))
+	_sv.add_child(map)
 	_map = map
+	_hint.text = "Inking the map…"
+	map.call("prepare_async", old == null)   # first (it clears the map); runs on past its first frame
+	if old != null:
+		_by_coord.clear()   # the old world's marks and names go now; the new one's come with its tiles (_on_swapped)
+		_sites.clear()
+		_towns.clear()
+		_title.visible = false
+		_subtitle.text = ""
+		map.call("reveal_async", old)   # the spin starts on this click; the new map frees the old one after
+
+
+## The new world's records are built: index them now (the hover and the gold marks wait for _live, so nothing shows
+## early, and the swap's frame stays light). The first world is also aimed and named at once (the scroll is still
+## unrolling); another waits for its swap, so the old one doesn't jump while it spins.
+func _on_records_ready(map: Node3D, first: bool) -> void:
+	if map != _map:
+		return
 	_index(map.call("get_records"))
+	if first:
+		_aim_and_name()
+
+
+## The new tiles took the old world's place (mid-turn): aim the window and name it. (The new map frees the old one, a
+## slice per frame, once it has settled.)
+func _on_swapped(map: Node3D, old: Node3D) -> void:
+	if map == _map and old != null:
+		_aim_and_name()
+
+
+func _aim_and_name() -> void:
 	var home := HexGrid.offset_to_world(_home.x, _home.y)
 	_set_pan(Vector2(-home.x, -home.z))   # the tavern under the window's centre
 	_show_title()
-	_hint.text = "Inking the map…"
 
 
 ## The world's name over the table (v2 names it; the old generator doesn't).
@@ -243,6 +288,8 @@ func _index(records: Array) -> void:
 	_by_coord.clear()
 	_sites.clear()
 	_towns.clear()
+	_landmarks.clear()
+	_monuments.clear()
 	_lo = Vector2(INF, INF)
 	_hi = Vector2(-INF, -INF)
 	var centre_found := false
@@ -256,6 +303,10 @@ func _index(records: Array) -> void:
 			_sites.append(rec)
 		if rec.get("is_zone", false):
 			_towns.append(rec)
+		if rec.has("landmark"):
+			_landmarks.append(rec)
+		if rec.has("monument"):
+			_monuments.append(rec)
 		var w := HexGrid.offset_to_world(c.x, c.y)
 		_lo = Vector2(minf(_lo.x, w.x), minf(_lo.y, w.z))
 		_hi = Vector2(maxf(_hi.x, w.x), maxf(_hi.y, w.z))
@@ -507,7 +558,8 @@ func _open_detail(rec: Dictionary) -> void:
 	if rec.is_empty():
 		return
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(320.0, 0.0)
+	var wide: bool = rec.get("settle_site", false)   # a place to settle says more: wider, so it stays short enough
+	panel.custom_minimum_size = Vector2(DETAIL_W_SITE if wide else DETAIL_W, 0.0)
 	panel.add_theme_stylebox_override("panel", _panel_style(0.94))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -527,6 +579,7 @@ func _open_detail(rec: Dictionary) -> void:
 		lines.append(str(rec.feature))
 	if rec.get("settle_site", false):
 		lines.append_array(_site_lines(rec))
+		lines.append_array(_work_lines(rec))
 	lines.append_array(MAP_PLACES.detail_lines(rec))
 	lines.append("Hex %d, %d" % [c.x, c.y])
 	if not rec.get("is_center", false) and _map != null and _sites.is_empty():   # a tavern stands: how far from it
@@ -544,7 +597,9 @@ func _open_detail(rec: Dictionary) -> void:
 		l.text = line
 		l.add_theme_font_size_override("font_size", 15)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(296.0, 0.0)   # a wrap width up front, so the panel sizes to its text
+		l.custom_minimum_size = Vector2((DETAIL_W_SITE if wide else DETAIL_W) - 24.0, 0.0)   # a wrap width up front, so the panel sizes to its text
+		if line == WORK_HEADER:
+			l.add_theme_color_override("font_color", GOLD)
 		box.add_child(l)
 	if new_run and _can_settle(rec):
 		var settle_btn := Button.new()
@@ -559,9 +614,18 @@ func _open_detail(rec: Dictionary) -> void:
 	box.add_child(close)
 	_ui.add_child(panel)
 	panel.reset_size()
-	var vp := get_viewport().get_visible_rect().size
-	panel.position = Vector2(vp.x - panel.size.x - 24.0, 90.0)
+	_place_detail(panel)
+	panel.resized.connect(_place_detail.bind(panel))   # its wrapped lines settle after this frame: keep it on screen
 	_detail = panel
+
+
+## The click panel at the screen's right edge, 24 px in, whatever size its lines settle to (2026-11-29: a long line
+## once pushed it past the edge), and lifted when it would run off the bottom (a short window).
+func _place_detail(panel: Control) -> void:
+	if not is_instance_valid(panel):
+		return
+	var vp := get_viewport().get_visible_rect().size
+	panel.position = Vector2(maxf(vp.x - panel.size.x - 24.0, 8.0), maxf(minf(90.0, vp.y - panel.size.y - 8.0), 8.0))
 
 
 func _contract_line(rec: Dictionary) -> String:
@@ -670,9 +734,113 @@ func _site_lines(rec: Dictionary) -> Array:
 		if d <= SITE_NEAR:
 			near += 1
 	if not nearest.is_empty():
-		lines.append("Nearest town: %s, %d hexes" % [str(nearest.get("location_name", "a town")), nearest_d])
+		lines.append("Nearest town: %s, %s" % [str(nearest.get("location_name", "a town")), _hexes(nearest_d)])
 	lines.append("%s within %d hexes" % ["No town" if near == 0 else ("1 town" if near == 1 else "%d towns" % near), SITE_NEAR])
 	return lines
+
+
+## What a place to settle might offer (Raphael 2026-11-29: "it must appear as if it is possible to get missions like
+## that, not always a true thing ... to incite players to choose locations because of the monuments around them": the
+## old settlement-choice plan's visible indicators). By stage (STAGE_NAMES: the templates' tiers), each template tied to
+## a place (mission_types.json "landmark", "monument", "posted_by": "town") with the nearest such place it could go to
+## from here by WorldManager's own rule (its distance band, LANDMARK_SLACK of give; a town's contract lands beside the
+## town, so a hex more either way), said with its "teaser"; a Tier 1 landmark none of is in reach is still offered close
+## by (settling makes sure of one: World Gen v2's EARLY_LANDMARKS). Then the monuments within SITE_NEAR none of those
+## named. Contracts are rolled at random: these are possibilities, never promises. [] without DataManager or
+## WorldManager. DRAFT words.
+func _work_lines(rec: Dictionary) -> Array:
+	var dm := get_node_or_null("/root/DataManager")
+	var wm := get_node_or_null("/root/WorldManager")
+	if dm == null or wm == null or not wm.has_method("_distance_band_for") or _map == null:
+		return []
+	var c: Vector2i = rec.coord
+	var early: Array = load(WORLD_GEN_V2).EARLY_LANDMARKS
+	var slack: float = float(_wm_script.LANDMARK_SLACK)
+	var types = dm.get("mission_types")
+	var templates = types.get("mission_templates", []) if types is Dictionary else []
+	var heads := _towns.filter(func(z): return str(z.get("town_tier", "")) != "city_quarter")   # a city once, not per quarter
+	var by_stage := {}   # tier -> {place key: {"teasers": [...], "label": "..."}}, in the order found
+	var named := {}      # monument ids a line already names
+	for m in templates:
+		if not m is Dictionary or str(m.get("teaser", "")) == "":
+			continue
+		var band: Vector2 = wm.call("_distance_band_for", m, 1 << 20)
+		var lo := band.x - slack
+		var hi := band.y + slack
+		var kind := str(m.get("landmark", ""))
+		var kinds = m.get("monument", [])
+		var place := {}
+		if kind != "":
+			var lm := _nearest_in(_landmarks, c, lo, hi, func(r): return str(r.landmark) == kind)
+			if not lm.is_empty():
+				place = {"key": str(lm.rec.id), "label": "%s, %s" % [str(lm.rec.get("landmark_name", kind)), _hexes(lm.d)]}
+			elif kind in early:
+				place = {"key": "close:" + kind, "label": WORK_CLOSE % MAP_PLACES.KIND_WORDS.get(kind, kind)}
+		elif kinds is Array and not kinds.is_empty():
+			var mo := _nearest_in(_monuments, c, lo, hi, func(r): return str(r.monument) in kinds)
+			if not mo.is_empty():
+				named[str(mo.rec.id)] = true
+				place = {"key": str(mo.rec.id), "label": "%s, %s" % [MAP_PLACES.short_line(mo.rec), _hexes(mo.d)]}
+		elif str(m.get("posted_by", "")) == "town":
+			var tw := _nearest_in(heads, c, lo - 1.0, hi + 1.0, func(_r): return true)
+			if not tw.is_empty():
+				place = {"key": str(tw.rec.id), "label": "%s, %s" % [str(tw.rec.get("location_name", "a town")), _hexes(tw.d)]}
+		if place.is_empty():
+			continue
+		var tier := clampi(int(m.get("tier", 1)), 1, STAGE_NAMES.size())
+		var stage: Dictionary = by_stage.get(tier, {})
+		if not stage.has(place.key):
+			stage[place.key] = {"teasers": [], "label": place.label}
+		if not str(m.teaser) in stage[place.key].teasers:
+			stage[place.key].teasers.append(str(m.teaser))
+		by_stage[tier] = stage
+	var lines := []
+	for tier in range(1, STAGE_NAMES.size() + 1):
+		if not by_stage.has(tier):
+			continue
+		var parts := []
+		for key in by_stage[tier]:
+			var e: Dictionary = by_stage[tier][key]
+			parts.append("%s (%s)" % [_and_list(e.teasers), e.label])
+		lines.append("%s: %s" % [STAGE_NAMES[tier - 1], "; ".join(PackedStringArray(parts))])
+	var near := []
+	for mo in _monuments:
+		var d: int = _map.call("_hex_distance", c, mo.coord)
+		if d <= SITE_NEAR and not named.has(str(mo.id)):
+			near.append([d, mo])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	var also := []
+	for pair in near.slice(0, WORK_MONUMENTS_MAX):
+		also.append("%s (%s)" % [MAP_PLACES.short_line(pair[1]), _hexes(pair[0])])
+	if not also.is_empty():
+		lines.append(WORK_ALSO % ", ".join(PackedStringArray(also)))
+	return [WORK_HEADER] + lines if not lines.is_empty() else []
+
+
+## The record in `list` nearest `c` between lo and hi hexes that `ok` accepts: {"rec", "d"}, or {}.
+func _nearest_in(list: Array, c: Vector2i, lo: float, hi: float, ok: Callable) -> Dictionary:
+	var best := {}
+	var best_d := 1 << 30
+	for r in list:
+		if not ok.call(r):
+			continue
+		var d: int = _map.call("_hex_distance", c, r.coord)
+		if d >= lo and d <= hi and d < best_d:
+			best_d = d
+			best = {"rec": r, "d": d}
+	return best
+
+
+## "a", "a and b", "a, b and c".
+static func _and_list(items: Array) -> String:
+	if items.size() <= 1:
+		return "" if items.is_empty() else str(items[0])
+	return "%s and %s" % [", ".join(PackedStringArray(items.slice(0, items.size() - 1))), str(items[-1])]
+
+
+## "1 hex", "7 hexes".
+static func _hexes(n: int) -> String:
+	return "1 hex" if n == 1 else "%d hexes" % n
 
 
 ## new_run: makes `site` the tavern (World Gen v2's settle_at(): the Prior Ruins beside it, the other places cleared),

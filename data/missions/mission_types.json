@@ -29,6 +29,7 @@
   "mission_templates": [
 	{
 	  "id": "slime_extermination",
+	  "teaser": "slime hunts",
 	  "landmark": "slime_bog",
 	  "name": "Clear Slime Infestation",
 	  "category": "combat",
@@ -44,6 +45,7 @@
 	},
 	{
 	  "id": "herb_collection",
+	  "teaser": "herb gathering",
 	  "landmark": "herb_glade",
 	  "name": "Gather Healing Herbs",
 	  "category": "gathering",
@@ -59,6 +61,8 @@
 	},
 	{
 	  "id": "urgent_message",
+	  "posted_by": "town",
+	  "teaser": "urgent messages",
 	  "name": "Deliver Urgent Message",
 	  "category": "delivery",
 	  "tier": 1,
@@ -73,6 +77,7 @@
 	},
 	{
 	  "id": "goblin_patrol",
+	  "teaser": "goblin hunts",
 	  "landmark": "goblin_warren",
 	  "name": "Goblin Patrol Elimination",
 	  "category": "combat",
@@ -88,6 +93,8 @@
 	},
 	{
 	  "id": "merchant_escort_short",
+	  "posted_by": "town",
+	  "teaser": "merchant escorts",
 	  "name": "Escort Merchant to Market",
 	  "category": "escort",
 	  "tier": 2,
@@ -116,6 +123,8 @@
 	},
 	{
 	  "id": "diplomatic_package",
+	  "posted_by": "town",
+	  "teaser": "diplomatic parcels",
 	  "name": "Deliver Diplomatic Package",
 	  "category": "delivery",
 	  "tier": 2,
@@ -144,6 +153,8 @@
 	},
 	{
 	  "id": "noble_caravan",
+	  "posted_by": "town",
+	  "teaser": "caravans to guard",
 	  "name": "Guard Noble's Caravan",
 	  "category": "escort",
 	  "tier": 2,
@@ -158,6 +169,8 @@
 	},
 	{
 	  "id": "refugee_escort",
+	  "posted_by": "town",
+	  "teaser": "refugees to see safe",
 	  "name": "Escort Refugee Families",
 	  "category": "escort",
 	  "tier": 2,
@@ -186,6 +199,8 @@
 	},
 	{
 	  "id": "supply_run",
+	  "posted_by": "town",
+	  "teaser": "supply runs",
 	  "name": "Emergency Supply Transport",
 	  "category": "delivery",
 	  "tier": 2,
@@ -214,6 +229,8 @@
 	},
 	{
 	  "id": "watchtower_construction",
+	  "monument": ["watchtower"],
+	  "teaser": "a watch-post to raise",
 	  "name": "Construct Border Watchtower",
 	  "category": "construction",
 	  "tier": 3,
@@ -228,6 +245,7 @@
 	},
 	{
 	  "id": "bandit_camp",
+	  "teaser": "a bandit camp to burn",
 	  "landmark": "bandit_hideout",
 	  "name": "Destroy Bandit Hideout",
 	  "category": "combat",
@@ -243,6 +261,8 @@
 	},
 	{
 	  "id": "ancient_artifact",
+	  "monument": ["prior_pillar", "standing_stones"],
+	  "teaser": "Prior relics to recover",
 	  "name": "Retrieve Ancient Artifact",
 	  "category": "gathering",
 	  "tier": 3,
@@ -271,6 +291,7 @@
 	},
 	{
 	  "id": "dragon_reconnaissance",
+	  "teaser": "a dragon's lair to scout",
 	  "landmark": "dragon_lair",
 	  "name": "Dragon Lair Scouting",
 	  "category": "investigation",
@@ -286,6 +307,7 @@
 	},
 	{
 	  "id": "demon_cult_investigation",
+	  "teaser": "a demon cult to unmask",
 	  "landmark": "demon_crypt",
 	  "name": "Investigate Demon Cult",
 	  "category": "investigation",

@@ -19,6 +19,13 @@ const LANDMARK_LINES := {
 	"slime_bog": "A murky bog. Something glistens in the shallows.",
 	"herb_glade": "A quiet glade where healers' herbs grow.",
 }
+## A landmark's or a monument's kind in a few words (the map table's "Work nearby" lines, 2026-11-29). DRAFT.
+const KIND_WORDS := {
+	"demon_crypt": "a demon crypt", "dragon_lair": "a dragon's lair", "bandit_hideout": "a bandit hideout",
+	"goblin_warren": "a goblin warren", "slime_bog": "a slime bog", "herb_glade": "an herb glade",
+	"prior_pillar": "an old Prior pillar", "standing_stones": "standing stones", "watchtower": "a watchtower",
+	"hermit_tower": "the Hermit's Tower",
+}
 const TOWN_LINES := {
 	"city": ["The seat of its land: a keep, with quarters round it."],
 	"town": ["A market town.", "A church town round an old Prior pillar."],
