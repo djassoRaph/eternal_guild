@@ -246,6 +246,24 @@ static func pick_index(count: int, last: int, roll: float) -> int:
 	return i + 1 if i >= last else i
 
 
+# --- Story 9.3: the trade-off (T-1, T-4) ---
+
+## A typical day of the demo's session model (Story 14.6): patrons served, a patron's payment, a Tier-1 contract's
+## reward (mission_types.json 3-8) and a fresh adventurer's success chance.
+const TYPICAL_DAY := {"patrons": 5, "payment": 9, "tier1_reward": 5.5, "success": 0.6}
+
+## The trade-off in gold for a typical day (pure): what letting him play costs (his cut() of `typical`'s payments) against
+## the gold a quest hook is expected to bring (the hook roll's chance x a Tier-1 reward x hook_reward_mult x the success
+## chance), and the same with the roll forced (the demo's scheduled visit). While 0 < hook gold < share, refusing is the
+## gold choice and letting him in buys the story: neither dominant (failsafe Test 41 holds the shipped config to it).
+static func tradeoff_sheet(cfg: Dictionary, typical: Dictionary = TYPICAL_DAY) -> Dictionary:
+	var share_per_day := int(typical.get("patrons", 5)) * cut(int(typical.get("payment", 9)), float(cfg.get("tip_share", DEFAULTS.tip_share)))
+	var per_hook := float(typical.get("tier1_reward", 5.5)) * float(cfg.get("hook_reward_mult", DEFAULTS.hook_reward_mult)) \
+		* float(typical.get("success", 0.6))
+	return {"share_per_day": share_per_day, "hook_gold_expected": float(cfg.get("hook_chance", DEFAULTS.hook_chance)) * per_hook,
+		"hook_gold_expected_scheduled": per_hook}
+
+
 # --- Story 9.5: the reveal's opening line (data/reveal/intro_lines.json; R-1, R-3, R-6) ---
 
 ## The run's stages a Bard pool exists for (GameManager.den_fa_state, R-1).

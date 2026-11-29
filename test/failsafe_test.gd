@@ -389,6 +389,7 @@ func _initialize() -> void:
 	await test_bard_performs()   # Story 9.2
 	await test_bard_hooks()   # Story 9.4
 	await test_bard_reveal()   # Story 9.5
+	await test_bard_tradeoff()   # Story 9.3
 	await test_town_kit()   # Story 25.35
 	await test_story_panels()   # Story 10.1
 	test_map_distances()   # 2026-11-08: mission distances on the map
@@ -20444,6 +20445,190 @@ func _check_t43_briefing(gm, lines: Dictionary) -> void:
 	x.free()
 	gm.bard_narrates_reveal = false
 	check(loss_ok and paused and resumed, "a morning with a death: his loss line opens it, and the death pause still holds the fallen's panel")
+
+
+# --- Test 41: The Bard's trade-off (Story 9.3, Epic 9) ---
+# Refusing him (or letting him time out) changes nothing; letting him play costs his share of every payment and buys his
+# rumours, a quest hook roll and the narrated reveal; with the shipped config neither choice is dominant in gold; and no
+# Bard text says which choice is better.
+const T41_PAYMENTS := [6, 9, 12, 7, 11]
+const T41_WORDS := "(?i)\\b(better|best|worth it|recommended|should(n't|n’t)?|wise|mistakes?)\\b"
+
+func test_bard_tradeoff() -> void:
+	print("[Test 41] The Bard's trade-off (Story 9.3)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	var R = load("res://scripts/game/bard_rules.gd")
+	if gm == null or wm == null or dm == null or ss == null or nm == null or R == null or not R.has_method("tradeoff_sheet"):
+		check(false, "the autoloads and bard_rules.tradeoff_sheet Test 41 needs")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var world_keep := [wm.faction_data, wm.capital_definitions, wm.overheard_rumours.duplicate()]
+	var keep := [gm.bard_visit.duplicate(), gm.bard_last_visit_day, gm.bard_performed_today, gm.bard_tips_today,
+		gm.bard_narrates_reveal, gm.quest_hooks.duplicate(true), gm.tavern_reputation, gm.den_fa_state, dm.get("run_profile")]
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active]
+	ss.run_active = false
+	ss.save_path = T39_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T39_DIR + "/codex.dat"
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	dm.set("run_profile", "full")
+	gm.game_over_active = false
+	nm.clear_banners()
+
+	# AC 1: turned away, or tired of waiting: nothing changes, and the night brings nothing of his
+	var bad := []
+	for reason in ["refused", "timeout"]:
+		var r: Dictionary = _t41_day(gm, wm, reason)
+		if (not r.chose or r.gold_from_payments != _t41_sum(T41_PAYMENTS) or r.tips != 0 or r.rumours != 0 or r.hooks != 0
+				or r.narrates or r.choice_changed):
+			bad.append("%s %s" % [reason, r])
+	check(bad.is_empty(), "turned away or timed out: every payment at full rate, no rumour, no hook roll, the default reveal; the refusal itself changes nothing %s" % [bad])
+
+	# AC 2: let in: the same payments bring exactly his cuts less; the night brings his rumours, one hook roll, his reveal
+	var a: Dictionary = _t41_day(gm, wm, "allow")
+	var cuts := 0
+	for x in T41_PAYMENTS:
+		cuts += int(R.cut(int(x), float(gm.bard_config().tip_share)))
+	check(a.chose and cuts > 0 and a.gold_from_payments == _t41_sum(T41_PAYMENTS) - cuts and a.tips == cuts and a.rumours >= 1
+		and a.hooks == 1 and a.narrates,
+		"let in: the same payments bring %d g less (his cuts), and the night brings his rumours (%d), one hook roll and his narrated reveal" % [cuts, a.rumours])
+
+	# AC 3: neither dominant, under both profiles' shipped config
+	var sheets := {}
+	var sheet_bad := []
+	for prof in ["demo", "full"]:
+		dm.set("run_profile", prof)
+		var s: Dictionary = R.tradeoff_sheet(gm.bard_config())
+		sheets[prof] = s
+		if not (0.0 < float(s.hook_gold_expected) and float(s.hook_gold_expected) < float(s.share_per_day)
+				and 0.0 < float(s.hook_gold_expected_scheduled) and float(s.hook_gold_expected_scheduled) < float(s.share_per_day)):
+			sheet_bad.append(prof)
+	dm.set("run_profile", "full")
+	var dominant: Dictionary = R.tradeoff_sheet({"tip_share": 0.05, "hook_chance": 0.5, "hook_reward_mult": 2.0})
+	check(sheet_bad.is_empty() and float(dominant.hook_gold_expected) >= float(dominant.share_per_day),
+		"neither dominant with the shipped config (demo %s, full %s): his share outweighs a hook's expected gold, a hook still brings some; a retune that breaks it goes red" % [sheets.get("demo"), sheets.get("full")])
+
+	# AC 4: no Bard text says which choice is better; the pitch and the allow banner name his share
+	var found := _t41_lint()
+	var pitch := FileAccess.get_file_as_string("res://data/dialogue/bard.dialogue")
+	var bj = JSON.parse_string(FileAccess.get_file_as_string("res://data/narrative/bard.json"))
+	var allow_line := str(bj.get("text", {}).get("banner_allowed", "")) if bj is Dictionary else ""
+	check(found.is_empty() and pitch.to_lower().contains("share") and allow_line.to_lower().contains("share"),
+		"no Bard text says which choice is better (bard.dialogue, bard.json, intro_lines.json, the Bard code's strings); his pitch and the allow banner name his share %s" % [found])
+
+	gm.bard_visit = keep[0]
+	gm.bard_last_visit_day = keep[1]
+	gm.bard_performed_today = keep[2]
+	gm.bard_tips_today = keep[3]
+	gm.bard_narrates_reveal = keep[4]
+	gm.quest_hooks = keep[5]
+	gm.tavern_reputation = keep[6]
+	gm.den_fa_state = keep[7]
+	dm.set("run_profile", keep[8])
+	wm.faction_data = world_keep[0]
+	wm.capital_definitions = world_keep[1]
+	wm.overheard_rumours = world_keep[2]
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	nm.clear_banners()
+	await process_frame
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 41 never touched the real save or codex")
+	print("")
+
+
+## One day with him at the door (a fixture world for his hook to land in), decided by `how` ("allow", "refused",
+## "timeout"), T41_PAYMENTS paid, then the night: what it brought.
+func _t41_day(gm, wm, how: String) -> Dictionary:
+	wm.faction_data = {"biomes": [{"name": "Thornwood Forest"}], "rival_guild_names": ["Black Raven Company"]}
+	wm.capital_definitions = {"a": {"name": "King's Crossing"}}
+	wm.overheard_rumours = []
+	var hexes := [_t28_center()]
+	for i in 6:
+		hexes.append(_t28_hex("t41_h%d" % i, 1 + i % 3, i / 3, null))
+	wm.world_map = hexes
+	wm.chosen_center = {"id": "t28_home", "coord": Vector2i(0, 0)}
+	gm.current_day = 10
+	gm.mission_tier_unlocked = 1
+	gm.quest_hooks = []
+	gm.bard_performed_today = false
+	gm.bard_tips_today = 0
+	gm.bard_narrates_reveal = false
+	gm.bard_visit = {"day": 10, "state": "waiting", "hook": true, "arrive_minute": 600, "wait_until": 900}
+	gm.bard_last_visit_day = 10
+	var before := [gm.gold, gm.tavern_reputation, gm.den_fa_state, gm.quest_hooks.size()]
+	var chose: bool = gm.allow_bard() if how == "allow" else gm.refuse_bard(how)
+	var choice_changed: bool = [gm.gold, gm.tavern_reputation, gm.den_fa_state, gm.quest_hooks.size()] != before
+	var g0: int = gm.gold
+	for x in T41_PAYMENTS:
+		gm.patron_paid(int(x))
+	var gold_from_payments: int = gm.gold - g0
+	var tips: int = gm.bard_tips_today
+	gm.current_day = 11
+	gm._advance_bard([0.99, 0.0])   # no new visit on the 11th (the roll above any daily chance)
+	return {"chose": chose, "choice_changed": choice_changed, "gold_from_payments": gold_from_payments, "tips": tips,
+		"rumours": wm.overheard_rumours.size() - gm.quest_hooks.size(), "hooks": gm.quest_hooks.size(), "narrates": gm.bard_narrates_reveal}
+
+
+static func _t41_sum(a: Array) -> int:
+	var s := 0
+	for x in a:
+		s += int(x)
+	return s
+
+
+## Every player-facing Bard string holding one of T41_WORDS: bard.dialogue (comments aside), bard.json and
+## intro_lines.json (their _comment aside), and the string literals in his code (scripts/game/bard.gd, GameManager's Bard
+## functions; log lines that start with "[" aside).
+func _t41_lint() -> Array:
+	var re := RegEx.new()
+	re.compile(T41_WORDS)
+	var texts := []
+	for l in FileAccess.get_file_as_string("res://data/dialogue/bard.dialogue").split("\n"):
+		if not l.strip_edges().begins_with("#"):
+			texts.append(l)
+	for path in ["res://data/narrative/bard.json", "res://data/reveal/intro_lines.json"]:
+		_t41_strings(JSON.parse_string(FileAccess.get_file_as_string(path)), texts)
+	var lit := RegEx.new()
+	lit.compile("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	var code := []
+	for l in FileAccess.get_file_as_string("res://scripts/game/bard.gd").split("\n"):
+		code.append(l)
+	var gms := FileAccess.get_file_as_string("res://scripts/GameManager.gd")
+	for f in ["_end_bard_day", "bard_payment_note", "_maybe_add_bard_hook", "_expire_quest_hooks", "allow_bard", "refuse_bard", "bard_lines"]:
+		code.append_array(Array(_func_body(gms, f).split("\n")))
+	for l in code:
+		if str(l).strip_edges().begins_with("#"):
+			continue
+		for m in lit.search_all(str(l)):
+			var s := m.get_string(1)
+			if not s.begins_with("[") and not s.begins_with("res://"):
+				texts.append(s)
+	var found := []
+	for s in texts:
+		if re.search(str(s)) != null:
+			found.append(str(s).left(80))
+	return found
+
+
+static func _t41_strings(v, out: Array, key := "") -> void:
+	if key == "_comment":
+		return
+	if v is String:
+		out.append(v)
+	elif v is Array:
+		for x in v:
+			_t41_strings(x, out)
+	elif v is Dictionary:
+		for k in v:
+			_t41_strings(v[k], out, str(k))
 
 
 # --- Test 72: The kit town (Story 25.35) ---
