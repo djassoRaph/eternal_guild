@@ -86,6 +86,10 @@ const LOOK_KEYS := ["sun_color", "sun_energy", "ambient_color", "ambient_energy"
 const FOG_BEGIN := 34.0
 const FOG_END := 95.0
 const MIST_HEIGHT := -2.0
+## 2026-12-01 (the perspective camera, 24-56 m back with the zoom): FOG_BEGIN/FOG_END were set for a camera
+## FOG_REF_DISTANCE from what it frames; they move with the camera's frame_distance() (exterior_camera.gd), so the haze
+## starts just past the player at any zoom.
+const FOG_REF_DISTANCE := 29.0
 ## Props (x, z), put on the ground by raycast: braziers beside the road (tavern -> bridge), lamp posts round the square,
 ## the guild tavern's door and window glows (offsets from it, with heights), and each house's glow toward the square.
 const BRAZIERS := [Vector2(-16.5, 12.4), Vector2(-11.0, 7.6), Vector2(-4.0, 12.8), Vector2(3.2, 12.5), Vector2(9.8, 7.4)]
@@ -130,6 +134,18 @@ func _ready() -> void:
 	print("[ExteriorLook] look %s, phase %s" % ["on" if is_on() else "off", phase])
 
 
+## The haze's depth range, moved by how far the camera is from what it frames (a camera without frame_distance():
+## FOG_REF_DISTANCE). Only written when it moves by more than 5 cm.
+func _fog_follow_camera() -> void:
+	var cam := get_viewport().get_camera_3d() if get_viewport() else null
+	var shift := 0.0
+	if cam and cam.has_method("frame_distance"):
+		shift = float(cam.frame_distance()) - FOG_REF_DISTANCE
+	if absf(_env.fog_depth_begin - (FOG_BEGIN + shift)) > 0.05:
+		_env.fog_depth_begin = FOG_BEGIN + shift
+		_env.fog_depth_end = FOG_END + shift
+
+
 ## A config switch: a bool, or true (with a warning) for anything else, so a typo can't break the scene.
 static func config_flag(v, key: String) -> bool:
 	if v is bool:
@@ -144,6 +160,8 @@ func _process(delta: float) -> void:
 		_blend_t = minf(_blend_t + (delta / _blend_len if _blend_len > 0.0 else 1.0), 1.0)
 		applied = blend(_from, _to, _blend_t)
 		_apply(applied)
+	if is_on():
+		_fog_follow_camera()
 	for l in _lamps:
 		var light := l[0] as OmniLight3D
 		if is_instance_valid(light) and light.visible and l[2]:

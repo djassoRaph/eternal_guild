@@ -400,6 +400,7 @@ func _initialize() -> void:
 	await test_tied_contracts()   # 2026-11-29: town and monument contracts; what a place to settle might offer
 	test_hall_mail()   # 2026-11-30: the hall's HUD: the mail, the Ledger, the status bar at the bottom
 	await test_listen_for_work()   # 2026-11-30: Listen for work; the board posts 2-4 contracts
+	await test_exterior_camera()   # 2026-12-01: the perspective camera outside (11_TOWN_LAYOUT_PLAN.md §5)
 
 	_finish()
 
@@ -22989,4 +22990,173 @@ func test_listen_for_work() -> void:
 	gm.set("_listen_warned", false)
 	capture.free()
 	nm.clear_banners()
+	print("")
+
+
+# --- Test 76: The perspective camera outside (2026-12-01) ---
+# Raphael picked "Perspective" (documentation/design/11_TOWN_LAYOUT_PLAN.md §5): exterior_camera.gd is a perspective
+# camera on the hall's side (yaw 45°), 30° field of view, 38 m back by default (wheel 24-56), tilted with the zoom; the
+# player centred (the old follow offset aimed 13 m off him) with a look-ahead toward where he walks; the frame kept inside
+# the terrain mesh; game_config "exterior_camera": "ortho" gives the flat view back (centred, size 30, 40°).
+# occluder_fade.gd (the camera's child) fades a kit building or tree standing between the camera and the player, and
+# puts it back; exterior_look.gd moves the haze with the camera's frame_distance().
+const EXT_CAMERA_SCRIPT := "res://scripts/camera/exterior_camera.gd"
+const OCCLUDER_FADE_SCRIPT := "res://scripts/camera/occluder_fade.gd"
+
+
+func test_exterior_camera() -> void:
+	print("[Test 76] The perspective camera outside (2026-12-01)")
+	var ext := _scene_nodes(EXTERIOR_SCENE_PATH)
+	var cam_node: Dictionary = ext.get("Camera3D", {})
+	var cam_script = cam_node.get("props", {}).get("script")
+	check(cam_script != null and cam_script.resource_path == EXT_CAMERA_SCRIPT, "ExteriorWorld's Camera3D runs exterior_camera.gd")
+	var cam_gd = load(EXT_CAMERA_SCRIPT)
+	var fade_gd = load(OCCLUDER_FADE_SCRIPT)
+	if cam_gd == null or fade_gd == null:
+		check(false, "exterior_camera.gd and occluder_fade.gd load")
+		print("")
+		return
+	var dm := root.get_node_or_null("DataManager")
+	var had_key: bool = dm != null and dm.game_config.has("exterior_camera")
+	var saved_key = dm.game_config.get("exterior_camera") if dm else null
+	if dm:
+		dm.game_config.erase("exterior_camera")
+
+	# a small world: a 100 x 100 m terrain, the player at its centre, a house between him and the camera, one behind him
+	var world := Node3D.new()
+	world.name = "CameraTestWorld"
+	root.add_child(world)
+	var terrain := Node3D.new()
+	terrain.name = "Terrain"
+	world.add_child(terrain)
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(100, 100)
+	ground.mesh = plane
+	terrain.add_child(ground)
+	var houses := []
+	for at in [Vector3(4, 3, 4), Vector3(-6, 3, -6)]:
+		var house := Node3D.new()
+		house.add_to_group("village_kit")
+		world.add_child(house)
+		house.global_position = at
+		var body := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(6, 6, 6)
+		body.mesh = box
+		house.add_child(body)
+		houses.append(house)
+	var player := CharacterBody3D.new()
+	player.name = "Player"
+	world.add_child(player)
+	var cam := Camera3D.new()
+	cam.set_script(cam_gd)
+	world.add_child(cam)
+	for i in 3:
+		await process_frame
+	cam.player = player
+	cam.snap_to_player()
+	var fade: Node = cam.get_node_or_null("OccluderFade")
+	check(fade != null and fade.get_script() == fade_gd, "the camera adds its occluder fade")
+	if fade == null:
+		world.queue_free()
+		print("")
+		return
+
+	check(cam.mode == "perspective" and cam.projection == Camera3D.PROJECTION_PERSPECTIVE and is_equal_approx(cam.fov, 30.0),
+		"no exterior_camera key: a perspective camera, 30° field of view")
+	check(absf(cam.rotation_degrees.y - 45.0) < 0.01 and absf(cam.rotation_degrees.x + 40.4) < 0.3
+		and is_equal_approx(cam.frame_distance(), 38.0),
+		"it looks from the hall's side (yaw 45°), tilted ~40° at its 38 m (%s, %.1f m)" % [cam.rotation_degrees, cam.frame_distance()])
+	var view: Vector2 = cam.get_viewport().get_visible_rect().size
+	var on_screen: Vector2 = cam.unproject_position(player.global_position + Vector3.UP)
+	check(on_screen.distance_to(view * 0.5) < view.y * 0.01,
+		"the player is centred (%s on a %s view; the old camera put him 77%% down)" % [on_screen, view])
+
+	# the wheel: 4 m a notch, 24-56 m, the tilt following
+	var notches := [[false, 1], [false, 20], [true, 30]]
+	var caps := []
+	for step in notches:
+		for i in int(step[1]):
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_WHEEL_UP if step[0] else MOUSE_BUTTON_WHEEL_DOWN
+			ev.pressed = true
+			cam._unhandled_input(ev)
+		caps.append(float(cam.target_distance))
+	check(is_equal_approx(caps[0], 42.0) and is_equal_approx(caps[1], 56.0) and is_equal_approx(caps[2], 24.0),
+		"the wheel zooms 4 m a notch between 24 and 56 m %s" % [caps])
+	cam.distance = 56.0
+	var pitch_far: float = cam._pitch()
+	cam.distance = 24.0
+	var pitch_near: float = cam._pitch()
+	check(is_equal_approx(pitch_far, 46.0) and is_equal_approx(pitch_near, 36.0), "the tilt goes 36° near to 46° far")
+	cam.target_distance = 38.0
+	cam.snap_to_player()
+
+	# the occluder fade: the house on the line of sight fades, the one behind him doesn't, and it comes back when clear
+	fade.collect()
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 600:
+		await process_frame
+	var front_a: float = (houses[0].get_child(0) as GeometryInstance3D).transparency
+	var back_a: float = (houses[1].get_child(0) as GeometryInstance3D).transparency
+	check(absf(front_a - float(fade.FADED)) < 0.01 and back_a == 0.0,
+		"a house between the camera and the player fades (%.2f); one behind him stays solid (%.2f)" % [front_a, back_a])
+	houses[0].global_position = Vector3(40, 3, -40)
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 600:
+		await process_frame
+	check((houses[0].get_child(0) as GeometryInstance3D).transparency == 0.0 and fade.alpha.is_empty(),
+		"off the line of sight it is solid again")
+
+	# the look-ahead: walking east at full speed, the camera leans ~3 m ahead of him
+	player.velocity = Vector3(5, 0, 0)
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 1200:
+		await process_frame
+	var lead: Vector3 = cam._focus - (player.global_position + Vector3.UP)
+	check(lead.x > 2.5 and lead.x < 3.2 and absf(lead.z) < 0.2, "walking, the camera leans ahead of him (%s)" % [lead])
+	player.velocity = Vector3.ZERO
+
+	# the terrain's edge: by the corner of the 100 m terrain the frame slides back inside it
+	player.global_position = Vector3(46, 0, 46)
+	cam.snap_to_player()
+	var inside := true
+	for c in [Vector2.ZERO, Vector2(view.x, 0), view, Vector2(0, view.y)]:
+		var o: Vector3 = cam.project_ray_origin(c)
+		var n: Vector3 = cam.project_ray_normal(c)
+		var hit := o + n * ((0.0 - o.y) / n.y)
+		inside = inside and absf(hit.x) <= 50.05 and absf(hit.z) <= 50.05
+	check(inside, "standing by the terrain's corner, the frame stays inside the terrain")
+
+	# game_config "exterior_camera": "ortho" gives the flat view back, centred; a typo falls back to perspective
+	if dm:
+		dm.game_config["exterior_camera"] = "ortho"
+	var cam2 := Camera3D.new()
+	cam2.set_script(cam_gd)
+	world.add_child(cam2)
+	var mode_ortho: String = cam2.mode
+	var proj_ortho: int = cam2.projection
+	var size_ortho: float = cam2.size
+	var pitch_ortho: float = cam2.rotation_degrees.x
+	if dm:
+		dm.game_config["exterior_camera"] = "perspectiv"
+	var cam3 := Camera3D.new()
+	cam3.set_script(cam_gd)
+	world.add_child(cam3)
+	check(dm != null and mode_ortho == "ortho" and proj_ortho == Camera3D.PROJECTION_ORTHOGONAL and is_equal_approx(size_ortho, 30.0)
+		and absf(pitch_ortho + 40.0) < 0.01 and is_equal_approx(cam2.frame_distance(), 30.0) and cam3.mode == "perspective",
+		"exterior_camera = ortho: the flat view (size 30, 40°); a typo: perspective")
+	if dm:
+		if had_key:
+			dm.game_config["exterior_camera"] = saved_key
+		else:
+			dm.game_config.erase("exterior_camera")
+
+	# the haze follows the zoom
+	var look_src := FileAccess.get_file_as_string("res://scripts/world/exterior_look.gd")
+	check(look_src.contains("func _fog_follow_camera") and look_src.contains("frame_distance()"),
+		"exterior_look moves the haze with the camera's frame_distance()")
+	world.queue_free()
+	await process_frame
 	print("")

@@ -721,6 +721,10 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - `tools/exterior/gen_town.py` (+ `exterior_terrain.py`, Story 25.29's terrain, now versioned) lays out the town: a street grid off the plaza, houses facing the streets, the smithy, pottery, watermill and fountain, a kit forest; writes ExteriorWorld.tscn and the street ribbons (`custom/a6_town_streets.gltf`). The windmill and the KayKit village are gone; the farmer walks the east street.
 - `exterior_look.gd` `apply_kit`: the kit's own materials tinted and toon-shaded, roofs coloured per building (`kit_roof.gdshader`), kit windows glowing by phase; key 5 shows the raw kit.
 - Tests 9/16/17 check kit buildings by their footprints; Test 72 covers the town. Next slices: the airship port, the town gate, market tents; walled farmland, a town hall.
+
+**The town layout plan v2 and the perspective camera outside (2026-11-30 / 12-01).**
+- Raphael: the town is too cramped; spread it out like a real village (four references) and a better camera outside. `documentation/design/11_TOWN_LAYOUT_PLAN.md`: the recon (20 buildings in 36 × 64 m, houses 2.7 m apart, the camera aiming 13 m off the player), the references' rules, the v2 layout (the tavern fixed, a 200 × 160 m valley, a market square, curving lanes, a river with a waterfall, the Prior Ruins, a church and the airship port on high ground), who does what (Python, Blender MCP, Godot), the steps and the risks. The sketch is drawn by `tools/exterior/town_v2_sketch.py` (re-runnable; images in `documentation/design/11_town/`). The layout questions (§8) are open.
+- Step 1 built (Raphael: "Perspective"): `exterior_camera.gd` rewritten (perspective, centred, look-ahead, zoom 24-56 m, the frame kept inside the terrain; `exterior_camera: "ortho"` the fallback), `occluder_fade.gd` (a house or tree on the line of sight fades to 0.92 transparency), the haze following the zoom (`exterior_look.gd`). Failsafe Test 76; suite 1983 pass / 0 fail. Stage D sheet `11_town/11_town_camera_built.jpg`.
 ---
 
 ## Installed Plugins
