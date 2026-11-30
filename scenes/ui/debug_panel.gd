@@ -32,55 +32,101 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F12:
-			_visible = !_visible
-			_panel.visible = _visible
-			# Story 3.7 (CL-12): the open panel holds the day clock (a jump stays where it was put while you read)
-			if _visible:
-				add_to_group("day_clock_hold")
-			else:
-				remove_from_group("day_clock_hold")
-			if _visible and _current_tab == 0:
-				_refresh_state_tab()
-			if _visible:
-				_debug_bard_refresh()
+			_toggle()
+
+## F12 or the × button: open or close the panel.
+func _toggle() -> void:
+	_visible = !_visible
+	_panel.visible = _visible
+	# Story 3.7 (CL-12): the open panel holds the day clock (a jump stays where it was put while you read)
+	if _visible:
+		add_to_group("day_clock_hold")
+	else:
+		remove_from_group("day_clock_hold")
+	if _visible and _current_tab == 0:
+		_refresh_state_tab()
+	if _visible:
+		_debug_bard_refresh()
+		_fit_height.call_deferred()
 
 # ============================================================
 # UI CONSTRUCTION
 # ============================================================
 
+## 2026-11-30 (Raphael: "kind of ugly ... takes up too much space"): a compact panel docked on the left, above the
+## hall's bottom bar, in one small dark theme (_make_theme); the game stays visible and clickable beside it.
+const PANEL_WIDTH := 380
+const PANEL_BOTTOM_CLEAR := 84   # the hall's status bar sits at the bottom centre
+const INK := Color(0.93, 0.89, 0.80)
+const GOLD := Color(0.90, 0.75, 0.45)
+
+var _tab_buttons: Array = []
+var _scroll: ScrollContainer = null
+
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_panel.offset_left   = 15
-	_panel.offset_top    = 15
-	_panel.offset_right  = -15
-	_panel.offset_bottom = -15
+	_panel.anchor_left = 0.0
+	_panel.anchor_top = 0.0
+	_panel.anchor_right = 0.0
+	_panel.anchor_bottom = 0.0   # as tall as the open tab, up to the bottom bar (_fit_height)
+	_panel.offset_left = 12
+	_panel.offset_top = 12
+	_panel.offset_right = 12 + PANEL_WIDTH
+	_panel.offset_bottom = 12 + 200
+	_panel.custom_minimum_size.x = PANEL_WIDTH   # reset_size (_fit_height) would shrink it to the tab row
+	_panel.theme = _make_theme()
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.07, 0.06, 0.05, 0.92)
+	bg.border_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.45)
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(6)
+	bg.set_content_margin_all(10)
+	_panel.add_theme_stylebox_override("panel", bg)
 	add_child(_panel)
 
 	var root_vbox := VBoxContainer.new()
+	root_vbox.add_theme_constant_override("separation", 6)
 	_panel.add_child(root_vbox)
 
-	# --- Header ---
+	# --- Header: the title, and a close button (F12 does the same) ---
+	var header_row := HBoxContainer.new()
+	root_vbox.add_child(header_row)
 	var header := Label.new()
-	header.text = "ETERNAL GUILD — DEBUG PANEL       [F12 closes]"
-	header.add_theme_font_size_override("font_size", 14)
-	root_vbox.add_child(header)
-	root_vbox.add_child(HSeparator.new())
+	header.text = "DEBUG  ·  F12"
+	header.add_theme_font_size_override("font_size", 13)
+	header.add_theme_color_override("font_color", GOLD)
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_row.add_child(header)
+	var close := Button.new()
+	close.text = "×"
+	close.flat = true
+	close.tooltip_text = "Close (F12)"
+	close.pressed.connect(_toggle)
+	header_row.add_child(close)
 
-	# --- Tab bar ---
+	# --- Tab bar: the open tab stays lit ---
 	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 2)
 	root_vbox.add_child(tab_row)
+	var group := ButtonGroup.new()
+	_tab_buttons.clear()
 	for i in range(_tab_names.size()):
 		var btn := Button.new()
 		btn.text = _tab_names[i]
+		btn.toggle_mode = true
+		btn.button_group = group
+		btn.button_pressed = (i == _current_tab)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(_switch_tab.bind(i))
 		tab_row.add_child(btn)
-	root_vbox.add_child(HSeparator.new())
+		_tab_buttons.append(btn)
 
-	# --- Scrollable content area ---
+	# --- Scrollable content area (no sideways scroll: long lines wrap) ---
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root_vbox.add_child(scroll)
+	_scroll = scroll
 
 	var content_vbox := VBoxContainer.new()
 	content_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -104,8 +150,64 @@ func _switch_tab(index: int) -> void:
 	_current_tab = index
 	for i in range(_content_stack.size()):
 		_content_stack[i].visible = (i == index)
+	for i in _tab_buttons.size():   # only the open tab lit (a switch from code doesn't go through the ButtonGroup)
+		(_tab_buttons[i] as Button).set_pressed_no_signal(i == index)
 	if index == 0:
 		_refresh_state_tab()
+	if index == 3:
+		_debug_bard_refresh()
+	_fit_height.call_deferred()
+
+## The panel as tall as the open tab's content, scrolling past the room above the hall's bottom bar.
+func _fit_height() -> void:
+	if _scroll == null or not is_inside_tree() or _current_tab >= _content_stack.size():
+		return
+	var content := _content_stack[_current_tab] as Control
+	var chrome := _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y   # header, tabs, margins
+	var room := get_viewport().get_visible_rect().size.y - 12.0 - PANEL_BOTTOM_CLEAR - chrome
+	_scroll.custom_minimum_size.y = clampf(content.get_combined_minimum_size().y + 4.0, 80.0, maxf(80.0, room))
+	_panel.reset_size()
+
+## The panel's one look: small type, compact dark buttons, the hall's gold for what is lit.
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font_size = 12
+	var btn := StyleBoxFlat.new()
+	btn.bg_color = Color(0.17, 0.14, 0.11, 0.95)
+	btn.border_color = Color(1, 1, 1, 0.07)
+	btn.set_border_width_all(1)
+	btn.set_corner_radius_all(3)
+	btn.content_margin_left = 8
+	btn.content_margin_right = 8
+	btn.content_margin_top = 3
+	btn.content_margin_bottom = 3
+	var hover := btn.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.27, 0.21, 0.15, 1.0)
+	var pressed := btn.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.42, 0.31, 0.16, 1.0)
+	pressed.border_color = GOLD
+	t.set_stylebox("normal", "Button", btn)
+	t.set_stylebox("hover", "Button", hover)
+	t.set_stylebox("pressed", "Button", pressed)
+	t.set_stylebox("hover_pressed", "Button", pressed)
+	t.set_stylebox("disabled", "Button", btn)
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_color("font_color", "Button", INK)
+	t.set_color("font_hover_color", "Button", Color(1, 1, 1))
+	t.set_color("font_pressed_color", "Button", Color(1.0, 0.95, 0.82))
+	t.set_color("font_hover_pressed_color", "Button", Color(1.0, 0.95, 0.82))
+	t.set_color("font_focus_color", "Button", INK)
+	t.set_color("font_color", "Label", INK)
+	t.set_constant("separation", "VBoxContainer", 3)
+	t.set_constant("separation", "HBoxContainer", 4)
+	t.set_constant("h_separation", "HFlowContainer", 4)
+	t.set_constant("v_separation", "HFlowContainer", 4)
+	var line := StyleBoxLine.new()
+	line.color = Color(1, 1, 1, 0.08)
+	line.thickness = 1
+	t.set_stylebox("separator", "HSeparator", line)
+	t.set_constant("separation", "HSeparator", 8)
+	return t
 
 # ============================================================
 # TAB 0 — STATE INSPECTOR
@@ -124,7 +226,7 @@ func _build_tab_state(parent: VBoxContainer) -> void:
 	for key in keys:
 		var lbl := Label.new()
 		lbl.text = key + ": ..."
-		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # the panel is narrow (2026-11-30): long lines wrap
 		parent.add_child(lbl)
 		_state_labels[key] = lbl
 
@@ -217,6 +319,8 @@ func _refresh_state_tab() -> void:
 		if rec is Dictionary:
 			staff_lines.append(staff_line(rec))
 	_state_labels["staff_detail"].text = "\n".join(staff_lines) if not staff_lines.is_empty() else "(no staff records)"
+	if _current_tab == 0:
+		_fit_height.call_deferred()   # the lines changed: the panel follows their height
 
 ## One staff record as the F12 State tab shows it (Story 16.1).
 static func staff_line(rec: Dictionary) -> String:
@@ -271,7 +375,7 @@ func _sl(key: String, value: String) -> void:
 
 func _build_tab_economy(parent: VBoxContainer) -> void:
 	_h(parent, "GOLD")
-	var gold_row := HBoxContainer.new()
+	var gold_row := HFlowContainer.new()
 	parent.add_child(gold_row)
 	_btn(gold_row, "+100",    func(): GameManager.add_gold(100))
 	_btn(gold_row, "+500",    func(): GameManager.add_gold(500))
@@ -280,7 +384,7 @@ func _build_tab_economy(parent: VBoxContainer) -> void:
 	_btn(gold_row, "Set 50g", func(): _force_gold(50))
 
 	_h(parent, "BEER")
-	var beer_row := HBoxContainer.new()
+	var beer_row := HFlowContainer.new()
 	parent.add_child(beer_row)
 	_btn(beer_row, "+5 kegs",   func(): GameManager.add_beer(5))
 	_btn(beer_row, "+20 kegs",  func(): GameManager.add_beer(20))
@@ -288,7 +392,7 @@ func _build_tab_economy(parent: VBoxContainer) -> void:
 	_btn(beer_row, "Fill (50)", func(): GameManager.add_beer(50))
 
 	_h(parent, "FIREWOOD & FUEL")
-	var fire_row := HBoxContainer.new()
+	var fire_row := HFlowContainer.new()
 	parent.add_child(fire_row)
 	_btn(fire_row, "+5 logs",  func(): GameManager.add_firewood(5))
 	_btn(fire_row, "Max logs", func(): GameManager.add_firewood(GameManager.max_firewood_storage))
@@ -307,19 +411,19 @@ func _build_tab_economy(parent: VBoxContainer) -> void:
 
 	parent.add_child(HSeparator.new())
 	_h(parent, "DAY CLOCK (Story 3.7: forward only; the panel holds the clock while open)")
-	var clock_row := HBoxContainer.new()
+	var clock_row := HFlowContainer.new()
 	parent.add_child(clock_row)
 	for hm in [[9, 0], [17, 0], [19, 0], [20, 0], [22, 59], [23, 59], [24, 59], [25, 58]]:
 		var minutes: float = float(hm[0]) * 60.0 + float(hm[1])
 		_btn(clock_row, "%d:%02d" % [int(hm[0]) % 24, int(hm[1])], func(): _debug_clock_jump(minutes))
-	var speed_row := HBoxContainer.new()
+	var speed_row := HFlowContainer.new()
 	parent.add_child(speed_row)
 	for s in [1.0, 10.0, 60.0]:
 		_btn(speed_row, "Speed x%d" % int(s), func(): _debug_clock_speed(s))
 
 	parent.add_child(HSeparator.new())
 	_h(parent, "JUMP TO DAY")
-	var day_row := HBoxContainer.new()
+	var day_row := HFlowContainer.new()
 	parent.add_child(day_row)
 	for target_day in [15, 29, 30, 31, 60]:
 		var btn := Button.new()
@@ -333,7 +437,7 @@ func _build_tab_economy(parent: VBoxContainer) -> void:
 
 	parent.add_child(HSeparator.new())
 	_h(parent, "TIER UNLOCK (sets all prerequisites)")
-	var tier_row := HBoxContainer.new()
+	var tier_row := HFlowContainer.new()
 	parent.add_child(tier_row)
 
 	var t2_btn := Button.new()
@@ -439,7 +543,7 @@ func _build_tab_missions(parent: VBoxContainer) -> void:
 
 	parent.add_child(HSeparator.new())
 	_h(parent, "TIER UNLOCK")
-	var tier_row := HBoxContainer.new()
+	var tier_row := HFlowContainer.new()
 	parent.add_child(tier_row)
 	_btn(tier_row, "Tier 1", func(): _debug_set_tier(1))
 	_btn(tier_row, "Tier 2", func(): _debug_set_tier(2))
@@ -505,7 +609,7 @@ func _debug_simulate_day_end() -> void:
 
 func _build_tab_npcs(parent: VBoxContainer) -> void:
 	_h(parent, "PATRON SPAWNING")
-	var spawn_row := HBoxContainer.new()
+	var spawn_row := HFlowContainer.new()
 	parent.add_child(spawn_row)
 	_btn(spawn_row, "Spawn 1",    func(): _debug_spawn_patrons(1))
 	_btn(spawn_row, "Spawn 5",    func(): _debug_spawn_patrons(5))
@@ -526,7 +630,7 @@ func _build_tab_npcs(parent: VBoxContainer) -> void:
 	_h(parent, "STAFF")   # Story 16.1: through GameManager's staff authority (hire_staff, dismiss_staff, ...)
 	for role in GameManager.staff_roles().keys():
 		var who := str(GameManager.staff_roles()[role].get("display_name", role)) if GameManager.staff_roles()[role] is Dictionary else str(role)
-		var row := HBoxContainer.new()
+		var row := HFlowContainer.new()
 		parent.add_child(row)
 		_btn(row, "Hire " + who, func(): _debug_staff_said(GameManager.hire_staff(role)))
 		_btn(row, "Dismiss " + who, func(): _debug_staff_said(GameManager.dismiss_staff(role)))
@@ -540,11 +644,11 @@ func _build_tab_npcs(parent: VBoxContainer) -> void:
 	_bard_status = Label.new()
 	_bard_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(_bard_status)
-	var bard_row := HBoxContainer.new()
+	var bard_row := HFlowContainer.new()
 	parent.add_child(bard_row)
 	_btn(bard_row, "Call him now", func(): _debug_bard_call(false))
 	_btn(bard_row, "Call him + a quest lead", func(): _debug_bard_call(true))
-	var bard_row2 := HBoxContainer.new()
+	var bard_row2 := HFlowContainer.new()
 	parent.add_child(bard_row2)
 	_btn(bard_row2, "Let him play", func(): _debug_bard_do("allow"))
 	_btn(bard_row2, "Send him away", func(): _debug_bard_do("refuse"))
@@ -665,6 +769,7 @@ func _build_tab_failures(parent: VBoxContainer) -> void:
 
 	var warn := Label.new()
 	warn.text = "These end the run for real: the fall goes into codex.dat and the save moves to fallen_runs/."
+	warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	warn.add_theme_color_override("font_color", Color(1.0, 0.6, 0.1))
 	parent.add_child(warn)
 	parent.add_child(HSeparator.new())
@@ -738,9 +843,10 @@ func _find_main_tavern() -> Node:
 
 func _h(parent: Node, text: String) -> void:
 	var lbl := Label.new()
-	lbl.text = "— " + text + " —"
-	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.add_theme_color_override("font_color", Color(0.9, 0.85, 0.5))
+	lbl.text = text.to_upper()
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", GOLD)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(lbl)
 
 func _btn(parent: Node, text: String, cb: Callable) -> Button:
@@ -750,10 +856,11 @@ func _btn(parent: Node, text: String, cb: Callable) -> Button:
 	parent.add_child(b)
 	return b
 
+## A section's action buttons: consecutive ones share one wrapping row (they used to take a full line each).
 func _btn_full(parent: Node, text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.pressed.connect(cb)
-	parent.add_child(b)
-	return b
+	var flow: Node = parent.get_child(parent.get_child_count() - 1) if parent.get_child_count() > 0 else null
+	if not (flow is HFlowContainer and flow.has_meta("btn_full")):
+		flow = HFlowContainer.new()
+		flow.set_meta("btn_full", true)
+		parent.add_child(flow)
+	return _btn(flow, text, cb)
