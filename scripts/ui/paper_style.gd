@@ -17,6 +17,14 @@ const VEIL := Color(0.02, 0.04, 0.06, 0.62)          # over the paused game
 const TITLE_FONT := preload("res://assets/fonts/matesc/MateSC-Regular.ttf")
 const BUTTON_FONT_SIZE := 20
 
+## The hall's HUD (2026-11-30, Raphael: "rework the data display"): the intro's "Chronicle" words (intro.json text_style:
+## Simonetta in parchment, Mate SC captions in gold) on dark glass, so the hall shows through (hud_top_bar.gd,
+## mail_stack.gd, the banners); the Ledger and an opened letter are paper (ledger_scroll.gd, mail_stack.gd).
+const CHRONICLE := Color("#f6ecd6")                  # intro.json text_style color
+const BODY_FONT := preload("res://assets/fonts/simonetta/Simonetta-Regular.ttf")
+const GLASS := Color(0.07, 0.05, 0.035, 0.80)
+const GLASS_OUTLINE := Color(0.04, 0.03, 0.02, 1.0)  # around letters that sit over the hall itself
+
 
 ## A small scroll: paper with rolled sides and ink letters, or red wax with paper letters.
 static func style_button(b: Button, wax := false) -> void:
@@ -74,6 +82,20 @@ static func sheet_box() -> StyleBoxFlat:
 	s.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
 	s.shadow_size = 18
 	s.shadow_offset = Vector2(0.0, 6.0)
+	return s
+
+
+## The HUD's dark glass: a thin brown edge, soft corners. Callers may change its colours' alpha afterwards (the log fades).
+static func glass_box() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = GLASS
+	s.border_color = Color(EDGE, 0.85)
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(6)
+	s.content_margin_left = 14.0
+	s.content_margin_right = 14.0
+	s.content_margin_top = 6.0
+	s.content_margin_bottom = 6.0
 	return s
 
 

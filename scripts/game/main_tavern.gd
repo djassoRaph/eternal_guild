@@ -1,19 +1,21 @@
 extends Node3D
 #main_tavern.gd
 
-@onready var game_log = $GameUI/MainArea/TavernView/LogContainer/EventLog
-@onready var log_container = $GameUI/MainArea/TavernView/LogContainer
-@onready var day_label = $GameUI/TopStatsBar/DayLabel
-@onready var gold_label = $GameUI/TopStatsBar/GoldLabel
-@onready var beer_label = $GameUI/TopStatsBar/BeerLabel
+@onready var game_log = $GameUI/MainArea/Sheet/LogContainer/EventLog
+@onready var log_panel = $GameUI/MainArea          # ledger_scroll.gd (2026-11-30): the Ledger, rolled on the status bar
+@onready var top_bar = $GameUI/TopStatsBar         # hud_top_bar.gd (2026-11-30): the status bar at the bottom, set_stat()
 @onready var fade_system = %FadeToBlack
 @onready var game_over_screen = %GameOverScreen
 @onready var pause_menu = %PauseMenu
-@onready var firewood_label = $GameUI/TopStatsBar/FirewoodLabel
-@onready var fuel_label = $GameUI/TopStatsBar/FuelLabel
-@onready var phase_label = $GameUI/TopStatsBar/PhaseLabel
 
-var reputation_label: Label  # code-built (Epic 14) — no scene-file changes needed
+## The fire's value in the top bar, by its level (2026-11-30: inks readable on the bar's dark glass).
+const FIRE_COZY := Color(0.56, 0.86, 0.46)
+const FIRE_WARM := Color(0.96, 0.84, 0.40)
+const FIRE_CHILLY := Color(0.98, 0.60, 0.26)
+const FIRE_COLD := Color(0.96, 0.38, 0.32)
+const HUD_STYLE := preload("res://scripts/ui/paper_style.gd")
+const MAIL_STACK := preload("res://scripts/ui/mail_stack.gd")   # 2026-11-30: the guild's mail on the right edge
+const TAX_DUE := Color(0.96, 0.38, 0.32)   # the tax value when it falls due within a day (the fire's cold red)
 
 const ZONE_PROMPT_UI := preload("res://scripts/game/ZonePromptUI.gd")
 const DISTURBANCE_DIRECTOR := "res://scripts/game/disturbance_director.gd"   # Story 14.4 (loaded by path)
@@ -32,10 +34,17 @@ func _enter_tree() -> void:
 ## Story 4.2 review P4: the event log sits on the hall's HUD layer, which draws over the hall's popups (the hire desk,
 ## the bar's stock, the bedroom): while one is open (ZonePromptUI.modal_open, the one rule) the log steps aside, its
 ## panel too (GameUI/MainArea holds only the log; it also stopped the mouse over the popup's left side).
+## 2026-11-30: the Ledger (GameUI/MainArea) and the mail (GameUI/MailStack) follow the same rule, and with the top bar
+## they hide for the fall.
 func _process(_delta: float) -> void:
 	var log_area = get_node_or_null("GameUI/MainArea")
 	if log_area:
 		log_area.visible = not ZONE_PROMPT_UI.modal_open(get_tree())
+		if GameManager.game_over_active:
+			log_area.visible = false
+	var mail = get_node_or_null("GameUI/MailStack")
+	if mail:
+		mail.visible = not ZONE_PROMPT_UI.modal_open(get_tree()) and not GameManager.game_over_active
 	var top_bar = get_node_or_null("GameUI/TopStatsBar")
 	if top_bar:
 		top_bar.visible = not GameManager.game_over_active   # Story 13.4 review P9: the fall screen owns the screen
@@ -46,6 +55,7 @@ func _ready():
 	await get_tree().process_frame
 	_init_zone_prompts()
 	_fix_welcome_tax_line()   # Story 14.6: the welcome text states the active profile's tax
+	_add_mail()   # 2026-11-30: before anything that can post (the Day 1 tax warning below)
 	var director = load(DISTURBANCE_DIRECTOR).new()   # Story 14.4: today's tavern disturbance, shown in the day phase
 	director.name = "DisturbanceDirector"
 	add_child(director)
@@ -74,10 +84,6 @@ func _ready():
 	# Story 3.7: the HUD clock follows the day clock (its minute and its phase)
 	GameBus.day_clock_changed.connect(func(_m): _update_day_phase_display())
 	GameBus.day_phase_changed.connect(func(_p): _update_day_phase_display())
-
-	# Reputation label — code-built and appended to the existing TopStatsBar (Epic 14)
-	reputation_label = Label.new()
-	$GameUI/TopStatsBar.add_child(reputation_label)
 
 	# Initialize UI with current GameManager values
 	_on_gold_changed(GameManager.get_gold())
@@ -111,22 +117,65 @@ func _ready():
 # === UI UPDATE FUNCTIONS (Connected to GameManager signals) ===
 func _on_gold_changed(new_amount: int):
 	"""Update gold display when GameManager gold changes"""
-	gold_label.text = "Gold: " + str(new_amount)
+	top_bar.set_stat("gold", str(new_amount))
 
 func _on_reputation_changed(new_value: int):
 	"""Update reputation display when GameManager reputation changes (Epic 14)"""
-	if reputation_label:
-		var tier: Dictionary = GameManager.get_reputation_tier()
-		reputation_label.text = "Reputation: " + str(new_value) + " (" + str(tier.get("label", "Unknown")) + ")"
+	var tier: Dictionary = GameManager.get_reputation_tier()
+	top_bar.set_stat("reputation", "%d · %s" % [new_value, str(tier.get("label", "Unknown"))])
 
 func _on_beer_changed(new_amount: int):
 	"""Update beer display when GameManager beer changes"""
-	beer_label.text = "Beer: " + str(new_amount)
+	top_bar.set_stat("beer", str(new_amount))
 
 func _on_day_changed(new_day: int):
 	"""Update day display when GameManager day changes"""
-	day_label.text = "Day: " + str(new_day)
+	top_bar.set_stat("day", str(new_day))
 	_update_day_phase_display()
+	_update_tax_display()
+
+## 2026-11-30 (the HUD): the mail on the right edge (GameUI/MailStack, under the popups), the Ledger button on the bar,
+## the letters filed in the Ledger when they go, and the tax on the bar.
+func _add_mail() -> void:
+	var ui = get_node_or_null("GameUI")
+	if ui == null:
+		return
+	var mail = MAIL_STACK.new()
+	mail.name = "MailStack"
+	ui.add_child(mail)
+	var popups = ui.get_node_or_null("PopupManager")
+	if popups:
+		ui.move_child(mail, popups.get_index())
+	top_bar.ledger_pressed.connect(log_panel.toggle)
+	log_panel.ledger_toggled.connect(top_bar.set_ledger_open)
+	GameManager.mailbox().letter_removed.connect(_on_letter_filed)
+	GameManager.adventurer_roster_changed.connect(_update_tax_display)
+	EconomyBus.tax_paid.connect(func(_a): _update_tax_display())
+	EconomyBus.tax_overdue.connect(func(_d): _update_tax_display())
+
+## A letter left the mail (read, set aside, faded): the Ledger keeps it.
+func _on_letter_filed(letter: Dictionary, how: String) -> void:
+	if log_panel and log_panel.has_method("append_filed"):
+		log_panel.append_filed(letter, how, _stamp())
+
+## The tax on the bar: what's owed and on which day; red from the day before (and overdue in its grace days).
+func _update_tax_display() -> void:
+	if top_bar == null:
+		return
+	var amount := int(GameManager.current_tax_amount())
+	var left := int(GameManager.tax_due_day) - int(GameManager.current_day)
+	var when := "Day %d" % int(GameManager.tax_due_day)
+	if left < 0 or int(GameManager.tax_grace_days) > 0:
+		when = "overdue"
+	elif left == 0:
+		when = "today"
+	elif left == 1:
+		when = "tomorrow"
+	top_bar.set_stat("tax", "%d · %s" % [amount, when], TAX_DUE if left <= 1 else HUD_STYLE.CHRONICLE)
+
+## The clock now, in the status bar's steps ("19:10").
+func _stamp() -> String:
+	return DAY_CLOCK_RULES.format_time(GameManager.day_clock_minutes, int(GameManager.day_clock_config().get("step", 10)))
 
 func advance_day():
 	"""Handle bedroom/sleep interaction - UPDATED FOR BEDROOM POPUP"""
@@ -220,6 +269,15 @@ func _input(event):
 				board.visible = false
 				return  # ESC handled - stop here
 		
+		# 2026-11-30: with the pause menu shut, an opened letter closes first (it counts as read), then the Ledger rolls up
+		if not (pause_menu and pause_menu.visible):
+			for mail in get_tree().get_nodes_in_group("mail_view"):
+				if mail.has_method("close_note") and mail.close_note():
+					return
+			if log_panel and log_panel.get("is_open") == true:
+				log_panel.set_open(false)
+				return
+
 		# No mission board open, toggle pause menu
 		print("Toggling pause menu with ESC")
 		toggle_pause_menu()
@@ -283,38 +341,12 @@ func _fix_welcome_tax_line() -> void:
 	game_log.text = "\n".join(lines)
 
 # === LOGGING SYSTEM ===
+## One line in the hall's log, stamped with the clock's time in the top bar's steps (2026-11-30: the log panel keeps
+## itself on the newest line).
 func log_message(message: String):
 	print("log_message function called with: ", message)
-	if game_log and game_log is RichTextLabel:
-		# Add your message
-		if game_log.text == "":
-			game_log.text = "Welcome to the Eternal Guild!\n"
-			game_log.text += "Day 1 begins...\n"
-			game_log.text += "---\n"
-			game_log.text += message
-		else:
-			game_log.text += "\n" + message
-		
-		if not is_inside_tree():
-			return
-		await get_tree().process_frame
-		# Scene may change mid-coroutine (e.g. Save & Exit to main menu) — re-check before EACH get_tree()
-		if not is_inside_tree():
-			return
-		await get_tree().process_frame
-
-		if not is_inside_tree():
-			return
-		log_container.queue_redraw()
-
-		if log_container.get_v_scroll_bar():
-			var vbar = log_container.get_v_scroll_bar()
-			if not is_inside_tree():
-				return
-			await get_tree().process_frame
-			if not is_inside_tree():
-				return
-			vbar.value = vbar.max_value
+	if log_panel and log_panel.has_method("append_line"):
+		log_panel.append_line(message, _stamp())
 
 func _on_game_over_triggered(reason: String):
 	"""The guild fell (Story 13.4): `reason` is the cause key; the screen shows 'The Guild Falls'."""
@@ -327,46 +359,27 @@ func _on_game_over_triggered(reason: String):
 		
 func _on_firewood_changed(new_amount: int):
 	"""Update firewood display when stock changes"""
-	if firewood_label:
-		var max_storage = GameManager.get_max_firewood_storage()
-		firewood_label.text = "Wood: " + str(new_amount) + "/" + str(max_storage)
+	top_bar.set_stat("wood", "%d/%d" % [new_amount, GameManager.get_max_firewood_storage()])
 
 func _on_fuel_changed(new_percentage: float):
 	"""Update fuel display when fire level changes — show comfort impact"""
-	if fuel_label:
-		var fuel_int = int(new_percentage)
-		var color: Color
-		var status_text: String
-
-		if fuel_int >= 75:
-			color = Color.GREEN
-			status_text = "Fire: " + str(fuel_int) + "% — Cozy! +tips"
-		elif fuel_int >= 50:
-			color = Color.YELLOW
-			status_text = "Fire: " + str(fuel_int) + "% — Warm"
-		elif fuel_int >= 25:
-			color = Color.ORANGE
-			status_text = "Fire: " + str(fuel_int) + "% — Chilly"
-		elif fuel_int > 0:
-			color = Color.RED
-			status_text = "Fire: " + str(fuel_int) + "% — Cold! No tips"
-		else:
-			color = Color.RED
-			status_text = "Fire: OUT — No tips!"
-
-		fuel_label.text = status_text
-		fuel_label.add_theme_color_override("font_color", color)
+	var fuel_int = int(new_percentage)
+	if fuel_int >= 75:
+		top_bar.set_stat("fire", "%d%% · Cozy, +tips" % fuel_int, FIRE_COZY)
+	elif fuel_int >= 50:
+		top_bar.set_stat("fire", "%d%% · Warm" % fuel_int, FIRE_WARM)
+	elif fuel_int >= 25:
+		top_bar.set_stat("fire", "%d%% · Chilly" % fuel_int, FIRE_CHILLY)
+	elif fuel_int > 0:
+		top_bar.set_stat("fire", "%d%% · Cold, no tips" % fuel_int, FIRE_COLD)
+	else:
+		top_bar.set_stat("fire", "Out · no tips", FIRE_COLD)
 
 func _update_day_phase_display():
 	"""The HUD clock (Story 3.7, CL-11): "20:40 · Evening", in day_clock.display_step_minutes steps."""
-	if not phase_label:
+	if top_bar == null:
 		return
-	var t: String = DAY_CLOCK_RULES.hud_text(GameManager.day_clock_minutes, GameManager.day_clock_config())
-	if phase_label.text != t:
-		phase_label.text = t
-	phase_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
-	phase_label.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05))   # Story 3.7: readable over the bright floor
-	phase_label.add_theme_constant_override("outline_size", 6)
+	top_bar.set_stat("clock", DAY_CLOCK_RULES.hud_text(GameManager.day_clock_minutes, GameManager.day_clock_config()), HUD_STYLE.GOLD)
 		
 func _init_zone_prompts():
 	var zui_script = preload("res://scripts/game/ZonePromptUI.gd")

@@ -96,6 +96,7 @@ func _ready():
 	DataManager.data_ready.connect(_on_data_ready)
 	_bridge_signals_to_buses()
 	call_deferred("_add_day_clock")   # Story 3.7: the one persistent day clock (a child, so it lives across scenes)
+	call_deferred("_ensure_mailbox")   # 2026-11-30: the guild's mail (a child, so letters wait across scenes)
 
 func _apply_config():
 	gold = DataManager.get_config("starting_gold", 1000)
@@ -2461,6 +2462,30 @@ func _reset_bard_state() -> void:
 # in every day scene and is the one sender of GameBus.day_phase_changed; the rules are scripts/game/day_clock_rules.gd.
 # advance_day() puts it back at the start before anything else of the morning (and long before the day's autosave).
 const DayClockRules := preload("res://scripts/game/day_clock_rules.gd")
+const MAILBOX_SCRIPT := "res://scripts/game/mailbox.gd"   # 2026-11-30: the guild's mail
+
+## The persistent Mailbox child (added on first use, so a save loaded before the deferred add still finds it).
+func _ensure_mailbox() -> Node:
+	var mb := get_node_or_null("Mailbox")
+	if mb == null:
+		mb = load(MAILBOX_SCRIPT).new()
+		mb.name = "Mailbox"
+		add_child(mb)
+	return mb
+
+## The guild's mail (scripts/game/mailbox.gd): the letters the hall shows on its right edge.
+func mailbox() -> Node:
+	return _ensure_mailbox()
+
+func _mail_save_data() -> Dictionary:
+	return {"mail": _ensure_mailbox().get_save_data()}
+
+func _load_mail_data(data: Dictionary) -> void:
+	_ensure_mailbox().load_save_data(data.get("mail", {}))
+
+func _reset_mail_state() -> void:
+	_ensure_mailbox().reset()
+
 const DAY_CLOCK_SCRIPT := "res://scripts/game/day_clock.gd"
 var day_clock_minutes: float = 360.0
 var pending_night := ""                # "nod_off": the clock took the player to the hall to sleep (CL-16; never saved)
@@ -3246,6 +3271,7 @@ func get_save_data() -> Dictionary:
 	data.merge(_disturbance_save_data())   # today's tavern disturbance and the cooldown (Story 14.4)
 	data.merge(_demo_ending_save_data())   # the demo's ending (Story 10.7; "ended" saved as "waiting")
 	data.merge(_bard_save_data())   # the Bard's visit (Epic 9)
+	data.merge(_mail_save_data())   # the guild's unread mail (2026-11-30)
 
 	print("   Saved: ", data.keys().size(), " fields")
 	print("   Day: ", data.current_day, ", Gold: ", data.gold)
@@ -3320,6 +3346,7 @@ func load_save_data(data: Dictionary):
 	_load_disturbance_data(data)   # Story 14.4 (an older save: none)
 	_load_demo_ending_data(data)   # Story 10.7 (an older save: none, then re-evaluated silently)
 	_load_bard_data(data)   # Epic 9 (an older save: no visit)
+	_load_mail_data(data)   # 2026-11-30 (an older save: no mail)
 
 	# World map (restore hex grid so mission board works after load) + the Latest News rumours (Story 11.2)
 	var world_data = data.get("world_data", {})
@@ -3751,6 +3778,7 @@ func reset_game_state():
 	_reset_disturbance_state()   # Story 14.4
 	_reset_demo_ending_state()   # Story 10.7
 	_reset_bard_state()   # Epic 9
+	_reset_mail_state()   # 2026-11-30: no mail
 	_reset_day_clock()   # Story 3.7: 6:00
 
 	# Game state

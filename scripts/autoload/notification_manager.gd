@@ -2,8 +2,14 @@ extends Node
 ## NotificationManager (autoload) — non-blocking low-resource banners (Story 3.5).
 ## Listens to EconomyBus; pops a fading banner when gold / beer / comfort crosses a low threshold.
 ## Owns its own CanvasLayer, so no scene editing is required.
+## 2026-11-30 (the hall's HUD): while the hall shows its mail (a node in group "mail_view", scripts/ui/mail_stack.gd),
+## the tax, staff and reputation events become letters in GameManager's Mailbox, a rumour contract too, and what is
+## overheard goes in the Ledger; anywhere else (outside, the map table, a test) they stay banners, exactly as before.
+## The banners wear the HUD's dark glass.
 
 const MAX_VISIBLE := 2
+const PAPER_STYLE := preload("res://scripts/ui/paper_style.gd")
+const MAIL_LETTERS := preload("res://scripts/game/mail_letters.gd")
 
 var _warn_gold := 20
 var _warn_beer := 2
@@ -33,7 +39,7 @@ func _ready() -> void:
 	_container.anchor_right = 0.5
 	_container.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_container.grow_vertical = Control.GROW_DIRECTION_END
-	_container.offset_top = 24.0
+	_container.offset_top = 24.0   # the hall's status bar is at the bottom (2026-11-30), the top is free again
 	_container.alignment = BoxContainer.ALIGNMENT_CENTER
 	_container.add_theme_constant_override("separation", 8)
 	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,9 +50,10 @@ func _ready() -> void:
 		EconomyBus.beer_changed.connect(_on_beer_changed)
 		EconomyBus.fireplace_fuel_changed.connect(_on_comfort_changed)
 		# Story 13.1 (DT-6): the tax cycle's events, one banner each (no cooldown: each is its own event).
-		EconomyBus.tax_warning.connect(func(days_left: int, amount: int): show_banner(tax_warning_text(days_left, amount), true))
-		EconomyBus.tax_paid.connect(func(amount: int): show_banner(tax_paid_text(amount), true))
-		EconomyBus.tax_overdue.connect(func(days_remaining: int): show_banner(tax_overdue_text(days_remaining), true))
+		EconomyBus.tax_warning.connect(func(days_left: int, amount: int): _event(tax_warning_text(days_left, amount),
+			MAIL_LETTERS.tax_warning(days_left, amount, int(GameManager.tax_due_day), int(GameManager.gold))))
+		EconomyBus.tax_paid.connect(func(amount: int): _event(tax_paid_text(amount), MAIL_LETTERS.tax_paid(amount, int(GameManager.tax_due_day))))
+		EconomyBus.tax_overdue.connect(func(days_remaining: int): _event(tax_overdue_text(days_remaining), MAIL_LETTERS.tax_overdue(days_remaining)))
 		EconomyBus.staff_wage_unpaid.connect(_on_staff_wage_unpaid)   # Story 16.5: an event each, no cooldown
 	if GuildBus:
 		GuildBus.staff_strike_changed.connect(_on_staff_strike_changed)
@@ -59,7 +66,38 @@ func _ready() -> void:
 ## a tier above the run's highest so far, so reputation hovering at a threshold shows one); a drop shows nothing (14.3's
 ## subdued drop is deferred). An event banner (review, 2026-11-01): it waits its turn, never pushed out by a warning.
 func _on_reputation_tier_reached(tier: String) -> void:
-	show_banner(tier_rise_text(tier), true)
+	_event(tier_rise_text(tier), MAIL_LETTERS.reputation_tier(tier))
+
+
+## 2026-11-30: an event as a letter while the hall shows its mail, else as an event banner (as before).
+func _event(msg: String, letter: Dictionary) -> void:
+	if _mail_showing():
+		GameManager.mailbox().post(letter)
+		return
+	show_banner(msg, true)
+
+
+## The hall's mail is on screen (its node is in the tree; a popup only hides it for a while).
+func _mail_showing() -> bool:
+	return is_inside_tree() and get_tree().get_first_node_in_group("mail_view") != null and GameManager.has_method("mailbox")
+
+
+## A rumour overheard at the bar (PatronSpawner): a line in the hall's Ledger, else the "Overheard:" banner as before.
+func show_overheard(line: String) -> void:
+	if _mail_showing():
+		var ledger = get_tree().get_first_node_in_group("ledger")
+		if ledger and ledger.has_method("append_heard"):
+			ledger.append_heard(line)
+			return
+	show_banner("Overheard: " + line)
+
+
+## A rumour that became a contract (PatronSpawner): a letter in the hall, else its banner as before.
+func show_rumour_contract(mission: Dictionary, banner_text: String) -> void:
+	if _mail_showing():
+		GameManager.mailbox().post(MAIL_LETTERS.rumour_contract(mission))
+		return
+	show_banner(banner_text)
 
 ## Story 14.6: the tier rise banner. DRAFT (Raphael rewrites).
 static func tier_rise_text(tier: String) -> String:
@@ -70,14 +108,15 @@ static func tier_rise_text(tier: String) -> String:
 func _on_staff_wage_unpaid(staff_id: String) -> void:
 	var rec: Dictionary = GameManager.staff_record_by_id(staff_id)
 	if not rec.is_empty():
-		show_banner(staff_unpaid_text(str(rec.get("name", "?")), int(rec.get("missed_days", 1)), GameManager.staff_missed_days_to_leave()), true)
+		var sentence := staff_unpaid_text(str(rec.get("name", "?")), int(rec.get("missed_days", 1)), GameManager.staff_missed_days_to_leave())
+		_event(sentence, MAIL_LETTERS.staff_unpaid(_cap(str(rec.get("name", "?"))), sentence))
 
 ## Story 16.5: a strike ended for a member still hired (the back wage paid). A dismissal or a leaving ends one too, with
 ## the record already not hired: no banner (the leaving had its own).
 func _on_staff_strike_changed(staff_id: String, on_strike: bool) -> void:
 	var rec: Dictionary = GameManager.staff_record_by_id(staff_id)
 	if not on_strike and rec.get("hired") == true:
-		show_banner("%s is back to work." % _cap(str(rec.get("name", "?"))), true)
+		_event("%s is back to work." % _cap(str(rec.get("name", "?"))), MAIL_LETTERS.staff_back(_cap(str(rec.get("name", "?")))))
 
 ## Story 16.5: the unpaid-wage banner: GameManager's sentence (the event log has the same one, review P5).
 static func staff_unpaid_text(staff_name: String, missed: int, leave_after: int) -> String:
@@ -196,12 +235,15 @@ func _add_banner(msg: String, event: bool) -> void:
 	panel.set_meta("event", event)
 	panel.modulate = Color(1, 1, 1, 0)  # fade in
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", PAPER_STYLE.glass_box())   # 2026-11-30: the HUD's dark glass
 	var margin := MarginContainer.new()
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 10)
+		margin.add_theme_constant_override(side, 4)
 	var label := Label.new()
 	label.text = msg
-	label.add_theme_color_override("font_color", Color(1, 0.88, 0.66))
+	label.add_theme_font_override("font", PAPER_STYLE.BODY_FONT)
+	label.add_theme_font_size_override("font_size", 19)
+	label.add_theme_color_override("font_color", PAPER_STYLE.CHRONICLE)
 	margin.add_child(label)
 	panel.add_child(margin)
 	_container.add_child(panel)

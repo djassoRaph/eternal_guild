@@ -414,7 +414,7 @@ func _fire_rumour() -> void:
 		return
 	WorldManager.overheard_rumours.append(line)   # Latest News feed pool (Epic 6 patch point)
 	WorldBus.settlement_event.emit({"type": "rumour", "text": line})
-	NotificationManager.show_banner("Overheard: " + line)
+	NotificationManager.show_overheard(line)   # 2026-11-30: in the hall, a line in the Ledger; elsewhere the "Overheard:" banner
 	print("[Eavesdrop] Rumour overheard (Latest News patch point): ", line)
 	_maybe_spawn_rumour_mission()
 
@@ -431,7 +431,7 @@ func _maybe_spawn_rumour_mission() -> void:
 		return  # no free hex right now — the rumour stays just flavor this time
 	var follow_up := "A new contract has appeared on the board, spurred by what you overheard."
 	WorldManager.overheard_rumours.append(follow_up)
-	NotificationManager.show_banner(follow_up)
+	NotificationManager.show_rumour_contract(mission, follow_up)   # 2026-11-30: in the hall, a contract letter; elsewhere the banner
 	print("[Eavesdrop] Rumour spawned a mission: ", mission.get("name", "?"))
 
 func _pick_rumour_line() -> String:

@@ -398,6 +398,7 @@ func _initialize() -> void:
 	test_map_towns_and_monuments()   # 2026-11-08: the map's towns and monuments
 	test_mission_landmarks()   # 2026-11-08: the mission landmarks
 	await test_tied_contracts()   # 2026-11-29: town and monument contracts; what a place to settle might offer
+	test_hall_mail()   # 2026-11-30: the hall's HUD: the mail, the Ledger, the status bar at the bottom
 
 	_finish()
 
@@ -22465,4 +22466,93 @@ func test_tied_contracts() -> void:
 	await _t57_frames(2)
 	check(live and with_lines > 0 and shape_bad.is_empty() and town_named > 0,
 		"the places to settle say what they might offer by stage (%d of them; %d name a town's work) %s" % [with_lines, town_named, shape_bad])
+	print("")
+
+
+## 2026-11-30 (the hall's HUD, Raphael: "Bar at the bottom stays", "Mail stays until opened. Or right click to dismiss it
+## discreetly. And fade too after a day"): the Mailbox's rules (a letter goes when read, set aside, or a game day after
+## it came, never before; a ninth pushes out the oldest; saved and read back defensively), the contracts letter,
+## NotificationManager's routing (a letter while the hall shows its mail, the banner as before anywhere else), and the
+## hall's wiring (the Ledger's L guard, the mail added before the Day 1 tax warning, the Ledger drawn under the bar).
+func test_hall_mail() -> void:
+	print("\n--- The hall's mail and Ledger (2026-11-30) ---")
+	var mb_script = load("res://scripts/game/mailbox.gd")
+	var mb = mb_script.new()
+	root.add_child(mb)
+	var gone: Array = []
+	mb.letter_removed.connect(func(l, how): gone.append([str(l.get("what", "")), how]))
+	var a: Dictionary = mb.post({"what": "a"})
+	var b: Dictionary = mb.post({"what": "b"})
+	var c: Dictionary = mb.post({"what": "c"})
+	mb.remove(int(a.id), mb_script.HOW_READ)
+	mb.remove(int(b.id), mb_script.HOW_ASIDE)
+	var born := float(c.born)
+	mb.expire(born + mb_script.LIFETIME_MINUTES - 1.0)
+	var kept: bool = mb.letters.size() == 1
+	mb.expire(born + mb_script.LIFETIME_MINUTES)
+	check(gone == [["a", "read"], ["b", "set aside"], ["c", "faded unread"]] and kept and mb.letters.is_empty(),
+		"Mailbox: a letter goes when read or set aside, and fades a game day after it came, never before %s" % [gone])
+	gone.clear()
+	for i in mb_script.MAX_LETTERS + 1:
+		mb.post({"what": str(i)})
+	check(mb.letters.size() == mb_script.MAX_LETTERS and gone == [["0", "faded unread"]],
+		"Mailbox: one letter too many pushes the oldest out, filed as faded (%d left, %s)" % [mb.letters.size(), gone])
+	mb.mark_contracts_mailed([{"name": "Clear Slime Infestation"}])
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(mb.get_save_data()))
+	var mb2 = mb_script.new()
+	root.add_child(mb2)
+	mb2.load_save_data(saved)
+	var max_id := 0
+	for l in mb2.letters:
+		max_id = maxi(max_id, int(l.id))
+	var fresh: Array = mb2.unmailed_contracts([{"name": "Clear Slime Infestation"}, {"name": "Goblin Patrol"}])
+	var after: Dictionary = mb2.post({"what": "after the load"})
+	mb2.load_save_data("junk")
+	var junk_empty: bool = mb2.letters.is_empty()
+	mb2.load_save_data({"letters": [1, {"id": 3}], "next_id": "x"})
+	check(fresh.size() == 1 and str(fresh[0].name) == "Goblin Patrol" and int(after.id) > max_id and junk_empty
+		and mb2.letters.is_empty() and mb2.next_id == 1,
+		"Mailbox: saved and read back (the contracts already told stay told, ids go on after the loaded ones); junk loads as empty")
+	mb.free()
+	mb2.free()
+
+	var ml = load("res://scripts/game/mail_letters.gd")
+	var posting: Dictionary = ml.contracts_posted([{"name": "A", "danger": 1, "reward_range": [3, 8], "duration_days": 1},
+		{"name": "B", "danger": 4, "reward_range": [10, 20], "duration_days": 3}], 2)
+	check(posting.kind == "contract" and int(posting.danger) == 4 and posting.contracts.size() == 2 and str(posting.contracts[0].pay) == "3–8 gold"
+		and str(posting.contracts[1].days) == "3 days" and posting.what == "2 on the board" and posting.action == "map",
+		"mail_letters.contracts_posted: one letter for the posting, sealed in its worst danger's colour, each contract's pay and days")
+
+	var nm = root.get_node_or_null("NotificationManager")
+	var gm = root.get_node_or_null("GameManager")
+	if nm == null or gm == null or not gm.has_method("mailbox"):
+		check(false, "the NotificationManager and GameManager autoloads, GameManager.mailbox()")
+	else:
+		nm.clear_banners()
+		var box = gm.mailbox()
+		box.reset()
+		var view := Node.new()
+		view.add_to_group("mail_view")
+		root.add_child(view)
+		root.get_node("EconomyBus").tax_warning.emit(1, 20)
+		var as_mail: bool = box.letters.size() == 1 and str(box.letters[0].get("cap")) == "Tax" and nm._container.get_child_count() == 0 and nm.queued_texts().is_empty()
+		root.remove_child(view)
+		view.free()
+		root.get_node("EconomyBus").tax_warning.emit(1, 20)
+		var as_banner: bool = box.letters.size() == 1 and nm.newest_text() == "Tax due tomorrow: 20 gold."
+		var save_has: bool = gm.get_save_data().has("mail")
+		check(as_mail and as_banner and save_has,
+			"NotificationManager: a tax warning is a letter while the hall shows its mail, the banner as before anywhere else; the save carries the mail (%s %s %s)" % [as_mail, as_banner, save_has])
+		nm.clear_banners()
+		box.reset()
+
+	var led := FileAccess.get_file_as_string("res://scripts/ui/ledger_scroll.gd")
+	var ub := _code_lines(_func_body(led, "_unhandled_input"))
+	var mt := FileAccess.get_file_as_string(MAIN_TAVERN_SCRIPT_PATH)
+	var rd := _code_lines(_func_body(mt, "_ready"))
+	var tscn := FileAccess.get_file_as_string(TAVERN_SCENE_PATH)
+	check(ub.contains("modal_open") and ub.contains("dialogue_open") and ub.contains("game_over_active")
+		and rd.find("_add_mail()") >= 0 and rd.find("_add_mail()") < rd.find("check_tax_warning()")
+		and tscn.find("[node name=\"MainArea\"") >= 0 and tscn.find("[node name=\"MainArea\"") < tscn.find("[node name=\"TopStatsBar\""),
+		"the hall: L stands down while a screen holds the player, a conversation is open or the guild fell; the mail is added before the Day 1 tax warning; the Ledger is drawn under the status bar")
 	print("")

@@ -42,16 +42,16 @@ func create_prompt_ui():
 	prompt_label.name = "ZonePromptLabel"
 	add_child(prompt_label)
 
-	# Position at bottom center of screen
+	# Position at bottom center of screen, above the hall's status bar (2026-11-30: the bar sits at the bottom)
 	prompt_label.anchor_left = 0.5
 	prompt_label.anchor_top = 1.0
 	prompt_label.anchor_right = 0.5
 	prompt_label.anchor_bottom = 1.0
 	prompt_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	prompt_label.offset_left = -300
-	prompt_label.offset_top = -100
+	prompt_label.offset_top = -150
 	prompt_label.offset_right = 300
-	prompt_label.offset_bottom = -50
+	prompt_label.offset_bottom = -100
 
 	# Styling
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

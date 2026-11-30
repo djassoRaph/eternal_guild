@@ -27,6 +27,7 @@ var current_mission_board_instance = null
 
 
 func _ready() -> void:
+	add_to_group("zone_interactions")   # 2026-11-30: a contract letter's "Show on the map" opens the board through here
 	setup_interaction_areas()
 	_connect_exit_zone()
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=100 format=3 uid="uid://c27e75reyl3re"]
+[gd_scene load_steps=98 format=3 uid="uid://c27e75reyl3re"]
 
 [ext_resource type="Script" uid="uid://c1rafdi8kg21d" path="res://scripts/game/main_tavern.gd" id="1_0nrlt"]
 [ext_resource type="Script" uid="uid://c8juuxi6e6yrg" path="res://scripts/world/exit_zone_interior.gd" id="4_xtcff"]
@@ -53,6 +53,8 @@
 [ext_resource type="PackedScene" path="res://scenes/game/tavern/FiresideArmchair.tscn" id="t1_armchair"]
 [ext_resource type="PackedScene" path="res://scenes/game/tavern/TableChair.tscn" id="t1_chair"]
 [ext_resource type="PackedScene" path="res://scenes/game/tavern/RoundTable.tscn" id="t1_table"]
+[ext_resource type="Script" path="res://scripts/ui/hud_top_bar.gd" id="hud_top_bar"]
+[ext_resource type="Script" path="res://scripts/ui/ledger_scroll.gd" id="hud_ledger"]
 [sub_resource type="NavigationMesh" id="NavigationMesh_g0upg"]
 vertices = PackedVector3Array(7.3, 1.16749, -17.3053, 7.55, 1.16749, -16.5553, 8.05, 1.16749, -16.5553, 8.3, 1.16749, -17.3053, 6.3, 1.16749, -17.3053, 14.3, 1.16749, -18.5553, -1.95, 1.41749, -18.3053, -4.2, 2.41749, -18.5553, -4.2, 2.41749, -18.0553, 4.3, 1.16749, -14.5553, 6.05, 1.16749, -15.5553, -1.95, 1.16749, -17.3053, 9.05, 1.16749, -17.3053, 9.3, 1.16749, -15.5553, 11.05, 1.16749, -14.5553, 14.3, 1.16749, -14.5553, -4.2, 1.16749, -16.8053, -4.2, 1.16749, -14.5553, -1.35385, 1.16749, -18.5553, 7.55, 0.417485, -11.5553, 7.8, 0.417485, -10.0553, 8.05, 0.417485, -11.5553, 9.05, 0.417485, -11.8053, 6.3, 0.417485, -11.8053, 9.05, 1.16749, -15.0553, 11.05, 0.417485, -13.0553, 6.3, 1.16749, -15.0553, 4.3, 0.667485, -13.3053, 5.3, 1.16749, -14.1803, 4.55, 0.417485, -10.0553, 14.3, 0.417485, -13.5553, 12.05, 0.417485, -13.5553, 11.8, 0.417485, -13.0553, 10.8, 0.417485, -10.5553, 11.3, 0.417485, -8.05526, 14.3, 0.417485, -8.05526, -1.2, 0.417485, -4.80526, -1.2, 0.417485, -3.80526, -0.700001, 0.417485, -3.80526, -0.450001, 0.417485, -5.80526, -0.700001, 0.417485, -1.30526, -0.700001, 0.417485, -1.05526, -0.200001, 0.417485, -0.305258, 0.549999, 0.417485, -1.05526, 0.549999, 0.417485, -1.30526, -0.200001, 0.417485, -2.05526, -4.2, 0.417485, 3.69474, -3.2, 0.417485, 2.94474, -3.7, 0.417485, 2.44474, -3.2, 0.417485, -7.55526, -3.7, 0.417485, -6.55526, -2.95, 0.417485, -5.55526, -2.45, 0.667485, -1.80526, -2.45, 0.417485, -3.05526, -3.2, 0.917485, -3.05526, 2.05, 0.417485, -1.05526, 2.05, 0.417485, -1.30526, -4.2, 0.417485, -6.55526, -3.7, 0.667485, -3.80526, -3.7, 0.417485, -4.80526, -3.7, 0.667485, 1.19474, 4.05, 0.417485, -9.05526, -1.7, 0.417485, -1.30526, -1.95, 0.417485, -1.05526, -4.2, 0.917485, -2.1624, -3.7, 0.917485, -0.0552578, -2.45, 0.667485, -0.555258, -1.95, 0.417485, -5.55526, -0.700001, 0.417485, 1.44474, -1.2, 0.417485, 1.44474, -1.7, 0.417485, 2.94474, -0.700001, 0.417485, 3.19474, 1.05, 0.417485, -5.80526, -4.2, 0.417485, -13.5553, -3.2, 0.417485, -10.8053, 1.3, 0.417485, 3.69474, 1.05, 0.417485, 3.44474, -2.45, 0.417485, 0.694742, -4.2, 0.417485, -11.0553, 1.55, 0.417485, -5.05526, 4.55, 0.417485, -6.30526, 8.8, 0.417485, 3.69474, 9.05, 0.417485, 4.44474, 10.3, 0.417485, 4.44474, 10.55, 0.417485, 3.69474, 10.3, 0.417485, -5.30526, 8.8, 0.417485, -4.55526, 7.05, 0.417485, -4.55526, 7.05, 0.417485, 3.69474, 11.3, 0.417485, -6.80526, 14.3, 0.417485, 3.69474, 1.55, 0.417485, 2.94474, 2.55, 0.417485, -1.80526, 2.55, 0.417485, -0.555258, 5.55, 0.417485, -5.05526, 2.55, 0.417485, 0.694742, 1.05, 0.417485, 1.19474, 1.55, 0.417485, 1.69474, 1.05, 0.417485, -3.55526, 2.55, 0.417485, -3.05526, 8.8, 0.167485, 5.19474, 10.55, 0.167485, 5.19474, -4.45, 0.167485, 5.19474, -4.7, 0.167485, 8.19474, 14.8, 0.167485, 8.19474, 14.55, 0.167485, 5.19474)
 polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(0, 4, 5), PackedInt32Array(5, 4, 6), PackedInt32Array(6, 8, 7), PackedInt32Array(10, 9, 4), PackedInt32Array(4, 9, 11), PackedInt32Array(4, 11, 6), PackedInt32Array(13, 12, 14), PackedInt32Array(14, 12, 15), PackedInt32Array(15, 12, 5), PackedInt32Array(16, 11, 17), PackedInt32Array(17, 11, 9), PackedInt32Array(5, 3, 0), PackedInt32Array(7, 18, 6), PackedInt32Array(6, 18, 5), PackedInt32Array(5, 12, 3), PackedInt32Array(21, 20, 19), PackedInt32Array(21, 19, 22), PackedInt32Array(22, 19, 23), PackedInt32Array(13, 14, 24), PackedInt32Array(24, 14, 25), PackedInt32Array(26, 28, 10), PackedInt32Array(10, 28, 9), PackedInt32Array(9, 28, 27), PackedInt32Array(23, 29, 27), PackedInt32Array(31, 30, 32), PackedInt32Array(32, 30, 33), PackedInt32Array(33, 30, 34), PackedInt32Array(34, 30, 35), PackedInt32Array(27, 28, 23), PackedInt32Array(23, 28, 26), PackedInt32Array(23, 26, 24), PackedInt32Array(23, 24, 22), PackedInt32Array(22, 24, 25), PackedInt32Array(32, 33, 25), PackedInt32Array(25, 33, 22), PackedInt32Array(37, 36, 38), PackedInt32Array(38, 36, 39), PackedInt32Array(40, 45, 41), PackedInt32Array(41, 45, 44), PackedInt32Array(41, 44, 43), PackedInt32Array(41, 43, 42), PackedInt32Array(48, 47, 46), PackedInt32Array(51, 50, 49), PackedInt32Array(54, 53, 52), PackedInt32Array(44, 56, 43), PackedInt32Array(43, 56, 55), PackedInt32Array(59, 58, 57), PackedInt32Array(48, 46, 60), PackedInt32Array(61, 27, 29), PackedInt32Array(40, 41, 62), PackedInt32Array(62, 41, 63), PackedInt32Array(60, 46, 65), PackedInt32Array(65, 46, 64), PackedInt32Array(65, 64, 58), PackedInt32Array(58, 64, 57), PackedInt32Array(52, 62, 63), PackedInt32Array(52, 63, 66), PackedInt32Array(39, 36, 67), PackedInt32Array(69, 68, 70), PackedInt32Array(70, 68, 71), PackedInt32Array(72, 39, 61), PackedInt32Array(61, 39, 27), PackedInt32Array(27, 39, 74), PackedInt32Array(27, 74, 73), PackedInt32Array(76, 75, 71), PackedInt32Array(71, 75, 47), PackedInt32Array(47, 75, 46), PackedInt32Array(66, 77, 60), PackedInt32Array(54, 52, 58), PackedInt32Array(58, 52, 66), PackedInt32Array(58, 66, 65), PackedInt32Array(65, 66, 60), PackedInt32Array(47, 70, 71), PackedInt32Array(67, 51, 39), PackedInt32Array(39, 51, 49), PackedInt32Array(39, 49, 74), PackedInt32Array(74, 78, 73), PackedInt32Array(50, 51, 57), PackedInt32Array(57, 51, 59), PackedInt32Array(79, 72, 80), PackedInt32Array(80, 72, 61), PackedInt32Array(82, 81, 83), PackedInt32Array(83, 81, 84), PackedInt32Array(84, 81, 86), PackedInt32Array(84, 86, 85), PackedInt32Array(86, 81, 87), PackedInt32Array(87, 81, 88), PackedInt32Array(89, 34, 35), PackedInt32Array(89, 35, 85), PackedInt32Array(85, 35, 84), PackedInt32Array(84, 35, 90), PackedInt32Array(91, 75, 76), PackedInt32Array(55, 56, 92), PackedInt32Array(55, 92, 93), PackedInt32Array(93, 92, 94), PackedInt32Array(93, 94, 87), PackedInt32Array(97, 96, 95), PackedInt32Array(98, 79, 99), PackedInt32Array(99, 79, 80), PackedInt32Array(99, 80, 94), PackedInt32Array(91, 97, 95), PackedInt32Array(91, 95, 75), PackedInt32Array(75, 95, 88), PackedInt32Array(92, 99, 94), PackedInt32Array(95, 93, 88), PackedInt32Array(88, 93, 87), PackedInt32Array(83, 101, 82), PackedInt32Array(82, 101, 100), PackedInt32Array(102, 100, 103), PackedInt32Array(103, 100, 104), PackedInt32Array(104, 101, 105), PackedInt32Array(104, 100, 101)]
@@ -180,21 +182,6 @@ albedo = Color(1, 1, 0, 1)
 next_pass = SubResource("FogMaterial_lysou")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3qmei"]
-
-[sub_resource type="Theme" id="Theme_0nrlt"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0nrlt"]
-bg_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qlm8p"]
-bg_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rus88"]
-bg_color = Color(1, 1, 1, 1)
-expand_margin_left = 5.0
-expand_margin_top = 5.0
-expand_margin_right = 5.0
-expand_margin_bottom = 5.0
 
 [sub_resource type="FontFile" id="FontFile_behcn"]
 cache/0/16/0/ascent = 0.0
@@ -1687,83 +1674,36 @@ text = "Quit game GTG!"
 [node name="GameUI" type="CanvasLayer" parent="."]
 script = ExtResource("21_g0upg")
 
-[node name="TopStatsBar" type="HBoxContainer" parent="GameUI"]
-custom_minimum_size = Vector2(0, 60)
-offset_left = 1.0
-offset_right = 532.0
-offset_bottom = 60.0
-tooltip_text = "Status and info"
-mouse_filter = 0
-metadata/_edit_use_anchors_ = true
-
-[node name="DayLabel" type="Label" parent="GameUI/TopStatsBar"]
-layout_mode = 2
-text = "Day label ||"
-
-[node name="GoldLabel" type="Label" parent="GameUI/TopStatsBar"]
-layout_mode = 2
-text = "gold label ||"
-
-[node name="BeerLabel" type="Label" parent="GameUI/TopStatsBar"]
-layout_mode = 2
-text = "beer label ||"
-
-[node name="FuelLabel" type="Label" parent="GameUI/TopStatsBar"]
-layout_mode = 2
-text = "Wood: 0/10"
-
-[node name="FirewoodLabel" type="Label" parent="GameUI/TopStatsBar"]
-layout_mode = 2
-text = "Fire: 0%"
-
-[node name="PhaseLabel" type="Label" parent="GameUI/TopStatsBar"]
-layout_mode = 2
-
-[node name="MainArea" type="HSplitContainer" parent="GameUI"]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 42.0
-offset_top = -462.0
-offset_right = 542.0
-offset_bottom = -77.0
-grow_vertical = 0
-mouse_filter = 0
-mouse_force_pass_scroll_events = false
-mouse_default_cursor_shape = 13
-
-[node name="TavernView" type="Panel" parent="GameUI/MainArea"]
-custom_minimum_size = Vector2(500, 315)
-layout_mode = 2
+[node name="MainArea" type="Control" parent="GameUI"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 540.0
+offset_bottom = 24.0
 mouse_filter = 2
+script = ExtResource("hud_ledger")
 
-[node name="LogContainer" type="ScrollContainer" parent="GameUI/MainArea/TavernView"]
-unique_name_in_owner = true
-light_mask = 2
-z_as_relative = false
-custom_minimum_size = Vector2(500, 200)
+[node name="Sheet" type="PanelContainer" parent="GameUI/MainArea"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -12.0
-offset_top = -2.0
-offset_right = -4.0
-offset_bottom = 31.0
+offset_top = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = SubResource("Theme_0nrlt")
-theme_override_styles/panel = SubResource("StyleBoxFlat_0nrlt")
-theme_override_styles/focus = SubResource("StyleBoxFlat_qlm8p")
-follow_focus = true
 
-[node name="EventLog" type="RichTextLabel" parent="GameUI/MainArea/TavernView/LogContainer"]
-custom_minimum_size = Vector2(500, 430)
+[node name="LogContainer" type="ScrollContainer" parent="GameUI/MainArea/Sheet"]
+unique_name_in_owner = true
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="EventLog" type="RichTextLabel" parent="GameUI/MainArea/Sheet/LogContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_colors/default_color = Color(0, 0, 0, 1)
-theme_override_styles/fill = SubResource("StyleBoxFlat_rus88")
 bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
 text = "Welcome to the Adventurer's Guild Management Game!
 
 You are the guildmaster of a humble tavern where adventurers gather.
@@ -1778,8 +1718,20 @@ Each day, you must manage your resources wisely:
 - Tax day comes every 30 days! Be ready, it's 1000 gold coins ! Gold and beer are your lifelines. When you're out of both  or it’s over.
 
 Good luck, Guildmaster!"
-scroll_following = true
 tab_size = 10
+
+[node name="TopStatsBar" type="PanelContainer" parent="GameUI"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("hud_top_bar")
 
 [node name="PopupManager" type="Control" parent="GameUI"]
 layout_mode = 3
