@@ -68,13 +68,22 @@ var _box_title := ""
 var _counting := false      # the arrival delay is running (everything was clear when it started)
 var _delay_left := 0.0
 var _check_left := 0.0
+## Where bard.json is read from (tests may point it elsewhere before the node enters). Missing or broken: no Bard in
+## the hall at all, one warning (Epic 9 review P7, 9.1 AC 3; the visits are still rolled and close undecided at night).
+var data_path := DATA_PATH
+var _no_data := false
+## Epic 9 review P6: the door title of today's visit, so talking again before deciding replays it (not "back again").
+var _door_day := -1
+var _door_title := ""
 static var _last_door := -1   # the door opening he used last (never twice in a row; the session's)
 static var _last_song := -1   # Story 9.2: the song he sang last, the same rule
 
 
 func _ready() -> void:
 	add_to_group("bard_controller")
-	data = merged(load_data(DATA_PATH), data_override)
+	var from_file := load_data(data_path)
+	_no_data = from_file.is_empty()
+	data = merged(from_file, data_override)
 	var scene := get_tree().current_scene
 	if world_parent == null and scene:
 		var spawner := scene.find_child("PatronSpawner", true, false)
@@ -101,14 +110,14 @@ func _process(delta: float) -> void:
 		check()
 
 
-## bard.json, or {} with one warning when it is missing or broken (DEFAULTS stand in).
+## bard.json, or {} with one warning when it is missing or broken (then no Bard comes to the hall: review P7).
 static func load_data(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
-		push_warning("[Bard] fallback: %s is missing; the built-in defaults" % path)
+		push_warning("[Bard] missing: %s; no Bard in the hall" % path)
 		return {}
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not (d is Dictionary):
-		push_warning("[Bard] fallback: %s is not a JSON object; the built-in defaults" % path)
+	if not (d is Dictionary) or (d as Dictionary).is_empty():
+		push_warning("[Bard] missing: %s is not a JSON object; no Bard in the hall" % path)
 		return {}
 	return d
 
@@ -217,9 +226,9 @@ func blocker() -> String:
 
 
 func _card_reveal_pending() -> bool:
-	var nm = get_tree().root.get_node_or_null("NotificationManager")
-	if nm != null and nm.has_method("card_reveal_pending"):
-		return bool(nm.card_reveal_pending())
+	# Story 17.3's hook, when it exists (a dynamic call: it doesn't yet); review P17: the autoload by name, no /root path
+	if NotificationManager.has_method("card_reveal_pending"):
+		return bool(NotificationManager.call("card_reveal_pending"))
 	return not get_tree().get_nodes_in_group("card_reveal").is_empty()
 
 
@@ -235,7 +244,12 @@ func check() -> void:
 			npc.queue_free()
 			npc = null
 			return
-		if st == "waiting" and not _box_open() and (BardRules.wait_over(v, minutes()) or not (now in DayClockRules.OPEN_PHASES)):
+		if GameManager.game_over_active:   # Epic 9 review P14: the guild fell: he stops playing and goes
+			if not npc.leaving:
+				print("[Bard] the guild fell: he stops and walks out")
+				npc.leave()
+			return
+		if st == "waiting" and not _box_open() and (BardRules.wait_over(v, minutes()) or not (now in _open_phases(v, now))):
 			_timeout()
 		elif st == "refused" and not npc.leaving:
 			npc.leave()
@@ -243,11 +257,11 @@ func check() -> void:
 			_close_performance()
 		return
 	npc = null
-	if world_parent == null or not is_instance_valid(world_parent) or not today or GameManager.game_over_active:
+	if _no_data or world_parent == null or not is_instance_valid(world_parent) or not today or GameManager.game_over_active:
 		_counting = false
 		return
 	if st == "waiting":
-		if BardRules.wait_over(v, minutes()) or not (now in DayClockRules.OPEN_PHASES):
+		if BardRules.wait_over(v, minutes()) or not (now in _open_phases(v, now)):
 			_timeout()   # the player came back after his patience ran out: he has gone (no body, the banner)
 		else:
 			_spawn(true)   # a load (or the hall re-entered) during his wait: back at the wait spot, no banner
@@ -256,13 +270,13 @@ func check() -> void:
 		if minutes() < closing_minute():
 			_spawn(true)   # Story 9.2: a load during his performance: back at his spot, playing
 		return
-	if not BardRules.may_arrive(v, GameManager.current_day, now, minutes(), DayClockRules.OPEN_PHASES,
+	if not BardRules.may_arrive(v, GameManager.current_day, now, minutes(), _open_phases(v, now),
 			GameManager.game_over_active, blocker() != ""):
 		_counting = false   # the delay starts again once nothing is in the way
 		return
 	if not _counting:
 		_counting = true
-		_delay_left = float(GameManager.bard_config().arrival_delay_seconds)
+		_delay_left = 0.0 if _called_now(v) else float(GameManager.bard_config().arrival_delay_seconds)
 	if _delay_left > 0.0:
 		return
 	_counting = false
@@ -271,6 +285,79 @@ func check() -> void:
 
 func _box_open() -> bool:
 	return _box != null and is_instance_valid(_box)
+
+
+## F12's "Call him now" (GameManager.debug_call_bard marks the visit "now"): he comes whatever the hour, at once.
+static func _called_now(v: Dictionary) -> bool:
+	return v.get("now") is bool and v.now
+
+
+## The phases he may come and wait in: the hall's open hours; for a visit F12 called "now", the phase it is too.
+static func _open_phases(v: Dictionary, now: String) -> Array:
+	return DayClockRules.OPEN_PHASES + [now] if _called_now(v) else DayClockRules.OPEN_PHASES
+
+
+# ---------------------------------------------------------------- F12 (2026-11-30)
+
+## F12: what the hall's Bard is doing and what holds him, in one line.
+func debug_status() -> String:
+	var v: Dictionary = GameManager.bard_visit
+	if _no_data:
+		return "no bard.json: no Bard in the hall"
+	if not GameManager.bard_today():
+		return "no visit today" if v.is_empty() else "no visit today (the one on file is day %d's)" % int(v.get("day", 0))
+	var st := str(v.get("state", ""))
+	var here: bool = npc != null and is_instance_valid(npc) and not npc.leaving
+	match st:
+		"coming":
+			var why := blocker()
+			if GameManager.game_over_active:
+				why = "the guild has fallen"
+			elif not (phase_now() in _open_phases(v, phase_now())):
+				why = "the hall's hours (%s now; he comes 9:00-23:00)" % phase_now()
+			elif minutes() < float(v.get("arrive_minute", 0)):
+				why = "his hour, %s" % DayClockRules.format_time(float(v.arrive_minute))
+			if why != "":
+				return "coming%s, held by %s" % [" (F12: now)" if _called_now(v) else "", why]
+			return "coming%s: at the door in a moment" % [" (F12: now)" if _called_now(v) else ""]
+		"waiting":
+			return ("waiting at the door until %s" % DayClockRules.format_time(float(v.get("wait_until", 0)))) if here else "waiting (no body here: the hall shows him when you come in)"
+		"performing":
+			if minutes() >= closing_minute():
+				return "played today; gone at closing"
+			return ("playing until %s" % DayClockRules.format_time(closing_minute())) if here else "playing (no body here: the hall shows him when you come in)"
+		"refused":
+			return "turned away today"
+	return st
+
+
+## F12: let him play, as "Play, then." does. "" when done, else why not.
+func debug_allow() -> String:
+	if _box_open():
+		return "a conversation with him is open"
+	if not GameManager.allow_bard():
+		return "he isn't waiting at the door (%s)" % str(GameManager.bard_visit.get("state", "no visit"))
+	_start_performing()
+	return ""
+
+
+## F12: turn him away, as "Not tonight." does. "" when done, else why not.
+func debug_refuse() -> String:
+	if _box_open():
+		return "a conversation with him is open"
+	if not GameManager.refuse_bard("refused"):
+		return "he isn't at the door (%s)" % str(GameManager.bard_visit.get("state", "no visit"))
+	_turned_away()
+	return ""
+
+
+## Turned away ("Not tonight." or F12): he walks out, a banner.
+func _turned_away() -> void:
+	if npc != null and is_instance_valid(npc):
+		npc.leave()
+	var banner := str(data.text.get("banner_refused", ""))
+	if banner != "":
+		NotificationManager.show_banner(banner, true)
 
 
 func _spawn(placed: bool) -> void:
@@ -292,7 +379,7 @@ func _spawn(placed: bool) -> void:
 	n.perform_yaw_deg = float(ps[1])
 	n.perform_clip = str(m.get("perform_clip", "Interact"))
 	n.indicator_text = str(m.get("indicator", ""))
-	n.music_stream = music_stream()
+	n.music_provider = music_stream   # Epic 9 review P13: made when he first plays, not as he walks in (the code-made phrase takes a moment)
 	n.music_volume_db = float(m.get("music_volume_db", -10.0))
 	world_parent.add_child(n)
 	n.talk_requested.connect(_on_talk_requested)
@@ -365,6 +452,8 @@ func _on_talk_requested(who: Node) -> void:
 		var songs := Runner.numbered_titles(res, "song_")
 		var k := BardRules.pick_index(songs.size(), _last_song, randf())
 		pick = ["", _last_song] if k < 0 else [str(songs[k]), k]
+	elif _door_day == GameManager.current_day and _door_title != "" and titles.has(_door_title):
+		pick = [_door_title, _last_door]   # review P6: the same visit, the same door title (walked away, then back)
 	else:
 		pick = door_title(titles, Runner.numbered_titles(res, "door_"), _bridge.seen(FIRST_FLAG), _last_door, randf())
 	var title := str(pick[0])
@@ -378,6 +467,8 @@ func _on_talk_requested(who: Node) -> void:
 		_last_song = int(pick[1])
 	else:
 		_last_door = int(pick[1])
+		_door_day = GameManager.current_day
+		_door_title = title
 	_box_title = title
 	_box.closed.connect(_on_conversation_closed)
 	if title == "door_first":
@@ -401,11 +492,7 @@ func _on_conversation_closed() -> void:
 				_start_performing()
 		"refuse":
 			if GameManager.refuse_bard("refused"):
-				if npc != null and is_instance_valid(npc):
-					npc.leave()
-				var banner := str(data.text.get("banner_refused", ""))
-				if banner != "":
-					NotificationManager.show_banner(banner, true)
+				_turned_away()
 		_:
 			push_warning("[Bard] ignore: an unknown choice '%s' from %s" % [choice, _box_title])
 

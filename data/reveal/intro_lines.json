@@ -24,6 +24,7 @@
 		"Another day's news, carried in on muddy boots."
 	],
 	"artifact": {
+		"prefix": "The Bard: ",
 		"any": [
 			"{artifact}. I know a song about that. I'll sing it when you're ready to hear it.",
 			"{artifact}. Older than any tune I know, and I know the old ones."

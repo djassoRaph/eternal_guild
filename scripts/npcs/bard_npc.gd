@@ -25,8 +25,12 @@ var perform_yaw_deg := 90.0
 var perform_clip := "Interact"
 var indicator_text := "♪"
 var music_stream: AudioStream = null
+## Epic 9 review P13: where his music comes from when he first plays (the controller's music_stream), so the code-made
+## phrase isn't built as he walks in; a set music_stream wins.
+var music_provider: Callable
 var music_volume_db := -10.0
 var perform_walk_timeout := 30.0
+var _perform_after_route := false   # let in during the walk in (F12): go and play once through the door
 ## The sign over his head while he plays, and his music (a non-positional player on the Music bus: the hall's 3D world
 ## is inside a SubViewport with no 3D listener set up).
 var indicator: Label3D = null
@@ -44,6 +48,29 @@ func _ready() -> void:
 	approach = false
 	_build_lute()
 	set_lute_pose("carry")
+
+
+## Epic 9 review P2: no E while he walks in from the porch (a talk then didn't stop the walk, and "allow" sent him to his
+## spot from outside the door): his zone is given up for the walk in and claimed again once he is through the door.
+func can_talk() -> bool:
+	return mode != "walking_in" and super()
+
+
+func walk_in() -> void:
+	super()
+	if mode == "walking_in":
+		_release()
+
+
+func _after_route() -> void:
+	if _perform_after_route and not leaving:   # let in while he walked in (F12): through the door first, then to play
+		_perform_after_route = false
+		go_perform()
+		set_prompt(prompt)
+		return
+	super()
+	if not leaving:
+		set_prompt(prompt)
 
 
 ## The prompt his talk zone shows ("Press E - Talk to the Bard" at the door; Story 9.2: "… Listen to the Bard").
@@ -84,6 +111,9 @@ func head_top() -> float:
 ## Let in: walk (on the navmesh) to the perform spot, then play. Not there after perform_walk_timeout: placed there.
 func go_perform() -> void:
 	if leaving:
+		return
+	if mode == "walking_in":   # F12's "Let him play" as he comes in: he finishes the walk through the door first
+		_perform_after_route = true
 		return
 	mode = "to_perform"
 	_perform_left = perform_walk_timeout
@@ -160,6 +190,8 @@ func _show_indicator(on: bool) -> void:
 
 
 func _start_music() -> void:
+	if music_stream == null and music_provider.is_valid():
+		music_stream = music_provider.call()
 	if music_stream == null:
 		return
 	if music == null or not is_instance_valid(music):

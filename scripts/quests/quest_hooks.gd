@@ -49,6 +49,51 @@ static func add(hooks: Array, hook: Dictionary) -> void:
 	hooks.append(hook)
 
 
+## Where the hook's contract was placed (the caller places it, then records the hex here).
+static func set_hex(hook: Dictionary, hex_id: String) -> void:
+	hook["hex_id"] = hex_id
+
+
+## A copy of a record's fields for a banner or a log line: {id, name, place, expires_day, hex_id}.
+static func describe(hook: Dictionary) -> Dictionary:
+	return {"id": str(hook.get("id", "")), "name": str(hook.get("name", "")), "place": str(hook.get("place", "")),
+		"expires_day": int(hook.get("expires_day", 0)) if _whole(hook.get("expires_day")) else 0, "hex_id": str(hook.get("hex_id", ""))}
+
+
+## Whether `hex` (a World Map record, or {}) still holds this hook's contract.
+static func holds(hex, hook: Dictionary) -> bool:
+	var on = hex.get("active_mission") if hex is Dictionary else null
+	return on is Dictionary and str(on.get("hook_id", "")) != "" and str(on.get("hook_id", "")) == str(hook.get("id", ""))
+
+
+## The morning (Epic 9 review P5: the rule lives here, not in GameManager): each open hook whose hex no longer holds its
+## contract (dispatched and resolved, or gone) is done; one past its window (expires_day < `day`) whose hex nobody is out
+## on is expired. `hex_of`: Callable(hex_id) -> the hex record or {}; `taken`: Callable(hex) -> bool. Sets the states;
+## returns describe() of each hook it expired (the caller clears those hexes and says so).
+static func settle(hooks: Array, day: int, hex_of: Callable, taken: Callable) -> Array:
+	var out := []
+	for h in open(hooks):
+		var hex = hex_of.call(str(h.get("hex_id", "")))
+		if not holds(hex, h):
+			h["state"] = "done"
+		elif int(h.get("expires_day", 0)) < day and not bool(taken.call(hex)):
+			h["state"] = "expired"
+			out.append(describe(h))
+	return out
+
+
+## The hexes of `hexes` holding a hook's contract that has no open record (a record dropped from a bad save; review P5).
+static func orphans(hooks: Array, hexes: Array) -> Array:
+	var ids := {}
+	for h in open(hooks):
+		ids[str(h.get("id", ""))] = true
+	var out := []
+	for x in hexes:
+		if x is Dictionary and is_hook_mission(x.get("active_mission")) and not ids.has(str(x.active_mission.get("hook_id", ""))):
+			out.append(x)
+	return out
+
+
 ## How many hooks were made on `day` (the next one's number).
 static func count_on_day(hooks: Array, day: int) -> int:
 	return hooks.filter(func(h): return h is Dictionary and int(h.get("day", 0)) == day).size()

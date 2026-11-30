@@ -29,7 +29,8 @@
 		"day_end": "The Bard kept {share} gold of the day's tips.",
 		"payment_suffix": " (the Bard keeps {share})",
 		"banner_hook": "The Bard's song points to {place}: a new contract is on the map until day {expires}.",
-		"hook_expired": "The Bard's lead, {name}, has gone cold."
+		"hook_expired": "The Bard's lead, {name}, has gone cold.",
+		"scroll_hook": "From the Bard's song · until day {expires}"
 	},
 	"leave_lines": [
 		"No one at the door. The road it is.",

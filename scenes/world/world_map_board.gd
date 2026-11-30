@@ -779,10 +779,24 @@ static func party_text(n: int) -> String:
 
 
 ## Story 9.4: a quest hook's line on the scroll ("From the Bard's song · until day 7", DRAFT); "" for any other contract.
+## The words are bard.json's text.scroll_hook ({expires}), this line when it has none (Epic 9 review P17).
 static func hook_text(mission: Dictionary) -> String:
 	if str(mission.get("origin", "")) != "bard" or str(mission.get("hook_id", "")) == "":
 		return ""
-	return "From the Bard's song · until day %d" % int(mission.get("expires_day", 0))
+	var line := str(_bard_text().get("scroll_hook", ""))
+	if line == "":
+		line = "From the Bard's song · until day {expires}"
+	return line.replace("{expires}", str(int(mission.get("expires_day", 0))))
+
+
+static var _bard_text_cache: Variant = null
+static func _bard_text() -> Dictionary:
+	if _bard_text_cache == null:
+		var d = JSON.parse_string(FileAccess.get_file_as_string(BARD_DATA)) if FileAccess.file_exists(BARD_DATA) else null
+		var t = d.get("text") if d is Dictionary else null
+		_bard_text_cache = t if t is Dictionary else {}
+	return _bard_text_cache
+const BARD_DATA := "res://data/narrative/bard.json"
 
 
 static func chance_text(chance: int, chosen: int, need: int) -> String:

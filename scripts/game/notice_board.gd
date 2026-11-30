@@ -89,7 +89,19 @@ func _queue_refresh(_a = null, _b = null, _c = null) -> void:
 
 func _refresh() -> void:
 	_refresh_queued = false
-	set_notice_count(open_contracts(GameManager.available_missions, GameManager.active_missions))
+	set_notice_count(open_contracts(GameManager.available_missions, GameManager.active_missions)
+		+ open_leads(WorldManager.world_map, GameManager.is_hex_taken))
+
+
+## Epic 9 review P12: the Bard's leads (Story 9.4) are contracts on a hex, never in today's pool: one notice each while
+## nobody is out on it (`taken`: Callable(hex) -> bool, GameManager.is_hex_taken).
+static func open_leads(world_map: Array, taken: Callable) -> int:
+	var n := 0
+	for hex in world_map:
+		var m = hex.get("active_mission") if hex is Dictionary else null
+		if m is Dictionary and str(m.get("hook_id", "")) != "" and not bool(taken.call(hex)):
+			n += 1
+	return n
 
 
 func set_notice_count(count: int) -> void:

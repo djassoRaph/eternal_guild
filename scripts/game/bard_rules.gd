@@ -28,7 +28,11 @@ const DEFAULTS := {
 	"hook_chance": 0.5, "hook_days": 3, "hook_reward_mult": 2.0,
 }
 ## Story 9.2: the world names a rumour falls back to when the world data has none (MOD-7's fallbacks, as Story 8.5's).
-const NAME_FALLBACKS := {"place": "the frontier", "faction": "a rival guild", "capital": "the capital"}
+## The templates write "the {faction}", so the guild's fallback has no article (Epic 9 review P11: "the a rival guild").
+const NAME_FALLBACKS := {"place": "the frontier", "faction": "rival guild", "capital": "the capital"}
+## The last hour he can come to the door: late_night starts at 23 (day_clock_rules' phases), when the hall's open
+## phases end; an arrival hour past it could never come (Epic 9 review P10).
+const LAST_ARRIVAL_HOUR := 23.0
 
 
 # ---------------------------------------------------------------- config (Story 9.1)
@@ -58,7 +62,7 @@ static func config_from(raw: Dictionary, warn: Array = []) -> Dictionary:
 					continue
 			"arrival_hours":
 				if v is Array and (v as Array).size() == 2 and _num(v[0]) and _num(v[1]) and float(v[0]) <= float(v[1]) \
-						and float(v[0]) >= 0.0 and float(v[1]) <= 30.0:
+						and float(v[0]) >= 0.0 and float(v[1]) <= LAST_ARRIVAL_HOUR:
 					out[name] = [float(v[0]), float(v[1])]
 					continue
 			"arrival_delay_seconds":
@@ -94,8 +98,10 @@ static func config_from(raw: Dictionary, warn: Array = []) -> Dictionary:
 					for e in v:
 						if e is Dictionary and _whole(e.get("day")) and int(e.day) >= 2:
 							var entry := {"day": int(e.day), "hook": _true(e.get("hook"))}
-							if _num(e.get("hour")):
+							if _num(e.get("hour")) and float(e.hour) >= 0.0 and float(e.hour) < LAST_ARRIVAL_HOUR:
 								entry.hour = float(e.hour)
+							elif e.has("hour"):   # review P10: his visit still comes, at a rolled hour
+								warn.append("[GameManager] fallback: bard_schedule day %d's hour %s is not before %d:00; a rolled hour" % [int(e.day), e.get("hour"), int(LAST_ARRIVAL_HOUR)])
 							out.schedule.append(entry)
 						else:
 							warn.append("[GameManager] fallback: bard_schedule entry %s needs a whole day >= 2; skipped" % [e])
@@ -220,6 +226,12 @@ static func world_names(faction_data, capitals, rolls: Array, warn: Array = []) 
 	return out
 
 
+## Epic 9 review P4: the place a hook's song names, from the hex its contract was put on: the hex's land (World Gen v2's
+## region: a land or an isle), or "" (an older world without regions: the caller keeps its biome name).
+static func place_of_hex(hex) -> String:
+	return str(hex.get("region", "")).strip_edges() if hex is Dictionary else ""
+
+
 ## `n` distinct indices into `count` lines (pure; fewer when there are fewer lines), each chosen by its roll in [0, 1)
 ## among the ones left.
 static func pick_distinct(count: int, n: int, rolls: Array) -> Array:
@@ -248,16 +260,19 @@ static func pick_index(count: int, last: int, roll: float) -> int:
 
 # --- Story 9.3: the trade-off (T-1, T-4) ---
 
-## A typical day of the demo's session model (Story 14.6): patrons served, a patron's payment, a Tier-1 contract's
-## reward (mission_types.json 3-8) and a fresh adventurer's success chance.
-const TYPICAL_DAY := {"patrons": 5, "payment": 9, "tier1_reward": 5.5, "success": 0.6}
+## A typical day: the patrons who pay while he plays, a patron's payment (RealisticPatron 6-12), a Tier-1 contract's
+## reward (mission_types.json 3-8) and a fresh adventurer's success chance. Epic 9 review D1 (2026-11-30): sized to the
+## day clock (Story 3.7's table: a typical demo day serves ~24), not Story 14.6's 5; he comes at 15:00 on the median of
+## bard_arrival_hours and plays until closing, and about two thirds of a day's patrons come after 15:00 (the evening is
+## the busiest), so 15 pay while he plays: his share ~30 g against a hook's ~3.3 g expected. bard_tip_share kept at 0.25.
+const TYPICAL_DAY := {"patrons": 15, "payment": 9, "tier1_reward": 5.5, "success": 0.6}
 
 ## The trade-off in gold for a typical day (pure): what letting him play costs (his cut() of `typical`'s payments) against
 ## the gold a quest hook is expected to bring (the hook roll's chance x a Tier-1 reward x hook_reward_mult x the success
 ## chance), and the same with the roll forced (the demo's scheduled visit). While 0 < hook gold < share, refusing is the
 ## gold choice and letting him in buys the story: neither dominant (failsafe Test 41 holds the shipped config to it).
 static func tradeoff_sheet(cfg: Dictionary, typical: Dictionary = TYPICAL_DAY) -> Dictionary:
-	var share_per_day := int(typical.get("patrons", 5)) * cut(int(typical.get("payment", 9)), float(cfg.get("tip_share", DEFAULTS.tip_share)))
+	var share_per_day := int(typical.get("patrons", 15)) * cut(int(typical.get("payment", 9)), float(cfg.get("tip_share", DEFAULTS.tip_share)))
 	var per_hook := float(typical.get("tier1_reward", 5.5)) * float(cfg.get("hook_reward_mult", DEFAULTS.hook_reward_mult)) \
 		* float(typical.get("success", 0.6))
 	return {"share_per_day": share_per_day, "hook_gold_expected": float(cfg.get("hook_chance", DEFAULTS.hook_chance)) * per_hook,

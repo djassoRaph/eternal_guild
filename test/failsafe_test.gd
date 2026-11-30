@@ -19204,6 +19204,13 @@ func _check_t39_rules() -> void:
 		and bad.wait_hours == 3.0 and bad.arrival_delay_seconds == 5.0 and bad.min_tier == "Known" and bad_warn.size() == 9
 		and bad2.schedule.is_empty() and bad2_warn.size() == 1 and R.config_from({}, []).daily_chance == 0.25,
 		"config_from: each bad value takes its default with one warning (a Day-1, a half-day or a junk schedule entry skipped); nothing given: the defaults, silently (%d warnings)" % bad_warn.size())
+	# Epic 9 review P10: an hour he could never come at (late_night starts at 23) isn't taken
+	var late_warn: Array = []
+	var late: Dictionary = R.config_from({"bard_arrival_hours": [11, 30], "bard_schedule": [{"day": 3, "hour": 23.5, "hook": true}, {"day": 5, "hour": 22}]}, late_warn)
+	var late_visit: Dictionary = R.pick_visit(3, 0, 1, 0, late, [1.0, 0.5])
+	check(late.arrival_hours == [11.0, 19.0] and late.schedule == [{"day": 3, "hook": true}, {"day": 5, "hook": false, "hour": 22.0}] and late_warn.size() == 2
+		and late_visit.hook and int(late_visit.arrive_minute) == 900 and R.LAST_ARRIVAL_HOUR == 23.0,
+		"config_from (review P10): arrival_hours ending past 23:00 take the default, and a schedule hour at or past 23:00 is dropped (the visit stays, at a rolled hour: 15:00 here), each with a warning")
 	var tiers := [{"threshold": 0, "label": "Unknown"}, {"threshold": 25, "label": "Known"}, {"threshold": 50, "label": "Trusted"}]
 	var tw: Array = []
 	check(R.tier_index_of("Trusted", tiers, tw) == 2 and tw.is_empty() and R.tier_index_of("Nope", tiers, tw) == 1 and tw.size() == 1
@@ -19356,6 +19363,12 @@ func _check_t39_manager(gm, dm, events: Array) -> void:
 	gm.demo_ending = {}
 	check(dq and dqv == {"day": 3, "state": "coming", "hook": true, "arrive_minute": 812, "wait_until": -1} and not dq2 and events == [["coming", 3]],
 		"debug_queue_bard: today at the clock's minute, with a hook; refused on the King's messenger's day")
+	var live := {}
+	for st in ["waiting", "performing"]:   # Epic 9 review P9: F12 never replaces a Bard already in the hall
+		gm.bard_visit = {"day": 3, "state": st, "hook": false, "arrive_minute": 700, "wait_until": 880}
+		live[st] = [gm.debug_queue_bard(true), gm.bard_visit.state]
+	check(live.waiting == [false, "waiting"] and live.performing == [false, "performing"],
+		"debug_queue_bard (review P9): refused while he waits at the door or plays; the visit is untouched %s" % [live])
 	gm.bard_visit = {}
 	gm.bard_last_visit_day = 0
 	dm.set("run_profile", "")
@@ -19370,14 +19383,20 @@ func _check_t39_save(gm, events: Array) -> void:
 	gm._reset_bard_state()
 	var reset_ok: bool = gm.bard_visit.is_empty() and gm.bard_last_visit_day == 0
 	events.clear()
+	var day_keep: int = gm.current_day
+	gm.current_day = 4   # load_save_data reads current_day before the Bard's part
 	gm._load_bard_data(parsed)
 	var round_ok: bool = gm.bard_visit == {"day": 4, "state": "waiting", "hook": true, "arrive_minute": 700, "wait_until": 880} and gm.bard_last_visit_day == 4
+	gm.current_day = 5   # Epic 9 review P8 (AC 8): a visit that isn't the saved day's is dropped (the cooldown day stays)
+	gm._load_bard_data(parsed)
+	var stale_ok: bool = gm.bard_visit.is_empty() and gm.bard_last_visit_day == 4
+	gm.current_day = day_keep
 	gm._load_bard_data({})
 	var old_ok: bool = gm.bard_visit.is_empty() and gm.bard_last_visit_day == 0
 	gm._load_bard_data({"bard_visit": "junk", "bard_last_visit_day": "x"})
 	var junk_ok: bool = gm.bard_visit.is_empty() and gm.bard_last_visit_day == 0
-	check(reset_ok and round_ok and old_ok and junk_ok and events.is_empty(),
-		"the visit round-trips through JSON (whole numbers back); an older save: none and 0; junk: none; New Game: none; a load and a reset are silent")
+	check(reset_ok and round_ok and stale_ok and old_ok and junk_ok and events.is_empty(),
+		"the visit round-trips through JSON (whole numbers back); another day's visit: none (review P8); an older save: none and 0; junk: none; New Game: none; a load and a reset are silent")
 	var src := FileAccess.get_file_as_string("res://scripts/GameManager.gd")
 	check(_func_body(src, "get_save_data").contains("_bard_save_data()") and _func_body(src, "load_save_data").contains("_load_bard_data(data)")
 		and _func_body(src, "reset_game_state").contains("_reset_bard_state()")
@@ -19492,10 +19511,17 @@ func _check_t39_spots() -> void:
 				pg.append(Vector2(verts[vi].x, verts[vi].z))
 			polys.append(pg)
 	var on_nav := func(q: Vector2) -> bool: return polys.any(func(pg): return Geometry2D.is_point_in_polygon(q, pg))
+	# Epic 9 review P18 (9.2 AC 2): the stage's BardMark (group bard_perform_point) wins at runtime, so it is what is measured
+	var mark: Node3D = null
+	for n in scene.find_children("*", "Node3D", true, false):
+		if n.is_in_group("bard_perform_point"):
+			mark = n as Node3D
 	var report := {}
 	for key in ["wait_spot", "perform_spot"]:
 		var sp = data.bard[key]
 		var p := Vector2(float(sp[0]), float(sp[1]))
+		if key == "perform_spot" and mark != null:
+			p = Vector2(mark.global_position.x, mark.global_position.z)
 		var inside: bool = on_nav.call(p)
 		for k in 8:
 			inside = inside and on_nav.call(p + Vector2.from_angle(k * PI / 4.0) * 0.4)
@@ -19521,8 +19547,10 @@ func _check_t39_spots() -> void:
 	var pf: Dictionary = report.perform_spot
 	check(nav != null and w.nav and w.zone >= T39_WAIT_ZONE_CLEAR and w.seat >= T39_WAIT_SEAT_CLEAR and w.route >= T39_ROUTE_CLEAR and walk_ok,
 		"his wait spot: on the navmesh, %.1f m from every E zone, %.2f m from every patron seat, %.1f m off the staff's and Den Fa's walks; the porch and the route in on the navmesh %s" % [T39_WAIT_ZONE_CLEAR, T39_WAIT_SEAT_CLEAR, T39_ROUTE_CLEAR, w])
-	check(nav != null and pf.nav and pf.zone >= T39_WAIT_ZONE_CLEAR and pf.seat >= T39_PERFORM_SEAT_CLEAR and pf.route >= T39_ROUTE_CLEAR,
-		"his perform spot: on the navmesh, %.1f m from every E zone, %.1f m from every patron seat (near the tables, never on one), off the walks %s" % [T39_WAIT_ZONE_CLEAR, T39_PERFORM_SEAT_CLEAR, pf])
+	var mark_yaw: float = rad_to_deg(mark.global_rotation.y) if mark != null else NAN
+	check(nav != null and mark != null and pf.nav and pf.zone >= T39_WAIT_ZONE_CLEAR and pf.seat >= T39_PERFORM_SEAT_CLEAR and pf.route >= T39_ROUTE_CLEAR
+		and absf(wrapf(mark_yaw - 90.0, -180.0, 180.0)) < 1.0,
+		"his perform spot, the stage's BardMark (what the hall uses): on the navmesh, %.1f m from every E zone, %.1f m from every patron seat (near the tables, never on one), off the walks; facing east into the room (yaw %.0f) %s" % [T39_WAIT_ZONE_CLEAR, T39_PERFORM_SEAT_CLEAR, mark_yaw, pf])
 	scene.queue_free()
 	await process_frame
 
@@ -19593,6 +19621,9 @@ func _check_t39_hall(gm, dm, nm, events: Array) -> void:
 	var v = c.npc
 	var banners: Array = _t38_banners(nm)
 	var lute_ok: bool = v != null and v.lute != null and v.lute.get_parent() is BoneAttachment3D and (v.lute.get_parent() as BoneAttachment3D).bone_name == "chest" and v.lute_pose == "carry"
+	# Epic 9 review P2: no E while he walks in from the porch (his zone is claimed once he is through the door)
+	var walk_quiet: bool = v != null and v.mode == "walking_in" and not ui.connected_zones.has(v.talk_zone) and not v.can_talk()
+	check(walk_quiet, "while he walks in from the porch: no prompt and no E (review P2: a talk mid-walk didn't stop him, and 'allow' sent him off from outside)")
 	check(v != null and v.model != null and str(v.body_variant.get("id", "")) == "merchant" and v.is_in_group("bard") and not v.is_in_group("royal_messenger")
 		and not v.is_in_group("disturbance_npc") and not v.is_in_group("patrons") and gm.bard_visit.state == "waiting" and gm.bard_visit.wait_until == 880
 		and banners.has(["A travelling bard is waiting at the door.", true]) and events == [["waiting", 4]] and lute_ok,
@@ -19633,9 +19664,9 @@ func _check_t39_hall(gm, dm, nm, events: Array) -> void:
 	for i in 3:
 		await process_frame
 	banners = _t38_banners(nm)
-	check(first_title == "door_first" and faced and held_by_box and still and second_title.begins_with("door_") and second_title != "door_first"
+	check(first_title == "door_first" and faced and held_by_box and still and second_title == "door_first"
 		and gm.bard_visit.state == "refused" and v.leaving and banners.has(["The Bard moves on.", true]) and gm.dialogue_flags.get("bard_first_visit") == true,
-		"E: door_first (marked seen), he turns to the player; the clock past his patience doesn't send him off while the box is open; Esc keeps him waiting; next a door_N; 'Not tonight.' turns him away: the walk out and a banner (%s, %s)" % [first_title, second_title])
+		"E: door_first (marked seen), he turns to the player; the clock past his patience doesn't send him off while the box is open; Esc keeps him waiting; talking again in the same visit replays its opening (review P6: not 'back again'); 'Not tonight.' turns him away: the walk out and a banner (%s, %s)" % [first_title, second_title])
 	gm.dialogue_flags = flags_keep
 	t0 = Time.get_ticks_msec()
 	while is_instance_valid(v) and Time.get_ticks_msec() - t0 < 8000:
@@ -19651,6 +19682,20 @@ func _check_t39_hall(gm, dm, nm, events: Array) -> void:
 	nm.clear_banners()
 	c.check()
 	var v2 = c.npc
+	var day5_title := ""   # another visit: a door_N now (door_first was seen)
+	if v2 != null:
+		var fk2: Dictionary = gm.dialogue_flags.duplicate()
+		gm.dialogue_flags["bard_first_visit"] = true
+		v2.talk_requested.emit(v2)
+		await process_frame
+		await process_frame
+		day5_title = c._box_title
+		if c._box:
+			c._box.close()
+		for i in 3:
+			await process_frame
+		gm.dialogue_flags = fk2
+	check(day5_title.begins_with("door_") and day5_title != "door_first", "his next visit opens on a door_N line (%s)" % day5_title)
 	gm.day_clock_minutes = 881.0
 	events.clear()
 	c.check()
@@ -19705,6 +19750,50 @@ func _check_t39_hall(gm, dm, nm, events: Array) -> void:
 		"a load during his wait puts him back at the wait spot (no banner); the night takes him away; a load after his patience ran out shows the banner, no body; at 23:00 a waiting Bard moves on")
 	if is_instance_valid(v4):
 		v4.queue_free()
+	c.npc = null
+	# Epic 9 review P7 (AC 3): no bard.json, no Bard (one warning), whatever the visit says
+	var c2 = load(T39_CONTROLLER).new()
+	c2.world_parent = world
+	c2.phase = "day"
+	c2.data_path = "res://test/t39_no_such_bard.json"
+	world.add_child(c2)
+	gm.bard_visit = {"day": 5, "state": "coming", "hook": false, "arrive_minute": 700, "wait_until": -1}
+	gm.day_clock_minutes = 800.0
+	c2._delay_left = 0.0
+	c2.check()
+	c2.check()
+	var no_file_none: bool = c2._no_data and c2.npc == null \
+		and world.get_children().filter(func(n): return n.is_in_group("bard") and not n.is_queued_for_deletion()).is_empty()
+	c2.queue_free()
+	check(no_file_none, "a missing bard.json: no Bard comes to the hall at all (review P7, AC 3)")
+	# F12 (2026-11-30, Raphael: "F12 needs to be able to call him"): "Call him now" brings him at once, whatever the hour
+	gm.bard_visit = {}
+	gm.current_day = 6
+	gm.day_clock_minutes = 400.0   # 6:40, the morning: a rolled visit would never come now
+	c.phase = "morning"
+	var called: String = gm.debug_call_bard(false)
+	c.check()
+	var v5 = c.npc
+	var came_now: bool = called == "" and v5 != null and gm.bard_visit.state == "waiting" and gm.bard_visit.get("now") == true
+	c.check()   # still the morning: the Bard F12 called keeps waiting
+	var still_waits: bool = v5 != null and gm.bard_visit.state == "waiting" and not v5.leaving
+	var again: String = gm.debug_call_bard(false)
+	var st_wait: String = c.debug_status()
+	var allow_why: String = c.debug_allow()
+	var playing: bool = allow_why == "" and gm.bard_visit.state == "performing" and v5 != null and (v5.mode == "to_perform" or v5._perform_after_route)
+	var refuse_why: String = c.debug_refuse()
+	gm.debug_clear_bard()
+	c.check()
+	var cleared: bool = gm.bard_visit.is_empty() and c.npc == null and (v5 == null or v5.is_queued_for_deletion())
+	var recall: String = gm.debug_call_bard(true)
+	var saved_plain: bool = not load(T39_RULES).visit_from_save(gm.bard_visit).visit.has("now")
+	var panel_src := FileAccess.get_file_as_string("res://scenes/ui/debug_panel.gd")
+	check(came_now and still_waits and again != "" and st_wait.begins_with("waiting at the door") and playing and refuse_why != "" and cleared
+		and recall == "" and gm.bard_visit.hook and saved_plain and panel_src.contains("GameManager.debug_call_bard(") and panel_src.contains("c.debug_allow()"),
+		"F12: 'Call him now' brings him to the door at once at 6:40 (the morning) and he waits there; called again while here: refused, with why; 'Let him play' sends him to play; 'Send him away' needs him at the door; 'Clear today's visit' sends him off so F12 can call him again (+ a quest lead); a save doesn't keep 'now' (%s | %s)" % [again, st_wait])
+	if v5 != null and is_instance_valid(v5):
+		v5.queue_free()
+	c.npc = null
 	gm.bard_visit = {}
 	world.queue_free()
 	await process_frame
@@ -19798,6 +19887,8 @@ func _check_t40_share(gm, eb, capture) -> void:
 	gm.gold = 100
 	gm.bard_tips_today = 0
 	gm.bard_visit = {}
+	var clock_keep: float = gm.day_clock_minutes
+	gm.day_clock_minutes = 1000.0   # 16:40, he plays
 	var plain: int = gm.patron_paid(9)
 	var plain_ok: bool = plain == 9 and gm.gold == 109 and gm.bard_tips_today == 0 and hits == [109]
 	gm.bard_visit = {"day": 3, "state": "performing", "hook": false, "arrive_minute": 700, "wait_until": 880}
@@ -19806,11 +19897,17 @@ func _check_t40_share(gm, eb, capture) -> void:
 	var share_ok: bool = kept == 7 and gm.gold == 116 and gm.bard_tips_today == 3 and hits == [116]
 	hits.clear()
 	var none: int = gm.patron_paid(0)
+	gm.day_clock_minutes = float(gm.day_clock_config().closing)   # Epic 9 review P1: his last song is over
+	var after_close: int = gm.patron_paid(8)
+	var playing_after: bool = gm.bard_playing_now()
+	gm.day_clock_minutes = 1000.0
+	var playing_before: bool = gm.bard_playing_now()
 	gm.bard_visit = {"day": 2, "state": "performing"}
 	var other_day: int = gm.patron_paid(8)
+	gm.day_clock_minutes = clock_keep
 	eb.gold_changed.disconnect(spy)
-	check(plain_ok and share_ok and none == 0 and other_day == 8 and hits == [124],
-		"patron_paid: no Bard: the whole payment; while he plays today: the guild keeps 7 of 10 (his 3 added to bard_tips_today), one gold_changed with the reduced total; nothing for 0; another day's performance takes nothing (%s)" % [hits])
+	check(plain_ok and share_ok and none == 0 and after_close == 8 and not playing_after and playing_before and other_day == 8 and hits == [124, 132] and gm.bard_tips_today == 3,
+		"patron_paid: no Bard: the whole payment; while he plays today: the guild keeps 7 of 10 (his 3 added to bard_tips_today), one gold_changed with the reduced total; nothing for 0; from closing on (review P1: he has stopped) and on another day's performance he takes nothing (%s)" % [hits])
 	check(gm.bard_payment_note(2) == " (the Bard keeps 2)" and gm.bard_payment_note(0) == "",
 		"the patron's log line names his share (' (the Bard keeps 2)'), nothing when he kept nothing")
 	var pat := _func_body(FileAccess.get_file_as_string(PATRON_SCRIPT_PATH), "on_drinking_timer_timeout")
@@ -19835,7 +19932,10 @@ func _check_t40_day_end(gm, wm, wb, capture) -> void:
 	gm.bard_tips_today = 11
 	gm.bard_narrates_reveal = false
 	capture.lines.clear()
-	gm._advance_bard([1.0, 0.0])
+	var map_keep: Array = wm.world_map
+	wm.world_map = []   # no lead tonight whatever the roll (Story 9.4's own test covers the lead)
+	# Epic 9 review P3: every roll of the night is the test's: [chance, arrival, 3 names, 2 rumour picks, the hook's roll]
+	gm._advance_bard([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.99])
 	var news: Array = wm.overheard_rumours.duplicate()
 	var names := ["Thornwood Forest", "Mistfen Marshes", "Black Raven Company", "King's Crossing", "Khaz'Akar"]
 	var named: bool = news.size() == 2 and news.all(func(l): return l is String and not str(l).contains("{") and names.any(func(n): return str(l).contains(n)))
@@ -19843,6 +19943,16 @@ func _check_t40_day_end(gm, wm, wb, capture) -> void:
 	check(named and news[0] != news[1] and bard_events.size() == 2 and gm.bard_narrates_reveal and not gm.bard_performed_today and gm.bard_tips_today == 0
 		and capture.lines.has("The Bard kept 11 gold of the day's tips."),
 		"the morning after he played: 2 different rumours in Latest News, each naming the world's places, guilds or capitals (MOD-7), a settlement_event each (source bard); his share logged; the reveal is his; today's flags cleared %s" % [news])
+	# the same rolls give the same night: the picks follow the test's numbers, not randf()
+	var BR = load(T39_RULES)
+	var lines_all: Array = gm.bard_lines().rumours
+	var first_names := {"place": "Thornwood Forest", "faction": "Black Raven Company", "capital": "King's Crossing"}
+	var second_i: int = 1 + int(0.5 * (lines_all.size() - 1))   # the 0.5 roll among the lines left after line 0
+	var pinned: bool = news.size() == 2 and lines_all.size() >= 2 and news[0] == BR.fill(str(lines_all[0]), first_names) \
+		and news[1] == BR.fill(str(lines_all[second_i]), first_names)
+	check(pinned and _func_body(FileAccess.get_file_as_string("res://scripts/GameManager.gd"), "_advance_bard").contains("_end_bard_day(v, rolls.slice(2))"),
+		"review P3: the night takes the test's rolls (names 0, 0, 0; picks 0.0 then 0.5 of those left: rumours 0 and %d; the hook's roll 0.99: none) %s" % [second_i, news])
+	wm.world_map = map_keep
 	wm.overheard_rumours = []
 	events.clear()
 	gm.current_day = 6
@@ -19854,8 +19964,9 @@ func _check_t40_day_end(gm, wm, wb, capture) -> void:
 	var warn: Array = []
 	var fb: Dictionary = load(T39_RULES).world_names({}, {}, [0.0, 0.0, 0.0], warn)
 	wb.settlement_event.disconnect(spy)
-	check(refused_quiet and fb == {"place": "the frontier", "faction": "a rival guild", "capital": "the capital"} and warn.size() == 3,
-		"after a day he didn't play: no rumour, the reveal isn't his; no world data: the fallback names, with a warning each")
+	check(refused_quiet and fb == {"place": "the frontier", "faction": "rival guild", "capital": "the capital"} and warn.size() == 3
+		and not load(T39_RULES).fill("The Bard sang of the {faction}.", fb).contains("the a "),
+		"after a day he didn't play: no rumour, the reveal isn't his; no world data: the fallback names, with a warning each ('the rival guild', review P11)")
 	var lines = _read_json(T39_DATA).get("rumours", [])
 	check(lines is Array and lines.size() >= 6 and lines.all(func(l): return str(l).contains("{place}") or str(l).contains("{faction}") or str(l).contains("{capital}")),
 		"bard.json: at least 6 rumours, each naming a place, a guild or a capital (MOD-7)")
@@ -19873,8 +19984,11 @@ func _check_t40_save(gm) -> void:
 	gm._reset_bard_state()
 	var reset_ok: bool = not gm.bard_performed_today and gm.bard_tips_today == 0 and not gm.bard_narrates_reveal
 	gm.bard_narrates_reveal = true
+	var day_keep: int = gm.current_day
+	gm.current_day = 4   # the save's day (load_save_data reads current_day first; another day's visit is dropped, review P8)
 	gm._load_bard_data(parsed)
-	var round_ok: bool = gm.bard_performed_today and gm.bard_tips_today == 9 and not gm.bard_narrates_reveal and gm.bard_visit.state == "performing"
+	var round_ok: bool = gm.bard_performed_today and gm.bard_tips_today == 9 and not gm.bard_narrates_reveal and str(gm.bard_visit.get("state", "")) == "performing"
+	gm.current_day = day_keep
 	gm._load_bard_data({"bard_performed_today": "yes", "bard_tips_today": "x"})
 	var junk_ok: bool = not gm.bard_performed_today and gm.bard_tips_today == 0
 	gm._load_bard_data({})
@@ -19962,6 +20076,9 @@ func _check_t40_hall(gm, dm, nm) -> void:
 	world.add_child(c)
 	await process_frame
 	var v = c.npc
+	# Epic 9 review P13: at the door his music isn't made yet (the code-made phrase waits for his first song)
+	check(v != null and v.music_stream == null and v.music_provider.is_valid() and (v.music == null or not v.music.playing),
+		"at the door: no music built or playing yet; the controller hands him where it comes from (review P13)")
 	for i in 3:
 		await physics_frame
 	v.talk_requested.emit(v)
@@ -20031,6 +20148,22 @@ func _check_t40_hall(gm, dm, nm) -> void:
 	var none_after_closing: bool = c.npc == null
 	check(replaced and closed and none_after_closing,
 		"a load during his performance puts him back at his spot, playing; at closing (24:00) he says his last line ('%s'), stops and walks out (still 'performing': he played today); after closing a load shows no Bard" % said)
+	# Epic 9 review P14: the guild falls while he plays: he stops and walks out
+	gm.day_clock_minutes = 1000.0
+	c.check()
+	var v3 = c.npc
+	for i in 3:
+		await physics_frame
+	var was_playing: bool = v3 != null and v3.mode == "performing" and v3.music != null and v3.music.playing
+	gm.game_over_active = true
+	c.check()
+	var fell_ok: bool = was_playing and v3.leaving and not v3.music.playing and not v3.indicator.visible
+	gm.game_over_active = false
+	if is_instance_valid(v3):
+		v3.queue_free()
+	c.npc = null
+	await process_frame
+	check(fell_ok, "the guild falls while he plays: the music stops and he walks out (review P14)")
 	# a perform point node (Story 25.12's corner) wins over the data's spot
 	var pp := Node3D.new()
 	pp.add_to_group("bard_perform_point")
@@ -20126,6 +20259,25 @@ func _check_t42_wrapper() -> void:
 	check(Q.from_save(null).hooks.is_empty() and Q.from_save(null).warning == "" and Q.from_save("x").warning != ""
 		and fs.hooks.size() == 2 and fs.hooks[1].expires_day == 7 and fs.hooks[1].day == 4 and fs.warning != "",
 		"from_save: none silently; not a list: none with a warning; unreadable records dropped (one warning), whole numbers back")
+	# Epic 9 review P5: the morning's rule and the record's writes live in the wrapper
+	var rec := {"id": "bard_5_1", "day": 5, "expires_day": 8, "name": "N", "place": "P", "hex_id": "", "state": "open"}
+	Q.set_hex(rec, "hx1")
+	var d: Dictionary = Q.describe(rec)
+	var hx := {"hx1": {"id": "hx1", "active_mission": {"hook_id": "bard_5_1"}}, "hx2": {"id": "hx2", "active_mission": {"name": "Plain"}},
+		"hx3": {"id": "hx3", "active_mission": {"hook_id": "bard_4_9"}}}
+	var hex_of := func(id): return hx.get(id, {})
+	var never_taken := func(_h): return false
+	var always_taken := func(_h): return true
+	var set_a := [rec.duplicate(), {"id": "gone", "expires_day": 9, "hex_id": "hx2", "state": "open"}]
+	var none_yet: Array = Q.settle(set_a, 8, hex_of, never_taken)
+	var on_9_taken: Array = Q.settle(set_a, 9, hex_of, always_taken)
+	var on_9: Array = Q.settle(set_a, 9, hex_of, never_taken)
+	var orph: Array = Q.orphans([rec], hx.values())
+	check(rec.hex_id == "hx1" and d == {"id": "bard_5_1", "name": "N", "place": "P", "expires_day": 8, "hex_id": "hx1"}
+		and none_yet.is_empty() and set_a[1].state == "done" and on_9_taken.is_empty() and set_a[0].state == "expired"
+		and on_9.size() == 1 and on_9[0].id == "bard_5_1" and on_9[0].hex_id == "hx1"
+		and orph.size() == 1 and orph[0].id == "hx3" and Q.holds(hx.hx1, rec) and not Q.holds({}, rec),
+		"review P5: set_hex / describe; settle: a hook whose hex no longer holds it is done, one past its window expires unless someone is out on it (returned once); orphans: a hook contract with no open record")
 
 
 ## AC 2-6: the roll, the contract on the map, its window, where it shows, the save.
@@ -20161,6 +20313,11 @@ func _check_t42_roll(gm, wm, nm, capture) -> void:
 		"the roll: 0.5 at chance 0.5: none; 0.49: a lead on the map (a solo contract, renamed with a world name, origin bard, until day 8), a Latest News line and an event banner, missions_changed (%s)" % [m.get("name", "") if m is Dictionary else m])
 	var forced: Dictionary = gm._maybe_add_bard_hook(true, [0.99, 0.0, 0.0, 0.0, 0.9])
 	check(not forced.is_empty() and forced.id == "bard_5_2" and gm.quest_hooks.size() == 2, "forced (the scheduled visit's hook): a lead whatever the roll; numbered per day")
+	# Epic 9 review P12: the hall's notice board pins a notice for each lead nobody is out on
+	var NB = load("res://scripts/game/notice_board.gd")
+	check(NB.open_leads(wm.world_map, func(_h): return false) == 2 and NB.open_leads(wm.world_map, func(_h): return true) == 0
+		and FileAccess.get_file_as_string("res://scripts/game/notice_board.gd").contains("+ open_leads(WorldManager.world_map, GameManager.is_hex_taken)"),
+		"the hall's notice board counts the Bard's leads (contracts on a hex, never in today's pool) while nobody is out on them (review P12)")
 	var keep_map: Array = wm.world_map
 	wm.world_map = []
 	var no_world: Dictionary = gm._maybe_add_bard_hook(true, [])
@@ -20204,6 +20361,30 @@ func _check_t42_roll(gm, wm, nm, capture) -> void:
 	var B = load(T42_BOARD)
 	check(B.hook_text({"origin": "bard", "hook_id": "bard_5_1", "expires_day": 8}) == "From the Bard's song · until day 8" and B.hook_text({"name": "x"}) == "",
 		"the dispatch scroll says where a lead comes from and until when ('From the Bard's song · until day 8'); nothing on other contracts")
+	# Epic 9 review P4: on a world with lands (World Gen v2's region), the song names the land its contract lies in
+	gm.quest_hooks = []
+	gm.current_day = 5
+	for x in wm.world_map:
+		if x is Dictionary and str(x.get("id", "")) != "t28_home":
+			x["region"] = "Eldmark"
+	wm.overheard_rumours = []
+	var landed: Dictionary = gm._maybe_add_bard_hook(true, [0.0, 0.0, 0.0, 0.0])
+	var lhex := {}
+	for x in wm.world_map:
+		if str(x.get("id", "")) == str(landed.get("hex_id", "")):
+			lhex = x
+	var lm = lhex.get("active_mission")
+	check(not landed.is_empty() and landed.place == "Eldmark" and landed.name == "The Drowned Bell of Eldmark" and lm is Dictionary
+		and lm.get("name") == landed.name and lm.get("place") == "Eldmark" and lm.get("hook_id") == landed.id
+		and str(wm.overheard_rumours.back()).contains("points to Eldmark"),
+		"review P4: the lead names the land its contract was put in (its hex's region), in its name, on the hex and in the banner (%s)" % [landed.get("name", "")])
+	# review P5: a hook contract whose record is gone (a bad save) leaves the map instead of staying pinned for ever
+	gm.quest_hooks = []
+	gm._expire_quest_hooks()
+	check(lhex.get("active_mission") == null, "review P5: a lead's contract with no record leaves the map at the morning (a warning)")
+	for x in wm.world_map:
+		if x is Dictionary:
+			x.erase("region")
 	# the save: the records through the wrapper, the contract on its hex through world_data
 	gm.quest_hooks = []
 	gm.current_day = 5
@@ -20245,6 +20426,11 @@ func _check_t42_sources() -> void:
 			if code.contains("QuestSystem") or code.contains("QuestManager"):
 				plugin.append(f)
 	check(touch.is_empty() and plugin.is_empty(), "only GameManager (and the wrapper) hold the hooks' list; no script calls a quest plugin directly (%s %s)" % [touch, plugin])
+	# Epic 9 review P5 (AC 1): GameManager passes the records to the wrapper; it never reads or writes their fields itself
+	var gm_hook_code := _func_body(gms, "_maybe_add_bard_hook") + _func_body(gms, "_expire_quest_hooks")
+	var direct := ["made.hook.", "hex_id =", "h.get(", "h.id", "h.expires_day", "set_state("].filter(func(t): return gm_hook_code.contains(t))
+	check(direct.is_empty() and gm_hook_code.contains("QuestHooks.settle(") and gm_hook_code.contains("QuestHooks.set_hex(") and gm_hook_code.contains("QuestHooks.describe("),
+		"GameManager touches a hook record only through quest_hooks.gd (set_hex, describe, settle, orphans), never its fields (review P5) %s" % [direct])
 
 
 static func _t42_gd_files(dir: String) -> Array:
@@ -20403,6 +20589,19 @@ func _check_t43_briefing(gm, lines: Dictionary) -> void:
 	d.show_reports([rep.call("T43 Plain", {})])
 	var plain_ok: bool = d._intro_mode and not d.mission_name_label.visible and R._pool(lines, "default").has(str(d.flavor_label.text))
 	d.free()
+	# Epic 9 review (9.5 AC 1/6): a missing intro_lines.json: the built-in line, warned about once (the file's warning)
+	gm.bard_narrates_reveal = true
+	var f = (load(T43_BRIEFING) as PackedScene).instantiate()
+	f.intro_lines_path = "res://test/t43_no_such_intro_lines.json"
+	root.add_child(f)
+	f.show_reports([rep.call("T43 NoFile", {})])
+	var built_in: bool = f._intro_mode and str(f.flavor_label.text) == R.INTRO_BUILT_IN and not f.mission_name_label.visible
+	f.free()
+	var mb_intro := _func_body(FileAccess.get_file_as_string("res://scenes/ui/script/morning_briefing.gd"), "_show_intro")
+	var adv_src := _func_body(FileAccess.get_file_as_string("res://scripts/GameManager.gd"), "advance_day")
+	check(built_in and mb_intro.contains("lines.has(\"_unreadable\")") and mb_intro.contains("_last_intro[pool] =")
+		and adv_src.find("bard_narrates_reveal = false") >= 0 and adv_src.find("bard_narrates_reveal = false") < adv_src.find("check_tax_deadline()"),
+		"a missing intro_lines.json: the built-in opening line, one warning (not the fallback chain's too); the last line is kept under the pool asked for (review P16); each morning clears his narration before the tax can end the run (review P15)")
 	# a quiet morning: no screen, the flag still taken
 	gm.bard_narrates_reveal = true
 	var q = (load(T43_BRIEFING) as PackedScene).instantiate()
@@ -20513,6 +20712,27 @@ func test_bard_tradeoff() -> void:
 	var dominant: Dictionary = R.tradeoff_sheet({"tip_share": 0.05, "hook_chance": 0.5, "hook_reward_mult": 2.0})
 	check(sheet_bad.is_empty() and float(dominant.hook_gold_expected) >= float(dominant.share_per_day),
 		"neither dominant with the shipped config (demo %s, full %s): his share outweighs a hook's expected gold, a hook still brings some; a retune that breaks it goes red" % [sheets.get("demo"), sheets.get("full")])
+	# Epic 9 review D1: the typical day is the day clock's (~24 a demo day, 15 of them while he plays), not 14.6's 5
+	check(int(R.TYPICAL_DAY.patrons) == 15 and int(sheets.get("demo", {}).get("share_per_day", 0)) == 30 and float(gm.bard_config().tip_share) == 0.25,
+		"review D1: the sheet's typical day is sized to the day clock (15 patrons pay while he plays): his share ~30 g a day at 0.25 (kept), a hook ~3.3 g expected")
+	# Epic 9 review P3 (AC 1-2): the hook's chance roll is reachable with pinned rolls: let in and a roll under the chance:
+	# one lead; turned away with the same rolls: none (no roll at all)
+	var chance_runs := {}
+	for how2 in ["allow", "refused"]:
+		gm.current_day = 12
+		gm.quest_hooks = []
+		gm.bard_visit = {"day": 12, "state": "waiting", "hook": false, "arrive_minute": 600, "wait_until": 900}
+		if how2 == "allow":
+			gm.allow_bard()
+		else:
+			gm.refuse_bard("refused")
+		gm.current_day = 13
+		gm._advance_bard([0.99, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0])
+		chance_runs[how2] = gm.quest_hooks.size()
+	gm.quest_hooks = []
+	gm.bard_visit = {}
+	check(chance_runs.get("allow") == 1 and chance_runs.get("refused") == 0,
+		"review P3: with the night's rolls pinned, let in + a hook roll under the chance: one lead; turned away, the same rolls: none %s" % [chance_runs])
 
 	# AC 4: no Bard text says which choice is better; the pitch and the allow banner name his share
 	var found := _t41_lint()
@@ -20564,6 +20784,7 @@ func _t41_day(gm, wm, how: String) -> Dictionary:
 	gm.bard_narrates_reveal = false
 	gm.bard_visit = {"day": 10, "state": "waiting", "hook": true, "arrive_minute": 600, "wait_until": 900}
 	gm.bard_last_visit_day = 10
+	gm.day_clock_minutes = 1000.0   # 16:40: he plays (review P1: his share stops at closing)
 	var before := [gm.gold, gm.tavern_reputation, gm.den_fa_state, gm.quest_hooks.size()]
 	var chose: bool = gm.allow_bard() if how == "allow" else gm.refuse_bard(how)
 	var choice_changed: bool = [gm.gold, gm.tavern_reputation, gm.den_fa_state, gm.quest_hooks.size()] != before
@@ -20602,6 +20823,15 @@ func _t41_lint() -> Array:
 	var code := []
 	for l in FileAccess.get_file_as_string("res://scripts/game/bard.gd").split("\n"):
 		code.append(l)
+	# Epic 9 review P18 (AC 4): the Bard's words that live in code elsewhere: the rules' fallbacks (NAME_FALLBACKS,
+	# INTRO_BUILT_IN), the briefing's ARTIFACT_PREFIX, the World Map scroll's hook line
+	for l in FileAccess.get_file_as_string("res://scripts/game/bard_rules.gd").split("\n"):
+		if str(l).contains("NAME_FALLBACKS :=") or str(l).contains("INTRO_BUILT_IN :="):
+			code.append(l)
+	for l in FileAccess.get_file_as_string("res://scenes/ui/script/morning_briefing.gd").split("\n"):
+		if str(l).contains("ARTIFACT_PREFIX :="):
+			code.append(l)
+	code.append_array(Array(_func_body(FileAccess.get_file_as_string("res://scenes/world/world_map_board.gd"), "hook_text").split("\n")))
 	var gms := FileAccess.get_file_as_string("res://scripts/GameManager.gd")
 	for f in ["_end_bard_day", "bard_payment_note", "_maybe_add_bard_hook", "_expire_quest_hooks", "allow_bard", "refuse_bard", "bard_lines"]:
 		code.append_array(Array(_func_body(gms, f).split("\n")))

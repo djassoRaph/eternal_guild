@@ -200,8 +200,11 @@ func _show_intro() -> void:
 	var warn: Array = []
 	var pick: Dictionary = BARD_RULES.intro_line(lines, _narrated, state, has_death, GameManager.get_day(), randf(),
 		str(_last_intro.get(pool, "")), warn)
-	for w in warn:
-		push_warning(w)
+	if not lines.has("_unreadable"):   # Epic 9 review (9.5 AC 1): an unreadable file is warned about once, by _intro_data
+		for w in warn:
+			push_warning(w)
+	# review P16: remembered under the pool asked for (what the next morning reads) and the one that answered
+	_last_intro[pool] = str(pick.template)
 	_last_intro[str(pick.pool)] = str(pick.template)
 	_intro_mode = true
 	_death_pause_active = false
@@ -312,7 +315,8 @@ func _display_report(report: Dictionary):
 		var said := BARD_RULES.artifact_line(_intro_data(), str(found.get("id", "")), str(found.get("name", "")), randf(), _last_artifact)
 		if said != "":
 			_last_artifact = said
-			flavor_label.text = ARTIFACT_PREFIX + said
+			var art = _intro_data().get("artifact")   # review P17: intro_lines.json artifact.prefix, else ARTIFACT_PREFIX
+			flavor_label.text = str(art.get("prefix", ARTIFACT_PREFIX) if art is Dictionary else ARTIFACT_PREFIX) + said
 			flavor_label.add_theme_color_override("font_color", _bard_ink(_bard_speaker()))
 
 	if report.type == "solo":

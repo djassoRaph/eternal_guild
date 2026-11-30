@@ -2213,7 +2213,8 @@ func bard_today() -> bool:
 	return not bard_visit.is_empty() and int(bard_visit.get("day", -1)) == current_day
 
 ## The morning's step (advance_day, after the disturbance roll): settle another day's visit, then roll today's. `rolls`
-## (tests): [chance, arrival] in [0, 1).
+## (tests): numbers in [0, 1): [chance, arrival], then the night's (_end_bard_day: the names, the rumour picks, the hook's
+## roll, names and template); a missing one is randf() (Epic 9 review P3: the night's used to be randf() always).
 func _advance_bard(rolls: Array = []) -> void:
 	if game_over_active:
 		return
@@ -2222,7 +2223,7 @@ func _advance_bard(rolls: Array = []) -> void:
 	bard_narrates_reveal = bard_performed_today   # Story 9.5: this morning's reveal is his when he played yesterday
 	if not v.is_empty() and int(v.get("day", 0)) != current_day:
 		bard_visit = {}
-		_end_bard_day(v)
+		_end_bard_day(v, rolls.slice(2))
 	bard_performed_today = false
 	bard_tips_today = 0
 	if not bard_visit.is_empty():
@@ -2244,7 +2245,8 @@ func _advance_bard(rolls: Array = []) -> void:
 
 ## The night after a visit (advance_day): a visit never decided is closed as turned away (nothing changes); after a
 ## performance (Story 9.2) his songs travel: bard_rumours_per_performance rumours into Latest News (world names filled,
-## MOD-7), and his share of the day is logged. `rolls` (tests): numbers in [0, 1) for the picks.
+## MOD-7), and his share of the day is logged. `rolls` (tests): numbers in [0, 1), in order: the 3 names, one pick per
+## rumour, then what is left goes to the hook (_maybe_add_bard_hook).
 func _end_bard_day(v: Dictionary, rolls: Array = []) -> void:
 	var st := str(v.get("state", ""))
 	if st in ["coming", "waiting"]:
@@ -2258,7 +2260,11 @@ func _end_bard_day(v: Dictionary, rolls: Array = []) -> void:
 	var warn: Array = []
 	var names := BardRules.world_names(WorldManager.faction_data, WorldManager.capital_definitions, [next_roll.call(), next_roll.call(), next_roll.call()], warn)
 	_warn_bard(warn)
-	var picks := BardRules.pick_distinct(lines.get("rumours", []).size(), int(bard_config().rumours_per_performance), [next_roll.call(), next_roll.call(), next_roll.call()])
+	var n := int(bard_config().rumours_per_performance)
+	var pick_rolls: Array = []
+	for _i in n:   # Epic 9 review P3: one roll per rumour (up to 5), not three
+		pick_rolls.append(next_roll.call())
+	var picks := BardRules.pick_distinct(lines.get("rumours", []).size(), n, pick_rolls)
 	for i in picks:
 		var line := BardRules.fill(str(lines.rumours[i]), names)
 		WorldManager.overheard_rumours.append(line)   # Latest News (Epic 6's Bard slot)
@@ -2266,7 +2272,7 @@ func _end_bard_day(v: Dictionary, rolls: Array = []) -> void:
 		print("[GameManager] bard: rumour: %s" % line)
 	if bard_tips_today > 0:
 		log_message(BardRules.fill(str(lines.get("day_end", "The Bard kept {share} gold of the day's tips.")), {"share": str(bard_tips_today)}))
-	_maybe_add_bard_hook(v.get("hook") is bool and v.hook)   # Story 9.4: a lead from his songs (forced by a scheduled visit)
+	_maybe_add_bard_hook(v.get("hook") is bool and v.hook, r)   # Story 9.4: a lead from his songs (forced by a scheduled visit); the rolls left
 
 ## The Bard's words (data/narrative/bard.json, read once): rumours, hooks (Story 9.4), the day's end, the payment suffix,
 ## the hook lines. {} parts missing.
@@ -2324,47 +2330,63 @@ func _maybe_add_bard_hook(force: bool, rolls: Array = []) -> Dictionary:
 	if not WorldManager.assign_one_mission(made.mission):
 		print("[GameManager] bard: no hook (no free hex for '%s')" % made.mission.name)
 		return {}
-	for hex in WorldManager.world_map:
-		if hex is Dictionary and is_same(hex.get("active_mission"), made.mission):
-			made.hook.hex_id = str(hex.get("id", ""))
+	var hex := {}
+	for cell in WorldManager.world_map:
+		if cell is Dictionary and is_same(cell.get("active_mission"), made.mission):
+			hex = cell
+	# Epic 9 review P4: the song names the land the contract lies in (World Gen v2's region), not a random biome; the
+	# lead is made again with it, on the same hex (an older world without regions keeps the biome name)
+	var here := BardRules.place_of_hex(hex)
+	if here != "" and here != str(names.get("place", "")):
+		names.place = here
+		made = QuestHooks.make(current_day, n, tpl, base, names, int(cfg.hook_days), float(cfg.hook_reward_mult))
+		hex["active_mission"] = made.mission
+	QuestHooks.set_hex(made.hook, str(hex.get("id", "")))   # Epic 9 review P5: the record through its one door
 	QuestHooks.add(quest_hooks, made.hook)
-	var line := BardRules.fill(str(bard_lines().get("banner_hook", "")), {"place": made.hook.place, "expires": str(made.hook.expires_day), "name": made.hook.name})
+	var said := QuestHooks.describe(made.hook)
+	var line := BardRules.fill(str(bard_lines().get("banner_hook", "")), {"place": said.place, "expires": str(said.expires_day), "name": said.name})
 	if line != "":
 		WorldManager.overheard_rumours.append(line)   # Latest News
 		NotificationManager.show_banner(line, true)
-	print("[GameManager] bard: hook %s \"%s\" on %s until day %d" % [made.hook.id, made.hook.name, made.hook.hex_id, int(made.hook.expires_day)])
+	print("[GameManager] bard: hook %s \"%s\" on %s until day %d" % [said.id, said.name, said.hex_id, int(said.expires_day)])
 	missions_changed.emit()
 	return made.hook
 
 ## The morning (_advance_bard): an open hook whose contract left its hex (dispatched and resolved, or gone) is done; one
-## past its window (expires_day < today) and not taken leaves the map: expired, a log line.
+## past its window (expires_day < today) and not taken leaves the map: expired, a log line. The rule is QuestHooks.settle
+## (Epic 9 review P5: the records only through their one door). A hook contract on a hex with no open record (its record
+## dropped from a bad save) and nobody out on it leaves the map too, with a warning (review P5: it was pinned for ever).
 func _expire_quest_hooks() -> void:
-	var changed := false
-	for h in QuestHooks.open(quest_hooks):
-		var hex := _hex_record(str(h.get("hex_id", "")))
-		var on = hex.get("active_mission")
-		var holds: bool = on is Dictionary and str(on.get("hook_id", "")) == str(h.id)
-		if not holds:
-			QuestHooks.set_state(quest_hooks, str(h.id), "done")
-		elif int(h.get("expires_day", 0)) < current_day and not is_hex_taken(hex):
+	var gone: Array = QuestHooks.settle(quest_hooks, current_day, _hex_record, is_hex_taken)
+	for g in gone:
+		var hex := _hex_record(str(g.hex_id))
+		if not hex.is_empty():
 			hex["active_mission"] = null
-			QuestHooks.set_state(quest_hooks, str(h.id), "expired")
-			var line := BardRules.fill(str(bard_lines().get("hook_expired", "")), {"name": str(h.get("name", ""))})
-			if line != "":
-				log_message(line)
-			print("[GameManager] bard: hook %s expired (day %d)" % [h.id, current_day])
-			changed = true
-	if changed:
+		var line := BardRules.fill(str(bard_lines().get("hook_expired", "")), {"name": str(g.name)})
+		if line != "":
+			log_message(line)
+		print("[GameManager] bard: hook %s expired (day %d)" % [g.id, current_day])
+	var orphans: Array = QuestHooks.orphans(quest_hooks, WorldManager.world_map).filter(func(x): return not is_hex_taken(x))
+	for x in orphans:
+		push_warning("[GameManager] fallback: hex %s held a quest hook's contract with no open record; cleared" % str(x.get("id", "")))
+		x["active_mission"] = null
+	if not gone.is_empty() or not orphans.is_empty():
 		missions_changed.emit()
 
+## Whether the Bard is playing now: let in today and the clock before its closing hour (Epic 9 review P1: the visit stays
+## "performing" after his last song, as he played today, but he takes nothing once he has stopped).
+func bard_playing_now() -> bool:
+	return bard_today() and str(bard_visit.get("state", "")) == "performing" \
+		and day_clock_minutes < float(day_clock_config().get("closing", 1440.0))
+
 ## Story 9.2: a patron pays `amount` (RealisticPatron, when they finish their drink: the one payment seam). While the
-## Bard plays today he keeps bard_rules.cut(amount, bard_tip_share) (bard_tips_today); the guild gets the rest in one
-## add_gold (one gold_changed with the reduced amount). Returns what the guild kept.
+## Bard plays (bard_playing_now) he keeps bard_rules.cut(amount, bard_tip_share) (bard_tips_today); the guild gets the
+## rest in one add_gold (one gold_changed with the reduced amount). Returns what the guild kept.
 func patron_paid(amount: int) -> int:
 	if amount <= 0:
 		return 0
 	var share := 0
-	if bard_today() and str(bard_visit.get("state", "")) == "performing":
+	if bard_playing_now():
 		share = BardRules.cut(amount, float(bard_config().tip_share))
 	bard_tips_today += share
 	add_gold(amount - share)
@@ -2413,15 +2435,39 @@ func allow_bard() -> bool:
 	return true
 
 ## F12 (Story 9.1): the Bard comes today (at the clock's minute now, so the hall shows him at once in its open hours),
-## whatever the rolls; `hook` forces a quest hook if he plays (Story 9.4). Refused on the messenger's day.
+## whatever the rolls; `hook` forces a quest hook if he plays (Story 9.4). Refused on the messenger's day, and while he
+## is already at the door or playing (Epic 9 review P9: it used to strand him).
 func debug_queue_bard(hook := false) -> bool:
 	if demo_ending_today():
 		push_warning("[GameManager] refuse: the King's messenger's day has no other visitor")
+		return false
+	if bard_today() and str(bard_visit.get("state", "")) in ["waiting", "performing"]:
+		push_warning("[GameManager] refuse: the Bard is in the hall already (%s)" % bard_visit.state)
 		return false
 	bard_visit = {"day": current_day, "state": "coming", "hook": hook, "arrive_minute": int(floor(day_clock_minutes)), "wait_until": -1}
 	bard_last_visit_day = current_day
 	_bard_moved("coming", "debug")
 	return true
+
+## F12's "Call him now" (2026-11-30, Raphael: "F12 needs to be able to call him"): today's visit queued as
+## debug_queue_bard does, marked "now": the hall brings him to the door at once (no arrival delay) whatever the hour, and
+## he waits out his patience even outside the open hours (bard.gd). Not saved (a load reads the visit without it).
+## Returns "" when he is coming, else why not.
+func debug_call_bard(hook := false) -> String:
+	if demo_ending_today():
+		return "the King's messenger's day has no other visitor"
+	if bard_today() and str(bard_visit.get("state", "")) in ["waiting", "performing"]:
+		return "he is in the hall already (%s); clear today's visit first" % bard_visit.state
+	if not debug_queue_bard(hook):
+		return "refused (see the log)"
+	bard_visit["now"] = true
+	return ""
+
+## F12: forget today's visit (the hall sends his body away at its next check), so he can be called again. What he did
+## today stays done (his share, bard_performed_today).
+func debug_clear_bard() -> void:
+	bard_visit = {}
+	_bard_moved("none", "debug: today's visit cleared")
 
 func _bard_save_data() -> Dictionary:
 	return {"bard_visit": bard_visit.duplicate(), "bard_last_visit_day": bard_last_visit_day,
@@ -2436,6 +2482,9 @@ func _load_bard_data(data: Dictionary) -> void:
 	if str(r.warning) != "":
 		push_warning(r.warning)
 	bard_visit = r.visit
+	if not bard_visit.is_empty() and int(bard_visit.day) != current_day:   # Epic 9 review P8 (9.1 AC 8); current_day is loaded first
+		push_warning("[GameManager] load: bard_visit is day %d's, not today's (%d); none" % [int(bard_visit.day), current_day])
+		bard_visit = {}
 	var p = data.get("bard_performed_today", false)
 	if not (p is bool):
 		push_warning("[GameManager] load: bard_performed_today %s is not true or false; false" % [p])
@@ -2979,6 +3028,7 @@ func advance_day():
 	"""Enhanced day advancement with availability reporting"""
 	current_day += 1
 	_start_day_clock()   # Story 3.7: 6:00 before anyone hears of the new day (and so in the day's autosave)
+	bard_narrates_reveal = false   # Epic 9 review P15: only _advance_bard (past the fall's return below) gives a morning to him
 	day_changed.emit(current_day)
 	on_day_advanced(current_day)
 	fireplace_fuel = 0.0  # Fire dies completely

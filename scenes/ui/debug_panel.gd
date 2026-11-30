@@ -14,6 +14,7 @@ var _current_tab: int = 0
 var _tab_names: Array = ["State", "Economy", "Missions", "NPCs", "Failures"]
 var _content_stack: Array = []
 var _state_labels: Dictionary = {}
+var _bard_status: Label = null   # Epic 9: the NPCs tab's Bard line
 
 # === MAIN PANEL REF ===
 var _panel: PanelContainer
@@ -40,6 +41,8 @@ func _input(event: InputEvent) -> void:
 				remove_from_group("day_clock_hold")
 			if _visible and _current_tab == 0:
 				_refresh_state_tab()
+			if _visible:
+				_debug_bard_refresh()
 
 # ============================================================
 # UI CONSTRUCTION
@@ -300,7 +303,7 @@ func _build_tab_economy(parent: VBoxContainer) -> void:
 	_btn_full(parent, "Reset Economy to Start",     _debug_reset_economy)
 	_btn_full(parent, "Queue a thief now",          func(): GameManager.debug_queue_disturbance("thief", "guilty"))   # Story 14.4
 	_btn_full(parent, "Demo ending now",            func(): GameManager.debug_demo_ending_now())   # Story 10.7 (demo only)
-	_btn_full(parent, "The Bard visits now",        func(): GameManager.debug_queue_bard(true))   # Epic 9 (with a quest hook)
+	_btn_full(parent, "The Bard visits now",        func(): _debug_bard_call(true))   # Epic 9 (with a quest hook; NPCs tab: the Bard's own section)
 
 	parent.add_child(HSeparator.new())
 	_h(parent, "DAY CLOCK (Story 3.7: forward only; the panel holds the clock while open)")
@@ -529,6 +532,59 @@ func _build_tab_npcs(parent: VBoxContainer) -> void:
 		_btn(row, "Dismiss " + who, func(): _debug_staff_said(GameManager.dismiss_staff(role)))
 		_btn(row, "Pay " + who, func(): _debug_staff_pay(role))
 		_btn(row, "Strike " + who, func(): GameManager.debug_set_staff_strike(role, GameManager.staff_record(role).get("on_strike") != true))
+
+	# Epic 9 (2026-11-30, Raphael: "F12 needs to be able to call him"): the travelling Bard, through GameManager's visit
+	# (debug_call_bard / debug_clear_bard) and the hall's controller (scripts/game/bard.gd: debug_allow, debug_refuse)
+	parent.add_child(HSeparator.new())
+	_h(parent, "THE BARD")
+	_bard_status = Label.new()
+	_bard_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(_bard_status)
+	var bard_row := HBoxContainer.new()
+	parent.add_child(bard_row)
+	_btn(bard_row, "Call him now", func(): _debug_bard_call(false))
+	_btn(bard_row, "Call him + a quest lead", func(): _debug_bard_call(true))
+	var bard_row2 := HBoxContainer.new()
+	parent.add_child(bard_row2)
+	_btn(bard_row2, "Let him play", func(): _debug_bard_do("allow"))
+	_btn(bard_row2, "Send him away", func(): _debug_bard_do("refuse"))
+	_btn(bard_row2, "Clear today's visit", func(): _debug_bard_do("clear"))
+	_debug_bard_refresh()
+
+## F12: the Bard to the door now, whatever the hour (GameManager.debug_call_bard); `hook`: a quest lead if he plays.
+## Close the panel to watch him walk in (the hall holds no visitor while a conversation or the briefing is up).
+func _debug_bard_call(hook: bool) -> void:
+	var why := GameManager.debug_call_bard(hook)
+	GameManager.log_message("[F12] bard: " + (why if why != "" else "called to the door now" + (", with a quest lead" if hook else "")))
+	var c = get_tree().get_first_node_in_group("bard_controller")
+	if why == "" and c != null:
+		c.check()
+	_debug_bard_refresh()
+
+## F12: "allow" / "refuse" through the hall's controller (he walks to the stage, or out); "clear" forgets today's visit.
+func _debug_bard_do(action: String) -> void:
+	var c = get_tree().get_first_node_in_group("bard_controller")
+	var why := ""
+	match action:
+		"clear":
+			GameManager.debug_clear_bard()
+			if c != null:
+				c.check()
+		_:
+			if c == null:
+				why = "not in the hall (go inside the tavern)"
+			else:
+				why = c.debug_allow() if action == "allow" else c.debug_refuse()
+	GameManager.log_message("[F12] bard: %s%s" % [action, (": " + why) if why != "" else " done"])
+	_debug_bard_refresh()
+
+## The Bard section's line: the visit and what the hall's controller sees.
+func _debug_bard_refresh() -> void:
+	if _bard_status == null:
+		return
+	var c = get_tree().get_first_node_in_group("bard_controller") if is_inside_tree() else null
+	var hall := str(c.debug_status()) if c != null else "not in the hall"
+	_bard_status.text = "%s — %s" % [bard_line(GameManager.bard_visit, GameManager.bard_last_visit_day), hall]
 
 ## Pay a striker's back wage (Story 16.5's pay_staff_back_wage).
 func _debug_staff_pay(role: String) -> void:
