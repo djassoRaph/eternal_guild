@@ -177,6 +177,39 @@ func assign_one_mission(mission: Dictionary) -> bool:
 	return true
 
 
+## 2026-11-30 (Listen for work): place a single mission on a free eligible hex near `around_hex_id` (the town someone
+## listened in), its reach measured from that hex instead of the tavern: the same distance band (_distance_band_for) and
+## pick (_pick_hex) as assign_one_mission, and additive-only like it. Returns the hex's id, or "" when there's no world,
+## no such hex or no free hex.
+func assign_mission_near(mission: Dictionary, around_hex_id: String) -> String:
+	if world_map.is_empty() or around_hex_id == "":
+		return ""
+	var around: Dictionary = {}
+	for hex in world_map:
+		if hex is Dictionary and str(hex.get("id", "")) == around_hex_id:
+			around = hex
+			break
+	if around.is_empty():
+		return ""
+	var from := _coord_of(around)
+	var eligible: Array = []
+	for hex in world_map:
+		if not is_mission_eligible(hex) or hex.get("active_mission", null) != null:
+			continue
+		eligible.append({"hex": hex, "d": _hex_distance(from, _coord_of(hex))})
+	if eligible.is_empty():
+		return ""
+	var max_d := 1
+	for e in eligible:
+		max_d = maxi(max_d, e["d"])
+	var band := _distance_band_for(mission, max_d)
+	var idx := _pick_hex(eligible, {}, mission, band, randf_range(band.x, band.y))
+	if idx == -1:
+		return ""
+	eligible[idx]["hex"]["active_mission"] = mission
+	return str(eligible[idx]["hex"].get("id", ""))
+
+
 func _distance_band_for(mission: Dictionary, max_d: int) -> Vector2:
 	# Reach grows ~linearly with quest length (hexes per travel-day) plus a touch of danger.
 	# Tunable via game_config.json; sensible defaults so no config edit is required.

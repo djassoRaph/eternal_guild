@@ -222,7 +222,9 @@ func open_mission_board() -> void:
 	# Story 6.5 review P14: on its own CanvasLayer, above the hall's HUD (top bar, event log, roster strip).
 	current_mission_board_instance.attach_to(get_tree().root)
 	
-	if GameManager.available_missions.is_empty():
+	# The first board of a run is posted when it's first opened; after that the board posts every second morning and an
+	# empty one stays empty (2026-11-30, Listen for work: opening it used to refill it, so work was never scarce).
+	if GameManager.available_missions.is_empty() and GameManager.current_day <= 1:
 		GameManager.refresh_available_missions()
 		print("Forced mission refresh on open")
 	

@@ -35,6 +35,8 @@ const FLAVOR_INK := Color(0.6, 0.58, 0.5)
 const MISSION_INK := Color(0.85, 0.85, 0.8)
 const INTRO_GUARD_MS := 300        # report 1 ignores presses this long after the opening (one press never skips two)
 const ARTIFACT_PREFIX := "The Bard: "
+const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")   # 2026-11-30: a listener's return (Listen for work)
+const LISTEN_INK := Color(0.85, 0.72, 0.40)
 static var _last_intro := {}       # pool -> the last line it gave (a new briefing every morning: remembered here)
 static var _last_artifact := ""
 var intro_lines_path := INTRO_LINES_PATH   # the suite points it at a fixture
@@ -298,6 +300,10 @@ func _display_report(report: Dictionary):
 	"""Show a single mission report"""
 	_restore_report_look()
 	mission_name_label.text = "" + report.get("mission_name", "Unknown Mission")
+	if str(report.get("type", "")) == LISTEN_RULES.KIND:   # 2026-11-30: a listener back from a town, no dice
+		_show_listen(report)
+		_report_footer("returned")
+		return
 
 	# Portrait + fate-based tone (Story 7.2) — solo only; party is the group panel (7.4)
 	var fate := "returned"
@@ -360,6 +366,24 @@ func _display_report(report: Dictionary):
 			elif report.get("injured", false):
 				details_label.text += "\n" + report.get("adventurer_name", "They") + " returned injured."
 
+	_report_footer(fate)
+
+
+## 2026-11-30, Listen for work: a listener's return. No roll and no pay: their portrait as come home, how many leads they
+## heard of and where (listen_rules.gd words, DRAFT).
+func _show_listen(report: Dictionary) -> void:
+	_apply_fate(report, "returned")
+	flavor_label.text = ""   # the class's flavor lines are about a contract's fight, not a night in a tavern
+	adventurer_label.text = str(report.get("adventurer_name", "?")) + " (" + str(report.get("adventurer_class", "?")) + ")"
+	var names: Array = report.get("leads") if report.get("leads") is Array else []
+	result_label.text = LISTEN_RULES.reveal_result(names.size())
+	result_label.add_theme_color_override("font_color", LISTEN_INK)
+	details_label.text = LISTEN_RULES.reveal_details(str(report.get("place", "the town")), names)
+
+
+## The report's counter and its button: "Next Report →" or "Begin the Day", held back by the death pause (Story 7.3)
+## when `fate` is "dead". (2026-11-30: moved out of _display_report, so a listener's report ends the same way.)
+func _report_footer(fate: String) -> void:
 	report_counter.text = "Report " + str(current_report_index + 1) + " of " + str(reports.size())
 
 	if current_report_index < reports.size() - 1:

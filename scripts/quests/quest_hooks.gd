@@ -54,10 +54,12 @@ static func set_hex(hook: Dictionary, hex_id: String) -> void:
 	hook["hex_id"] = hex_id
 
 
-## A copy of a record's fields for a banner or a log line: {id, name, place, expires_day, hex_id}.
+## A copy of a record's fields for a banner or a log line: {id, name, place, expires_day, hex_id, origin} (origin since
+## 2026-11-30: Listen for work's leads are worded apart from the Bard's).
 static func describe(hook: Dictionary) -> Dictionary:
 	return {"id": str(hook.get("id", "")), "name": str(hook.get("name", "")), "place": str(hook.get("place", "")),
-		"expires_day": int(hook.get("expires_day", 0)) if _whole(hook.get("expires_day")) else 0, "hex_id": str(hook.get("hex_id", ""))}
+		"expires_day": int(hook.get("expires_day", 0)) if _whole(hook.get("expires_day")) else 0, "hex_id": str(hook.get("hex_id", "")),
+		"origin": str(hook.get("origin", ""))}
 
 
 ## Whether `hex` (a World Map record, or {}) still holds this hook's contract.

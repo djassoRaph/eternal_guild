@@ -99,6 +99,13 @@ func show_rumour_contract(mission: Dictionary, banner_text: String) -> void:
 		return
 	show_banner(banner_text)
 
+
+## Listen for work (2026-11-30): a listener is back with leads (GameManager._resolve_listen): a letter in the hall, else
+## an event banner with the same news.
+func show_leads(who: String, place: String, missions: Array, until_day: int) -> void:
+	_event("%s heard of %d lead%s near %s. They're on the map until day %d." % [who, missions.size(),
+		"" if missions.size() == 1 else "s", place, until_day], MAIL_LETTERS.leads_heard(who, place, missions, until_day))
+
 ## Story 14.6: the tier rise banner. DRAFT (Raphael rewrites).
 static func tier_rise_text(tier: String) -> String:
 	return "The guild is now %s." % tier

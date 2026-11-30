@@ -19,8 +19,8 @@ const HOW_FADED := "faded unread"
 
 var letters: Array = []            # oldest first; each a Dictionary from mail_letters.gd, plus "id", "born" and "day"
 var next_id := 1
-var mailed_contracts: Array = []   # the board contracts already told in a letter (by name), so a Continue or a dispatch
-                                   # never posts them again; refreshed to the board's list at each posting
+var mailed_contracts: Array = []   # a save's names of contracts already told, from before contracts were marked themselves
+                                   # (2026-11-30); read until the next posting, then empty
 
 
 func _ready() -> void:
@@ -83,17 +83,23 @@ func expire(now: float = -1.0) -> void:
 			remove(int(l.get("id", 0)), HOW_FADED)
 
 
-## The board's contracts not yet told in a letter (Dictionaries from GameManager.available_missions).
+## The board's contracts not yet told in a letter (Dictionaries from GameManager.available_missions): each told one
+## carries "mailed" (saved with it), so a Continue or a dispatch never posts it again while a new posting's contract
+## with the same name is still news (2026-11-30: names repeat between postings; telling by name hid them).
 func unmailed_contracts(missions: Array) -> Array:
-	return missions.filter(func(m): return m is Dictionary and not mailed_contracts.has(str(m.get("name", ""))))
+	return missions.filter(_untold)
 
 
-## The board's list is now told: remember its names (the ones gone from the board are forgotten).
+func _untold(m) -> bool:
+	return m is Dictionary and not bool(m.get("mailed", false)) and not mailed_contracts.has(str(m.get("name", "")))
+
+
+## The board's contracts are now told: each is marked (and an older save's names are done with).
 func mark_contracts_mailed(missions: Array) -> void:
 	mailed_contracts.clear()
 	for m in missions:
 		if m is Dictionary:
-			mailed_contracts.append(str(m.get("name", "")))
+			m["mailed"] = true
 
 
 func reset() -> void:

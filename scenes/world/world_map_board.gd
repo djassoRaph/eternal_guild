@@ -5,6 +5,7 @@ signal board_closed
 const HEX_MAP_SCENE := preload("res://scenes/HexMapTest.tscn")
 const MISSION_SLOT_SCRIPT := preload("res://scenes/world/mission_slot.gd")
 const MAP_PLACES := preload("res://scripts/world/map_places.gd")
+const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")   # 2026-11-30: a town's Listen for work scroll
 
 ## 2026-11-08 (Raphael: "little clickable scrolls that zoom out/pan out and display more information"): each contract
 ## is a small rolled scroll drawn in 2D (its ribbon and seal in the danger's colour; a deployed one grey and still).
@@ -22,6 +23,7 @@ const CLOSE_SECONDS := 0.16                            # and rolls back into it
 
 ## Story 6.5: a click this close to a marker's drawn centre opens its hex (the nearest marker wins).
 const MARKER_HIT_RADIUS := 36.0
+const MARKER_BODY_RADIUS := 20.0   # the scroll's own body (34 x 16): within it a click is the scroll's even over a town
 ## Story 6.5 (DD-6): the Good fit bar when game_config.json's dispatch_strong_fit_min_chance is missing or bad.
 const STRONG_FIT_DEFAULT := 70
 const FOUR_STATS := ["strength", "dexterity", "intelligence", "endurance"]   # the stats the success formula reads
@@ -87,6 +89,7 @@ var _trait_label: Label = null
 var _need_label: Label = null
 var _reason_label: Label = null
 var _readonly_label: Label = null
+var _listen_pick = null           # the adventurer id a town's scroll will send to listen (2026-11-30)
 
 
 func _ready() -> void:
@@ -344,11 +347,17 @@ func _input(event: InputEvent) -> void:
 		# While the scroll is open let its own buttons handle clicks.
 		if _detail_panel == null:
 			# Story 6.5: a click on a marker opens its hex; anywhere else, the hex under the cursor (raycast).
-			var rec := _record_by_id(marker_hit(_markers, event.position, MARKER_HIT_RADIUS))
+			var hid := marker_hit(_markers, event.position, MARKER_HIT_RADIUS)
+			if hid != "" and _town_wins(hid, event.position):
+				hid = ""   # 2026-12-01: a town beside a contract's scroll is the town's click
+			var rec := _record_by_id(hid)
 			if rec.is_empty():
 				rec = _record_at_screen(event.position)
 			if not rec.is_empty() and rec.get("active_mission", null) != null:
 				_open_detail_panel(rec)
+				get_viewport().set_input_as_handled()
+			elif LISTEN_RULES.is_town(rec):
+				_open_listen_scroll(rec)   # 2026-11-30: Listen for work (a town never holds a contract)
 				get_viewport().set_input_as_handled()
 
 	if event.is_action_pressed("ui_cancel"):
@@ -400,6 +409,13 @@ func _record_by_id(hex_id: String) -> Dictionary:
 	return {}
 
 
+## 2026-12-01 (Listen for work): a town's contracts sit on the hex beside it, so a scroll's wide hit circle covers the
+## town: the town wins when `pos` is off the scroll's own body (MARKER_BODY_RADIUS) and the hex under it is a town.
+func _town_wins(hid: String, pos: Vector2) -> bool:
+	var at := _marker_pos(hid)
+	return at.x >= 0.0 and at.distance_to(pos) > MARKER_BODY_RADIUS and LISTEN_RULES.is_town(_record_at_screen(pos))
+
+
 ## Story 6.5: the hex whose marker is drawn nearest `pos`, within `radius` px; "" = none. markers: [{hex_id, pos}].
 static func marker_hit(markers: Array, pos: Vector2, radius: float) -> String:
 	var best := ""
@@ -422,6 +438,8 @@ func _handle_hover(mouse_pos: Vector2) -> void:
 		return
 	# Over a contract's scroll marker: its preview unrolls (instead of the bubble).
 	var hid := marker_hit(_markers, mouse_pos, MARKER_HIT_RADIUS)
+	if hid != "" and _town_wins(hid, mouse_pos):
+		hid = ""   # 2026-12-01: over a town beside a contract's scroll, the town's bubble
 	if hid != "":
 		if hid != _preview_hex:
 			var mrec := _record_by_id(hid)
@@ -464,6 +482,12 @@ func _show_bubble(rec: Dictionary, mouse_pos: Vector2) -> void:
 		_bubble_danger.text = _danger_text(danger)
 		_bubble_danger.add_theme_color_override("font_color", _danger_color(danger))
 		_bubble_danger.visible = true
+	elif LISTEN_RULES.is_town(rec):
+		# 2026-11-30, Listen for work: who is listening here tonight, or how to send someone.
+		var busy: String = GameManager.listener_at(str(rec.get("id", "")))
+		_bubble_mission.text = LISTEN_RULES.busy_text(busy, LISTEN_RULES.town_name(rec)) if busy != "" else LISTEN_RULES.hover_text()
+		_bubble_mission.visible = true
+		_bubble_danger.visible = false
 	else:
 		_bubble_mission.visible = false
 		_bubble_danger.visible = false
@@ -781,6 +805,8 @@ static func party_text(n: int) -> String:
 ## Story 9.4: a quest hook's line on the scroll ("From the Bard's song · until day 7", DRAFT); "" for any other contract.
 ## The words are bard.json's text.scroll_hook ({expires}), this line when it has none (Epic 9 review P17).
 static func hook_text(mission: Dictionary) -> String:
+	if str(mission.get("origin", "")) == LISTEN_RULES.KIND and str(mission.get("hook_id", "")) != "":
+		return LISTEN_RULES.scroll_lead(str(mission.get("place", "")), int(mission.get("expires_day", 0)))   # 2026-11-30
 	if str(mission.get("origin", "")) != "bard" or str(mission.get("hook_id", "")) == "":
 		return ""
 	var line := str(_bard_text().get("scroll_hook", ""))
@@ -1074,6 +1100,20 @@ func _roll_back(wrapper: Control, to: Vector2) -> void:
 ## The parchment scroll (placeholder_scroll, DD-9): name, danger, duration, reward. Since 2026-11-08 it grows out of its
 ## contract's marker (_grow_from_marker) and rolls back into it on close (_roll_back); with no marker it unfurls in place.
 func _make_scroll(mission: Dictionary) -> VBoxContainer:
+	var vbox := _scroll_frame(str(mission.get("name", "Unknown Mission")))
+	var danger: int = int(mission.get("danger", 1))
+	vbox.add_child(_ink_label("Danger:  " + _danger_text(danger), 15, _danger_ink(danger)))
+	var duration: int = int(mission.get("duration_days", 1))
+	vbox.add_child(_ink_label("Duration:  %d %s" % [duration, "day" if duration == 1 else "days"], 14, INK_SOFT))
+	var reward = mission.get("reward_range", [0, 0])
+	if reward is Array and reward.size() >= 2:
+		vbox.add_child(_ink_label("Reward:  %d–%d gold" % [int(reward[0]), int(reward[1])], 14, INK_GOLD))
+	return vbox
+
+
+## The parchment scroll's frame with its title, for _make_scroll and (2026-11-30) a town's Listen for work scroll: it
+## grows out of _panel_rec's marker, or unfurls in place when that has none. Returns the box its lines go in.
+func _scroll_frame(title: String) -> VBoxContainer:
 	var wrapper := CenterContainer.new()
 	wrapper.set_anchors_preset(Control.PRESET_FULL_RECT)
 	wrapper.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1108,19 +1148,94 @@ func _make_scroll(mission: Dictionary) -> VBoxContainer:
 	vbox.add_theme_constant_override("separation", 8)
 	panel.add_child(vbox)
 
-	var name_lbl := _ink_label(str(mission.get("name", "Unknown Mission")), 22, INK)
+	var name_lbl := _ink_label(title, 22, INK)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(name_lbl)
 	vbox.add_child(HSeparator.new())
-
-	var danger: int = int(mission.get("danger", 1))
-	vbox.add_child(_ink_label("Danger:  " + _danger_text(danger), 15, _danger_ink(danger)))
-	var duration: int = int(mission.get("duration_days", 1))
-	vbox.add_child(_ink_label("Duration:  %d %s" % [duration, "day" if duration == 1 else "days"], 14, INK_SOFT))
-	var reward = mission.get("reward_range", [0, 0])
-	if reward is Array and reward.size() >= 2:
-		vbox.add_child(_ink_label("Reward:  %d–%d gold" % [int(reward[0]), int(reward[1])], 14, INK_GOLD))
 	return vbox
+
+
+## 2026-11-30, Listen for work: a town's scroll. One ready adventurer can spend tonight in its taverns and come back
+## tomorrow morning with leads near it (GameManager.send_to_listen); someone already there tonight, or nobody free, is
+## said instead. DRAFT words (listen_rules.gd).
+func _open_listen_scroll(rec: Dictionary) -> void:
+	_close_detail_panel()
+	_hide_preview()
+	_hide_bubble()
+	_panel_rec = rec   # the scroll unfurls in place (a town has no marker) and Send names its hex
+	var place := LISTEN_RULES.town_name(rec)
+	var cfg: Dictionary = GameManager.listen_config()
+	var vbox := _scroll_frame(LISTEN_RULES.scroll_title(place))
+	for line in MAP_PLACES.detail_lines(rec):
+		vbox.add_child(_ink_label(str(line), 14, INK_SOFT))
+	var body := _ink_label(LISTEN_RULES.scroll_body(place, cfg.leads, int(cfg.days)), 15, INK)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size.x = 560.0
+	vbox.add_child(body)
+	vbox.add_child(HSeparator.new())
+
+	var busy: String = GameManager.listener_at(str(rec.get("id", "")))
+	var free_now: Array = GameManager.get_ready_adventurers()
+	_listen_pick = null
+	var choices: Array = []
+	if busy != "":
+		vbox.add_child(_ink_label(LISTEN_RULES.busy_text(busy, place), 15, INK_SOFT))
+	elif free_now.is_empty():
+		vbox.add_child(_ink_label(LISTEN_RULES.nobody_text(), 15, INK_RED))
+	else:
+		vbox.add_child(_ink_label("Who goes?", 13, INK_SOFT))
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 8)
+		row.add_theme_constant_override("v_separation", 6)
+		vbox.add_child(row)
+		var group := ButtonGroup.new()
+		for adv in free_now:
+			var id = adv.get("id")
+			var b := Button.new()
+			b.toggle_mode = true
+			b.button_group = group
+			b.text = "%s (%s)" % [str(adv.get("name", "?")), str(adv.get("class", "?"))]
+			b.toggled.connect(func(on: bool):
+				if on:
+					_listen_pick = id
+					if _accept_btn != null:
+						_accept_btn.disabled = false)
+			row.add_child(b)
+			choices.append(b)
+
+	_reason_label = _ink_label("", 13, INK_RED)
+	_reason_label.visible = false
+	vbox.add_child(_reason_label)
+	vbox.add_child(HSeparator.new())
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(btn_row)
+	_accept_btn = Button.new()
+	_accept_btn.text = "Send to listen"
+	_accept_btn.disabled = true   # until someone is picked
+	_accept_btn.visible = not choices.is_empty()
+	_accept_btn.pressed.connect(_on_listen_pressed)
+	btn_row.add_child(_accept_btn)
+	var close_btn := Button.new()
+	close_btn.text = "Close"
+	close_btn.pressed.connect(_close_detail_panel)
+	btn_row.add_child(close_btn)
+	if choices.size() == 1:
+		(choices[0] as Button).button_pressed = true   # the only one free is picked already
+
+
+func _on_listen_pressed() -> void:
+	if _listen_pick == null or _panel_rec.is_empty():
+		return
+	var why: String = GameManager.send_to_listen(_listen_pick, str(_panel_rec.get("id", "")))
+	if why != "":
+		if _reason_label != null:
+			_reason_label.text = why
+			_reason_label.visible = true
+		return
+	_close_detail_panel()
+	_refresh_header()
 
 
 func _ink_label(text: String, size: int, color: Color) -> Label:
@@ -1300,6 +1415,7 @@ func _close_detail_panel() -> void:
 	_need_label = null
 	_reason_label = null
 	_readonly_label = null
+	_listen_pick = null
 
 
 # ── Slot callbacks ────────────────────────────────────────────────────────────

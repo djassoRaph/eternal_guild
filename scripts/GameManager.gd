@@ -1449,7 +1449,9 @@ func process_mission_returns():
 func _resolve_mission(entry: Dictionary) -> Dictionary:
 	"""Roll the dice for a completed mission and return a report dictionary."""
 	var result: Dictionary
-	if entry.get("is_party_mission", false):
+	if LISTEN_RULES.is_errand(entry.get("mission")):
+		result = _resolve_listen(entry)   # 2026-11-30: a night's listening, no dice
+	elif entry.get("is_party_mission", false):
 		result = _resolve_party_mission(entry)
 	else:
 		result = _resolve_solo_mission(entry)
@@ -2362,10 +2364,12 @@ func _expire_quest_hooks() -> void:
 		var hex := _hex_record(str(g.hex_id))
 		if not hex.is_empty():
 			hex["active_mission"] = null
-		var line := BardRules.fill(str(bard_lines().get("hook_expired", "")), {"name": str(g.name)})
+		var heard: bool = str(g.get("origin", "")) == LISTEN_RULES.KIND   # 2026-11-30: a lead someone heard in a town
+		var line := LISTEN_RULES.expired_line(str(g.name), str(g.place)) if heard \
+			else BardRules.fill(str(bard_lines().get("hook_expired", "")), {"name": str(g.name)})
 		if line != "":
 			log_message(line)
-		print("[GameManager] bard: hook %s expired (day %d)" % [g.id, current_day])
+		print("[GameManager] %s: hook %s expired (day %d)" % ["listen" if heard else "bard", g.id, current_day])
 	var orphans: Array = QuestHooks.orphans(quest_hooks, WorldManager.world_map).filter(func(x): return not is_hex_taken(x))
 	for x in orphans:
 		push_warning("[GameManager] fallback: hex %s held a quest hook's contract with no open record; cleared" % str(x.get("id", "")))
@@ -2534,6 +2538,129 @@ func _load_mail_data(data: Dictionary) -> void:
 
 func _reset_mail_state() -> void:
 	_ensure_mailbox().reset()
+
+# --- 2026-11-30: Listen for work (scripts/game/listen_rules.gd; Raphael's Fort of Chains ladder, step 1) ---
+const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")
+var _listen_warned := false   # a bad contracts_per_posting / listen_leads / listen_lead_days is warned about once a session
+
+## The config: {posting: [min, max] contracts each time the board posts, leads: [min, max] a night's listening brings,
+## days: how long a lead stays}. A bad value falls back with a warning (once a session).
+func listen_config() -> Dictionary:
+	var warn: Array = []
+	var out := {
+		"posting": LISTEN_RULES.range_of(DataManager.get_config("contracts_per_posting"), LISTEN_RULES.POSTING_DEFAULT, 0, 12,
+			"contracts_per_posting", warn),
+		"leads": LISTEN_RULES.range_of(DataManager.get_config("listen_leads"), LISTEN_RULES.LEADS_DEFAULT, 1, 6, "listen_leads", warn),
+		"days": LISTEN_RULES.days_of(DataManager.get_config("listen_lead_days"), warn),
+	}
+	if not warn.is_empty() and not _listen_warned:
+		_listen_warned = true
+		for w in warn:
+			push_warning(w)
+	return out
+
+## How many contracts this posting puts on the board (refresh_available_missions, every second morning): one of
+## contracts_per_posting, each count as likely. `roll` (tests): in [0, 1); negative: randf().
+func contracts_this_posting(roll := -1.0) -> int:
+	return LISTEN_RULES.pick(listen_config().posting, randf() if roll < 0.0 else roll)
+
+## Who is listening in the town on `hex_id` tonight ("" = nobody).
+func listener_at(hex_id: String) -> String:
+	for e in active_missions:
+		if e is Dictionary and LISTEN_RULES.is_errand(e.get("mission")) and str(e.mission.get("listen_hex", "")) == hex_id \
+				and e.get("adventurer") is Dictionary:
+			return str(e.adventurer.get("name", "Someone"))
+	return ""
+
+## The World Map's town scroll: `adventurer_id` (READY) spends tonight in the taverns of the town on `hex_id` and comes
+## back tomorrow morning with leads near it (_resolve_listen). Everything is checked first and nothing changes on a
+## refusal: "" when they're on their way, else a short reason the scroll shows (DRAFT). It goes out through
+## send_on_mission, the one dispatch path, as a one-day errand with no hex to lock.
+func send_to_listen(adventurer_id, hex_id: String) -> String:
+	if game_over_active:
+		return "The guild has fallen."
+	var rec := _hex_record(hex_id)
+	if not LISTEN_RULES.is_town(rec):
+		return "There's no town there to listen in."
+	var place := LISTEN_RULES.town_name(rec)
+	var busy := listener_at(hex_id)
+	if busy != "":
+		return LISTEN_RULES.busy_text(busy, place)
+	var adv: Dictionary = {}
+	for a in adventurers:
+		if a is Dictionary and _id_key(a.get("id")) == _id_key(adventurer_id):
+			adv = a
+			break
+	if adv.is_empty():
+		return "That adventurer isn't in the guild."
+	var why := not_ready_reason(adv)
+	if why != "":
+		return why
+	send_on_mission(adv, LISTEN_RULES.errand(place, hex_id), "")
+	return ""
+
+## The morning a listener is back (process_mission_returns → _resolve_mission): no dice, no pay, no reputation; they're
+## READY again at once. listen_leads leads, drawn like the board's contracts, go on free hexes near the town for
+## listen_lead_days days as quest hooks with origin "listen" (quest_hooks.gd: a refresh keeps them, the morning expires
+## them); a letter (the hall) or a banner says so and the Ledger gets a line. `rolls` (tests): [the lead count's roll].
+func _resolve_listen(entry: Dictionary, rolls: Array = []) -> Dictionary:
+	var adv: Dictionary = entry.adventurer
+	var m: Dictionary = entry.mission
+	var place := str(m.get("place", "the town"))
+	var who := str(adv.get("name", "Someone"))
+	adv.status = AStatus.READY
+	adv["recovery"] = 0
+	adv.erase("current_mission")
+	var cfg := listen_config()
+	var want: int = LISTEN_RULES.pick(cfg.leads, float(rolls[0]) if rolls.size() > 0 else randf())
+	var leads: Array = _place_leads(place, str(m.get("listen_hex", "")), want, int(cfg.days))
+	log_message(LISTEN_RULES.returned_line(who, place, leads.size()))
+	if not leads.is_empty():
+		NotificationManager.show_leads(who, place, leads, current_day + int(cfg.days))
+		missions_changed.emit()
+	print("[GameManager] listen: %s back from %s with %d of %d leads" % [who, place, leads.size(), want])
+	adventurer_roster_changed.emit()
+	return {
+		"type": "listen",
+		"mission_name": str(m.get("name", "Listening for work")),
+		"adventurer_name": who,
+		"adventurer_class": adv.get("class", "Unknown"),
+		"portrait": adv.get("portrait", ""),
+		"adventurer_id": adv.get("id", ""),
+		"success": true,
+		"roll": 0,
+		"success_chance": 100,
+		"reward": 0,
+		"loot": null,
+		"duration": entry.get("total_duration", 1),
+		"alive": true,
+		"injured": false,
+		"category": LISTEN_RULES.KIND,
+		"place": place,
+		"leads": leads.map(func(x): return str(x.get("name", "?"))),
+	}
+
+## Up to `want` leads near the town on `town_hex`: contracts drawn like the board's (this tier), each a quest hook
+## (origin "listen", named for the town, `days` days) on a free hex near it (WorldManager.assign_mission_near). Stops at
+## the first that finds no hex. Returns the placed contracts.
+func _place_leads(place: String, town_hex: String, want: int, days: int) -> Array:
+	var out: Array = []
+	if want <= 0 or not DataManager.has_method("generate_daily_missions_with_tiers"):
+		return out
+	var n := QuestHooks.count_on_day(quest_hooks, current_day)
+	for c in DataManager.generate_daily_missions_with_tiers(want, mission_tier_unlocked):
+		if not (c is Dictionary):
+			continue
+		var made: Dictionary = QuestHooks.make(current_day, n, {}, c, {"place": place}, days, 1.0, LISTEN_RULES.KIND)
+		var hex_id: String = WorldManager.assign_mission_near(made.mission, town_hex)
+		if hex_id == "":
+			push_warning("[GameManager] fallback: no free hex near %s for a lead; %d placed" % [place, out.size()])
+			break
+		QuestHooks.set_hex(made.hook, hex_id)
+		QuestHooks.add(quest_hooks, made.hook)
+		out.append(made.mission)
+		n += 1
+	return out
 
 const DAY_CLOCK_SCRIPT := "res://scripts/game/day_clock.gd"
 var day_clock_minutes: float = 360.0
@@ -4464,7 +4591,7 @@ func refresh_available_missions():
 	"""Refresh the mission pool with tier restrictions. Story 6.5: the demo profile's refresh also carries party
 	missions (DD-7), and missions_changed fires once the missions are on their hexes, so an open World Map draws them."""
 	if DataManager and DataManager.has_method("generate_daily_missions_with_tiers"):
-		var new_missions = DataManager.generate_daily_missions_with_tiers(6, mission_tier_unlocked)
+		var new_missions = DataManager.generate_daily_missions_with_tiers(contracts_this_posting(), mission_tier_unlocked)   # 2026-11-30: was 6
 		var party_rule := _party_missions_for_refresh()
 		if int(party_rule.wanted) > 0:
 			var party_templates := _party_templates_up_to(int(party_rule.max_tier))

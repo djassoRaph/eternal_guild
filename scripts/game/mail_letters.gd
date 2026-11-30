@@ -72,6 +72,27 @@ static func rumour_contract(mission: Dictionary) -> Dictionary:
 	}
 
 
+## Listen for work (2026-11-30): what an adventurer heard in a town's taverns, the leads it brought (contracts near the
+## town, on the map until `until_day`).
+static func leads_heard(who: String, place: String, missions: Array, until_day: int) -> Dictionary:
+	var top := 1
+	var rows: Array = []
+	for m in missions:
+		if not (m is Dictionary):
+			continue
+		var d := clampi(int(m.get("danger", 1)), 1, 5)
+		top = maxi(top, d)
+		rows.append({"name": str(m.get("name", "?")), "danger": d, "pay": pay_text(m), "days": days_text(m)})
+	return {
+		"kind": "contract", "tone": "info", "danger": top,
+		"cap": "Leads", "what": "%d from %s" % [rows.size(), place], "sub": "",
+		"kind_line": "Leads · heard in %s" % place, "title": "What %s heard in %s" % [who, place],
+		"from": "%s, back from a night in the taverns of %s" % [who, place],
+		"body": "Work people talked about over their cups. Each lead waits on the map near %s until day %d." % [place, until_day],
+		"terms": [], "contracts": rows, "action": "map",
+	}
+
+
 static func tax_warning(days_left: int, amount: int, due_day: int, gold_now: int) -> Dictionary:
 	var when := "tomorrow" if days_left == 1 else "in %d days" % days_left
 	return {

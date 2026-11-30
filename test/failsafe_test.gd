@@ -399,6 +399,7 @@ func _initialize() -> void:
 	test_mission_landmarks()   # 2026-11-08: the mission landmarks
 	await test_tied_contracts()   # 2026-11-29: town and monument contracts; what a place to settle might offer
 	test_hall_mail()   # 2026-11-30: the hall's HUD: the mail, the Ledger, the status bar at the bottom
+	await test_listen_for_work()   # 2026-11-30: Listen for work; the board posts 2-4 contracts
 
 	_finish()
 
@@ -9788,8 +9789,10 @@ func _check_t28_party_rule(gm, dm, wm) -> void:
 	gm.refresh_available_missions()
 	var party_n: int = gm.available_missions.filter(func(x): return gm.required_party_size(x) >= 2).size()
 	var tiers_ok: bool = gm.available_missions.all(func(x): return int(x.get("tier", 1)) <= 2)
-	check(gm.available_missions.size() == 6 and party_n >= 1 and tiers_ok, "demo profile, day 2, Tier 1: the refresh carries a party mission (%d of 6, all tier <= 2)" % party_n)
-	check(placed_at_emit == [6], "missions_changed fires once the hexes hold the new missions (%s placed when it fired)" % [placed_at_emit])
+	# 2026-11-30 (Listen for work): a posting is contracts_per_posting [2, 4] contracts, not 6
+	var posted_n: int = gm.available_missions.size()
+	check(posted_n >= 2 and posted_n <= 4 and party_n >= 1 and tiers_ok, "demo profile, day 2, Tier 1: the refresh carries a party mission (%d of %d, all tier <= 2)" % [party_n, posted_n])
+	check(placed_at_emit == [posted_n], "missions_changed fires once the hexes hold the new missions (%s placed when it fired)" % [placed_at_emit])
 	gm.current_day = 1
 	gm.refresh_available_missions()
 	var day1: int = gm.available_missions.filter(func(x): return gm.required_party_size(x) >= 2).size()
@@ -20273,7 +20276,7 @@ func _check_t42_wrapper() -> void:
 	var on_9_taken: Array = Q.settle(set_a, 9, hex_of, always_taken)
 	var on_9: Array = Q.settle(set_a, 9, hex_of, never_taken)
 	var orph: Array = Q.orphans([rec], hx.values())
-	check(rec.hex_id == "hx1" and d == {"id": "bard_5_1", "name": "N", "place": "P", "expires_day": 8, "hex_id": "hx1"}
+	check(rec.hex_id == "hx1" and d == {"id": "bard_5_1", "name": "N", "place": "P", "expires_day": 8, "hex_id": "hx1", "origin": ""}
 		and none_yet.is_empty() and set_a[1].state == "done" and on_9_taken.is_empty() and set_a[0].state == "expired"
 		and on_9.size() == 1 and on_9[0].id == "bard_5_1" and on_9[0].hex_id == "hx1"
 		and orph.size() == 1 and orph[0].id == "hx3" and Q.holds(hx.hx1, rec) and not Q.holds({}, rec),
@@ -22727,8 +22730,15 @@ func test_hall_mail() -> void:
 		mb.post({"what": str(i)})
 	check(mb.letters.size() == mb_script.MAX_LETTERS and gone == [["0", "faded unread"]],
 		"Mailbox: one letter too many pushes the oldest out, filed as faded (%d left, %s)" % [mb.letters.size(), gone])
-	mb.mark_contracts_mailed([{"name": "Clear Slime Infestation"}])
+	var told := {"name": "Clear Slime Infestation"}
+	mb.mark_contracts_mailed([told])
+	# 2026-11-30: a told contract is marked itself (saved with it), so a later posting's contract of the same name is news
+	var told_loaded = JSON.parse_string(JSON.stringify(told))
+	var same_name_new: Array = mb.unmailed_contracts([told_loaded, {"name": "Clear Slime Infestation"}])
+	check(told.get("mailed") == true and same_name_new.size() == 1 and not same_name_new[0].has("mailed"),
+		"Mailbox: a told contract stays told through a save; a new one with the same name (the next posting's) is still news")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(mb.get_save_data()))
+	saved["mailed_contracts"] = ["Clear Slime Infestation"]   # a save from before the marks: its names still count once
 	var mb2 = mb_script.new()
 	root.add_child(mb2)
 	mb2.load_save_data(saved)
@@ -22785,4 +22795,198 @@ func test_hall_mail() -> void:
 		and rd.find("_add_mail()") >= 0 and rd.find("_add_mail()") < rd.find("check_tax_warning()")
 		and tscn.find("[node name=\"MainArea\"") >= 0 and tscn.find("[node name=\"MainArea\"") < tscn.find("[node name=\"TopStatsBar\""),
 		"the hall: L stands down while a screen holds the player, a conversation is open or the guild fell; the mail is added before the Day 1 tax warning; the Ledger is drawn under the status bar")
+	print("")
+
+
+## 2026-11-30, Listen for work (Raphael: "Cut to 1–2 a day"; his Fort of Chains quest ladder, step 1): the board posts
+## contracts_per_posting contracts (2-4, every second morning; it was 6) and an empty board stays empty after Day 1. A
+## free adventurer spends a night in a town's taverns (send_to_listen: the one dispatch path, a one-day errand, no hex
+## locked) and is back the next morning READY with no dice and no pay, bringing leads near the town (quest hooks, origin
+## "listen"), a Ledger line and the leads as a letter (the hall) or an event banner; the map's town scroll sends them and
+## the Reveal shows the return.
+func test_listen_for_work() -> void:
+	print("\n--- Listen for work (2026-11-30) ---")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	if gm == null or wm == null or dm == null or ss == null or nm == null or not gm.has_method("send_to_listen"):
+		check(false, "the autoloads and GameManager.send_to_listen")
+		return
+	var L = load("res://scripts/game/listen_rules.gd")
+	var S = AdventurerStatus.Status
+
+	# 1. The rules (pure).
+	var warn: Array = []
+	var ok_range: Array = L.range_of([2, 4], [9, 9], 0, 12, "k", warn)
+	var absent: Array = L.range_of(null, [2, 4], 0, 12, "k", warn)
+	var quiet: bool = warn.is_empty()
+	var reversed: Array = L.range_of([4, 2], [2, 4], 0, 12, "k", warn)
+	var junk: Array = L.range_of("x", [1, 3], 1, 6, "k", warn)
+	var two_warned: bool = warn.size() == 2
+	check(ok_range == [2, 4] and absent == [2, 4] and quiet and reversed == [2, 4] and junk == [1, 3] and two_warned
+		and L.days_of(3, []) == 3 and L.days_of(null, []) == L.DAYS_DEFAULT and L.days_of(0, warn) == L.DAYS_DEFAULT and warn.size() == 3,
+		"listen_rules: a [min, max] range from the config, else its fallback (quietly when absent, with a warning when bad); the days likewise")
+	var picks: Array = [0.0, 0.33, 0.34, 0.66, 0.67, 0.999, 1.0].map(func(r): return L.pick([1, 3], r))
+	check(picks == [1, 1, 2, 2, 3, 3, 3] and L.pick([2, 2], 0.5) == 2, "pick: each count of the range as likely (%s)" % [picks])
+	var e: Dictionary = L.errand("Barst", "lw_town")
+	check(L.is_town({"is_zone": true, "location_name": "Barst"}) and not L.is_town({"is_zone": true, "location_name": ""})
+		and not L.is_town({"location_name": "Barst"}) and L.is_errand(e) and int(e.duration_days) == 1 and e.reward_range == [0, 0]
+		and e.listen_hex == "lw_town" and e.place == "Barst" and not L.is_errand({"name": "x"}),
+		"a town is a named settlement hex; the errand is a one-day mission with no pay that names its town")
+
+	# 2. Sending someone (GameManager.send_to_listen).
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.run_active]
+	ss.run_active = false
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	dm.set("run_profile", "full")
+	gm.game_over_active = false
+	gm.set("_listen_warned", false)
+	nm.clear_banners()
+	var town := _t28_hex("lw_town", 3, 0, null)
+	town["is_zone"] = true
+	town["location_name"] = "Barst"
+	var hexes := [_t28_center(), town]
+	for i in 8:
+		hexes.append(_t28_hex("lw_h%d" % i, 2 + i % 4, 1 + i / 4, null))
+	wm.world_map = hexes
+	wm.chosen_center = {"id": "t28_home", "coord": Vector2i(0, 0)}
+	gm.current_day = 5
+	gm.mission_tier_unlocked = 1
+	gm.quest_hooks = []
+	gm.active_missions = []
+	gm.available_missions = []
+	gm.pending_reports = []
+	var ada := _t28_adv(9701, "Ada", S.READY, 5, 5)
+	var bo := _t28_adv(9702, "Bo", S.WOUNDED, 5, 5)
+	bo["recovery"] = 2
+	gm.adventurers = [ada, bo]
+	var refused := [gm.send_to_listen(9701, "lw_h0"), gm.send_to_listen(9702, "lw_town"), gm.send_to_listen(9999, "lw_town")]
+	var unchanged: bool = gm.active_missions.is_empty() and ada.status == S.READY
+	var sent: String = gm.send_to_listen(9701, "lw_town")
+	var entry: Dictionary = gm.active_missions[0] if gm.active_missions.size() == 1 else {}
+	var busy: String = gm.send_to_listen(9702, "lw_town")
+	check(refused.all(func(r): return str(r) != "") and unchanged and sent == "" and not entry.is_empty()
+		and L.is_errand(entry.get("mission")) and str(entry.get("hex_id", "x")) == "" and ada.status == S.ON_MISSION
+		and gm.get_ready_adventurers().is_empty() and gm.listener_at("lw_town") == "Ada" and busy == L.busy_text("Ada", "Barst")
+		and not town.get("locked", false),
+		"send_to_listen: refused, changing nothing, for a hex that isn't a town, someone not ready, someone not in the guild; sent: a one-day errand through send_on_mission, no hex locked, Ada out, the town says who is there %s" % [refused])
+
+	# 3. The next morning (process_mission_returns): back READY, leads near the town, outside the hall a banner.
+	dm.game_config["listen_leads"] = [2, 2]
+	dm.game_config["listen_lead_days"] = 3
+	var gold_before: int = int(gm.gold)
+	var changed := [0]
+	var spy := func(): changed[0] += 1
+	gm.missions_changed.connect(spy)
+	gm.process_mission_returns()
+	gm.missions_changed.disconnect(spy)
+	var rep: Dictionary = gm.pending_reports[0] if gm.pending_reports.size() == 1 else {}
+	var lead_hexes: Array = wm.world_map.filter(func(x): return x.get("active_mission") is Dictionary)
+	var open_leads: Array = gm.quest_hooks.filter(func(h): return h.get("origin") == "listen" and h.get("state") == "open")
+	var m0 = lead_hexes[0].get("active_mission") if not lead_hexes.is_empty() else {}
+	var banners: Array = _t38_banners(nm)
+	check(gm.active_missions.is_empty() and ada.status == S.READY and not ada.has("current_mission") and int(gm.gold) == gold_before
+		and rep.get("type") == "listen" and rep.get("success") == true and int(rep.get("reward", -1)) == 0 and rep.get("place") == "Barst"
+		and (rep.get("leads", []) as Array).size() == 2 and lead_hexes.size() == 2 and open_leads.size() == 2
+		and m0.get("origin") == "listen" and int(m0.get("expires_day", 0)) == 8 and m0.get("place") == "Barst"
+		and gm.available_missions.is_empty() and capture.lines.has(L.returned_line("Ada", "Barst", 2)) and changed[0] >= 1
+		and banners.any(func(b): return bool(b[1]) and str(b[0]).contains("Barst") and str(b[0]).contains("day 8")),
+		"the morning: Ada back READY, no dice, no pay; a 'listen' report with her 2 leads; 2 leads near Barst as quest hooks (origin listen, until day 8), not in the board's pool; a Ledger line, an event banner outside the hall, missions_changed")
+	var B = load("res://scenes/world/world_map_board.gd")
+	check(B.hook_text(m0) == L.scroll_lead("Barst", 8) and B.hook_text({"origin": "bard", "hook_id": "bard_5_1", "expires_day": 8}).contains("Bard"),
+		"a lead's scroll says where it was heard and until when: '%s'" % B.hook_text(m0))
+
+	# 4. In the hall the leads come as a letter.
+	var view := Node.new()
+	view.add_to_group("mail_view")
+	root.add_child(view)
+	gm.mailbox().reset()
+	nm.clear_banners()
+	gm.send_to_listen(9701, "lw_town")
+	var e2: Dictionary = gm.active_missions[0] if gm.active_missions.size() == 1 else {}
+	gm.active_missions.clear()
+	var rep2: Dictionary = gm._resolve_listen(e2, [0.0]) if not e2.is_empty() else {}
+	var letters: Array = gm.mailbox().letters.duplicate()
+	check(letters.size() == 1 and letters[0].get("cap") == "Leads" and (letters[0].get("contracts", []) as Array).size() == 2
+		and letters[0].get("action") == "map" and str(letters[0].get("title", "")).contains("Ada") and _t38_banners(nm).is_empty()
+		and (rep2.get("leads", []) as Array).size() == 2,
+		"in the hall the leads come as one letter (Leads, the two contracts, Show on the map), no banner")
+	view.free()
+	gm.mailbox().reset()
+
+	# 5. A lead's window passes: the Ledger says it went cold, in its own words (not the Bard's).
+	capture.lines.clear()
+	gm.current_day = 9
+	gm._expire_quest_hooks()
+	var cold: Array = capture.lines.filter(func(l): return str(l).begins_with("The lead from Barst,"))
+	check(cold.size() == 4 and wm.world_map.filter(func(x): return x.get("active_mission") is Dictionary).is_empty()
+		and gm.quest_hooks.all(func(h): return h.get("state") == "expired"),
+		"past day 8 the four leads leave the map, each with a Ledger line in Listen for work's words %s" % [cold])
+
+	# 6. The board posts contracts_per_posting; opening an empty board refills it only on Day 1.
+	gm.current_day = 4
+	dm.game_config["contracts_per_posting"] = [3, 3]
+	gm.refresh_available_missions()
+	var three: int = gm.available_missions.size()
+	dm.game_config["contracts_per_posting"] = [5, 1]
+	gm.set("_listen_warned", false)
+	var fallback_lo: int = gm.contracts_this_posting(0.0)
+	var fallback_hi: int = gm.contracts_this_posting(0.999)
+	dm.game_config.erase("contracts_per_posting")
+	var zsrc := FileAccess.get_file_as_string("res://scripts/game/zone_interactions.gd")
+	check(three == 3 and fallback_lo == 2 and fallback_hi == 4 and _func_body(zsrc, "open_mission_board").contains("GameManager.current_day <= 1"),
+		"a posting is contracts_per_posting contracts (3 of [3, 3]); a bad range falls back to 2-4; an empty board refills on open only on Day 1")
+
+	# 7. The map: a town's scroll sends the one free adventurer; its hover says who is there.
+	gm.available_missions = []
+	for x in wm.world_map:
+		x["active_mission"] = null
+	gm.quest_hooks = []
+	gm.current_day = 5
+	var board: Control = (load(WORLD_MAP_BOARD_PATH) as PackedScene).instantiate()
+	var layer: CanvasLayer = board.attach_to(root)
+	board.open_mission_board()
+	await process_frame
+	board._show_bubble(town, Vector2(10, 10))
+	var hover_before: String = board._bubble_mission.text
+	board._open_listen_scroll(town)
+	var wrapper: Control = board._detail_panel
+	var titles: Array = wrapper.find_children("*", "Label", true, false).map(func(l): return (l as Label).text) if wrapper != null else []
+	var picked_one: bool = board._accept_btn != null and board._accept_btn.visible and not board._accept_btn.disabled and board._listen_pick == 9701
+	board._on_listen_pressed()
+	var out_now: bool = gm.listener_at("lw_town") == "Ada" and board._detail_panel == null
+	board._show_bubble(town, Vector2(10, 10))
+	var hover_after: String = board._bubble_mission.text
+	board._open_listen_scroll(town)
+	var no_send: bool = board._accept_btn != null and not board._accept_btn.visible
+	board._close_detail_panel()
+	board._close()
+	await process_frame
+	check(hover_before == L.hover_text() and titles.has(L.scroll_title("Barst")) and picked_one and out_now
+		and hover_after == L.busy_text("Ada", "Barst") and no_send and not is_instance_valid(layer),
+		"the map: hovering a town says how to send someone; its scroll (%s) picks the only free adventurer, Send sends her; then the town says she's there and offers no Send" % [titles.slice(0, 1)])
+
+	# 8. The Reveal: the listener's own panel, no roll.
+	var mb: Node = (load("res://scenes/ui/MorningBriefing.tscn") as PackedScene).instantiate()
+	root.add_child(mb)
+	mb.reports = [rep]
+	mb.current_report_index = 0
+	mb._display_report(rep)
+	var res_text: String = mb.result_label.text
+	var det_text: String = mb.details_label.text
+	var btn: String = mb.continue_button.text
+	mb.free()
+	check(res_text == L.reveal_result(2) and det_text.begins_with("Heard in Barst:") and not det_text.contains("Roll") and btn == "Begin the Day",
+		"the Reveal: '%s', where and what she heard, no roll; the day begins after it" % res_text)
+
+	gm.active_missions = []
+	_t28_restore(snap, gm, wm, dm)
+	ss.run_active = ss_saved[0]
+	gm.set("_listen_warned", false)
+	capture.free()
+	nm.clear_banners()
 	print("")
