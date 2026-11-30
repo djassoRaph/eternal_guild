@@ -111,6 +111,55 @@ hands; it costs gold and time, not new gameplay verbs. **Scope note: this is
 one production-choice screen and three resource lines, not a farm sim. If it
 grows past that, cut it.**
 
+**The master's dojo (⚑ IDEA, 2026-11-30, Raphael: "somewhere down the line in
+the story a master will want to open a dojo in the area", a quest line or a
+random event, "to help build like the farm"; rules added the same day).** A
+travelling master runs a dojo near the guild. Raphael's rules:
+
+- **Only if the map has one.** The dojo is a place on the world map, a hex,
+  not a building at the tavern (a new World Gen v2 monument kind beside the
+  watchtower and the Hermit's Tower). The map is generated once at New Game,
+  so a run either has a dojo near the guild or it doesn't: no dojo, no master.
+  The map table's "Work nearby" lines can show it when the player picks where
+  to start.
+- **The agreement waits for reputation.** Once the guild reaches a reputation
+  tier, the master offers an agreement: the guild's low-level recruits go
+  through him first (Raphael: "so low level guys go through him first to clear
+  out low level individuals"). **He trains them and weeds them out** (decided
+  2026-11-30): a new recruit below a set level spends some days at the dojo
+  before taking contracts and comes back stronger; the ones who can't take it
+  wash out and leave the guild (they leave; nobody dies at the dojo).
+- **Optional.** The player can refuse the agreement, or end it later, and play
+  the whole run without it. Nothing forces a recruit through the dojo.
+- **How he first shows up.** He can visit early as one of the hall's
+  disturbances (Story 14.4; those only come while reputation is under 50, so
+  this is him sizing up the guild before any agreement is possible), or
+  through rumours about the dojo hex. A short quest line can lead up to the
+  agreement: clear the ground round the dojo, fetch what he needs.
+
+⚑ Also open: which tier (suggestion: Trusted, 50, right after his early
+visit); what the agreement costs (a fee per recruit, or a share of their first
+pay); how many days the training takes and what it raises; who the master is
+(an original character; homage candidates: the dojo of masters from *Kenichi:
+The Mightiest Disciple*, or the old master from *Dragon Ball*, by the rules of
+`10_HOMAGE_CAST.md`). **Same scope rule as the farmland: one place on the map,
+one quest line and one agreement, not a training sim.**
+
+**The tournament (⚑ IDEA, 2026-11-30, Raphael: "like dragon ball, you can send
+out your best adventurer to the 'tournament' of the year").** Once a year a
+fighting tournament is held in the land's city (World Gen v2's `city`), and the
+guild may send one adventurer, usually its best. Proposal: it is a special
+contract on the board, so it uses the normal dispatch (`send_on_mission`) and
+comes back at the Reveal like any other, the Bard telling the fights (Story
+9.5). The fighter is away for the travel and the bouts, so the guild works
+without its best for a few days; that is the price. A win brings gold and a lot
+of reputation; a bad loss means injury, not death (⚑ proposal). Optional, like
+the dojo. The wink is in `10_HOMAGE_CAST.md` §4. ⚑ Open: the game counts days,
+not years, so "once a year" needs a rule (a fixed day every N days, or once a
+run); who may enter (one fighter, or a pair); whether a dojo-trained recruit
+can enter. **Scope rule: one contract type and one date, not a fighting
+game.**
+
 **Endgame of a run.** The Hidden missions converge on a Prior site. Den Fa
 turns the hourglass. One adventurer — the player chooses, or the story does —
 steps forward. The next settlement unlocks. The tavern empties; the fire goes

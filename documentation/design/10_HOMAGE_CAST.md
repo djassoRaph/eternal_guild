@@ -232,6 +232,28 @@ detail), where they appear **in the game** with a sample line or two, and what w
     that's a twist is Raphael's call.
 - **Never:** anything else from it (the source is adult-rated; we take only the builder's angle).
 
+### 3.15 The Faraway Paladin → Tobin, Raised by the Dead (rare applicant)
+
+*(Added 2026-11-30 at Raphael's request.)*
+
+- **Archetype:** a young man raised by the dead in a ruined city, sent out by them to live the life
+  they lost. Gratitude, faith, a good person on purpose. It fits the game's cosy-about-death tone
+  (Story Bible §6) and the legacy loop: the dead handing someone on.
+- **Look:** a tall, broad young man with a kind, plain face, simple travelling clothes over
+  old-fashioned mail too fine for him, a round shield and a plain mace.
+- **Wink:** he was brought up by three of the city's dead: a warrior's bones, a priestess, and a
+  ghost who taught him his letters. He talks about them the way other people talk about their
+  parents.
+- **Our own tie-in (⚑ proposal):** the ruin he grew up in is Prior stonework, so he can read a few
+  words of the teal runes that nobody living can (Story Bible §1).
+- **In the game:** a rare applicant (needs the "named applicant" rule, §5). A trait for him: the
+  demon crypt contracts (landmark) frighten him less than anyone, and he says a prayer for whatever
+  is down there.
+  - *"My father was a skeleton. He was a very good father."*
+  - *"They told me to go and live. So here I am. Is there work?"*
+- **Never:** names (his, his three guardians', the god's, the dead city's), his guardians' looks
+  copied, his named weapon.
+
 ---
 
 ## 4. Other nods (not characters)
@@ -243,6 +265,10 @@ detail), where they appear **in the game** with a sample line or two, and what w
     the game).
   - A rare artifact: a chest that walks on many small legs and follows whoever found it.
 - **Dwarf Fortress:** a lore grave for a dwarf named Urist, the community's in-joke name.
+- **Dragon Ball: the yearly tournament** (Story Bible §5, ⚑ IDEA 2026-11-30, Raphael: send your
+  best adventurer to the tournament of the year). The tournament itself is ordinary fantasy; the
+  one wink is among the entrants: an old man in an obvious false beard who fights exactly like the
+  dojo master. Never: the tournament's name, names, energy blasts, spiky hair, an orange gi.
 
 ---
 
