@@ -1,8 +1,9 @@
 # Eternal Guild — The Town Layout Plan (outside, v2)
 
 **Status: PLAN, 2026-11-30.** Raphael picks a direction first (§8), then the build goes one slice at
-a time (§6). **2026-12-01: the camera is picked ("Perspective") and step 1 is built (§5.1), not
-committed yet.** The layout questions are still open.
+a time (§6). **2026-12-01: the camera is picked ("Perspective") and step 1 is built (§5.1,
+committed 8858e91). The layout questions (§8) are settled the same day: this layout at full size,
+the square moved east, the airship port on the south-east bluff, the fountain kept.**
 
 Raphael, 2026-11-30: the outdoor town is too cramped; he wants it spread out like a real village
 (four reference images, §2) and a better camera while walking around outside.
@@ -312,16 +313,32 @@ per place (the square, the bridge, the ruins vista as Area3D triggers; a nice la
 
 ## 8. Open questions for Raphael
 
-1. **The layout:** this one, a smaller variant (0.8×), or a different arrangement (say, the river
-   on the other side of the tavern)?
+*Answered 2026-12-01 by Claude at Raphael's request ("answer the town layout questions in §8"),
+except 2, which is his; **Raphael kept all four the same day ("Keep them").** §8 is settled.*
+
+1. ~~**The layout:** this one, a smaller variant (0.8×), or a different arrangement (say, the river
+   on the other side of the tavern)?~~ **This one, at full size (200 × 160 m).** It fits all four
+   references' rules and keeps the tavern where it is. Its walks are short: 12 s from the door to the
+   square, 16 s to the ruins. The 0.8× variant stays the fallback, used only if the performance
+   measure (P1) fails or the walks feel long in play. Moving the river to the tavern's side would cut
+   the tavern off from the town and from the view down the road that the title screen shows.
 2. ~~**The camera:** perspective (recommended) or the orthographic fallback?~~ **Perspective**
    (Raphael, 2026-12-01; built, §5.1).
-3. **The square moves 18 m east,** to give the riverside room. OK?
-4. **The airship port:** on the south-east bluff (the sketch), or near the tavern (the guild's own
-   mooring)?
-5. **The square's centre:** keep the fountain, or an old Prior pillar like the map's towns
+3. ~~**The square moves 18 m east,** to give the riverside room. OK?~~ **Yes, to (36, 4).** The
+   river widens from 3 m to 7–9 m and gets a bank, so a square at today's (17.5, 8) would sit on the
+   new bank. Nothing pins it there: slice 3 re-places the villagers, the cat, the props and the tests
+   anyway, and the tavern, its door and the spawn don't move.
+4. ~~**The airship port:** on the south-east bluff (the sketch), or near the tavern (the guild's own
+   mooring)?~~ **The south-east bluff.** It balances the map (the ruins north-west, the church
+   north-east, the port south-east, the tavern west), gives the south lane somewhere to go, and
+   leaves Tavern Hill to its fields (after the grant, `12_FARM_AND_BREWING.md`), the cemetery and the
+   ruins' track. A guild mooring by the tavern can come later as an upgrade if dispatch ever flies.
+5. ~~**The square's centre:** keep the fountain, or an old Prior pillar like the map's towns
    (`d20_prior_pillar`, which `town_b` already puts by its church)? The pillar would tie the town to
-   the Hourglass Pillar in the hall.
+   the Hourglass Pillar in the hall.~~ **Keep the fountain** (E21, in game). References A and D both
+   centre their squares on one. And since 2026-12-01 the Prior Ruins are the dungeon-like
+   pillar-chapel (E30): one big Prior pillar on the ridge reads stronger than a second one in the
+   square.
 
 ---
 
