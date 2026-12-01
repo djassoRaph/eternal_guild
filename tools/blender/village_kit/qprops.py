@@ -102,9 +102,10 @@ def lathe(name, profile, loc, material, coll, seg=16, rot=0.0, cap_top=True, cap
     return _obj(name, bm, material, coll, loc, rot)
 
 
-def blob(name, radius, squash, loc, material, coll, seed=0, rough=0.25):
+def blob(name, radius, squash, loc, material, coll, seed=0, rough=0.25, subdiv=2):
+    """subdiv 2 = 80 tris (the default everywhere); 1 = 20 tris for small, many pieces (qfarm's hop cones)."""
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=radius)
+    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=radius)
     off = Vector((seed * 3.1, seed * 1.7, 0.4))
     for v in bm.verts:
         n = noise.noise(v.co * 1.6 + off)

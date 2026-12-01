@@ -144,7 +144,7 @@ tavern stands apart on its rise above a winding road.** v2 keeps it there and ma
 | # | District | What's in it | Assets: have / new |
 |---|---|---|---|
 | 1 | **Tavern Hill** (plateau, y 0) | the tavern where it is, its yard, the two plots as a kitchen garden, two walled fields, an orchard. An open meadow between the tavern and the river keeps the view down to the town | have: tavern, plots, nature kit (orchard = small broadleaf) · new: low stone walls |
-| 2 | **Ruin Ridge** (+8 m, north-west) | the **Prior Ruins** on a rocky ridge, reached by a track past the cemetery clearing (gen_town's planned memorial). Landmark 1, and the story's own ruins next to the tavern (World Gen v2 reserves them beside it) | have: `d1_prior_ruins` (check scale) · new: ridge cliff in the terrain |
+| 2 | **Ruin Ridge** (+8 m, north-west) | the **Prior Ruins** on a rocky ridge, reached by a track past the cemetery clearing (gen_town's planned memorial). Landmark 1, and the story's own ruins next to the tavern (World Gen v2 reserves them beside it). **2026-12-01 (Raphael): a dungeon-like building, a large pillar-chapel; adventurers come and go from it** (E30) | new: E30, the ridge cliff in the terrain |
 | 3 | **The river** | 7–9 m wide, winding; a **waterfall** off the north cliff into a pool; a **stone arch bridge** on the tavern road; a plank **footbridge** by the mill for a walking loop | have: plank bridge (`a6_bridge`) · new: stone bridge, waterfall FX, the river bed in the terrain |
 | 4 | **Market square** | radius 12 m (today 7), moved 18 m east to (36, 4) so the riverside has room; fountain, six coloured market tents, lamps round the rim, the **town hall with a tower** on its north side | have: fountain, tents (KayKit, placeholder) · new: town hall, coloured tents |
 | 5 | **Mill quarter** | smithy, watermill on the river, sawmill by the waterfall | have: smithy, watermill · new: sawmill (kitbash) |
@@ -314,10 +314,176 @@ per place (the square, the bridge, the ruins vista as Area3D triggers; a nice la
 
 1. **The layout:** this one, a smaller variant (0.8×), or a different arrangement (say, the river
    on the other side of the tavern)?
-2. **The camera:** perspective (recommended) or the orthographic fallback?
+2. ~~**The camera:** perspective (recommended) or the orthographic fallback?~~ **Perspective**
+   (Raphael, 2026-12-01; built, §5.1).
 3. **The square moves 18 m east,** to give the riverside room. OK?
 4. **The airship port:** on the south-east bluff (the sketch), or near the tavern (the guild's own
    mooring)?
 5. **The square's centre:** keep the fountain, or an old Prior pillar like the map's towns
    (`d20_prior_pillar`, which `town_b` already puts by its church)? The pillar would tie the town to
    the Hourglass Pillar in the hall.
+
+---
+
+## 9. The item list: everything 3D the town needs, and who makes it
+
+*Added 2026-12-01 (Raphael: "plan the items for the town layout so we have all the 3D Godot Blender
+stuff").* One row per item, grouped by kind. IDs reuse the BMAD asset catalogue
+(`F:\bmad - shiningsun desktop\_bmad-output\planning-artifacts\asset-catalogue.md` §4–§7: A = tavern
+exterior, E = town, C = map); new items continue at **E23**. `09_ASSET_INVENTORY.md` §2 carries the
+same IDs as its checklist.
+
+### 9.1 What the tools can do today (checked 2026-12-01)
+
+- **Blender 4.5.2** is connected through MCP for Blender, but its add-on is behind (protocol 15 vs 17:
+  `uvx mcp-for-blender install-addon`, then re-enable it). **Every asset library (Poly Haven,
+  Sketchfab, Poly Pizza) and every generator (Tripo, Hunyuan3D, Hyper3D, Meshy) is switched off.**
+  So every row below is a **scripted build** (route R1): Quaternius kit pieces assembled by the
+  `tools/blender/village_kit/` scripts, plus the `qprops` primitives (box, lathe, blob). Libraries or
+  Tripo are options only if he switches them on (§9.9).
+- **The two kits are much bigger than what we use.** *Medieval Village MegaKit*, 176 pieces in
+  `eternal_guild_art/downloads/quaternius/village/glTF/`: `Roof_Tower_RoundTiles`, `Wall_Arch`,
+  14 `Stairs_Exterior_*`, `Prop_WoodenFence_*`, `Prop_MetalFence_*`, `Prop_ExteriorBorder_*` (low
+  walls), `Prop_Wagon`, `Prop_Vine*`, balconies, `Roof_Wooden_2x1_*` (shed roofs), 8 door types.
+  *Stylized Nature MegaKit*, 68 pieces, of which we use 22. Unused: `TwistedTree_3-5`,
+  `DeadTree_4-5`, `Bush_Common_Flowers`, flowers, short and tall grass, clover, mushrooms, 11 pebbles,
+  10 `RockPath_*` stepping stones, `Plant_7`.
+- **Builders already written:** `qhouse` (any house size on the 2 m grid, 1–3 storeys, stone /
+  plaster / timber), `qshops` (smithy, pottery, `logpile`), `qmill` (mill house, **a separate wheel
+  object**, fountain), `qfarm` (**fenced hop yard, kitchen garden with a scarecrow, hay bale**; written
+  for Story 25.36, never exported), `qprops` (anvil, forge, barrels, rack, grindstone, pots, shelves,
+  kiln), `qrough` (the rough pass), `qexport`, `qtavern`.
+- **Python writes glTF without Blender:** `gen_town.py` already writes the street ribbons. The old
+  terrain builder (`a6_builder.py`, outside the repo) depends on a deleted scratch path and the
+  tavern builder. **v2 writes the terrain from Python too**, a height grid straight to glTF, so it's
+  re-runnable with no Blender in that loop.
+- **The weight of the kit buildings** (measured): houses H01–H12 run 17k–88k tris (mean 42k; H05 88k),
+  the smithy 41k, the pottery 29k, the watermill 46k, the tavern 88k, and trees 3k–9.5k (twisted
+  trees 9.5k). The catalogue's contract says ≤ 8,000 for a walkable building; the rough pass
+  densifies the edges. Godot already makes LODs for these imports (`meshes/generate_lods=true`,
+  checked on H05 and Pine_1). v2 has ~43 buildings (~1.6M tris) and ~1,000 trees, so **budget and LOD work is an item of its
+  own (P1–P4)**, measured, not guessed.
+
+**Where things go.** Kit-built buildings: a function in `tools/blender/village_kit/`, exported to
+`assets/environment/village_kit/S_<name>.gltf` (like `S_smithy`). Small kit pieces we place in
+bulk (fences, walls, stairs): `village_kit/P_<name>.gltf`. Extra nature pieces: `nature_kit/`. New
+bespoke models: `assets/environment/custom/<id>_<name>.gltf`. Every building: group `village_kit`,
+a box collider (`Body`), `roof_tint` and `glow` metadata (the look tints and lights it, and the
+camera's fade knows it).
+
+### 9.2 Ground and water
+
+| ID | Item | Have | How it's made | Size · budget | Slice |
+|---|---|---|---|---|---|
+| A6 v2 | **Terrain v2**: the tavern plateau (y 0), the valley (−3), Ruin Ridge (+8, a rocky cliff face), Church Hill (+5), the airship bluff (+3), the north highland and the waterfall cliff, the river bed cut from the spline, the plunge pool | v1 (170 × 144 m, 16k tris) | **Python**: `exterior_terrain_v2.py` (h(x, z), from the sketch's numbers) → `terrain_v2.py` writes the glTF directly: a 1 m grid where you walk, 4 m in the backdrop; meshes `terrain` (grass), `terrain_cliff` (new: rock), `terrain_water`; a coarser `-colonly` copy for the collider. **Godot**: swap `Terrain/TerrainMesh`; the heightfield fixture re-written | 280 × 240 m (200 × 160 walked + backdrop) · ≤ 90k tris | 3 |
+| A6 v2 | **Road ribbons v2**: cobbled main road and square, dirt lanes, tracks | v1 (`a6_town_streets`) | **Python** (`gen_town` `write_streets` pattern) from the road splines: meshes `terrain_paths` (cobble), `terrain_dirt` (new), `terrain_track` (new) · **Godot**: `exterior_look` GROUND maps the two new names to a dirt material | ≤ 20k tris | 3 |
+| E23 | **The river's flow**: water that moves downstream | `ext_water` shader (still) | **Python**: the water mesh's UVs run along the spline · **Godot**: `ext_water` scrolls along UV.y; faster at the falls | — | 3 |
+| E24 | **Waterfall**: a sheet of water off the north cliff into the pool, foam and mist | — | **Blender** (`qwater.py`, new; primitives): a curved, segmented sheet with UVs down the fall, a foam ring · **Godot**: `ext_waterfall.gdshader` (scroll + streaks), `GPUParticles3D` mist, a sound emitter; `scenes/world/props/Waterfall.tscn` | 6 m wide × 9 m fall · ≤ 2k tris | 6 (a plain sheet in 4) |
+| E25 | **River banks**: stepping stones by the footbridge, pebbles and rocks along the banks, cliff boulders | `Rock_Medium_1-3` | **Blender**: export the unused `RockPath_*` and `Pebble_*` (`qexport` list) · **Python** scatters them along the banks · **Godot**: MultiMesh | ≤ 600 tris a piece | 3 |
+
+### 9.3 Crossings
+
+| ID | Item | Have | How it's made | Size · budget | Slice |
+|---|---|---|---|---|---|
+| A6b | **Stone arch bridge** on the tavern road | — (`a6_bridge` is a plank footbridge) | **Blender** (`qbridge.py`, new): one or two arches (a `qprops.lathe`-style arch ring in `MI_RockTrim` stone), a deck of `Floor_UnevenBrick` tiles, `Prop_ExteriorBorder` parapets, the rough pass; a `-colonly` ramp and deck | 12 × 4 m · ≤ 12k | 4 |
+| A6 | **Plank footbridge** by the mill | `a6_bridge` (7.7 m) | reuse, stretched to 11 m in Godot (or re-exported 11 m long from `qbridge`) | — | 3 |
+| E26 | **Church stair**: ~20 steps up Church Hill, with landings | — | **Blender** (`qcivic.py`): chained `Stairs_Exterior_Straight` + `_Platform` pieces, border walls · **Python** cuts the hill to fit · a `-colonly` ramp so the player walks it | 3 m wide, 10 m run | 5 |
+
+### 9.4 Buildings
+
+| ID | Item | Have | How it's made | Size · budget | Slice |
+|---|---|---|---|---|---|
+| E11 | Houses H01–H12 | ✔ (only 3 used today) | re-placed by `gen_town_v2.py`, all 12 variants; bigger ones near the square | as built | 3 |
+| E7 / E19 / E20 / E21 | Smithy, pottery, watermill, fountain | ✔ | re-placed (the mill's wheel in the new river) | as built | 3 |
+| A1 | The guild tavern | ✔ | **stays exactly where it is** | 88k | — |
+| E27 | **Town hall + clock tower** on the square's north side | — | **Blender** (`qcivic.py` `town_hall`): `qhouse` 12 × 8, 2 storeys (stone ground floor, timber above, the big round door facing the square), a 4 × 4 tower of 4 storeys with `Roof_Tower_RoundTiles`, a clock face (lathe disc), a balcony; the rough pass · `glow` at the door | 13 × 9 m, tower 16 m · ≤ 30k after decimation | 5 |
+| E5 | **Church + bell tower** on Church Hill | — | **Blender** (`qcivic.py` `church`): an 8 × 14 stone nave (`Wall_UnevenBrick_Window_Thin_Round`, a round door), a 4 × 4 bell tower with `Roof_Tower_RoundTiles`, a bell (lathe); concept first (n8n, §9.8) | 8 × 15 m, tower 18 m · ≤ 30k | 5 |
+| E17 | **Town gate + toll post** on the east road | — | **Blender** (`qcivic.py` `gate`): two 4 × 4 stone towers (3 storeys, tower roofs), a `Wall_Arch` span with a walkway, banner cloths (planes, the town's colour), wall stubs, a small toll booth (`qhouse` 4 × 4, 1 storey) | 14 m across, 12 m tall · ≤ 25k | 5 |
+| E28 | **Sawmill** by the waterfall | — | **Blender** (`qmill.py` `sawmill`): an open shed (`Corner_Exterior_Wood` posts, `Roof_Wooden_2x1_*`), a saw bench and blade (`qprops`), log piles (`qshops.logpile`), a second wheel (`qmill.wheel_object`, turned by `water_wheel.gd`) | 9 × 6 m · ≤ 15k | 5 |
+| E29 | **Barn + farmstead** | — | **Blender** (`qfarm.py` `barn`): a 10 × 6 timber barn (`Wall_Plaster_WoodGrid`, `Door_8_Round`, a 6 × 10 roof), hay bales (`qfarm.haybale`), a cart (`Prop_Wagon`) | 11 × 7 m · ≤ 15k | 5 |
+| E30 | **Prior Ruins: a dungeon-like building, a large pillar-chapel**, on Ruin Ridge. Raphael, 2026-12-01: *"the prior ruins will have something else rather than an hour glass; it'll be a dungeon like building, adventurers will come and go from it, like a large pillar/chapel."* So: no Hourglass twin. A big old Prior structure, half pillar and half chapel, with an entrance that leads down into the dark, where adventurers walk in and out | the map's `d1_prior_ruins` is 1.7 m across (map scale) | **Concept first** (n8n, §9.8), then **Blender** (`qruins.py`, new): Prior stone (`Wall_UnevenBrick`, `Wall_Arch`, the rough pass), the pillar-chapel body, a large doorway and a stair down, rubble round it; a `spawn_point` / `interact_point` empty at the door for the adventurers coming and going. **Open:** how it ties to dispatch (who walks in and out, and when), and to the catalogue's F section (the dungeon and dig under the tavern) | large, readable from the square; size from the concept · ≤ 30k | 4 |
+| E22 / C15 | **Airship port + the airship** | — | **Blender** (`qport.py`, new): a 14 m timber mooring mast (lattice posts and braces, a platform, `Stairs_Exterior` up it), a deck on stilts (`Floor_WoodDark`, `Prop_Support`), gangway, cargo (crates, sacks); the ship: an envelope by `qprops.lathe`, a gondola from kit floors and walls, rigging lines. **Concept first** (n8n); Tripo only if he switches it on · **Godot**: `airship_bob.gd` (a slow bob and sway), rope `Path3D`/lines to the mast | mast 14 m; ship 26 × 7.5 m · ship ≤ 20k, mast ≤ 8k | 5 (last) |
+| E1 | **Cemetery walls + gate** (the clearing is already reserved) | — | **Blender**: `Prop_ExteriorBorder` ring + a gate from `Prop_MetalFence_Ornament` · the gravestones are Epic 19's (E2/E3), not this plan's | r 8 m · ≤ 5k | 4 |
+
+### 9.5 Edges, fences and farmland
+
+| ID | Item | Have | How it's made | Size · budget | Slice |
+|---|---|---|---|---|---|
+| E31 | **Low stone walls** (field walls, the church yard, the cemetery) | kit piece, not exported | **Blender**: export `Prop_ExteriorBorder_Straight1/2` + `_Corner` as `P_` pieces · **Python** lays them along polylines (2 m steps, slight jitter) · **Godot**: MultiMesh per piece; a thin box collider per run | ≤ 400 tris a piece | 3 |
+| E32 | **Wooden fences** (pasture, yards, gardens) | kit pieces + `qfarm.fence` | **Blender**: export `Prop_WoodenFence_Single` / `_Extension1/2` · **Python** along polylines, gates left open | ≤ 300 a piece | 3 |
+| E33 | **Hedgerows** along the south fields | `Bush_Common` | **Python** rows of `Bush_Common` / `Bush_Common_Flowers` (exported) · MultiMesh | — | 3 |
+| E14 | **The guild's hop yard + kitchen garden** (the walled fields by the tavern) | `qfarm.hopyard` / `garden` / `haybale` written, never exported. **Built and rendered 2026-12-01**, then **refined the same day** (Raphael: "it's cute, but we need to refine it a little bit"): the wood is the kit's textured `MI_WoodTrim` (UVs mapped onto the trim sheet's wood bands, `_wood_uv`), the fence is the kit's `Prop_WoodenFence` (the town's fence, E32) with a gate standing open, posts and poles lean a few degrees, the hop rows are hilled, two leaf greens and clusters of cones, plank-edged beds of mounded soil, two-tone cabbages, pumpkins with stems, a water butt by the gate, rolled and twined hay bales. Now 21,352 tris (hop yard), 4,660 (garden), 576 (a bale). Render `11_town/11_town_qfarm.jpg` (the game camera's angle). Leaves, soil and crops keep flat colours (`F_*`) | **Blender**: export `qfarm` (`S_hopyard`, `S_garden`, `S_haybale`), joined into one mesh each · **Godot**: the `F_*` materials need entries in `exterior_look`'s `KIT_TINT` (it tints the kit's `MI_*` / `P_*` and nature materials, so the wood and fence are already covered) · replaces the two brown placeholder plots | 6 × 6 m each · ≤ 22k | 4 |
+| E44 | **Crop fields** (wheat, cabbage rows) on the south and east fields; static dressing (the catalogue's E13 is the crops' growth states, `12_FARM_AND_BREWING.md` §4) | stub boxes | **Blender**: two or three crop clumps (`qfarm`-style primitives, ≤ 300 tris) · **Python** fills each field polygon along its row angle · **Godot**: MultiMesh, visibility range ~60 m | — | 6 |
+| E16 | **Orchards** (west of the tavern, south of the square) | `CommonTree_*` | **Python** grid of `CommonTree_*` scaled ~0.55 and tinted · MultiMesh · fruit later | — | 3 |
+| E34 | **Pasture** dressing | — | fences (E32) + hay bales (`qfarm.haybale`); animals later, if wanted | — | 6 |
+
+### 9.6 Street life and the square
+
+| ID | Item | Have | How it's made | Size · budget | Slice |
+|---|---|---|---|---|---|
+| E35 | **Coloured market stalls** round the fountain (6) | KayKit tent (placeholder) | **Blender** (`qstreet.py`, new): 4 posts, a striped canvas roof (a curved plane, stripes in a texture), a counter with goods (`Prop_Crate`, `qprops.pot`, barrels); one model, colour per stall via `roof_tint`-style metadata | 3 × 3 m · ≤ 3k | 5 |
+| E36 | **Lamp posts and lanterns** along the tavern road, the main road and the square | code placeholders in `exterior_look` | **Blender** (`qstreet.py`): an iron post and lantern (emissive glass) · **Python** writes the points along the road splines · **Godot**: `exterior_look` puts the model where its placeholder was and keeps its light and flicker | 3 m · ≤ 600 | 5 |
+| E10 | **Notice board** on the square (contracts, "Listen for work") | — | **Blender** (`qstreet.py`): a roofed board on two posts with pinned papers; an `interact_point` empty | 2 × 2.5 m · ≤ 1.5k | 5 |
+| E12 | Street props: carts, crates, barrels, sacks, wheelbarrow | KayKit + kit `Prop_Wagon` / `Prop_Crate` | re-placed by `gen_town_v2.py` (by the smithy, the mill, the stalls, the gate) | ✔ | 3 |
+| E37 | **Benches, flower boxes, vines** on house fronts | kit `Prop_Vine*`, nature flowers | **Blender**: a bench (`qprops.box`); export the vines and flowers · **Python** sprinkles them on lots by the square | ≤ 500 | 6 |
+
+### 9.7 Nature, Godot systems and performance
+
+| ID | Item | How | Slice |
+|---|---|---|---|
+| N1 | **Forest in clumps** (~1,000 pieces): pines on the ridge and highland, broadleaf lower down, clearings | **Python** (the sketch's clump scatter) → MultiMesh per piece type; trunk colliders only within 4 m of a path or field | 3 |
+| N2 | **Ground scatter**: grass, flowers, clover, mushrooms by paths and fences | export the unused nature pieces; **Python** scatter; MultiMesh with a ~30 m visibility range | 6 |
+| G1 | **`gen_town_v2.py`**: writes ExteriorWorld v2 from `town_v2_plan.py`: buildings (the sketch's lot placer), the specials, MultiMesh data, the walls, villagers' posts and loops, the cat's stroll; the tavern, door and spawn untouched; its own base (not d97b977) | 3 |
+| G2 | **`exterior_look` v2**: ground materials for dirt and cliff rock; roofs, windows and door glows for the new buildings (their metadata); lamp posts from the road points | 3–5 |
+| G3 | **Villagers**: posts at the stalls, the gate, the smithy, the church; loops along the lanes (waypoints as today); a navmesh only if loops get too long to hand-place | 3 |
+| G4 | **Sound by place**: the river, the waterfall, the market, the smithy, the mill (`AudioStreamPlayer3D`; the sounds come from the S catalogue) | 6 |
+| G5 | **Tests**: Tests 9 / 16 / 17 / 72 and the heightfield fixture re-pointed at v2; new checks: nothing on a road or in the river, every lane reaches its landmark, the walls close the valley | 3 |
+| P1 | **Measure first**: the v2 scene's visible tris, draws and frame time at the default zoom, day and dusk (the 25.31 town budget: 200 visible / 500 shadow draws) | 3 |
+| P2 | **Visibility ranges**: buildings fade out past ~110 m, trees past ~80 m, scatter past ~30 m | 3 |
+| P3 | **Shadows** for perspective: the sun's distance and splits fitted to the 24–56 m zoom | 3 |
+| P4 | **Decimate only if P1 says so**: a Decimate (collapse) step after the rough pass in `qexport`, LOD0 ≤ 20k a house; the rough look checked side by side first | 3 |
+
+### 9.8 2D first (n8n + Gemini)
+
+Three hero pieces get a concept sheet before modelling (the house pipeline in `08_ASSET_PROMPT_PACK.md`):
+**the airship and its mooring mast** (C15/E22), **the church** (E5) and **the Prior Ruins' pillar-chapel**
+(E30, its dungeon entrance on show). The town hall and the gate can
+go straight to the kit. Prompts describe the look in our own words (the `10_HOMAGE_CAST.md` rule 4
+applies to any reference).
+
+### 9.9 Choices that change this list
+
+1. **Switch on Poly Haven** in the Blender add-on (CC0): real rock and cliff models for Ruin Ridge
+   and the waterfall cliff instead of scaled kit rocks. Free, and the add-on needs its update first.
+2. **The airship by Tripo** (image → 3D from the concept, costs credits) instead of the scripted
+   lathe-and-kit build.
+3. **The square's centre** (§8 question 5): the fountain stays, or a Prior pillar (`d20`, ground scale:
+   a new piece, in E30's Prior stone).
+
+### 9.10 In order
+
+- **Slice 3, spread out with what we have:** A6 v2 terrain and ribbons, E23 flow, E25 banks, the
+  footbridge, all 12 houses and the 4 shops re-placed, E31–E33 walls, fences and hedges, E16
+  orchards, N1 forest, G1–G3, G5, P1–P4. No new buildings, so the spacing can be judged first.
+- **Slice 4, landmarks:** A6b stone bridge, E30 ground ruins, E14 hop yard and garden, E1 cemetery
+  walls, a plain E24 waterfall sheet, grey blocks for the town hall, church, gate and airship.
+- **Slice 5, new buildings by payoff:** E27 town hall → E5 church + E26 stair → E17 gate → E35
+  stalls → E36 lamp posts → E10 notice board → E28 sawmill → E29 barn → E22/C15 airship port.
+- **Slice 6, polish:** E24 waterfall FX, E44 crops, N2 scatter, E37 dressing, E34 pasture, G4 sound.
+
+**Count:** 17 pieces to build in Blender (A6b, E1, E5, E10, E44, E14, E17, E22/C15, E24, E26, E27,
+E28, E29, E30, E35, E36, E37), 4 new Python scripts (`exterior_terrain_v2`, `terrain_v2`,
+`town_v2_plan`, `gen_town_v2`; the scatter, wall and fence layers live inside the last), 6 new
+Blender script files (`qcivic`, `qbridge`, `qport`, `qruins`, `qstreet`, `qwater`) plus additions to `qmill`,
+`qfarm` and `qexport`, and on the Godot side 2 shaders (waterfall, water flow), a waterfall scene,
+the airship bob, and `exterior_look` and the tests.
+
+### 9.11 Farming and brewing
+
+Added 2026-12-01 (Raphael: *"the growing mechanic on top of that? … the transformation of hop into
+beer. We'll need a container and all the artifacts for that too"*). The loop (plant, grow, harvest,
+brew, ferment, casks, the bar) and its 3D pieces have their own doc: **`12_FARM_AND_BREWING.md`**.
+Its §4 lists the pieces: E13 the hop yard's four growth states, H14 produce, H15 farm tools, E15 the
+brewhouse pavilion on the tavern's brewhouse wing, E38 the brew copper, E39 the mash tun, E40 the
+fermenting vats, E41 the casks and their rack, E42 the brewing tools and malt, and later E45 mead,
+E46 cider, E47 wine.

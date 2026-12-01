@@ -146,30 +146,78 @@ barrier ×2, column).
 
 ---
 
-## 2. Exterior world — `scenes/world/ExteriorWorld.tscn` (14 used)
+## 2. Exterior world — `scenes/world/ExteriorWorld.tscn` (42 files used, 2026-12-01)
+
+*Rows corrected 2026-12-01: since Story 25.35 (2026-11-04) the town and the forest are the two
+Quaternius kits (CC0), so the KayKit buildings and trees are `replaced` here (the map still uses
+them, §3). The town v2 items are in §2.1; how each is built is in `11_TOWN_LAYOUT_PLAN.md` §9.*
 
 | Asset (stock file) | Folder | Notes | Status |
 |---|---|---|---|
-| A1 The Guild Tavern (walkable) | — | replaces `building_tavern_blue` ×3 | `in game` (2026-09-25, Story 25.8: `custom/a1_guild_tavern.gltf`, 4,568 tris, solid, door faces the camera side) |
+| A1 The Guild Tavern (walkable) | — | replaces `building_tavern_blue` ×3 | `in game` (2026-09-25, Story 25.8: `custom/a1_guild_tavern.gltf`; 2026-11-05, Story 25.36: rebuilt from the kit, 88k tris; solid, door faces the camera side) |
 | A3 Yard dressing: firewood, lantern post, hitching rail, farm plots | — | backlog in `08` | `planned` (KayKit placeholders placed in Story 25.29: firewood, wheelbarrow, sacks, bucket by the plots) |
-| A6 The hill, path and town bridge | — | terrain + path + stream + bridge | `in game` (2026-09-25, Story 25.29: `custom/a6_exterior_terrain.gltf` 16,232 tris with a trimesh collider; `custom/a6_bridge.gltf` 840 tris) |
-| Village + forest layout (E11/E12 with KayKit) | — | 8 buildings round a square with the well, 22 props, 422 trees/rocks | `in game` (2026-09-25, Story 25.29; KayKit stays until the R1 remakes) |
+| A6 The hill, path and town bridge | — | terrain + path + stream + bridge | `in game` (2026-09-25, Story 25.29: `custom/a6_exterior_terrain.gltf` 16,232 tris with a trimesh collider; `custom/a6_bridge.gltf` 840 tris; 2026-11-04: the street ribbons `custom/a6_town_streets.gltf`) · v2 planned (§2.1) |
+| E11 Village (Story 25.35) | village_kit | 16 houses on a street grid (H01, H08, H11 of the 12 variants), roofs in many colours | `in game` (2026-11-04) |
+| E7 / E19 / E20 / E21 Smithy, pottery, watermill, fountain | village_kit | `S_smithy`, `S_pottery`, `S_watermill` (its wheel turned by `water_wheel.gd`), `S_fountain` | `in game` (2026-11-04) |
+| Houses H01–H12 | village_kit | rough-baked, 17k–88k tris each; 9 variants not placed yet | `exported` (3 `in game`) |
+| Forest | nature_kit | all 22 exported pieces, 522 placed (46 more in the raw kit) | `in game` (2026-11-04) |
 | `building_tavern_blue` | hexagons/blue | replaced by A1 | `replaced` (2026-09-25; file kept on disk) |
-| `building_blacksmith_blue` | hexagons/blue | also map | `stock` |
-| `building_home_A_blue` | hexagons/blue | also map + hexworld | `stock` |
-| `building_market_blue` | hexagons/blue | also map | `stock` |
-| `building_watermill_blue` | hexagons/blue | also map | `stock` |
-| `building_well_blue` | hexagons/blue | exterior only | `stock` |
-| `rock_single_A`, `rock_single_B` | hexagons/nature | shared with map kit | `stock` |
-| `tree_single_A`, `tree_single_B` | hexagons/nature | shared with map kit | `stock` |
-| `barrel` | hexagons/props | | `stock` |
-| `crate_A_big` | hexagons/props | | `stock` |
-| `tent` | hexagons/props | | `stock` |
-| `barrel` | furniture | no longer in the tavern (the rebuild of 2026-11-29 took the hall's out) | `stock` |
+| `building_blacksmith_blue`, `building_home_A_blue`, `building_market_blue`, `building_watermill_blue`, `building_well_blue` | hexagons/blue | the map still uses the first four | `replaced` here (2026-11-04, Story 25.35) |
+| `rock_single_A/B`, `tree_single_A/B` | hexagons/nature | shared with the map kit | `replaced` here by the nature kit (2026-11-04) |
+| `barrel`, `crate_A_big`, `crate_open`, `tent`, `sack`, `wheelbarrow`, `bucket_empty`, `resource_lumber` | hexagons/props | street life and the tavern yard | `stock` |
+| `barrel` | furniture | by the tavern (the hall's went with the 2026-11-29 rebuild) | `stock` |
 
-Note: the exterior uses the **map-scale** KayKit buildings scaled up ×3. Once the map kit is
-remade (wave 3), decide whether the exterior gets its own full-size buildings or keeps scaled
-map pieces.
+Note (answered 2026-11-04, T-1): the exterior has its own full-size buildings, the Quaternius kit,
+not the map's KayKit pieces scaled up.
+
+### 2.1 Town v2 (planned 2026-12-01, `11_TOWN_LAYOUT_PLAN.md` §9)
+
+IDs from the BMAD asset catalogue; new ones from E23. Route: **Py** = a Python script writes it
+(no Blender), **Kit** = Quaternius pieces assembled by a `tools/blender/village_kit/` script,
+**Prim** = scripted primitives (`qprops` style), **GD** = Godot-side (shader, particles, MultiMesh).
+
+| ID | Asset | Route | Status |
+|---|---|---|---|
+| A6 v2 | Terrain v2 (plateau, valley, Ruin Ridge, Church Hill, airship bluff, waterfall cliff, river bed) + road ribbons (cobble, dirt, track) | Py | `planned` |
+| A6b | Stone arch bridge on the tavern road | Kit + Prim | `planned` |
+| E1 | Cemetery walls + gate (the gravestones are Epic 19's) | Kit | `planned` |
+| E5 | Church + bell tower | Kit (concept first) | `planned` |
+| E10 | Notice board on the square | Prim | `planned` |
+| E13 | The hop yard's four growth states: bare, shoots, half, ripe (`12_FARM_AND_BREWING.md` §4) | Prim (`qfarm.hopyard(stage=n)`, the plants layer) | `planned` |
+| E44 | Crop clumps for the town's fields (static) | Prim + GD | `planned` |
+| E14 | The guild's hop yard + kitchen garden (+ hay bales) | Prim + Kit (`qfarm.py`, refined 2026-12-01: kit wood and fence; built and rendered in a scratch Blender scene, `11_town/11_town_qfarm.jpg`; not saved, not exported) | `planned` |
+| E16 | Orchards | GD (nature kit trees, scaled and tinted) | `planned` |
+| E17 | Town gate + toll post | Kit | `planned` |
+| E22 / C15 | Airship port (mooring mast, deck, gangway) + the airship | Kit + Prim (concept first; Tripo optional) | `planned` |
+| E23 | River flow (water moving downstream) | Py + GD | `planned` |
+| E24 | Waterfall (sheet, foam, mist) | Prim + GD | `planned` |
+| E25 | River banks: stepping stones, pebbles, boulders | Kit (nature) + GD | `planned` |
+| E26 | Church stair | Kit | `planned` |
+| E27 | Town hall + clock tower | Kit | `planned` |
+| E28 | Sawmill with its own water wheel | Kit + Prim | `planned` |
+| E29 | Barn + farmstead | Kit | `planned` |
+| E30 | Prior Ruins: a dungeon-like building, a large pillar-chapel that adventurers come and go from (Raphael 2026-12-01; not an hourglass) | Kit + Prim (concept first) | `planned` |
+| E31 | Low stone walls (`Prop_ExteriorBorder_*`) | Kit + GD | `planned` |
+| E32 | Wooden fences (`Prop_WoodenFence_*`) | Kit + GD | `planned` |
+| E33 | Hedgerows | GD (nature kit bushes) | `planned` |
+| E34 | Pasture dressing (fences, hay bales) | Kit + Prim | `planned` |
+| E35 | Coloured market stalls | Prim + Kit | `planned` |
+| E36 | Lamp posts and lanterns (replace `exterior_look`'s code placeholders) | Prim | `planned` |
+| E37 | Benches, flower boxes, vines | Prim + Kit | `planned` |
+
+### 2.2 Farming and brewing (planned 2026-12-01, `12_FARM_AND_BREWING.md` §4)
+
+| ID | Asset | Route | Status |
+|---|---|---|---|
+| E15 | Brewhouse pavilion: an open lean-to on the tavern's brewhouse wing | Kit (`qbrew.py`, new) | `planned` |
+| E38 | Brew copper on a firebox, hood and flue (cold / boiling) | Prim + GD (steam) | `planned` |
+| E39 | Mash tun with its paddle (empty / full) | Prim | `planned` |
+| E40 | Fermenting vat, one and an upgrade (empty / fermenting / ready) | Prim + GD (foam) | `planned` |
+| E41 | Casks and a stillage (0–6 casks shown) | Prim | `planned` |
+| E42 | Brewing tools and malt sacks | Prim + KayKit | `planned` |
+| H14 | Produce: hop sacks, a hop basket (the pile shows the store) | Prim + KayKit | `planned` |
+| H15 | Farm tools: hoe, basket, hop ladder | Prim | `planned` |
+| E45 / E46 / E47 | Later lines: mead (skeps, honey press), cider (orchard states, press), wine (vine states, press, barrels) | Prim + Kit | `planned` |
 
 ---
 
