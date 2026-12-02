@@ -1,6 +1,6 @@
 # Eternal Guild — The adventurers in the hall (presence, personality, talk)
 
-**Status: plan, DRAFT, 2026-12-02. Nothing is built. The decisions in §11 are open.**
+**Status: plan, 2026-12-02; all decisions in §11 taken the same day. Nothing is built.**
 Every line of dialogue and every number here is a DRAFT; numbers and lines go in data.
 
 Raphael, 2026-12-02, on a RimWorld player's post about their colonist: *"Its having a player write a story about their
@@ -44,7 +44,7 @@ den fa."*
 |---|---|
 | **E is shut near a waiting patron.** Any patron waiting for a drink within 3 m closes E for every zone (`ZonePromptUI.gd:191`) | You couldn't talk to someone at a table in a busy hall. Needs a "nearest wins" rule (§9) |
 | **Two Fighters are twins.** One body per class | Nobody gets attached to a twin. Needs a cheap way to tell people apart (§9) |
-| **Strangers wear the same bodies.** Six `adventurer_*` patrons are in the crowd (`townsfolk.json:101`) | The hired would be lost among them (decision 3) |
+| **Strangers wear the same bodies.** Six `adventurer_*` patrons are in the crowd (`townsfolk.json:101`) | The hired would be lost among them. They stay (decision 3), so the hired need a mark |
 | The window's portrait is fixed per speaker | Needs a portrait passed in: the Tarot card art (`PortraitSocket.resolve_card_art`) |
 | The background is erased at hire; nobody remembers anything | `GameManager.gd:3292`; counters only |
 | No signal when someone recovers or when a party succeeds | `GameManager.gd:1594, 1356`: the hall wouldn't notice |
@@ -124,8 +124,8 @@ Each adventurer always has **one concern**. It is the whole trick: it makes the 
 - **Where:** their own seat (chosen from trait, then kept for good), the fire, the bar, the dais (the board, the desk), the Bard's
   stage when he plays, the pillar. Every hour or two, at most one or two people move.
 - **On dispatch:** they finish, stand, and walk out by the door. If the player is elsewhere, nothing plays.
-- **The evening pint.** The nightly ration becomes visible: from dusk each has a tankard (those who don't drink have none). In a
-  shortage there are none.
+- **The evening drink** (decision 6). The nightly ration becomes visible: from dusk each has their own drink, beer, mead or cider in its
+  own vessel (those who don't drink have none). As many as there are pints; in a shortage there are none.
 - **Pouring one for somebody:** E on their table, one pint from stock. Not asked for, gives nothing. They remember it.
 - **They belong together:** people who went out together sit together for a day or two.
 - **Re-entering the hall** rebuilds it the same: places come from the data (person, day, hour, concern), not from chance.
@@ -136,8 +136,8 @@ Each adventurer always has **one concern**. It is the whole trick: it makes the 
   lines, two or three replies, one of which is always "(Say nothing.)".
 - **Once a day each.** A second E the same day: one short line in their way ("Later." / a nod / "You again. Sit, then.").
 - **The player's replies are remembered,** and may come back once, days later.
-- **No mission effect, no meter, no bonus** (narrative-design: linear and condition-reactive, no outcome-changing branches). What
-  talk gives is **more of the person**. A hidden closeness (talked, poured, were there when they came back hurt) opens:
+- **No mission effect and no meter** (narrative-design: linear and condition-reactive, no outcome-changing branches), and **one small
+  effect** (decision 2): a talk on a hard day, and their concern fades a day sooner. What talk gives is **more of the person**. A hidden closeness (talked, poured, were there when they came back hurt) opens:
   1. where they come from (the background kept at hire);
   2. why the quirk;
   3. the card's secret, one line, once.
@@ -224,20 +224,38 @@ New files: `data/characters/quirks.json`, `data/characters/concerns.json` (weigh
 ## 10. Steps (each leaves a working game)
 
 1. **They are there.** The hired sit in the hall by class body, keep their own seat, leave by the door when sent, are back the
-   morning after. Twins told apart. No talk.
+   morning after. Twins told apart. **They drink**, each their own (decision 6). No talk.
 2. **They are somebody.** Background kept, quirk, memories, one concern; seat, company and gesture follow. The empty seat.
    Still no talk: if step 2 can't be read without words, the words won't save it.
 3. **They talk.** The window, four concerns first (new here, good day, someone died, kept waiting), then the rest.
-4. **They have an evening.** The visible pint, pouring one, sitting together, short overheard exchanges in speech bubbles between
+4. **They have an evening.** Pouring one, sitting together, short overheard exchanges in speech bubbles between
    two of them.
 5. **They arrive.** Applicants walk in and wait (the old spec's recruits), with the passers-by idea. Its own plan.
 
 ## 11. Decisions
 
-1. **The five jobs** (§2): trait = what they care about; suit = how it comes out; class = words; quirk = habit; memory = content;
-   the card's meaning = the secret. *Everything else rests on this one.*
-2. **Talk changes no mission.** Recommended: it opens more of the person, nothing else.
-3. **The six stranger "adventurer" patrons.** Recommended: take them out of the crowd now; they come back as applicants (step 5).
-4. **The demo.** Recommended: steps 1 to 3 in the demo. The brief rates "emotional attachment not landing" a high risk, and the
-   demo is its proof.
-5. **How many quirks** to start: recommended 16, at most one person with each.
+1. ~~**The five jobs** (§2): trait = what they care about; suit = how it comes out; class = words; quirk = habit; memory = content;
+   the card's meaning = the secret. *Everything else rests on this one.*~~ **Yes, trimmed for the demo** (Raphael, 2026-12-02): the
+   demo has trait, suit, quirk and memory. The class asides and the card's secret wait for the full game (seven days is too short to
+   earn a secret). With step 3's first four concerns that is about 20 openers and 16 short conversations to write for the demo.
+2. ~~**Talk changes no mission.** Recommended: it opens more of the person, nothing else.~~ **"No, a small effect"** (Raphael, 2026-12-02,
+   to the effect as it was put to him): a talk on a bad day makes that concern **fade a day sooner**; it stays off the missions. DRAFT
+   details, Claude's: it must be **seen** (next morning they're back in their own seat), because plan 14 cut the washhouse for this same
+   effect as "a number nobody sees"; it counts for *bad day*, *someone died* and *kept waiting*, as *bad day* isn't among step 3's
+   first four; the empty seat still lasts its three days.
+3. ~~**The six stranger "adventurer" patrons.** Recommended: take them out of the crowd now; they come back as applicants (step 5).~~
+   **"No, keep them"** (Raphael, 2026-12-02). They are about 15% of patrons (weight 6 of 39) and wear the hired people's bodies, so
+   **yours must carry something a stranger never does.** DRAFT, Claude's: one **guild mark** on every hired body (a cloth or a badge,
+   the same for all), on top of §9's one difference per person; a stranger never takes the dais or a hired person's seat; E on a
+   stranger stays a patron's. Step 1 isn't done until a hired Fighter and a stranger Fighter can be told apart at a glance.
+4. ~~**The demo.** Recommended: steps 1 to 3 in the demo. The brief rates "emotional attachment not landing" a high risk, and the
+   demo is its proof.~~ **Yes** (Raphael, 2026-12-02, by accepting the sort in `15_IDEAS.md`, H1 and H2): steps 1 to 3, step 3 with its
+   first four concerns.
+5. ~~**How many quirks** to start: recommended 16, at most one person with each.~~ **12 for the demo** (Raphael, 2026-12-02): the roster
+   holds 8, so 4 are spare. Two rules put to him with it, Claude's: a dead person's quirk is never given again in the same run; a quirk
+   needs no new animation (an object on the table, a place in the hall, a time of day).
+6. **They drink** (Raphael, 2026-12-02, on Story 28.1): *"they drink beer too! or cider or other drinks etc"*. Moved from step 4 to step 1.
+   DRAFT, Claude's: the demo shows **what** each one drinks (beer, mead, cider, or nothing), all out of the one bar stock, which is beer
+   today; mead and cider with their own stock come with plan 12. `cider` joins `drink_preferences` (`game_config.json:72`: beer, mead, none).
+   The tankard is in game; the mead and cider vessels (H1) are not made, and the tankard stands in until they are. Costs nothing more: it is
+   the ration already charged overnight.
