@@ -209,7 +209,7 @@ IDs from the BMAD asset catalogue; new ones from E23. Route: **Py** = a Python s
 
 | ID | Asset | Route | Status |
 |---|---|---|---|
-| E15 | Brewhouse pavilion: an open lean-to on the tavern's brewhouse wing | Kit (`qbrew.py`, new) | `planned` |
+| E15 | Brewhouse pavilion: an open lean-to on the tavern's brewhouse wing | Kit (`qbrew.py`, new) | `concept` (2026-12-02: `picked/E15_brewhouse_rough.png`; a one-piece Spellcast test, `custom/e15_brewhouse_spellcast.gltf`, 6,805 tris, seen only in `OutdoorPreview`, not placed: E38–E41 need separate pieces with states) |
 | E38 | Brew copper on a firebox, hood and flue (cold / boiling) | Prim + GD (steam) | `planned` |
 | E39 | Mash tun with its paddle (empty / full) | Prim | `planned` |
 | E40 | Fermenting vat, one and an upgrade (empty / fermenting / ready) | Prim + GD (foam) | `planned` |

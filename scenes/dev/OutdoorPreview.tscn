@@ -1,0 +1,71 @@
+[gd_scene load_steps=8 format=3 uid="uid://cdg1mqox1lyvo"]
+
+[ext_resource type="Script" uid="uid://bxjkw1nej1kpv" path="res://scripts/dev/outdoor_preview.gd" id="1_preview"]
+[ext_resource type="PackedScene" uid="uid://calwe0npmfmyu" path="res://assets/environment/custom/e22_airship_spellcast.gltf" id="2_subject"]
+[ext_resource type="PackedScene" uid="uid://cgaurukngd35u" path="res://assets/environment/village_kit/S_smithy.gltf" id="3_smithy"]
+
+[sub_resource type="Environment" id="Environment_day"]
+background_mode = 1
+background_color = Color(0.55, 0.68, 0.8, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.64, 0.7, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.3
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.72, 0.8, 0.9, 1)
+fog_density = 0.16
+fog_depth_begin = 34.0
+fog_depth_end = 95.0
+adjustment_enabled = true
+adjustment_saturation = 0.88
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(120, 120)
+
+[sub_resource type="StandardMaterial3D" id="Material_ground"]
+albedo_color = Color(0.42, 0.52, 0.3, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_info"]
+font_size = 18
+outline_size = 4
+outline_color = Color(0, 0, 0, 1)
+
+[node name="OutdoorPreview" type="Node3D"]
+script = ExtResource("1_preview")
+subject_scene = ExtResource("2_subject")
+reference_scene = ExtResource("3_smithy")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_day")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, -0.75, 0.433013, 0, 15, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 0.95
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("Material_ground")
+
+[node name="Subject" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 30.0
+far = 300.0
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Info" type="Label" parent="UI"]
+unique_name_in_owner = true
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 1200.0
+offset_bottom = 40.0
+label_settings = SubResource("LabelSettings_info")
