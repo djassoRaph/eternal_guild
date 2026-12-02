@@ -1,16 +1,20 @@
 # portrait_studio.gd — the dialogue portrait studio (Story 25.17, DP-1 … DP-5).
 #
 # Renders each requested speaker's dialogue portrait from data/dialogue/speakers.json's portrait_source and
-# writes res://assets/characters/portraits/npc/<id>.png (512 × 512, opaque), then quits. A windowed run (it
+# writes res://assets/characters/portraits/npc/<id>.png (256 × 256, opaque), then quits. A windowed run (it
 # needs the GPU), from the project folder:
-#   Godot --path . res://scenes/dev/PortraitStudio.tscn -- ids=den_fa,quest_dealer,bartender
+#   Godot --path . res://scenes/dev/PortraitStudio.tscn -- ids=den_fa,quest_dealer,bartender out=<folder>
+# Since 2026-12-02 every talker's face is drawn (speakers.json "drawn": true) and the studio never writes over a
+# drawn face: for such a speaker it renders previews only, with out=. A speaker with a portrait_source and no
+# drawn face is still written to its portrait path (a stand-in until its face is drawn).
 # No ids: every speaker that has a portrait_source. out=<folder> (absolute, or res://): write previews there
 # instead (the portraits stay as they are). The whole request is checked before the first write (plan()): an
 # unknown argument, id or speaker without a portrait_source, an empty ids= or out=, a relative out=, a bad
-# source, a body without the clip, time or bone, a bad or shared portrait path: an error line, nothing written.
-# Then import a NEW PNG headless (--headless --import) and make two edits in its .png.import by hand,
-# mipmaps/generate=true and detect_3d/compress_to=0 (compress/mode is already 0; DP-5), and import again; a
-# re-render of an existing PNG keeps its .import and is re-imported by the editor or the next --import.
+# source, a body without the clip, time or bone, a bad or shared portrait path, a drawn face in the way: an
+# error line, nothing written.
+# Then import a NEW PNG headless (--headless --import) and make one edit in its .png.import by hand,
+# detect_3d/compress_to=0 (compress/mode is already 0; DP-5), and import again; a re-render of an existing PNG
+# keeps its .import and is re-imported by the editor or the next --import.
 #
 # (2026-11-29: the edge pass, edge_detection.gdshader, was removed from the game and from PortraitStudio.tscn. The
 # lines below on the EdgeQuad, linePixels and the ink light describe how the existing portraits were rendered; a
@@ -38,7 +42,7 @@ const SPEAKERS_PATH := "res://data/dialogue/speakers.json"
 const STAFF_PATH := "res://data/characters/staff.json"
 const GAME_CONFIG_PATH := "res://data/config/game_config.json"
 const ANIME_LOOK := "res://scripts/game/anime_look.gd"
-const OUT_SIZE := 512                  # DP-5: the PNG's size
+const OUT_SIZE := 256                  # the PNG's size: the dialogue box's slot, shown pixel for pixel (512 until 2026-12-02)
 # The save guard: SaveSystem autosaves every autosave_interval_seconds (300 when the config has none; a Timer
 # given a value that isn't a positive number keeps its default 1 s). The guard's budget is a base plus a share per
 # speaker (a cold run compiles each body's shaders); it never runs past GUARD_SHARE of the autosave interval.
@@ -204,8 +208,8 @@ static func _arg_error(why: String) -> Dictionary:
 
 ## The whole request, checked before anything is written: {jobs: [{id, source, body, look, file, shown}], error}.
 ## Any problem anywhere (an argument, an unknown id or one without a portrait_source, a bad source, a body without
-## the clip, time or bone, a bad or shared portrait path) gives an error and no jobs. `speakers` is speakers.json's
-## "speakers"; file is the absolute path written, shown the path the wrote line prints.
+## the clip, time or bone, a bad or shared portrait path, a drawn face in the way) gives an error and no jobs.
+## `speakers` is speakers.json's "speakers"; file is the absolute path written, shown the path the wrote line prints.
 static func plan(args: PackedStringArray, speakers: Dictionary, staff: Dictionary) -> Dictionary:
 	var a := parse_args(args)
 	if str(a.error) != "":
@@ -217,6 +221,7 @@ static func plan(args: PackedStringArray, speakers: Dictionary, staff: Dictionar
 				ids.append(id)
 		if ids.is_empty():
 			return _refused("nothing to render: no speaker has a portrait_source")
+	var kept := drawn_files(speakers)
 	var jobs := []
 	var files := {}
 	for id in ids:
@@ -243,12 +248,29 @@ static func plan(args: PackedStringArray, speakers: Dictionary, staff: Dictionar
 		if not path.begins_with("res://") or path.get_extension() != "png" or path.contains(".."):
 			return _refused("%s: its portrait path '%s' is not a res:// .png" % [id, path])
 		var file := ProjectSettings.globalize_path(path) if str(a.out) == "" else str(a.out).path_join(path.get_file())
+		if kept.has(_file_key(file)):
+			return _refused("%s: %s is %s's drawn face, never rendered over: give out=<another folder> for a preview" % [id, file, kept[_file_key(file)]])
 		if files.has(file):
 			return _refused("%s and %s would both write %s" % [files[file], id, file])
 		files[file] = id
 		jobs.append({"id": id, "source": src, "body": str(where.path), "look": str(where.look), "file": file,
 			"shown": path if str(a.out) == "" else file})
 	return {"jobs": jobs, "error": ""}
+
+
+## The drawn faces' files (speakers.json "drawn": true): file key -> speaker id. The studio never writes over one.
+static func drawn_files(speakers: Dictionary) -> Dictionary:
+	var out := {}
+	for id in speakers:
+		var entry = speakers[id]
+		if entry is Dictionary and entry.get("drawn") is bool and entry.drawn:
+			out[_file_key(ProjectSettings.globalize_path(str(entry.get("portrait", ""))))] = id
+	return out
+
+
+## One spelling per file: forward slashes, no .. steps, lower case (Windows doesn't tell A.png from a.png).
+static func _file_key(path: String) -> String:
+	return path.replace("\\", "/").simplify_path().to_lower()
 
 
 static func _refused(why: String) -> Dictionary:

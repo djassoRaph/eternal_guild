@@ -286,9 +286,10 @@ const LM_SUN_XF := Transform3D(Basis(Vector3(0.766044, 0, 0.642788), Vector3(0.4
 const PORTRAIT_DIR := "res://assets/characters/portraits/npc/"          # Story 25.17
 const PORTRAIT_STUDIO_SCENE := "res://scenes/dev/PortraitStudio.tscn"
 const PORTRAIT_STUDIO_SCRIPT := "res://scripts/dev/portrait_studio.gd"
-const PORTRAITS_RENDERED := ["den_fa", "quest_dealer", "bartender"]      # DP-2: the cast with a body
-const PORTRAITS_PLANNED := {"elder": "Story 25.11", "bard": "Story 25.12"}   # no body yet: plate, path allowlisted
-const PORTRAIT_SIZE := 512
+const PORTRAITS_RENDERED := ["den_fa", "quest_dealer", "bartender"]      # DP-2: the cast with a portrait_source (the studio's previews)
+## 2026-12-02 (Raphael: "Yes, put them in"): the talkers' faces are drawn pixel art, 256 px, shown pixel for pixel.
+const PORTRAITS_DRAWN := ["stranger", "drunk", "mourner", "rival", "den_fa", "quest_dealer", "bartender", "elder", "bard", "royal_messenger"]
+const PORTRAIT_SIZE := 256
 const DEN_FA_TITLES :=["first_contact", "early_1", "early_2", "early_3"]
 const BRIDGE_VALUES := ["reputation", "reputation_tier", "reputation_tier_index", "day", "roster_size", "adventurers_hired",
 	"deaths_this_run", "gold", "is_demo"]
@@ -5564,8 +5565,8 @@ func _check_speakers() -> void:
 		"the speaker id: the line's character name lower-cased with spaces to _, or its [#speaker=id] tag")
 	check(bx.display_name("den_fa", "Den Fa") == str(sp.get("den_fa", {}).get("name", "?")) and bx.display_name("t20_nobody", "Nobody Here") == "Nobody Here",
 		"the name shown: speakers.json's, or the raw character name for an unknown speaker")
-	# The plates end to end, through portrait_texture() and the box's _show_speaker(). The cast's portraits exist
-	# since Story 25.17 (and the Elder's and the Bard's will), so two synthetic speakers whose PNGs are missing stand
+	# The plates end to end, through portrait_texture() and the box's _show_speaker(). The cast's portraits all exist
+	# (Story 25.17's three, drawn faces for all ten since 2026-12-02), so two synthetic speakers whose PNGs are missing stand
 	# in (Story 25.17 review): a mask plate in Den Fa's dark teal (one pale featureless oval, no initials) and a
 	# colour plate with initials; each drawn once, cached, warned once a run. They leave the box's table at the end.
 	var teal := Color.html(str(sp.get("den_fa", {}).get("colour", "#000000")))
@@ -5584,7 +5585,7 @@ func _check_speakers() -> void:
 		var c := img.get_size() / 2
 		var inside := [img.get_pixel(c.x, c.y), img.get_pixel(c.x, c.y - 30), img.get_pixel(c.x, c.y + 30), img.get_pixel(c.x - 18, c.y)]
 		var corner := img.get_pixel(12, 12)
-		plate_ok = img.get_size() == Vector2i(160, 160) and inside.all(func(p): return p == inside[0]) and inside[0].get_luminance() > 0.7 \
+		plate_ok = img.get_size() == Vector2i(PORTRAIT_SIZE, PORTRAIT_SIZE) and inside.all(func(p): return p == inside[0]) and inside[0].get_luminance() > 0.7 \
 			and corner.is_equal_approx(teal) and teal.get_luminance() < 0.35
 	var p1 = bx.portrait_texture("t20_plated")
 	var p2 = bx.portrait_texture("t20_plated")
@@ -5606,7 +5607,7 @@ func _check_speakers() -> void:
 	for k in fakes:
 		table.erase(k)
 	check(absent_ok and plate_ok and m1 == m2 and bx.warned_portraits.get("t20_masked", 0) == 1 and shown.get("t20_masked", []) == [m1, false, "TM", "T20 Masked"],
-		"a mask speaker whose portrait is missing: through portrait_texture() and the box, a 160 px plate in Den Fa's dark teal with one pale featureless oval, no initials, cached, warned once (%s)" % [shown.get("t20_masked")])
+		"a mask speaker whose portrait is missing: through portrait_texture() and the box, a 256 px plate in Den Fa's dark teal with one pale featureless oval, no initials, cached, warned once (%s)" % [shown.get("t20_masked")])
 	check(plated_ok and p1 == p2 and bx.warned_portraits.get("t20_plated", 0) == 1 and shown.get("t20_plated", []) == [p1, true, "TP", "The T20 Plated"],
 		"a speaker whose portrait is missing: through portrait_texture() and the box, a drawn plate in its colour with its initials, cached, warned once (%s; corner %s, warned %d)" % [
 		shown.get("t20_plated"), (p1 as ImageTexture).get_image().get_pixel(12, 12).to_html(false) if p1 is ImageTexture else p1, bx.warned_portraits.get("t20_plated", 0)])
@@ -5893,7 +5894,8 @@ func _check_box_layout(den_res) -> void:
 	if items.size() != 6 or not items.all(func(i): return band.encloses((i as Control).get_global_rect())):
 		why.append("%d replies, some outside the band" % items.size())
 	var portrait_rect: Rect2 = box.portrait.get_global_rect()
-	if box.portrait.texture == null or portrait_rect.size.x < 150 or portrait_rect.end.x > label.position.x or not band.encloses(portrait_rect):
+	if box.portrait.texture == null or portrait_rect.size != Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE) or portrait_rect.position != portrait_rect.position.floor() \
+			or portrait_rect.end.x > label.position.x or not band.encloses(portrait_rect):
 		why.append("portrait slot %s" % portrait_rect)
 	if box.character_label.text != "Den Fa":
 		why.append("name '%s'" % box.character_label.text)
@@ -7281,10 +7283,11 @@ static func _dist_to_polyline(p: Vector2, pts: Array) -> float:
 
 
 # --- Test 22: Dialogue portraits (Story 25.17) ---
-# The portrait studio (scenes/dev/PortraitStudio.tscn, a windowed run: it needs the GPU) renders each speaker's
-# portrait from speakers.json's portrait_source into assets/characters/portraits/npc/<id>.png. Headless, this
-# checks its outputs and its data, not by rendering: every portrait that exists is a 512 × 512 opaque, non-blank
-# texture imported lossless with mipmaps; every speaker has its portrait or an allowlisted path with an owner;
+# 2026-12-02: the ten talkers' portraits are drawn pixel art (speakers.json "drawn": true), 256 × 256, shown pixel for
+# pixel in the box. The portrait studio (scenes/dev/PortraitStudio.tscn, a windowed run: it needs the GPU) renders a
+# speaker's portrait_source: a stand-in for a speaker with no drawn face, a preview (out=) for one with; it never
+# writes over a drawn face. Headless, this checks the files and the data, not by rendering: every portrait that exists
+# is a 256 × 256 opaque, non-blank texture imported lossless; every speaker has its portrait or an allowlisted path with an owner;
 # every portrait_source resolves (the body, its clip and its bone; a staff variant in staff.json); the box shows
 # the PNGs, not plates; the studio is a dev scene (no class_name, not a player_scene, quits before the autosave).
 func test_dialogue_portraits() -> void:
@@ -7298,21 +7301,20 @@ func test_dialogue_portraits() -> void:
 		print("")
 		return
 
-	# The allowlist: no folder-wide entry; the portraits not rendered yet are listed per path, owned by their story.
+	# The allowlist: no folder-wide entry; a portrait that doesn't exist yet is listed per path, owned by its story.
 	var exact := {}
 	for e in allow.get("missing_paths", []):
 		exact[str(e.get("path", ""))] = str(e.get("owner", "")) if str(e.get("reason", "")) != "" else ""
 	var folder := (allow.get("missing_prefixes", []) as Array).filter(func(e): return PORTRAIT_DIR.begins_with(str(e.get("prefix", "?"))) \
 		or str(e.get("prefix", "")).begins_with(PORTRAIT_DIR))
 	check(folder.is_empty(), "no allowlist prefix covers %s (the folder-wide entry is gone: %s)" % [PORTRAIT_DIR, folder])
-	var planned_bad := []
-	for id in PORTRAITS_PLANNED:
+	var drawn_bad := []
+	for id in PORTRAITS_DRAWN:
 		var e = sp.get(id)
 		var path: String = PORTRAIT_DIR + str(id) + ".png"
-		if not e is Dictionary or str(e.get("portrait", "")) != path or e.has("portrait_source") \
-				or not str(exact.get(path, "")).contains(PORTRAITS_PLANNED[id]):
-			planned_bad.append(id)
-	check(planned_bad.is_empty(), "the Elder and the Bard (no body yet): no portrait_source, their PNG allowlisted per path, owned by Story 25.11 / 25.12 (wrong: %s)" % [planned_bad])
+		if not e is Dictionary or str(e.get("portrait", "")) != path or not (e.get("drawn") is bool and e.drawn) or not _res_exists(path) or exact.has(path):
+			drawn_bad.append(id)
+	check(drawn_bad.is_empty(), "the ten talkers have a drawn face: \"drawn\": true, portraits/npc/<id>.png on disk, off the allowlist (wrong: %s)" % [drawn_bad])
 	var uncovered := []
 	for id in sp:
 		var path: String = str(sp[id].get("portrait", "")) if sp[id] is Dictionary else ""
@@ -7320,9 +7322,7 @@ func test_dialogue_portraits() -> void:
 			uncovered.append(id)
 	check(uncovered.is_empty(), "every speaker has its portrait file or an allowlisted path with an owner (neither: %s)" % [uncovered])
 
-	# The portraits: 512 × 512, opaque, not blank, imported per DP-5.
-	var absent := PORTRAITS_RENDERED.filter(func(id): return not _res_exists(PORTRAIT_DIR + id + ".png"))
-	check(absent.is_empty(), "den_fa.png, quest_dealer.png and bartender.png exist (missing: %s)" % [absent])
+	# The portraits: 256 × 256, opaque, not blank, imported lossless.
 	for id in sp:
 		var path: String = str(sp[id].get("portrait", "")) if sp[id] is Dictionary else ""
 		if _res_exists(path):
@@ -7363,22 +7363,24 @@ func test_dialogue_portraits() -> void:
 		_check_portrait_studio_plan(studio, sp, staff)
 	var note := str(data.get("_note", ""))
 	check(note.contains("PortraitStudio.tscn -- ids=") and note.contains("portrait_source") and note.contains("25.31") and note.contains("25.32")
-		and note.contains("mipmaps/generate=true") and note.contains("detect_3d/compress_to=0"),
-		"speakers.json's _note: the portrait_source keys, the re-render command, 25.31 / 25.32 re-render the Bartender and Den Fa, a new PNG's two import edits")
+		and note.contains("drawn: true") and note.contains("256") and note.contains("detect_3d/compress_to=0") and not note.contains("mipmaps/generate=true"),
+		"speakers.json's _note: the portrait_source keys, the re-render command, 25.31 / 25.32 re-render the Bartender and Den Fa, drawn: true (256 px, never rendered over), a new PNG's one import edit")
 
-	# The box: the three resolve to their PNGs (no plate, no warning); the slot draws a 512 px portrait smoothly at 160.
+	# The box: the ten resolve to their PNGs (no plate, no warning); the slot draws a 256 px face pixel for pixel.
 	var bx = load(BOX_SCRIPT) if ResourceLoader.exists(BOX_SCRIPT) else null
 	if bx is GDScript:
 		var wrong := []
-		for id in PORTRAITS_RENDERED:
+		for id in PORTRAITS_DRAWN:
 			var before: int = bx.warned_portraits.get(id, 0)
 			var tex = bx.portrait_texture(id)
 			if not (tex is CompressedTexture2D and (tex as Texture2D).resource_path == PORTRAIT_DIR + id + ".png") or bx.warned_portraits.get(id, 0) != before:
 				wrong.append(id)
-		check(wrong.is_empty(), "the dialogue box resolves Den Fa's, the Quest Dealer's and the Bartender's portraits to the PNGs, no plate, no 'missing portrait' warning (wrong: %s)" % [wrong])
+		check(wrong.is_empty(), "the dialogue box resolves the ten talkers' portraits to their PNGs, no plate, no 'missing portrait' warning (wrong: %s)" % [wrong])
+		check((bx as GDScript).get_script_constant_map().get("PLATE_SIZE") == PORTRAIT_SIZE, "a drawn plate is as big as a face (%s px)" % [(bx as GDScript).get_script_constant_map().get("PLATE_SIZE")])
 	else:
 		check(false, "dialogue_box.gd loads")
 	var filter := -1
+	var slot := Vector2.ZERO
 	var box_scene = load(BOX_SCENE) if ResourceLoader.exists(BOX_SCENE) else null
 	if box_scene is PackedScene:
 		var st: SceneState = (box_scene as PackedScene).get_state()
@@ -7387,8 +7389,10 @@ func test_dialogue_portraits() -> void:
 				for p in st.get_node_property_count(i):
 					if st.get_node_property_name(i, p) == &"texture_filter":
 						filter = int(st.get_node_property_value(i, p))
-	check(filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
-		"the box's Portrait slot filters linear with mipmaps (the project default is nearest: a 512 px portrait at 160 px would alias) (%d)" % filter)
+					elif st.get_node_property_name(i, p) == &"custom_minimum_size":
+						slot = st.get_node_property_value(i, p)
+	check(filter == CanvasItem.TEXTURE_FILTER_NEAREST and slot == Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE),
+		"the box's Portrait slot is 256 px, filtered nearest: a 256 px pixel face is shown pixel for pixel (filter %d, slot %s)" % [filter, slot])
 
 	# The studio is a dev scene: its root runs the studio script, isn't a player_scene, and it quits before the autosave.
 	var ps = load(PORTRAIT_STUDIO_SCENE) if ResourceLoader.exists(PORTRAIT_STUDIO_SCENE) else null
@@ -7457,8 +7461,8 @@ func _check_portrait_studio_guard(studio: GDScript) -> void:
 		"the hard stop: a watchdog thread started in _ready kills the process at the deadline whether or not a quit was asked for (the main loop may be what hangs); joined on exit")
 	check(last_wait > 0 and gate > last_wait and gate < render.find("save_png("),
 		"_render checks the guard after its last wait and before it writes: after the guard fires, nothing is written")
-	check(src.contains("mipmaps/generate=true") and src.contains("detect_3d/compress_to=0"),
-		"the studio's header says a new PNG's two import edits (mipmaps/generate=true, detect_3d/compress_to=0)")
+	check(not src.contains("mipmaps/generate=true") and src.contains("detect_3d/compress_to=0") and studio.get_script_constant_map().get("OUT_SIZE") == PORTRAIT_SIZE,
+		"the studio renders %s px (the box's slot) and its header says a new PNG's one import edit (detect_3d/compress_to=0)" % [studio.get_script_constant_map().get("OUT_SIZE")])
 
 
 ## source_error() rejects a wrong type or a conflicting key in a portrait_source (Test 22, Story 25.17 review): a
@@ -7499,7 +7503,11 @@ static func _t22_source_with(base: Dictionary, key: String, value) -> Dictionary
 ## repeated ids, an empty ids= or out=, a relative out=, an unknown argument, a speaker without a source, a bad
 ## source, an unknown clip, a bad or shared portrait path anywhere in the request: an error and no jobs at all.
 func _check_portrait_studio_plan(studio: GDScript, sp: Dictionary, staff: Dictionary) -> void:
-	var fixture: Dictionary = sp.duplicate(true)
+	var undrawn: Dictionary = sp.duplicate(true)   # the drawn faces' guard off, so every other refusal is met on its own
+	for id in undrawn:
+		if undrawn[id] is Dictionary:
+			(undrawn[id] as Dictionary).erase("drawn")
+	var fixture: Dictionary = undrawn.duplicate(true)
 	var base: Dictionary = sp.get("den_fa", {}).get("portrait_source", {}).duplicate(true) if sp.get("den_fa") is Dictionary else {}
 	var add := func(id: String, portrait: String, src: Dictionary) -> void:
 		fixture[id] = {"name": id, "portrait": portrait, "colour": "#333333", "portrait_source": src}
@@ -7521,15 +7529,34 @@ func _check_portrait_studio_plan(studio: GDScript, sp: Dictionary, staff: Dictio
 		if not (r is Dictionary and str(r.get("error", "")) != "" and r.get("jobs") is Array and (r.jobs as Array).is_empty()):
 			let_through.append(" ".join(args))
 	check(let_through.is_empty(), "the studio refuses a bad request whole, before any write: unknown/repeated ids, empty ids= or out=, a relative out=, an unknown argument, no source, a bad source, clip, bone, time or portrait path (let through: %s)" % [let_through])
-	var all = studio.plan(PackedStringArray(), sp, staff)
+	var all = studio.plan(PackedStringArray(), undrawn, staff)
 	var all_ok: bool = all is Dictionary and str(all.get("error", "?")) == "" and all.get("jobs") is Array \
 		and (all.jobs as Array).map(func(j): return j.id) == PORTRAITS_RENDERED \
 		and (all.jobs as Array).all(func(j): return j.file == ProjectSettings.globalize_path(PORTRAIT_DIR + j.id + ".png"))
-	var one = studio.plan(PackedStringArray(["ids=quest_dealer", "out=" + out]), sp, staff)
+	var one = studio.plan(PackedStringArray(["ids=quest_dealer", "out=" + out]), undrawn, staff)
 	var one_ok: bool = one is Dictionary and str(one.get("error", "?")) == "" and one.get("jobs") is Array and (one.jobs as Array).size() == 1 \
 		and one.jobs[0].file == out.path_join("quest_dealer.png")
 	check(all_ok and one_ok, "no ids: every speaker with a source, written to its portrait path; out=<absolute folder>: written there instead (%s; %s)" % [
 		all.get("error", all) if all is Dictionary else all, one.get("error", one) if one is Dictionary else one])
+	# 2026-12-02: a drawn face is never written over, however its folder is spelled; a preview elsewhere is fine.
+	var npc := ProjectSettings.globalize_path(PORTRAIT_DIR)
+	var over := []
+	for args in [[], ["ids=den_fa"], ["ids=den_fa", "out=" + PORTRAIT_DIR], ["ids=den_fa", "out=" + npc], ["ids=den_fa", "out=" + npc.trim_suffix("/")],
+			["ids=den_fa", "out=" + npc.path_join("../npc")], ["ids=den_fa", "out=" + npc.replace("/", "\\")], ["ids=den_fa", "out=" + npc.to_upper()]]:
+		var r = studio.plan(PackedStringArray(args), sp, staff)
+		if not (r is Dictionary and str(r.get("error", "")).contains("drawn") and r.get("jobs") is Array and (r.jobs as Array).is_empty()):
+			over.append(" ".join(args))
+	var stolen: Dictionary = sp.duplicate(true)   # a speaker with no drawn face of its own, pointed at the Elder's
+	stolen["t22_thief"] = {"name": "t22_thief", "portrait": PORTRAIT_DIR + "elder.png", "colour": "#333333", "portrait_source": base}
+	var thief = studio.plan(PackedStringArray(["ids=t22_thief"]), stolen, staff)
+	if not (thief is Dictionary and str(thief.get("error", "")).contains("drawn")):
+		over.append("ids=t22_thief")
+	var previews = studio.plan(PackedStringArray(["out=" + out]), sp, staff)
+	var previews_ok: bool = previews is Dictionary and str(previews.get("error", "?")) == "" and previews.get("jobs") is Array \
+		and (previews.jobs as Array).map(func(j): return j.id) == PORTRAITS_RENDERED \
+		and (previews.jobs as Array).all(func(j): return j.file == out.path_join(j.id + ".png"))
+	check(over.is_empty() and previews_ok, "the studio never writes over a drawn face, however its folder is spelled; out=<another folder> renders previews (let through: %s; %s)" % [
+		over, previews.get("error", previews) if previews is Dictionary else previews])
 
 
 static func _collect_files(dir_path: String, exts: Array, out: Array[String]) -> void:
@@ -7544,8 +7571,8 @@ static func _collect_files(dir_path: String, exts: Array, out: Array[String]) ->
 			out.append(dir_path.path_join(file_name))
 
 
-## One portrait file (Test 22, AC 6): a 512 × 512 Texture2D, opaque, not blank (luminance spread and many colours),
-## imported lossless with mipmaps and detect_3d off (DP-5).
+## One portrait file (Test 22, AC 6; 256 px since 2026-12-02): a 256 × 256 Texture2D, opaque, not blank (luminance
+## spread and many colours), imported lossless, no mipmaps (it is shown pixel for pixel), detect_3d off (DP-5).
 func _check_portrait_png(id: String, path: String) -> void:
 	var tex = load(path)
 	var img: Image = (tex as Texture2D).get_image() if tex is Texture2D else null
@@ -7555,8 +7582,8 @@ func _check_portrait_png(id: String, path: String) -> void:
 	else:
 		if img.get_size() != Vector2i(PORTRAIT_SIZE, PORTRAIT_SIZE):
 			why.append("size %s" % img.get_size())
-		if not img.has_mipmaps():
-			why.append("no mipmaps")
+		if img.has_mipmaps():
+			why.append("mipmaps")
 		if img.is_compressed():
 			why.append("VRAM-compressed")
 		else:
@@ -7584,11 +7611,11 @@ func _check_portrait_png(id: String, path: String) -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(path + ".import") != OK:
 		why.append("no .import")
-	elif int(cfg.get_value("params", "compress/mode", -1)) != 0 or not bool(cfg.get_value("params", "mipmaps/generate", false)) \
+	elif int(cfg.get_value("params", "compress/mode", -1)) != 0 or bool(cfg.get_value("params", "mipmaps/generate", true)) \
 			or int(cfg.get_value("params", "detect_3d/compress_to", -1)) != 0:
 		why.append("import params %s/%s/%s" % [cfg.get_value("params", "compress/mode", "?"), cfg.get_value("params", "mipmaps/generate", "?"),
 			cfg.get_value("params", "detect_3d/compress_to", "?")])
-	check(why.is_empty(), "%s's portrait: 512 × 512, opaque, not blank, lossless with mipmaps, detect_3d off %s" % [id, why])
+	check(why.is_empty(), "%s's portrait: 256 × 256, opaque, not blank, lossless, no mipmaps, detect_3d off %s" % [id, why])
 
 
 ## One speaker's portrait_source (Test 22, AC 6): the studio's own resolver and an independent read agree, the body
@@ -15901,7 +15928,7 @@ func _check_t53_data(dm) -> void:
 	var e = sp.get("speakers", {}).get("royal_messenger") if sp is Dictionary and sp.get("speakers") is Dictionary else null
 	check(e is Dictionary and str(e.get("name", "")) == "The King's Messenger" and Color.html_is_valid(str(e.get("colour", "")))
 		and str(e.get("portrait", "")) == "res://assets/characters/portraits/npc/royal_messenger.png",
-		"speakers.json: royal_messenger, The King's Messenger, a plate colour, his portrait path (allowlisted until Story 26.3)")
+		"speakers.json: royal_messenger, The King's Messenger, a plate colour, his portrait path")
 	var C = load(T53_CONTROLLER)
 	var dflt: Dictionary = C.merged({})
 	var over: Dictionary = C.merged({"messenger": {"body": "farmer"}, "panel_id": "", "_comment": "x", "nope": 1})
@@ -20571,6 +20598,9 @@ func _check_t43_briefing(gm, lines: Dictionary) -> void:
 	var his: bool = b._intro_mode and b.current_report_index == -1 and b.mission_name_label.visible and b.mission_name_label.text == "The Bard"
 	var from_pool: bool = his_pool.any(func(s): return R.fill(str(s), {"day": str(gm.get_day())}) == intro_text)
 	var taken: bool = not gm.bard_narrates_reveal
+	var face: TextureRect = b.portrait_socket   # 2026-12-02: his drawn face exists, so it shows here too, pixel for pixel
+	var face_ok: bool = face.visible and face.texture != null and face.texture.resource_path == PORTRAIT_DIR + "bard.png" \
+		and face.custom_minimum_size == Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE) and face.texture.get_size() == Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE)
 	var echo := InputEventKey.new()
 	echo.keycode = KEY_SPACE
 	echo.pressed = true
@@ -20580,12 +20610,14 @@ func _check_t43_briefing(gm, lines: Dictionary) -> void:
 	b._on_continue_pressed()
 	b._on_continue_pressed()
 	var one: bool = b.current_report_index == 0 and b.mission_name_label.text == "T43 One" and b.result_label.visible
+	var report_size: Vector2 = face.custom_minimum_size
 	b._guard_until_ms = 0
 	b._on_continue_pressed()
 	var two: bool = b.current_report_index == 1 and b.mission_name_label.text == "T43 Two"
 	b.free()
 	check(his and from_pool and taken and echo_ignored and one and two,
 		"his morning: the Bard's line opens the reveal under his name (the %s pool), the flag taken; a held key does nothing; two presses at once show report 1, not 2; after the guard, report 2" % state)
+	check(face_ok and report_size == Vector2(96, 96), "his morning: the Bard's drawn face is shown pixel for pixel (256 px); the reports' portraits keep their 96 px (%s, then %s)" % [face_ok, report_size])
 	# not narrated: the narrator's line, no name
 	gm.bard_narrates_reveal = false
 	var d = (load(T43_BRIEFING) as PackedScene).instantiate()
@@ -22332,6 +22364,9 @@ func test_map_towns_and_monuments() -> void:
 	for kind in V2.MONUMENTS:
 		var got: int = counts.get(kind, 0)
 		ranges_ok = ranges_ok and got <= int(V2.MONUMENTS[kind][1]) and (got >= 1 or kind != "hermit_tower")
+	for kind in V2.MONUMENTS_LATE:   # 2026-12-01: the late monuments, each at least once on this seed
+		var got: int = counts.get(kind, 0)
+		ranges_ok = ranges_ok and got >= 1 and got <= int(V2.MONUMENTS_LATE[kind][1])
 	var closest := 1 << 30
 	for a in mons.size():
 		for b in range(a + 1, mons.size()):
@@ -22364,9 +22399,6 @@ func test_map_towns_and_monuments() -> void:
 		if r.is_zone and r.get("town_tier", "") == "town":
 			if r.culture == "heartland" and heart.is_empty():
 				heart = r
-	for kind in V2.MONUMENTS_LATE:   # 2026-12-01: the late monuments, each at least once on this seed
-		var got: int = counts.get(kind, 0)
-		ranges_ok = ranges_ok and got >= 1 and got <= int(V2.MONUMENTS_LATE[kind][1])
 			elif r.culture == "northmark" and north.is_empty():
 				north = r
 	var tint_ok := true
@@ -22525,6 +22557,8 @@ func test_mission_landmarks() -> void:
 	var ranges_ok := true
 	for kind in V2.LANDMARKS:
 		ranges_ok = ranges_ok and int(counts.get(kind, 0)) >= 1 and int(counts.get(kind, 0)) <= int(V2.LANDMARKS[kind][1])
+	for kind in V2.LANDMARKS_LATE:   # 2026-12-01
+		ranges_ok = ranges_ok and int(counts.get(kind, 0)) >= 1 and int(counts.get(kind, 0)) <= int(V2.LANDMARKS_LATE[kind][1])
 	check(ranges_ok and lm_bad.is_empty() and gen.stats.get("landmarks", -1) == lms.size(),
 		"seed 4242: %d landmarks %s, each on its ground, named and modelled, %d+ hexes from towns, never a place to settle %s"
 		% [lms.size(), counts, V2.LANDMARK_TOWN_GAP, lm_bad])
@@ -22557,8 +22591,6 @@ func test_mission_landmarks() -> void:
 	wm.assign_missions_to_hexes(errands)
 	var on := {}
 	for r in wm.world_map:
-	for kind in V2.LANDMARKS_LATE:   # 2026-12-01
-		ranges_ok = ranges_ok and int(counts.get(kind, 0)) >= 1 and int(counts.get(kind, 0)) <= int(V2.LANDMARKS_LATE[kind][1])
 		var m = r.get("active_mission")
 		if m is Dictionary and str(m.get("name", "")).begins_with("T74"):
 			on[m.name] = [str(r.get("landmark", "")), wm._hex_distance(r.coord, site.coord)]

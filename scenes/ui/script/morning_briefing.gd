@@ -29,6 +29,7 @@ const BARD_RULES := preload("res://scripts/game/bard_rules.gd")
 const INTRO_LINES_PATH := "res://data/reveal/intro_lines.json"
 const DIALOGUE_BOX_PATH := "res://scripts/ui/dialogue_box.gd"   # speakers.json's reader (the Bard's name, colour, portrait)
 const BARD_COLOUR := "#5c3458"     # speakers.json's, when it has none
+const SOCKET_SIZE := Vector2(96, 96)   # a report's portrait; the Bard's drawn face takes its own size (256 px, pixel for pixel)
 const NAME_LIGHTEN := 0.45         # his colour lifted for the dark panel (#5c3458 is ~1.9:1 on it); the hue stays
 const INTRO_INK := Color(0.92, 0.87, 0.76)
 const FLAVOR_INK := Color(0.6, 0.58, 0.5)
@@ -106,7 +107,7 @@ func _build_ui():
 	vbox.add_child(HSeparator.new())
 
 	portrait_socket = TextureRect.new()
-	portrait_socket.custom_minimum_size = Vector2(96, 96)
+	portrait_socket.custom_minimum_size = SOCKET_SIZE
 	portrait_socket.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait_socket.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait_socket.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -220,6 +221,8 @@ func _show_intro() -> void:
 		var portrait := str(who.get("portrait", ""))
 		if portrait != "" and ResourceLoader.exists(portrait):
 			portrait_socket.texture = load(portrait)
+			if portrait_socket.texture != null:
+				portrait_socket.custom_minimum_size = portrait_socket.texture.get_size()
 			portrait_socket.modulate = Color(1, 1, 1, 1)
 			portrait_socket.visible = true
 	flavor_label.text = str(pick.line)
@@ -236,6 +239,7 @@ func _show_intro() -> void:
 func _restore_report_look() -> void:
 	for n in [mission_name_label, adventurer_label, result_label, details_label, report_counter]:
 		n.visible = true
+	portrait_socket.custom_minimum_size = SOCKET_SIZE
 	mission_name_label.add_theme_color_override("font_color", MISSION_INK)
 	flavor_label.add_theme_font_size_override("font_size", 13)
 	flavor_label.add_theme_color_override("font_color", FLAVOR_INK)

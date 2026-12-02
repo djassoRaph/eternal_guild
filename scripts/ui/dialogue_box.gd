@@ -3,7 +3,8 @@
 # A copy of Dialogue Manager 3.10.4's example balloon (addons/dialogue_manager/example_balloon/, left
 # untouched), extended:
 # - a portrait slot left of the text: the speaker's portrait from data/dialogue/speakers.json, or a
-#   plate drawn once per speaker while it is missing (their colour and initials; Den Fa's mirror mask);
+#   plate drawn once per speaker while it is missing (their colour and initials; Den Fa's mirror mask).
+#   The slot is 256 px and filters nearest (2026-12-02): a 256 px pixel face is shown pixel for pixel;
 # - keys are read FIRST, in _input: E (interact), Enter/Space (ui_accept) and Esc (ui_cancel), jump and
 #   Tab (ui_focus_next/prev: the roster's toggle) are handled here and marked handled, so none of them
 #   reaches the 3D world in the SubViewport (Den Fa, the cat, the fire, the bar, ExitArea), the HUD, the
@@ -33,11 +34,11 @@ signal first_line
 
 const Runner := preload("res://scripts/dialogue/dialogue_runner.gd")
 const SPEAKERS_PATH := "res://data/dialogue/speakers.json"
-const PLATE_SIZE := 160
-const PLATE_RIM := 4                                  # px of lighter rim round a drawn plate
+const PLATE_SIZE := 256                               # the slot's size: a plate is as big as a drawn face
+const PLATE_RIM := 6                                  # px of lighter rim round a drawn plate
 const NEUTRAL_COLOUR := Color(0.30, 0.29, 0.27)       # an unknown speaker's plate
 const MASK_COLOUR := Color(0.88, 0.90, 0.92)          # Den Fa's mirror mask: pale, featureless
-const MASK_RADII := Vector2(44, 60)                   # the mask's oval on the plate (px)
+const MASK_RADII := Vector2(70, 96)                   # the mask's oval on the plate (px)
 const PROGRESS_TIMEOUT_MS := 10000                    # waiting on Dialogue Manager this long (no line, no mutation): close
 const OPEN_GROUPS := ["dialogue_open", "blocks_player"]
 const BOX_ACTIONS := ["interact", "ui_accept", "ui_cancel", "jump", "ui_focus_next", "ui_focus_prev"]
