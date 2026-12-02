@@ -1,8 +1,8 @@
 # Eternal Guild — Enemies on the job
 
-**Status: DRAFT, 2026-12-02. Nothing is built, no data file exists yet.** Idea Q11 of `15_IDEAS.md`. Every line, weight and number below is
-Claude's and can be changed. **It is Story 6.11** since the same day (*"Yes, write 6.11"*), built after
-6.10; the story file holds the rules the build follows, §3 here stays the copy of the enemies to edit until then.
+**Status: built 2026-12-02 as Story 6.11, in review.** Idea Q11 of `15_IDEAS.md`. Every line, weight and number is Claude's DRAFT and can be
+changed. **The copy to edit is now `data/missions/enemies.json`**, the game reads it at launch; §3 below is what was shipped first.
+The rules are in `scripts/game/enemy_rules.gd`.
 
 Raphael, 2026-12-02: *"Herbs => Random DireWolf or Animal can attack while you gather healing herbs."* Then: *"it can be from an animal doesn't
 have to be a wolf. We can figure something out a file json that has random type of ... enemies that could do something."*
@@ -110,16 +110,18 @@ On top of 6.10's draft order, demo profile, a beginner (simulated, 200,000 appli
 | Goblins | 51% | 39% | 39% | a fight |
 | Average | 68% | 23.7% | **20.2%** | |
 
-So fewer people die in the demo (24.5% a job today, 20.2% with both). K-8 wanted deaths likelier in the demo: if that feels too soft in Phase F,
+Measured after the build, 2,000 results a job through the real resolver: deaths 3.3 / 16.6 / 21.8 / 40.9%, average 20.6%.
+
+So fewer people die in the demo (24.5% a job before, 20.2% with both). K-8 wanted deaths likelier in the demo: if that feels too soft in Phase F,
 the weights are the knob, one number each.
 
-## 5. What it would take to build (Story 6.11)
+## 5. How it was built (Story 6.11)
 
 - `data/missions/enemies.json`, loaded like `disturbances.json` (a missing or broken file: no enemies, one warning).
 - A small pure file `scripts/game/enemy_rules.gd`: check the file, draw one for a job (weights, a roll passed in), pick the line.
 - `GameManager._resolve_solo_mission` and `complete_mission`: the draw after the success roll; `does` decides the consequence. `fight` calls
   today's `handle_party_failure_consequences` untouched.
-- The report gains `enemy` and `enemy_line`; `morning_briefing.gd` shows the line above the roll. The guild log's line too.
+- The report gains `enemy` and `enemy_line`; `morning_briefing.gd` shows the line under the roll, where the class's line was. The guild log's line too.
 - Plan 13's memories (Story 28.2) can keep it: `{kind: "enemy", with: "bear"}`. Then the hall can remember the bear. Not needed to build this.
 - Tests, and a look at the Reveal with a long line.
 

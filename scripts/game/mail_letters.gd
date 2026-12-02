@@ -12,7 +12,7 @@ extends RefCounted
 ##   contracts   [{"name", "danger", "pay", "days"}, ...] for a posting of several contracts
 ##   action  "map" (a "Show on the map" button) or ""
 
-const DANGER_TEXT := {1: "Safe", 2: "Low Risk", 3: "Moderate", 4: "Dangerous", 5: "Extreme"}
+const DANGER_TEXT := {1: "Easy", 2: "Low Risk", 3: "Moderate", 4: "Dangerous", 5: "Extreme"}
 
 
 static func danger_text(d: int) -> String:

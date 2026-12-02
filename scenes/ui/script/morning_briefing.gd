@@ -37,6 +37,7 @@ const MISSION_INK := Color(0.85, 0.85, 0.8)
 const INTRO_GUARD_MS := 300        # report 1 ignores presses this long after the opening (one press never skips two)
 const ARTIFACT_PREFIX := "The Bard: "
 const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")   # 2026-11-30: a listener's return (Listen for work)
+const ENEMY_RULES := preload("res://scripts/game/enemy_rules.gd")     # Story 6.11: the enemy a solo job met
 const LISTEN_INK := Color(0.85, 0.72, 0.40)
 static var _last_intro := {}       # pool -> the last line it gave (a new briefing every morning: remembered here)
 static var _last_artifact := ""
@@ -316,6 +317,9 @@ func _display_report(report: Dictionary):
 		var injured: bool = report.get("injured", false)
 		fate = "dead" if not alive else ("wounded" if injured else "returned")
 		_apply_fate(report, fate)
+		var met = report.get("enemy_line", "")   # Story 6.11: the enemy's line, instead of the class's
+		if met is String and met != "":
+			flavor_label.text = met
 	else:
 		fate = _apply_group(report)
 
@@ -369,6 +373,11 @@ func _display_report(report: Dictionary):
 				details_label.text += "\n" + report.get("adventurer_name", "They") + " did not return."
 			elif report.get("injured", false):
 				details_label.text += "\n" + report.get("adventurer_name", "They") + " returned injured."
+			elif report.get("enemy") is Dictionary:   # Story 6.11: sick, or robbed
+				var rest: String = ENEMY_RULES.rest_line(str(report.enemy.get("does", "")), report.get("adventurer_name", "They"),
+					int(DataManager.enemies.get("sick_days", ENEMY_RULES.SICK_DAYS_DEFAULT)))
+				if rest != "":
+					details_label.text += "\n" + rest
 
 	_report_footer(fate)
 

@@ -1,0 +1,75 @@
+{
+	"_comment": "Story 6.11 (Raphael, 2026-12-02: 'a file json that has random type of ... enemies that could do something'): what a person sent alone may meet on the job. EVERY LINE, WEIGHT AND PRIZE IS DRAFT. A failed solo contract draws one enemy of its job: jobs = {mission template id: weight}, the weight is how often it comes compared with the others of that job. does = what the failure does: 'fight' (as ever: may die, else wounded 2-5 days), 'hurt' (wounded, never dies), 'sick' (sick_days of rest, no wound), 'rob' (unhurt, home with nothing, 1 day's rest). It never changes the odds on the scroll. A contract that went well meets one too, seen_when_it_goes_well of the time (0..1): its 'well' line, and its prize [min, max] in gold if it has one. lines: failed, well, died (used when the person died; without it, failed); {name} = the person. Checked by scripts/game/enemy_rules.gd; a job with no enemy here behaves as before.",
+	"seen_when_it_goes_well": 0.25,
+	"sick_days": 2,
+	"enemies": [
+		{
+			"id": "boar", "name": "Wild boar", "jobs": {"herb_collection": 3}, "does": "hurt", "prize": [1, 2],
+			"lines": {
+				"failed": "A boar came out of the ferns. {name} never saw it.",
+				"well": "A boar charged. {name} stepped aside, once, and it did not come back."
+			}
+		},
+		{
+			"id": "magpies", "name": "Magpies", "jobs": {"herb_collection": 2}, "does": "rob",
+			"lines": {
+				"failed": "{name} filled the basket. The magpies emptied it.",
+				"well": "The magpies took one spoon from {name} and left the herbs."
+			}
+		},
+		{
+			"id": "adder", "name": "Adder", "jobs": {"herb_collection": 2}, "does": "sick",
+			"lines": {
+				"failed": "An adder, under the third leaf. {name} walked home with one boot off.",
+				"well": "{name} saw the adder first."
+			}
+		},
+		{
+			"id": "dire_wolf", "name": "Dire wolf", "jobs": {"herb_collection": 2, "urgent_message": 1}, "does": "fight", "prize": [1, 3],
+			"lines": {
+				"failed": "A dire wolf had the same path. {name} ran out of places to climb.",
+				"died": "A dire wolf had the same path.",
+				"well": "A dire wolf followed {name} until dusk, then thought better of it."
+			}
+		},
+		{
+			"id": "bear", "name": "Bear", "jobs": {"herb_collection": 1}, "does": "fight", "prize": [2, 4],
+			"lines": {
+				"failed": "The glade was a bear's. It explained this to {name}.",
+				"died": "The glade was a bear's.",
+				"well": "{name} and a bear picked opposite ends of the same glade."
+			}
+		},
+		{
+			"id": "village_dogs", "name": "Village dogs", "jobs": {"urgent_message": 1}, "does": "rob",
+			"lines": {
+				"failed": "Dogs. {name} is fine. The letter is not.",
+				"well": "{name} paid the dogs in bread."
+			}
+		},
+		{
+			"id": "highwayman", "name": "Highwayman", "jobs": {"urgent_message": 3}, "does": "fight",
+			"lines": {
+				"failed": "Someone on the road wanted the letter more than {name} did.",
+				"died": "Someone on the road wanted the letter.",
+				"well": "A man on the road asked for the letter. {name} asked for his name. He left."
+			}
+		},
+		{
+			"id": "slime", "name": "Slime", "jobs": {"slime_extermination": 1}, "does": "fight",
+			"lines": {
+				"failed": "There were more of them under the water.",
+				"died": "There were more of them under the water.",
+				"well": "{name} is still washing."
+			}
+		},
+		{
+			"id": "goblins", "name": "Goblins", "jobs": {"goblin_patrol": 1}, "does": "fight",
+			"lines": {
+				"failed": "They had posted a lookout. {name} had not.",
+				"died": "They had posted a lookout.",
+				"well": "One goblin got away. It will tell the others about {name}."
+			}
+		}
+	]
+}

@@ -134,7 +134,8 @@ func assign_missions_to_hexes(missions: Array) -> void:
 	var placed := 0
 	for mission in missions:
 		var band := _distance_band_for(mission, max_d)
-		var target := randf_range(band.x, band.y)
+		# Story 6.10: the first board's job aims at the near end of its band, every other one anywhere in it.
+		var target := band.x if is_same(mission.get("first_board"), true) else randf_range(band.x, band.y)
 		var idx := _pick_hex(eligible, used, mission, band, target)
 		if idx == -1:
 			break  # every eligible hex is taken

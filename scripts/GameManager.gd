@@ -62,6 +62,9 @@ var pending_reports: Array = []       # Resolved mission results waiting to be s
 var has_pending_briefing: bool = false # Flag for morning briefing UI to check
 var _party_missions_warned := false   # a bad demo_party_missions is warned about once a session (Story 6.5)
 var _party_missions_warnings: Array = []   # what that gate let through (Story 6.5 review P7, P8)
+var first_board_posted := false            # Story 6.10: this run's first posting (the slime job's) is out; saved, New Game: false
+var _first_board_warned := false           # a bad first_board_contract is warned about once a session (Story 6.10)
+var _first_board_warnings: Array = []      # what that gate let through
 
 # === Dialogue state (Story 10.2): what conversations may notice this run, read through dialogue_bridge.gd ===
 var adventurers_hired_this_run: int = 0
@@ -1227,6 +1230,60 @@ static func with_party_missions(missions: Array, party_templates: Array, wanted:
 	return out
 
 
+## Story 6.10: a run's first posting with `contract` at its front: a copy of the one already drawn (the same id), else
+## a copy of `contract` in place of the last solo mission (the last one if all are party missions). The count stays and
+## the input isn't changed; only the front entry carries first_board (WorldManager puts that one near the tavern). An
+## empty posting or an empty contract: a plain copy.
+static func with_first_contract(missions: Array, contract: Dictionary) -> Array:
+	var out := missions.duplicate()
+	if out.is_empty() or contract.is_empty():
+		return out
+	var at := -1
+	var last_solo := -1
+	for i in out.size():
+		var m = out[i]
+		if not (m is Dictionary):
+			continue
+		if at == -1 and str(m.get("id", "")) == str(contract.get("id", "")):
+			at = i
+		if required_party_size(m) < 2:
+			last_solo = i
+	var first: Dictionary = (contract if at == -1 else out[at] as Dictionary).duplicate(true)
+	first["first_board"] = true
+	if at == -1:
+		at = last_solo if last_solo != -1 else out.size() - 1
+	out.remove_at(at)
+	out.push_front(first)
+	return out
+
+
+## Story 6.10: whether a saved run has had its first posting. A save from before this has no answer (nor has junk): yes,
+## unless it is still Day 1 with nothing on the board.
+static func first_board_from_save(v, day: int, missions: Array) -> bool:
+	if v is bool:
+		return v
+	return day > 1 or not missions.is_empty()
+
+
+## The contract of a run's first posting (game_config.json first_board_contract, a template's id), a fresh copy varied
+## like the daily pool's. {} when it's off ("" or no key), or when the value is bad (warned about once a session).
+func _first_board_contract() -> Dictionary:
+	var id = DataManager.get_config("first_board_contract", "")
+	if id is String and id == "":
+		return {}
+	if id is String:
+		for t in DataManager.mission_types.get("mission_templates", []):
+			if t is Dictionary and str(t.get("id", "")) == id:
+				var m: Dictionary = t.duplicate(true)
+				DataManager.add_mission_variety(m)
+				return m
+	if not _first_board_warned:
+		_first_board_warned = true
+		_first_board_warnings.append("[GameManager] fallback: first_board_contract '%s' is no mission template's id; the first board is drawn like any other" % [id])
+		push_warning(_first_board_warnings.back())
+	return {}
+
+
 ## This refresh's party rule from game_config.json: {wanted, max_tier}. A bad config is warned about once a session.
 func _party_missions_for_refresh() -> Dictionary:
 	var cfg = DataManager.get_config("demo_party_missions")
@@ -1272,8 +1329,10 @@ func get_trait_data(personality: String) -> Dictionary:
 	return positive.get(key, negative.get(key, {}))
 
 func calculate_mission_success_chance(adventurer: Dictionary, mission: Dictionary) -> int:
-	"""Calculate success chance — extracted from mission_board.gd for reuse"""
-	var base_chance = 50
+	"""Calculate success chance — extracted from mission_board.gd for reuse. Story 6.10: a contract may carry its own
+	starting odds (mission_types.json base_chance, the four early ones); any other starts at 50."""
+	var own_base = mission.get("base_chance")
+	var base_chance = int(own_base) if own_base is int or own_base is float else 50
 	var success_factors = mission.get("success_factors", ["strength"])
 	var stat_bonus = 0
 
@@ -1303,12 +1362,13 @@ func calculate_mission_success_chance(adventurer: Dictionary, mission: Dictionar
 	return clampi(final_chance, 10, 95)
 
 
-func complete_mission(adventurer: Dictionary, mission: Dictionary, success: bool, announce := true) -> int:
+func complete_mission(adventurer: Dictionary, mission: Dictionary, success: bool, announce := true, enemy: Dictionary = {}) -> int:
 	"""Enhanced mission completion with mandatory recovery period. Returns the actual gold
 	reward paid out (0 on failure) — Epic 12: the reveal report needs the real amount, not
 	the mission's config range. The overnight resolver passes announce = false and logs the
 	success itself once the loot roll's gold has joined the reward, so the log line, the gold
-	total and the morning report show the same amount."""
+	total and the morning report show the same amount. Story 6.11: `enemy` is the one a failed
+	job met (the resolver draws it); what it does decides the failure. None: as before."""
 	var reward := 0
 	if success:
 		reward = randi_range(mission.reward_range[0], mission.reward_range[1])
@@ -1342,7 +1402,16 @@ func complete_mission(adventurer: Dictionary, mission: Dictionary, success: bool
 		adventurer.status = AStatus.RESTING
 		adventurer.recovery = 1
 
-		handle_party_failure_consequences(adventurer, mission)
+		# Story 6.11: hurt = the wound, never the death; sick = rest, no wound; robbed = unhurt, the day's rest above
+		match str(enemy.get("does", "fight")):
+			"hurt":
+				handle_adventurer_injury(adventurer, mission)
+			"sick":
+				adventurer.recovery = int(DataManager.enemies.get("sick_days", ENEMY_RULES.SICK_DAYS_DEFAULT))
+			"rob":
+				pass
+			_:
+				handle_party_failure_consequences(adventurer, mission)
 
 	# Clear mission tracking
 	adventurer.erase("current_mission")
@@ -1350,6 +1419,24 @@ func complete_mission(adventurer: Dictionary, mission: Dictionary, success: bool
 	adventurer_roster_changed.emit()
 
 	return reward
+
+
+const ENEMY_RULES := preload("res://scripts/game/enemy_rules.gd")
+
+## Story 6.11: an enemy of this contract's job (DataManager.enemies), drawn by weight; {} for a job that has none (and no
+## dice rolled).
+func _draw_enemy(mission: Dictionary) -> Dictionary:
+	var list = DataManager.enemies.get("enemies", [])
+	var job := str(mission.get("id", ""))
+	return ENEMY_RULES.draw(list, job, randf()) if ENEMY_RULES.has_any(list, job) else {}
+
+
+## Story 6.11: the enemy a job that went well met and dealt with: one time in four (enemies.json), never when the person
+## came back hurt anyway (Reckless: the line would lie). {} for none.
+func _enemy_seen(adventurer: Dictionary, mission: Dictionary) -> Dictionary:
+	if adventurer.get("status") == AStatus.WOUNDED or not ENEMY_RULES.has_any(DataManager.enemies.get("enemies", []), str(mission.get("id", ""))):
+		return {}
+	return _draw_enemy(mission) if randf() < float(DataManager.enemies.get("seen_when_it_goes_well", ENEMY_RULES.SEEN_DEFAULT)) else {}
 
 
 
@@ -1468,8 +1555,9 @@ func _resolve_solo_mission(entry: Dictionary) -> Dictionary:
 	var success = roll <= success_chance
 
 	# Reckless's injury_chance acts in complete_mission on a success (Story 4.2 review P2; on a failure it changed
-	# nothing: the failure wounds or kills anyway).
-	var reward := complete_mission(adventurer, mission, success, false)
+	# nothing: the failure wounds or kills anyway). Story 6.11: a failed job's enemy decides what the failure does.
+	var enemy: Dictionary = {} if success else _draw_enemy(mission)
+	var reward := complete_mission(adventurer, mission, success, false, enemy)
 
 	# Epic 12 — one loot roll per resolved mission, success only (failure already has its own
 	# consequences via handle_party_failure_consequences()). Gold tier folds into `reward`
@@ -1485,8 +1573,21 @@ func _resolve_solo_mission(entry: Dictionary) -> Dictionary:
 				reward += bonus
 		else:
 			loot_report = loot
+		# Story 6.11: an enemy met and dealt with; its prize joins the reward once, before the line that names it
+		enemy = _enemy_seen(adventurer, mission)
+		var prize: Array = enemy.get("prize", [0, 0])
+		var won := randi_range(int(prize[0]), int(prize[1])) if enemy.has("prize") else 0
+		if won > 0:
+			add_gold(won)
+			adventurer.gold_earned += won
+			reward += won
 		# Logged after the loot gold, so the line names the full payout, like the morning report.
 		_log_solo_success(adventurer, mission, reward)
+
+	var outcome := "well" if success else ("died" if adventurer.get("status") == AStatus.DEAD else "failed")
+	var enemy_line: String = ENEMY_RULES.line(enemy, outcome, str(adventurer.get("name", "?")))
+	if enemy_line != "":
+		log_message(enemy_line)
 
 	return {
 		"type": "solo",
@@ -1503,7 +1604,9 @@ func _resolve_solo_mission(entry: Dictionary) -> Dictionary:
 		"duration": entry.total_duration,
 		"alive": adventurer.get("status") != AStatus.DEAD,
 		"injured": adventurer.get("status") == AStatus.WOUNDED,
-		"category": mission.get("category", "combat")
+		"category": mission.get("category", "combat"),
+		"enemy": null if enemy.is_empty() else {"id": enemy.id, "name": enemy.name, "does": enemy.does},   # Story 6.11
+		"enemy_line": enemy_line
 	}
 
 
@@ -3415,6 +3518,7 @@ func get_save_data() -> Dictionary:
 
 		# Missions
 		"available_missions": available_missions,
+		"first_board_posted": first_board_posted,   # Story 6.10
 		
 		# Patron recruitment pool
 		"patron_recruitment_pool": patron_recruitment_pool,
@@ -3496,6 +3600,7 @@ func load_save_data(data: Dictionary):
 
 	# Missions
 	available_missions = _save_dicts(data.get("available_missions"))
+	first_board_posted = first_board_from_save(data.get("first_board_posted"), current_day, available_missions)   # Story 6.10
 
 	# Patron recruitment pool
 	patron_recruitment_pool = _save_array(data.get("patron_recruitment_pool"))
@@ -3942,6 +4047,7 @@ func reset_game_state():
 	pending_reports.clear()
 	has_pending_briefing = false
 	mission_refresh_day = 1
+	first_board_posted = false   # Story 6.10: the first posting brings the slime job again
 
 	# Progression / run stats (a New Game must not inherit the previous run's progress)
 	total_missions_completed = 0
@@ -4589,7 +4695,8 @@ func get_tier_unlock_status(tier: int) -> Dictionary:
 
 func refresh_available_missions():
 	"""Refresh the mission pool with tier restrictions. Story 6.5: the demo profile's refresh also carries party
-	missions (DD-7), and missions_changed fires once the missions are on their hexes, so an open World Map draws them."""
+	missions (DD-7), and missions_changed fires once the missions are on their hexes, so an open World Map draws them.
+	Story 6.10: a run's first posting holds first_board_contract (the slime job), whatever the draw gave."""
 	if DataManager and DataManager.has_method("generate_daily_missions_with_tiers"):
 		var new_missions = DataManager.generate_daily_missions_with_tiers(contracts_this_posting(), mission_tier_unlocked)   # 2026-11-30: was 6
 		var party_rule := _party_missions_for_refresh()
@@ -4598,6 +4705,9 @@ func refresh_available_missions():
 			if party_templates.is_empty():
 				_warn_party_missions_once("[GameManager] fallback: no party templates up to tier %d; no party missions this refresh" % int(party_rule.max_tier))
 			new_missions = with_party_missions(new_missions, party_templates, int(party_rule.wanted))
+		if not first_board_posted and not new_missions.is_empty():
+			new_missions = with_first_contract(new_missions, _first_board_contract())
+			first_board_posted = true
 		available_missions.clear()
 		for mission in new_missions:
 			available_missions.append(mission)

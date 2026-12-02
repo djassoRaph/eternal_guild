@@ -402,6 +402,8 @@ func _initialize() -> void:
 	test_hall_mail()   # 2026-11-30: the hall's HUD: the mail, the Ledger, the status bar at the bottom
 	await test_listen_for_work()   # 2026-11-30: Listen for work; the board posts 2-4 contracts
 	await test_exterior_camera()   # 2026-12-01: the perspective camera outside (11_TOWN_LAYOUT_PLAN.md §5)
+	test_first_board()   # Story 6.10: slimes on the first board, and the order of the early contracts
+	test_enemies_on_the_job()   # Story 6.11: a failed solo contract draws an enemy
 
 	_finish()
 
@@ -8745,7 +8747,8 @@ const D1_GM_FIELDS := ["gold", "beer_stock", "current_day", "tax_due_day", "adve
 	"day_clock_minutes", "_day_clock_warnings", "pending_night",   # Story 3.7: the day clock
 	"bard_visit", "bard_last_visit_day", "_bard_warnings",   # Story 9.1: the Bard's visit
 	"bard_performed_today", "bard_tips_today", "bard_narrates_reveal",   # Story 9.2: his performance
-	"quest_hooks"]   # Story 9.4: the leads from his songs
+	"quest_hooks",   # Story 9.4: the leads from his songs
+	"first_board_posted", "_first_board_warned", "_first_board_warnings"]   # Story 6.10: the first board's slime job
 
 
 func test_load_and_resume() -> void:
@@ -22222,7 +22225,7 @@ func test_quest_scrolls() -> void:
 	var prev = board._preview
 	var lines_a: Array = board.preview_lines(hex_a)
 	check(prev != null and board._preview_hex == "t71_a" and not board._bubble.visible
-		and lines_a == ["Clear the Cellar", "Safe", "2 days · 10–12 gold", "Click to unroll"]
+		and lines_a == ["Clear the Cellar", "Easy", "2 days · 10–12 gold", "Click to unroll"]
 		and is_equal_approx((nodes["t71_a"] as Control).scale.x, board.MARKER_HOT_SCALE)
 		and (prev.position.y + prev.size.y < pa.y or prev.position.y <= 4.0)   # above it, unless the screen's top stops it
 		and prev.pivot_offset.is_equal_approx(Vector2(prev.size.x * 0.5, prev.size.y)) and prev.mouse_filter == Control.MOUSE_FILTER_IGNORE,
@@ -23201,3 +23204,639 @@ func test_exterior_camera() -> void:
 	world.queue_free()
 	await process_frame
 	print("")
+
+
+## Test 77 (Story 6.10): a run's first posting always holds the slime job, at the front of the board and near the
+## tavern; and the four early contracts read Raphael's order ("Easy : Herbs < Slimes < Message < Goblin : Hard").
+const T77_JOB := "slime_extermination"
+const T77_ORDER := ["herb_collection", "slime_extermination", "urgent_message", "goblin_patrol"]   # easy to hard
+
+func test_first_board() -> void:
+	print("[Test 77] Slimes on the first board (Story 6.10)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	if gm == null or wm == null or dm == null or ss == null or not gm.has_method("with_first_contract") \
+			or not gm.has_method("first_board_from_save") or not "first_board_posted" in gm:
+		check(false, "GameManager.with_first_contract, first_board_from_save, first_board_posted and the DataManager, WorldManager, SaveSystem autoloads")
+		print("")
+		return
+	var snap := _t28_snapshot(gm, wm, dm)
+	var run_active_before: bool = ss.run_active
+	var rumours_before: Array = wm.overheard_rumours.duplicate(true)
+	ss.run_active = false
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	seed(6100)
+
+	_check_t77_function(gm)
+	_check_t77_postings(gm, wm, dm)
+	_check_t77_config(gm, wm, dm)
+	_check_t77_place(gm, wm, dm)
+	_check_t77_order(gm, dm)
+	_check_t77_save(gm, dm)
+	gm.first_board_posted = true
+	gm.reset_game_state()
+	check(gm.first_board_posted == false, "a New Game reset: the first board is still to come")
+
+	ss.run_active = run_active_before
+	wm.overheard_rumours = rumours_before
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	print("")
+
+
+func _t77_ids(missions: Array) -> Array:
+	return missions.map(func(m): return str(m.get("id", "")))
+
+
+func _t77_flagged(missions: Array) -> int:
+	return missions.filter(func(m): return m.has("first_board")).size()
+
+
+## A posting; `first`: as a new run would get it (the flag down).
+func _t77_post(gm, day: int, first := true) -> Array:
+	if first:
+		gm.first_board_posted = false
+	gm.current_day = day
+	gm.refresh_available_missions()
+	return gm.available_missions.duplicate()
+
+
+## The tavern and one hex per row out to `reach`; `bogs` lists the rows that are slime bogs.
+func _t77_map(wm, reach: int, bogs: Array) -> void:
+	var out: Array = [_t28_center()]
+	for r in range(1, reach + 1):
+		var h := _t28_hex("t77_r%d" % r, 0, r, null)
+		if bogs.has(r):
+			h["landmark"] = "slime_bog"
+		out.append(h)
+	wm.world_map = out
+	wm.chosen_center = out[0]
+
+
+func _check_t77_function(gm) -> void:
+	var job := {"id": T77_JOB, "name": "Slimes", "reward_range": [4, 9], "required_adventurers": 1, "tier": 1}
+	var a := {"id": "a", "required_adventurers": 1}
+	var b := {"id": "b", "required_adventurers": 1}
+	var p := {"id": "p", "required_adventurers": 2, "party_required": true}
+	var q := {"id": "q", "required_adventurers": 3, "party_required": true}
+	var drawn := {"id": T77_JOB, "name": "Slimes (the old ruins)", "reward_range": [4, 9], "required_adventurers": 1}
+	var rows := [
+		[[drawn, a, b], [T77_JOB, "a", "b"]],
+		[[a, drawn, b], [T77_JOB, "a", "b"]],
+		[[a, b, drawn], [T77_JOB, "a", "b"]],
+		[[a, b, p], [T77_JOB, "a", "p"]],
+		[[a, p, b], [T77_JOB, "a", "p"]],
+		[[p, q], [T77_JOB, "p"]],
+		[[a], [T77_JOB]],
+		[[p], [T77_JOB]],
+		[[a, drawn, drawn], [T77_JOB, "a", T77_JOB]],
+	]
+	var bad: Array = []
+	for row in rows:
+		var before: Array = row[0].duplicate()
+		var out: Array = gm.with_first_contract(row[0], job)
+		var same_in: bool = before.size() == row[0].size()
+		for i in before.size():
+			same_in = same_in and is_same(before[i], row[0][i])
+		if _t77_ids(out) != row[1] or not same_in or is_same(out, row[0]) or _t77_flagged(out) != 1 or out[0].get("first_board") != true:
+			bad.append([_t77_ids(row[0]), _t77_ids(out)])
+	check(bad.is_empty() and _t77_flagged([job, a, b, p, q, drawn]) == 0,
+		"with_first_contract: the job at the front, the count kept, the last solo one dropped (else the last), only the first entry flagged, the input as it was %s" % [bad])
+	var kept: Array = gm.with_first_contract([a, drawn], job)
+	var fresh: Array = gm.with_first_contract([a, b], job)
+	check(kept[0].name == "Slimes (the old ruins)" and not is_same(kept[0], drawn) and not is_same(kept[0].reward_range, drawn.reward_range)
+		and fresh[0].name == "Slimes" and not is_same(fresh[0].reward_range, job.reward_range) and is_same(kept[1], a),
+		"a job already drawn stays the one drawn, else it is the template's: a deep copy either way, the others untouched")
+	var none: Array = []
+	var empty_out: Array = gm.with_first_contract(none, job)
+	var plain: Array = gm.with_first_contract([a, drawn], {})
+	check(empty_out.is_empty() and not is_same(empty_out, none) and _t77_ids(plain) == ["a", T77_JOB] and _t77_flagged(plain) == 0,
+		"no posting, or no contract to add: a plain copy")
+
+
+func _check_t77_postings(gm, wm, dm) -> void:
+	_t77_map(wm, 9, [2])
+	dm.set("run_profile", "full")
+	dm.game_config["contracts_per_posting"] = [2, 2]
+	gm.mission_tier_unlocked = 1
+	var templates_before := str(dm.mission_types.get("mission_templates", []))
+	var bad: Array = []
+	for i in 20:
+		var board := _t77_post(gm, 1)
+		var ids := _t77_ids(board)
+		if board.size() != 2 or ids.count(T77_JOB) != 1 or ids[0] != T77_JOB or board[0].get("first_board") != true \
+				or _t77_flagged(board) != 1 or not gm.first_board_posted:
+			bad.append(ids)
+	check(bad.is_empty(), "20 new runs: the first posting holds the slime job once, at the front, among 2 contracts %s" % [bad])
+	var without := 0
+	var flagged := 0
+	for i in 60:
+		var board := _t77_post(gm, 1 + i, false)
+		flagged += _t77_flagged(board)
+		if not _t77_ids(board).has(T77_JOB):
+			without += 1
+	check(flagged == 0 and without > 0, "every later posting is drawn as before, a second one on Day 1 too (%d of 60 had no slime job)" % without)
+
+	dm.set("run_profile", "demo")
+	dm.game_config["demo_party_missions"] = {"from_day": 2, "per_refresh": 1, "max_tier": 2}
+	var demo_bad: Array = []
+	for i in 12:
+		var board := _t77_post(gm, 2)
+		var party := board.filter(func(m): return gm.required_party_size(m) >= 2).size()
+		if board.size() != 2 or str(board[0].id) != T77_JOB or party != 1:
+			demo_bad.append(_t77_ids(board))
+	dm.game_config["contracts_per_posting"] = [1, 1]
+	var one := _t77_ids(_t77_post(gm, 2))
+	check(demo_bad.is_empty() and one == [T77_JOB], "the demo's first posting on Day 2: the job and a party contract; with one contract, the job %s %s" % [demo_bad, one])
+	dm.set("run_profile", "full")
+
+	dm.game_config["contracts_per_posting"] = [0, 0]
+	var nothing := _t77_post(gm, 1).size()
+	var still_to_come: bool = not gm.first_board_posted
+	dm.game_config["contracts_per_posting"] = [2, 2]
+	var then := _t77_ids(_t77_post(gm, 2, false))
+	check(nothing == 0 and still_to_come and then.size() == 2 and then[0] == T77_JOB and gm.first_board_posted,
+		"an empty posting doesn't use it up: the job is on the next one %s" % [then])
+	check(str(dm.mission_types.get("mission_templates", [])) == templates_before, "the templates themselves are untouched by all these postings")
+
+
+func _check_t77_config(gm, wm, dm) -> void:
+	_t77_map(wm, 9, [2])
+	dm.game_config["contracts_per_posting"] = [2, 2]
+	check(dm.game_config.get("first_board_contract") == T77_JOB, "game_config.json: first_board_contract is the slime job")
+	var bad: Array = []
+	for profile in ["full", "demo"]:
+		dm.set("run_profile", profile)
+		for row in [["", 0], [null, 0], ["nope", 1], [5, 1]]:
+			if row[0] == null:
+				dm.game_config.erase("first_board_contract")
+			else:
+				dm.game_config["first_board_contract"] = row[0]
+			gm.set("_first_board_warned", false)
+			gm.set("_first_board_warnings", [])
+			var flagged := 0
+			var sizes: Array = []
+			var posted := true
+			for i in 2:
+				var board := _t77_post(gm, 1)
+				flagged += _t77_flagged(board)
+				sizes.append(board.size())
+				posted = posted and gm.first_board_posted
+			if flagged != 0 or sizes != [2, 2] or not posted or gm.get("_first_board_warnings").size() != row[1]:
+				bad.append([profile, row[0], flagged, sizes, posted, gm.get("_first_board_warnings")])
+	check(bad.is_empty(), "first_board_contract empty or absent: off, quietly; an unknown id or not a text: off, warned once a session; both profiles %s" % [bad])
+	gm.set("_first_board_warned", false)
+	gm.set("_first_board_warnings", [])
+	dm.game_config["first_board_contract"] = T77_JOB
+	dm.set("run_profile", "full")
+
+
+## Where a lone mission lands: [its distance from the tavern, the hex's landmark].
+func _t77_place(wm, m: Dictionary) -> Array:
+	wm.assign_missions_to_hexes([m])
+	for h in wm.world_map:
+		if h.get("active_mission") != null:
+			return [wm._hex_distance(Vector2i.ZERO, wm._coord_of(h)), str(h.get("landmark", ""))]
+	return []
+
+
+func _check_t77_place(gm, wm, dm) -> void:
+	var template: Dictionary = {}
+	for t in dm.mission_types.get("mission_templates", []):
+		if str(t.get("id", "")) == T77_JOB:
+			template = t
+	var first: Dictionary = template.duplicate(true)
+	first["first_board"] = true
+	_t77_map(wm, 9, [2, 5])
+	var flagged_at := {}
+	var plain_at := {}
+	for i in 20:
+		flagged_at[str(_t77_place(wm, first))] = true
+	for i in 60:
+		plain_at[str(_t77_place(wm, template.duplicate(true)))] = true
+	var near := str([2, "slime_bog"])
+	check(flagged_at.keys() == [near] and plain_at.has(near) and plain_at.has(str([5, "slime_bog"])),
+		"bogs 2 and 5 hexes out: the first board's job takes the near one, an ordinary one either %s %s" % [flagged_at.keys(), plain_at.keys()])
+	_t77_map(wm, 9, [9])
+	var far := _t77_place(wm, first)
+	check(far == [1, ""], "the only bog 9 hexes out: the job is on the nearest plain hex %s" % [far])
+	dm.game_config["contracts_per_posting"] = [2, 2]
+	_t77_map(wm, 9, [3])
+	_t77_post(gm, 1)
+	var on_bog = wm.world_map[3].get("active_mission")
+	check(on_bog is Dictionary and on_bog.get("first_board") == true, "a real posting: the job sits on the bog, 3 hexes out")
+	wm.world_map = []
+	wm.chosen_center = {}
+	var no_world := _t77_ids(_t77_post(gm, 1))
+	check(no_world.size() == 2 and no_world[0] == T77_JOB, "no world yet: the job is on the board all the same")
+
+
+func _check_t77_order(gm, dm) -> void:
+	var adv := {"strength": 5, "dexterity": 5, "intelligence": 5, "endurance": 5, "missions_completed": 0, "personality": ""}
+	var m := {"success_factors": ["strength"], "danger": 1}
+	var chances: Array = []
+	for base in [72, 40.0, "x", null, true]:
+		var made := m.duplicate()
+		made["base_chance"] = base
+		chances.append(gm.calculate_mission_success_chance(adv, made))
+	chances.append(gm.calculate_mission_success_chance(adv, m))
+	check(chances == [79, 47, 57, 57, 57, 57], "a contract's base_chance starts its odds (72, 40.0); junk or none starts at 50 as before %s" % [chances])
+
+	var by_id := {}
+	for t in dm.mission_types.get("mission_templates", []):
+		by_id[str(t.get("id", ""))] = t
+	var even: Array = T77_ORDER.map(func(id): return gm.calculate_mission_success_chance(adv, by_id[id]))
+	var pay: Array = T77_ORDER.map(func(id): return [int(by_id[id].reward_range[0]), int(by_id[id].reward_range[1])])
+	var other_base: Array = by_id.keys().filter(func(id): return by_id[id].has("base_chance") and not T77_ORDER.has(id))
+	check(even == [79, 68, 58, 43] and other_base.is_empty(),
+		"the same person on herbs, slimes, the message, the goblins: easy to hard %s; no other contract has its own odds %s" % [even, other_base])
+	check(pay == [[3, 8], [4, 9], [5, 10], [8, 15]], "the harder of the four pays more %s" % [pay])
+
+	gm.tavern_reputation = 0   # a new guild's applicants: a better-known one draws stronger people (recruit_stat_bonus)
+	var sums := [0, 0, 0, 0]
+	var n := 0
+	for batch in 80:   # the deck holds 78 cards and every applicant takes one
+		gm.adventurers = []
+		gm.hired_tarot_cards = []
+		for r in gm.generate_fallback_recruits(50):
+			n += 1
+			for i in 4:
+				sums[i] += gm.calculate_mission_success_chance(r, by_id[T77_ORDER[i]])
+	var means: Array = sums.map(func(s): return snappedf(float(s) / maxi(n, 1), 0.1))
+	check(n == 4000 and means[0] > means[1] and means[1] > means[2] and means[2] > means[3],
+		"4,000 applicants of a new guild: the averages keep the order, easy to hard %s" % [means])
+
+
+func _check_t77_save(gm, dm) -> void:
+	var missions := [{"id": "a"}]
+	var rows := [[true, 1, [], true], [false, 9, missions, false], [null, 1, [], false], [null, 0, [], false], [null, 1, missions, true],
+		[null, 4, [], true], ["yes", 1, [], false], [1, 4, [], true], [{}, 1, missions, true]]
+	var got: Array = rows.map(func(r): return gm.first_board_from_save(r[0], r[1], r[2]))
+	check(got == rows.map(func(r): return r[3]),
+		"a save without it (or with junk): already posted, unless it is Day 1 with nothing on the board yet %s" % [got])
+
+	gm.first_board_posted = true
+	var saved_true = gm.get_save_data().get("first_board_posted")
+	gm.first_board_posted = false
+	var saved_false = gm.get_save_data().get("first_board_posted")
+	var day1: Dictionary = D1_DAY_FIXTURE.duplicate(true)
+	day1["current_day"] = 1
+	var day1_board: Dictionary = day1.duplicate(true)
+	day1_board["available_missions"] = [{"id": "a", "name": "A"}]
+	var loads: Array = []
+	var want := [true, false, true, true, false, false]
+	for row in [[D1_DAY_FIXTURE, null], [day1, null], [day1_board, null], [day1, true], [D1_DAY_FIXTURE, false], [day1, "junk"]]:
+		var data: Dictionary = (row[0] as Dictionary).duplicate(true)
+		if row[1] != null:
+			data["first_board_posted"] = row[1]
+		gm.first_board_posted = not want[loads.size()]   # never the value the load must give
+		gm.load_save_data(data)
+		loads.append(gm.first_board_posted)
+	check(saved_true == true and saved_false == false and loads == want,
+		"the save holds it and Continue reads it back; without it, Day 4 and a Day 1 board are posted, a Day 1 before the board isn't %s" % [loads])
+	dm.set("run_profile", "full")
+
+
+## Test 78 (Story 6.11): the enemies on the job. A failed solo contract draws one (data/missions/enemies.json, checked
+## and drawn by enemy_rules.gd): it says what happened, and fights, hurts, sickens or robs. One that went well may meet
+## one too: a line, maybe a prize. Deaths here write the redirected codex, as in Test 29.
+const T78_DIR := "user://failsafe_t78"
+const T78_RULES := "res://scripts/game/enemy_rules.gd"
+const T78_FILE := "res://data/missions/enemies.json"
+
+func test_enemies_on_the_job() -> void:
+	print("[Test 78] Enemies on the job (Story 6.11)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	var E = load(T78_RULES) if ResourceLoader.exists(T78_RULES) else null
+	if gm == null or wm == null or dm == null or ss == null or nm == null or E == null or not "enemies" in dm or not dm.has_method("load_enemy_data"):
+		check(false, "enemy_rules.gd, DataManager.enemies and load_enemy_data, and the GameManager, WorldManager, SaveSystem, NotificationManager autoloads")
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var enemies_before: Dictionary = dm.enemies
+	var traits_before = dm.character_traits
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T78_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T78_DIR + "/codex.dat"
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": []}
+	DirAccess.make_dir_recursive_absolute(T78_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	seed(6110)
+	dm.artifacts = {}   # the artifact tier writes the codex
+	dm.set("run_profile", "demo")
+	wm.world_map = []
+	wm.chosen_center = {}
+	gm.beer_shortage_days = 0
+	gm.active_missions = []
+
+	_check_t78_file(E, dm)
+	_check_t78_checked(E, dm)
+	_check_t78_draw(E)
+	_check_t78_outcomes(gm, dm, capture)
+	_check_t78_failures(gm, dm, capture)
+	_check_t78_successes(gm, dm, capture)
+	_check_t78_untouched(gm, dm)
+	_check_t78_panel(E, dm)
+
+	dm.enemies = enemies_before
+	dm.character_traits = traits_before
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	nm.clear_banners()
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 78 never touched the real save or codex")
+	print("")
+
+
+static func _t78_adv(id: int, adv_name: String, personality := "") -> Dictionary:
+	return {"id": id, "name": adv_name, "class": "Fighter", "status": AdventurerStatus.Status.ON_MISSION, "recovery": 0,
+		"missions_completed": 0, "missions_failed": 0, "gold_earned": 0, "injuries_sustained": 0, "personality": personality,
+		"strength": 5, "dexterity": 5, "intelligence": 5, "endurance": 5, "daily_wage": 1, "portrait": "", "tarot_card": ""}
+
+
+static func _t78_mission(id := "t78_job") -> Dictionary:
+	return {"id": id, "name": "T78 Drill", "reward_range": [10, 10], "danger": 1, "tier": 1, "duration_days": 1, "category": "gathering",
+		"success_factors": ["strength"], "required_adventurers": 1}
+
+
+static func _t78_enemy(does: String, prize = null) -> Dictionary:
+	var e := {"id": "t78_beast", "name": "Beast", "jobs": {"t78_job": 1.0}, "does": does,
+		"lines": {"failed": "The beast met {name}.", "well": "{name} met the beast.", "died": "The beast had the path."}}
+	if prize != null:
+		e["prize"] = prize
+	return e
+
+
+## dm.enemies with the one enemy, seen on every success (`seen` 1) or never (0).
+func _t78_put(dm, does: String, seen := 1.0, prize = null) -> void:
+	dm.enemies = {"seen_when_it_goes_well": seen, "sick_days": 2, "enemies": [_t78_enemy(does, prize)]}
+
+
+func _t78_resolve(gm, adv: Dictionary, mission: Dictionary, chance: int) -> Dictionary:
+	gm.adventurers = [adv]
+	return gm._resolve_mission({"adventurer": adv, "mission": mission, "success_chance": chance, "total_duration": 1, "days_remaining": 0})
+
+
+func _check_t78_file(E, dm) -> void:
+	var warn: Array = []
+	var shipped: Dictionary = E.checked(JSON.parse_string(FileAccess.get_file_as_string(T78_FILE)), warn)
+	dm.load_enemy_data()
+	check(shipped.enemies.size() == 9 and warn.is_empty() and shipped.seen_when_it_goes_well == 0.25 and shipped.sick_days == 2
+		and dm.enemies == shipped, "enemies.json: nine enemies, one job in four seen when it goes well, 2 days sick, no warning; DataManager holds it %s" % [warn])
+	var jobs := {}
+	for t in dm.mission_types.get("mission_templates", []):
+		jobs[str(t.get("id", ""))] = true
+	var bad: Array = []
+	var dash := String.chr(0x2014)
+	for e in shipped.enemies:
+		for j in e.jobs:
+			if not jobs.has(j):
+				bad.append([e.id, "job", j])
+		for k in ["failed", "well", "died"]:
+			var l := str(e.lines.get(k, ""))
+			if l.length() > 90 or l.contains(dash) or (k != "died" and l == ""):
+				bad.append([e.id, k, l])
+		if e.does == "fight" and str(e.lines.get("died", "")) == "":
+			bad.append([e.id, "no died line"])
+	check(bad.is_empty(), "each enemy's jobs are real ones, each line there, at most 90 characters, no em dash; a fight has a line for a death %s" % [bad])
+
+
+func _check_t78_checked(E, dm) -> void:
+	var good := _t78_enemy("hurt", [1, 2])
+	var rows := [
+		[null, 0, 0.25, 2], ["x", 0, 0.25, 2], [{}, 0, 0.25, 2], [{"enemies": "x"}, 0, 0.25, 2], [{"enemies": []}, 0, 0.25, 2],
+		[{"enemies": [good]}, 1, 0.25, 2],
+		[{"enemies": [good], "seen_when_it_goes_well": 0.5, "sick_days": 3.0}, 1, 0.5, 3],
+		[{"enemies": [good], "seen_when_it_goes_well": 1.5, "sick_days": 0}, 1, 0.25, 2],
+		[{"enemies": [good], "seen_when_it_goes_well": "x", "sick_days": 6}, 1, 0.25, 2],
+		[{"enemies": [good], "seen_when_it_goes_well": 0, "sick_days": 1.5}, 1, 0.0, 2],
+		[{"enemies": [good, {"name": "No id", "jobs": {"t78_job": 1}}, {"id": "idle", "jobs": {}}, {"id": "zero", "jobs": {"t78_job": 0, "b": "x"}}, 5]}, 1, 0.25, 2],
+	]
+	var bad: Array = []
+	for row in rows:
+		var warn: Array = []
+		var out: Dictionary = E.checked(row[0], warn)
+		if out.enemies.size() != row[1] or out.seen_when_it_goes_well != row[2] or out.sick_days != row[3] or (row[1] == 0 and warn.is_empty()):
+			bad.append([row[0], out.enemies.size(), out.seen_when_it_goes_well, out.sick_days, warn])
+	var dropped: Array = []
+	E.checked(rows[10][0], dropped)
+	var told := str(dropped)
+	check(bad.is_empty() and told.contains("idle") and told.contains("zero"),
+		"checked: no list, none; a bad share of good days 0.25, bad sick days 2; an enemy without an id or a job dropped and named %s %s" % [bad, dropped])
+
+	var warn: Array = []
+	var odd: Dictionary = E.checked({"enemies": [
+		{"id": "a", "jobs": {"t78_job": 2, "other": -1}, "does": "bite", "prize": [3, 1], "lines": {"failed": "f"}},
+		{"id": "b", "jobs": {"t78_job": 1}, "does": "rob", "prize": "x", "lines": 5},
+		{"id": "c", "name": "Cat", "jobs": {"t78_job": 1}, "does": "sick", "prize": [1.0, 2.0]}]}, warn)
+	var a: Dictionary = odd.enemies[0]
+	var b: Dictionary = odd.enemies[1]
+	var c: Dictionary = odd.enemies[2]
+	check(a.does == "fight" and a.jobs.keys() == ["t78_job"] and not a.has("prize") and a.name == "a" and a.lines.failed == "f" and a.lines.well == ""
+		and b.does == "rob" and not b.has("prize") and b.lines.failed == "" and c.name == "Cat" and c.does == "sick" and c.prize == [1, 2]
+		and str(warn).contains("bite"),
+		"checked: an unknown word is a fight, told; a bad prize is none; a missing line is empty; a job with no weight isn't its job %s" % [warn])
+
+	DirAccess.make_dir_recursive_absolute(T78_DIR)
+	var broken := FileAccess.open(T78_DIR + "/broken.json", FileAccess.WRITE)
+	broken.store_string("{ not json")
+	broken.close()
+	dm.load_enemy_data(T78_DIR + "/nowhere.json")
+	var missing_ok: bool = dm.enemies.get("enemies") == []
+	dm.load_enemy_data(T78_DIR + "/broken.json")
+	check(missing_ok and dm.enemies.get("enemies") == [] and dm.enemies.sick_days == 2, "no file, or a broken one: no enemies")
+	dm.load_enemy_data()
+
+
+func _check_t78_draw(E) -> void:
+	var list: Array = E.checked(JSON.parse_string(FileAccess.get_file_as_string(T78_FILE)), []).enemies
+	var drawn: Array = [0.0, 0.29, 0.31, 0.49, 0.51, 0.69, 0.71, 0.89, 0.91, 0.999].map(func(r): return E.draw(list, "herb_collection", r).get("id", ""))
+	check(drawn == ["boar", "boar", "magpies", "magpies", "adder", "adder", "dire_wolf", "dire_wolf", "bear", "bear"],
+		"draw: the herbs' enemies by weight, in file order %s" % [drawn])
+	check(E.draw(list, "", 0.5) == {} and E.draw(list, "nope", 0.5) == {} and E.draw([], "herb_collection", 0.5) == {}
+		and E.draw(list, "slime_extermination", 0.99).id == "slime" and not E.has_any(list, "nope") and E.has_any(list, "goblin_patrol"),
+		"draw: none for no job, an unknown one or an empty list")
+	var e := _t78_enemy("fight")
+	var no_died := _t78_enemy("hurt")
+	no_died.lines.erase("died")
+	check(E.line(e, "failed", "Ada") == "The beast met Ada." and E.line(e, "well", "Ada") == "Ada met the beast." and E.line(e, "died", "Ada") == "The beast had the path."
+		and E.line(no_died, "died", "Ada") == "The beast met Ada." and E.line(e, "failed", "{x} 100%") == "The beast met {x} 100%."
+		and E.line({}, "failed", "Ada") == "", "line: failed, well, died (else failed), and a name with braces or a percent in it")
+	check(E.rest_line("sick", "Ada", 2) == "Ada came home sick: 2 days' rest." and E.rest_line("sick", "Ada", 1) == "Ada came home sick: 1 day's rest."
+		and E.rest_line("rob", "Ada", 2) == "Ada came home with nothing." and E.rest_line("fight", "Ada", 2) == "" and E.rest_line("hurt", "Ada", 2) == "",
+		"rest_line: what the report says of someone sick or robbed, nothing for the others")
+
+
+## complete_mission, failed, 40 times for each word.
+func _check_t78_outcomes(gm, dm, capture) -> void:
+	var S = AdventurerStatus.Status
+	_t78_put(dm, "fight")
+	var seen := {}
+	var bad: Array = []
+	for does in ["none", "fight", "hurt", "sick", "rob"]:
+		seen[does] = {}
+		for i in 40:
+			var adv := _t78_adv(78000 + i, "T78_%d" % i)
+			gm.adventurers = [adv]
+			capture.lines.clear()
+			var got: int = gm.complete_mission(adv, _t78_mission(), false, false) if does == "none" \
+				else gm.complete_mission(adv, _t78_mission(), false, false, _t78_enemy(does))
+			var on_roster: bool = gm.adventurers.has(adv)
+			seen[does][[adv.status, int(adv.get("recovery", 0)) if adv.status == S.RESTING else 0]] = true
+			if got != 0 or adv.missions_failed != 1 or not str(capture.lines).contains("FAILED!") or on_roster != (adv.status != S.DEAD):
+				bad.append([does, got, adv.missions_failed, adv.status])
+			if adv.status == S.WOUNDED and (adv.recovery < 2 or adv.recovery > 5 or adv.injuries_sustained != 1):
+				bad.append([does, "wound", adv.recovery])
+	var fates := func(does: String, want: Array) -> bool:
+		return seen[does].size() == want.size() and want.all(func(w): return seen[does].has(w))
+	check(bad.is_empty() and fates.call("none", [[S.WOUNDED, 0], [S.DEAD, 0]]) and fates.call("fight", [[S.WOUNDED, 0], [S.DEAD, 0]]),
+		"a failed job with no enemy, or a fight: wounded or dead as before, some of each; the same failure counted %s" % [bad])
+	check(fates.call("hurt", [[S.WOUNDED, 0]]) and fates.call("sick", [[S.RESTING, 2]]) and fates.call("rob", [[S.RESTING, 1]]),
+		"hurt: always wounded, 2 to 5 days, never dead; sick: 2 days' rest; robbed: 1 day's rest %s" % [seen])
+
+
+func _check_t78_failures(gm, dm, capture) -> void:
+	var bad: Array = []
+	var alive_n := 0
+	var dead_n := 0
+	_t78_put(dm, "fight")
+	for i in 40:
+		var adv := _t78_adv(78100 + i, "Ada")
+		capture.lines.clear()
+		var r := _t78_resolve(gm, adv, _t78_mission(), 0)
+		var want := "The beast met Ada." if r.alive else "The beast had the path."
+		alive_n += 1 if r.alive else 0
+		dead_n += 0 if r.alive else 1
+		if r.success or r.enemy != {"id": "t78_beast", "name": "Beast", "does": "fight"} or r.enemy_line != want or r.reward != 0 \
+				or capture.lines.is_empty() or capture.lines.back() != want:
+			bad.append([r.alive, r.get("enemy"), r.get("enemy_line"), capture.lines.back() if not capture.lines.is_empty() else ""])
+	check(bad.is_empty() and alive_n > 0 and dead_n > 0, "a failed job: the report and the log's last line carry the enemy's (%d came home, %d died) %s" % [alive_n, dead_n, bad.slice(0, 2)])
+	var got: Array = []
+	for does in ["hurt", "sick", "rob"]:
+		_t78_put(dm, does)
+		var r := _t78_resolve(gm, _t78_adv(78150, "Ada"), _t78_mission(), 0)
+		got.append([does, r.alive, r.injured, r.enemy.does, r.enemy_line])
+	check(got == [["hurt", true, true, "hurt", "The beast met Ada."], ["sick", true, false, "sick", "The beast met Ada."], ["rob", true, false, "rob", "The beast met Ada."]],
+		"hurt, sick and robbed through the resolver: alive, wounded only when hurt %s" % [got])
+
+
+func _check_t78_successes(gm, dm, capture) -> void:
+	var bad: Array = []
+	var plain := 0
+	_t78_put(dm, "fight", 1.0, [3, 3])
+	for i in 60:
+		var adv := _t78_adv(78200 + i, "Ada")
+		capture.lines.clear()
+		var before: int = gm.gold
+		var r := _t78_resolve(gm, adv, _t78_mission(), 100)
+		var paid: int = gm.gold - before
+		var said: Array = capture.lines.filter(func(l): return str(l).begins_with("SUCCESS!"))
+		if r.enemy_line != "Ada met the beast." or r.enemy.does != "fight" or paid != r.reward or adv.gold_earned != r.reward or r.reward < 13 \
+				or said.size() != 1 or not str(said[0]).contains("earned %d gold" % r.reward) or capture.lines.back() != "Ada met the beast.":
+			bad.append([r.reward, paid, adv.gold_earned, r.get("enemy_line"), said])
+		if r.loot != null:
+			plain += 1
+			if r.reward != 13:
+				bad.append(["equipment, so no loot gold", r.reward])
+	check(bad.is_empty() and plain > 0, "a job that went well with an enemy seen: its line, and its prize once in the gold, the purse, the log and the report (%d of 60 with no loot gold) %s" % [plain, bad.slice(0, 2)])
+	_t78_put(dm, "fight", 0.0, [3, 3])
+	var none := 0
+	for i in 20:
+		var r := _t78_resolve(gm, _t78_adv(78300 + i, "Ada"), _t78_mission(), 100)
+		none += 1 if r.enemy == null and r.enemy_line == "" else 0
+	_t78_put(dm, "fight", 1.0)
+	var no_prize := _t78_resolve(gm, _t78_adv(78350, "Ada"), _t78_mission(), 100)
+	dm.character_traits = {"negative_traits": {"t78_reckless": {"display_name": "Reckless", "description": "x", "injury_chance": 1.0}}}
+	var hurt_anyway := _t78_resolve(gm, _t78_adv(78360, "Ada", "t78_reckless"), _t78_mission(), 100)
+	check(none == 20 and no_prize.enemy_line == "Ada met the beast." and hurt_anyway.success and hurt_anyway.injured and hurt_anyway.enemy == null
+		and hurt_anyway.enemy_line == "", "seen 0: none; no prize: the line alone; a Reckless one hurt on a good day: no enemy")
+	var both := {true: 0, false: 0}
+	dm.character_traits = {}
+	_t78_put(dm, "rob")
+	for i in 60:
+		var r := _t78_resolve(gm, _t78_adv(78400 + i, "Ada"), _t78_mission(), 50)
+		if r.enemy_line == ("Ada met the beast." if r.success else "The beast met Ada."):
+			both[r.success] += 1
+	check(both[true] + both[false] == 60 and both[true] > 0 and both[false] > 0, "at 50%%, 60 jobs: the line always tells the result it got %s" % [both])
+
+
+func _check_t78_untouched(gm, dm) -> void:
+	var L = load("res://scripts/game/listen_rules.gd")
+	_t78_put(dm, "rob")
+	var bad: Array = []
+	for m in [_t78_mission("other"), _t78_mission("")]:
+		for chance in [0, 100]:
+			var r := _t78_resolve(gm, _t78_adv(78500, "Ada"), m, chance)
+			if r.get("enemy") != null or r.get("enemy_line", "") != "" or (chance == 0 and r.alive and not r.injured):
+				bad.append([m.id, chance])
+	var no_id := _t78_mission()
+	no_id.erase("id")
+	if _t78_resolve(gm, _t78_adv(78501, "Ada"), no_id, 0).get("enemy") != null:
+		bad.append("no id")
+	var p1 := _t78_adv(78510, "Ada")
+	var p2 := _t78_adv(78511, "Bo")
+	gm.adventurers = [p1, p2]
+	var party: Dictionary = gm._resolve_mission({"party": [p1, p2], "mission": _t78_mission(), "success_chance": 0, "is_party_mission": true,
+		"total_duration": 1, "days_remaining": 0})
+	var listen := _t78_resolve(gm, _t78_adv(78520, "Ada"), L.errand("Barst", "nowhere"), 0)
+	for r in [party, listen]:
+		if r.get("enemy") != null or str(r.get("enemy_line", "")) != "":
+			bad.append(r.get("type"))
+	dm.enemies = {"seen_when_it_goes_well": 1.0, "sick_days": 2, "enemies": []}
+	var empty := _t78_resolve(gm, _t78_adv(78530, "Ada"), _t78_mission(), 100)
+	dm.enemies = {}
+	var nothing := _t78_resolve(gm, _t78_adv(78531, "Ada"), _t78_mission(), 100)
+	check(bad.is_empty() and empty.enemy == null and nothing.enemy == null and nothing.enemy_line == "",
+		"another job, one with no id, a party, a night's listening, no enemies at all: as before %s" % [bad])
+
+
+func _check_t78_panel(E, dm) -> void:
+	dm.enemies = {"seen_when_it_goes_well": 1.0, "sick_days": 2, "enemies": []}
+	var base := {"type": "solo", "mission_name": "Gather Healing Herbs", "adventurer_name": "Ada", "adventurer_class": "Fighter", "portrait": "",
+		"adventurer_id": 1, "success": false, "roll": 88, "success_chance": 70, "reward": 0, "loot": null, "duration": 1, "alive": true,
+		"injured": false, "category": "gathering"}
+	var show := func(extra: Dictionary, narrated := false) -> Array:
+		var r: Dictionary = base.duplicate(true)
+		r.merge(extra, true)
+		var mb: Node = (load("res://scenes/ui/MorningBriefing.tscn") as PackedScene).instantiate()
+		root.add_child(mb)
+		mb.reports = [r]
+		mb.current_report_index = 0
+		mb._narrated = narrated
+		mb._display_report(r)
+		var out := [mb.flavor_label.text, mb.details_label.text, mb.continue_button.visible, mb._death_pause_active,
+			mb.flavor_label.get_theme_color("font_color") == mb.FLAVOR_INK]
+		mb.free()
+		return out
+	var line := "The beast met Ada."
+	var hurt: Array = show.call({"injured": true, "enemy": {"id": "x", "name": "X", "does": "hurt"}, "enemy_line": line})
+	var sick: Array = show.call({"enemy": {"id": "x", "name": "X", "does": "sick"}, "enemy_line": line})
+	var robbed: Array = show.call({"enemy": {"id": "x", "name": "X", "does": "rob"}, "enemy_line": line})
+	var died: Array = show.call({"alive": false, "enemy": {"id": "x", "name": "X", "does": "fight"}, "enemy_line": "The beast had the path."})
+	check(hurt[0] == line and hurt[1].ends_with("Ada returned injured.") and hurt[4] and sick[0] == line and sick[1].ends_with(E.rest_line("sick", "Ada", 2))
+		and robbed[0] == line and robbed[1].ends_with(E.rest_line("rob", "Ada", 2)) and not robbed[1].contains("injured"),
+		"the panel: the enemy's line in the flavor label, in its ink; injured, sick or robbed said under the roll %s" % [[sick[1], robbed[1]]])
+	check(died[0] == "The beast had the path." and died[1].ends_with("Ada did not return.") and not died[2] and died[3],
+		"a death keeps its pause and its words, with the enemy's line")
+	var well: Array = show.call({"success": true, "roll": 12, "reward": 13, "enemy": {"id": "x", "name": "X", "does": "fight"}, "enemy_line": "Ada met the beast."})
+	check(well[0] == "Ada met the beast." and well[1] == "Reward earned: 13 gold\nRoll: 12 vs 70% chance", "a good day with a prize: the total alone, no line for the prize %s" % [well[1]])
+	var art: Array = show.call({"success": true, "reward": 10, "loot": {"tier": "artifact", "id": "hollow_bell", "name": "Hollow Bell"},
+		"enemy": {"id": "x", "name": "X", "does": "fight"}, "enemy_line": "Ada met the beast."}, true)
+	check(art[0] != "Ada met the beast." and art[0].begins_with("The Bard: "), "the Bard's line on an artifact still wins %s" % [art[0]])
+	var old: Array = show.call({"injured": true})
+	var empty: Array = show.call({"enemy": null, "enemy_line": ""})
+	check(old[0] != "" and old[0] != line and old[1] == "Roll: 88 vs 70% chance\nAda returned injured." and empty[1] == "Roll: 88 vs 70% chance" and empty[0] != "",
+		"a report with no enemy looks as before")

@@ -615,7 +615,7 @@ func _biome_line(biome: String) -> String:
 # Same values as single_mission_card.gd get_danger_text() / get_danger_color()
 func _danger_text(danger: int) -> String:
 	match danger:
-		1: return "Safe"
+		1: return "Easy"
 		2: return "Low Risk"
 		3: return "Moderate"
 		4: return "Dangerous"

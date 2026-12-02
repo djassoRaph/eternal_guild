@@ -78,6 +78,8 @@
 
 	"_listen_comment": "2026-11-30, Listen for work (Raphael: 'Cut to 1-2 a day'; Fort of Chains' quest ladder, step 1). contracts_per_posting [min, max]: how many contracts the board posts each time it posts (every second morning, so 2-4 is about 1-2 a day; it was 6). With so few, a free adventurer can listen for work: on the World Map a town's scroll sends them to its taverns for the night (scripts/game/listen_rules.gd); the next morning they come back with listen_leads [min, max] leads, contracts placed near that town for listen_lead_days days (quest_hooks.gd, origin 'listen'). No danger, no pay. A bad value falls back with a warning. DRAFT numbers.",
 	"contracts_per_posting": [2, 4],
+	"_first_board_comment": "Story 6.10 (Raphael, 2026-12-02: the first job of a run is slimes): the mission template a run's first posting always holds, at the front of the board and placed near the tavern. It takes the place of the last solo contract drawn; the count stays contracts_per_posting. An empty text turns it off; an id that is no template's is ignored with a warning. Both profiles.",
+	"first_board_contract": "slime_extermination",
 	"listen_leads": [1, 3],
 	"listen_lead_days": 3,
 

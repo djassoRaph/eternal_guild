@@ -15,6 +15,7 @@ var artifacts: Dictionary = {}   # data/economy/artifacts.json — Epic 12 loot
 var dialogue_lines: Dictionary = {}
 var settlements: Dictionary = {}
 var disturbances: Dictionary = {}   # data/disturbances/disturbances.json — Story 14.4
+var enemies: Dictionary = {}   # data/missions/enemies.json, checked by enemy_rules.gd — Story 6.11
 signal data_ready
 signal data_loaded(data_type: String)
 signal data_modified(data_type: String, data: Dictionary)
@@ -44,6 +45,7 @@ func load_all_base_data():
 	load_dialogue_data()
 	load_settlement_data()
 	load_disturbance_data()
+	load_enemy_data()
 	print("All base data loaded")
 	data_ready.emit()
 
@@ -171,6 +173,16 @@ func load_disturbance_data():
 	if not (disturbances.get("types") is Dictionary) or (disturbances.types as Dictionary).is_empty():
 		push_warning("[DataManager] missing: no disturbance types in data/disturbances/disturbances.json; none will come")
 	data_loaded.emit("disturbances")
+
+const ENEMY_RULES := preload("res://scripts/game/enemy_rules.gd")
+
+## Story 6.11: the enemies on the job. A missing or broken file: none (every job as before), and one warning.
+func load_enemy_data(path := "res://data/missions/enemies.json"):
+	var warn: Array = []
+	enemies = ENEMY_RULES.checked(load_data_file(path, {}), warn)
+	if not warn.is_empty():
+		push_warning("[DataManager] %s: %s" % [path, "; ".join(warn)])
+	data_loaded.emit("enemies")
 
 func load_settlement_data():
 	settlements = load_data_file("res://data/settlements/locations.json", {})

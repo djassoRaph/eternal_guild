@@ -244,7 +244,7 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - [x] **Mission dispatch** — `send_on_mission()` / `send_party_on_mission()` with duration tracking; since Story 6.5 the World Map goes through `GameManager.dispatch_adventurers()` (below)
 - [x] **Active mission timers** — tick down daily in `process_mission_returns()`
 - [x] **Hex lock** — dispatched hex marked `locked` (by GameManager since Story 6.5, not the board), freed on resolution, when the contract also leaves the hex and the day's pool (6.5 review)
-- [x] **Mission success formula** (FR-18) — `50% ± 3%/stat ± 2%/exp − 8%/danger`, clamped 10-95% ✅ EXACT MATCH
+- [x] **Mission success formula** (FR-18) — `50% ± 3%/stat ± 2%/exp − 8%/danger`, clamped 10-95% ✅ EXACT MATCH; since Story 6.10 a contract may start from its own `base_chance` instead of 50 (the four Tier 1 jobs do)
 - [x] **Party missions** — average chance + party_size bonus (5% per extra member); party size = `required_adventurers` since Story 6.5 (Tier 3 needs 3)
 - [x] **Mission board UI** — SingleMissionCard + PartyMissionCard scenes
 - [x] **World map assets** — coast variants, forest/mountain toppers, decorative props, tavern building
@@ -282,6 +282,16 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - [x] **Tests** — failsafe Test 28 (88 checks); suite 1108/0. Stage D on copies of Raphael's save and codex: `eternal_guild_art/shots/demo/6-5/` (6-5_1…6-5_12; the pre-review shots in `before_review/`)
 - [ ] Deferred (in Story 6.5's file and deferred-work.md): beer/morale never touch missions; traits never reach the roster (Story 4.2); ~~WorldManager's hex distance~~ (fixed 2026-11-08, Test 58); the legacy hidden MissionBoard; stale locks pruned on reset/load; the notice board's template-id match
 
+### Story 6.10: Slimes on the First Board — built 2026-12-02, in review (demo roadmap D10b; idea Q2)
+- [x] **The first board** — a run's first posting always holds the slime job, at the front (`GameManager.with_first_contract`, after the demo's party rule; `first_board_posted`, saved; `game_config.json` `first_board_contract`, "" = off). It replaces the last solo contract, so the count stays `contracts_per_posting`
+- [x] **Near the tavern** — that one contract aims at the near end of its band (`WorldManager.assign_missions_to_hexes`): the nearest slime bog. 20 new worlds: on a bog 20 of 20, 2 to 6 hexes out
+- [x] **The order of the early jobs** (Raphael: "Easy : Herbs < Slimes < Message < Goblin : Hard") — `mission_types.json` `base_chance` 72 / 51 / 56 / 29; a new guild's applicants average 83 / 75 / 62 / 51%; herbs and slimes swapped pay (3-8, 4-9). DRAFT numbers. From the Respected rank on (recruits at +3) goblins are as easy as the message (69 / 68%), at Honored easier (75 / 70%)
+- [x] **"Danger: Easy"** (Raphael, 2026-12-02; it said "Safe", and a failed one can kill) — danger 1 on the map's scroll and preview, in the mail and on the two old cards
+- [x] **Tests** — failsafe Test 77 (21 checks); suite 2006/0. Stage D in a new demo run: `eternal_guild_art/shots/demo/6-10/`
+
+### Story 6.11: Enemies on the Job — built 2026-12-02, in review (demo roadmap D10c; idea Q11)
+- [x] **A failed solo job meets an enemy** — drawn by weight from `data/missions/enemies.json` (nine, DRAFT; `DataManager.enemies`, rules in `scripts/game/enemy_rules.gd`). It decides what the failure does: `fight` (as ever), `hurt` (wounded, never dies), `sick` (2 days' rest), `rob` (home with nothing). The chance on the scroll doesn't move. One time in four a job that went well met one too, and may leave a prize in gold. Parties, listening and jobs with no enemy are as before. The demo's deaths per job: 23.7% → 20.2% by the model, 20.6% in 8,000 results through the real resolver. Failsafe Test 78 (23 checks); suite 2029/0
+
 ---
 
 ## Epic 7: The End-of-Day Reveal
@@ -297,6 +307,7 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - [x] **Forced death pause** — **Story 7.3**, continue button hidden, `reveal_death_pause_seconds` (2.0) timer, then fade back in; input blocked during the pause
 - [x] **Portrait emotional states** — **Story 7.5**, `PortraitSocket.resolve_texture(adv, emotional_state)` with 4-tier fallback (emotional variant → Tarot portrait → class portrait → class-colored silhouette); never null (MOD-6)
 - [x] **Flavor lines** from class+outcome dictionary — **Story 7.6**, data-driven `data/reveal/flavor_lines.json` (6 classes × 3 outcomes × 3 lines + fallback), no-repeat-in-a-row (MOD-2)
+- [x] **The enemy's line** — **Story 6.11** (2026-12-02): on a solo report the enemy's line takes the class's flavor line's place, and someone sick or robbed gets a line of their own under the roll. Stage D: `eternal_guild_art/shots/demo/6-11/`
 - [x] **Group panel** with Connection flag — **Story 7.4**, side-by-side member tiles, party-wide tone, "✦ A bond was forged" when ≥2 Major Arcana survive (codex patch point for Epic 18)
 - [ ] **"Begin the Day"** closing ceremony — advance button exists; dedicated ceremony flourish still optional (not scoped as a 7.x story)
 - [x] **Reveal-before-display pattern** — **Story 7.1**, mission outcomes + deaths committed to `codex.dat` (cemetery record: id/name/class/tarot_card/hire_day/death_day/missions) and to savegame **before** the reveal plays; `LegacyBus.adventurer_died` fired at the death; reveal is now purely cosmetic + crash-safe

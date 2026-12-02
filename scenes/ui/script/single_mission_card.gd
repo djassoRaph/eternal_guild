@@ -143,7 +143,7 @@ func calculate_success_chance() -> int:
 
 func get_danger_text(danger: int) -> String:
 	match danger:
-		1: return "Safe"
+		1: return "Easy"
 		2: return "Low Risk"
 		3: return "Moderate"
 		4: return "Dangerous"
