@@ -1507,6 +1507,25 @@ D24 v1, D25 v2) and placed by World Gen v2 (`MONUMENTS_LATE`, `LANDMARKS_LATE`).
 
 ---
 
+### G. Rough-hewn: the 3D assets' look (2026-12-02)
+
+Raphael: the colours were too bright for a world under constant menace; "gritty" went too far ("not run down"), and test C
+was "a better rough hewn". **Rough-hewn, not run down:** hand-made by hardy people, strong, plain, whole and cared for; axe-cut
+timber, uneven fieldstone, coarse cloth, hammered iron, raw dark crystals, a muted earth palette, overcast light, one warm lamp.
+Scope: the 3D assets (town, world hexes, tavern pieces). The key art, panels, characters and tarot stay as they are.
+
+- **Recipe:** the style reference is the C church (`<art>/generated/concept/E5_church_v2c`), called a "STYLE GUIDE only"; the
+  subject is described from scratch and its **old picture is not attached** (attached, it keeps the old clean shapes and only
+  recolours them). Jobs `*_rough`. Two to four images a run (n8n's 300 s limit).
+- **Locked (Raphael, 2026-12-02):** `picked/E15_brewhouse_rough.png`, `picked/D4_bandit_hideout_rough.png`,
+  `picked/B1_hearth_rough.png`, `picked/B3_guild_desk_rough.png`. Placeholders are enough for now.
+- **Picture to 3D:** Spellcast3D (local). One iso picture for open pieces, seen from its two drawn sides only (the town camera's
+  yaw is fixed); four level views (`*_turnaround`) walled up the brewhouse's open end. Ask it for the game's triangle budget up
+  front (it simplifies before it bakes the texture; 8k tried, good), weld the seams before any other work, drop the metal map.
+  `<art>/spellcast/prep_iso_for_godot.py` stands a model up, cuts its ground and exports it.
+- **The kit town** took the look by its tints, with no new models: `exterior_look.gd` `KIT_TINT`, and `kit_roof.gdshader` keeps
+  30 % of a roof's own colour (the guild tavern 75 %). Not reached: the bridge, the market tents, the crates, the red bushes.
+
 ## 6. Blender MCP prompts
 
 Paste these into Claude Code on your PC with Blender open and the MCP connected.

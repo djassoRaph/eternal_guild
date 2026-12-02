@@ -43,10 +43,15 @@ const KIT_SAVED_META := &"exterior_look_kit_saved"
 const KIT_ROOF := "MI_RoundTiles"
 const KIT_WINDOW := "MI_WindowGlass"
 const KIT_WINDOW_ENERGY := 2.2
+## The wood, plaster, brick and stone tints are rough-hewn since 2026-12-02 (Raphael: "rough-hewn, not run down"): neutral
+## wood instead of red, duller walls. Roofs are muted in kit_roof.gdshader: ROOF_KEEP of a building's own roof_tint
+## survives (the guild tavern keeps more of its dark red, ROOF_KEEP_TAVERN).
+const ROOF_KEEP := 0.30
+const ROOF_KEEP_TAVERN := 0.75
 const KIT_TINT := {
-	"MI_RoundTiles": Color(0.50, 0.36, 0.40), "MI_WoodTrim": Color(0.52, 0.42, 0.38), "MI_WoodTrim_Wear": Color(0.48, 0.40, 0.36),
-	"MI_Plaster": Color(0.80, 0.80, 0.80), "MI_UnevenBrick": Color(0.72, 0.72, 0.76), "MI_RedBrick": Color(0.46, 0.38, 0.38),
-	"MI_Brick": Color(0.70, 0.66, 0.66), "MI_RockTrim": Color(0.72, 0.72, 0.76), "P_Terracotta": Color(0.70, 0.56, 0.52),
+	"MI_RoundTiles": Color(0.50, 0.36, 0.40), "MI_WoodTrim": Color(0.46, 0.45, 0.44), "MI_WoodTrim_Wear": Color(0.42, 0.42, 0.42),
+	"MI_Plaster": Color(0.62, 0.60, 0.56), "MI_UnevenBrick": Color(0.64, 0.65, 0.67), "MI_RedBrick": Color(0.40, 0.42, 0.44),
+	"MI_Brick": Color(0.58, 0.58, 0.60), "MI_RockTrim": Color(0.64, 0.65, 0.67), "P_Terracotta": Color(0.70, 0.56, 0.52),
 	"Leaves_Pine": Color(0.78, 0.85, 0.72), "Leaves_NormalTree": Color(0.78, 0.85, 0.72), "Leaves_TwistedTree": Color(0.85, 0.80, 0.78),
 	"Leaves": Color(0.78, 0.85, 0.72), "Grass": Color(0.80, 0.86, 0.74), "Bark_NormalTree": Color(0.75, 0.70, 0.68),
 	"Bark_DeadTree": Color(0.70, 0.68, 0.70), "Bark_TwistedTree": Color(0.72, 0.68, 0.66), "Rocks": Color(0.78, 0.78, 0.82),
@@ -297,7 +302,7 @@ static func apply_kit(world: Node, on: bool, cache: Dictionary) -> Dictionary:
 			continue
 		var roof: Color = b.get_meta("roof_tint", KIT_TINT[KIT_ROOF])
 		for mi in b.find_children("*", "MeshInstance3D", true, false):
-			if _set_kit(mi, on, roof, cache):
+			if _set_kit(mi, on, roof, cache, ROOF_KEEP_TAVERN if b == tavern else ROOF_KEEP):
 				out.meshes += 1
 	out.window = cache.get("window")
 	return out
@@ -311,7 +316,7 @@ static func kit_base_name(material_name: String) -> String:
 	return material_name
 
 
-static func _set_kit(mi: MeshInstance3D, on: bool, roof: Color, cache: Dictionary) -> bool:
+static func _set_kit(mi: MeshInstance3D, on: bool, roof: Color, cache: Dictionary, keep := ROOF_KEEP) -> bool:
 	if mi.mesh == null:
 		return false
 	var n := mi.mesh.get_surface_count()
@@ -324,7 +329,7 @@ static func _set_kit(mi: MeshInstance3D, on: bool, roof: Color, cache: Dictionar
 		for s in n:
 			if _is_tavern_window(mi.mesh.surface_get_material(s)):
 				continue   # _set_tavern_windows owns that surface
-			mi.set_surface_override_material(s, _kit_material(mi.mesh.surface_get_material(s), roof, cache))
+			mi.set_surface_override_material(s, _kit_material(mi.mesh.surface_get_material(s), roof, cache, keep))
 		return true
 	if mi.has_meta(KIT_SAVED_META):
 		var saved: Array = mi.get_meta(KIT_SAVED_META)
@@ -342,7 +347,7 @@ static func _is_tavern_window(m: Material) -> bool:
 
 
 ## The look's copy of a kit material (null keeps the mesh's own: not a BaseMaterial3D).
-static func _kit_material(src: Material, roof: Color, cache: Dictionary) -> Material:
+static func _kit_material(src: Material, roof: Color, cache: Dictionary, keep := ROOF_KEEP) -> Material:
 	var base := src as BaseMaterial3D
 	if base == null:
 		return null
@@ -359,7 +364,7 @@ static func _kit_material(src: Material, roof: Color, cache: Dictionary) -> Mate
 		return cache["window"]
 	var key := "%d" % base.get_instance_id()
 	if kind == KIT_ROOF:
-		key += ":" + roof.to_html()
+		key += ":" + roof.to_html() + ":%.2f" % keep
 		if not cache.has(key):
 			var r := ShaderMaterial.new()
 			r.shader = KIT_ROOF_SHADER
@@ -367,6 +372,7 @@ static func _kit_material(src: Material, roof: Color, cache: Dictionary) -> Mate
 			r.set_shader_parameter("use_normal", base.normal_enabled and base.normal_texture != null)
 			r.set_shader_parameter("normal_tex", base.normal_texture)
 			r.set_shader_parameter("roof_color", roof)
+			r.set_shader_parameter("roof_keep", keep)
 			r.set_shader_parameter("uv1_scale", base.uv1_scale)
 			r.set_shader_parameter("uv1_offset", base.uv1_offset)
 			cache[key] = r
