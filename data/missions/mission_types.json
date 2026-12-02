@@ -109,6 +109,8 @@
 	},
 	{
 	  "id": "missing_caravan",
+	  "teaser": "a lost caravan to find",
+	  "landmark": "broken_caravan",
 	  "name": "Find Missing Caravan",
 	  "category": "investigation",
 	  "tier": 2,

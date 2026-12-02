@@ -292,12 +292,20 @@ exterior or the tavern, which leaves the 89 unique files.)
 | D20 Prior pillar (map) | none yet (a monument; contracts may land on it) | `in game` (2026-11-08: `custom/d20_prior_pillar.gltf`, 706 tris, 1.3 m, the hourglass and runes `emissive_prior_teal`; 3-7 per World Gen v2 world, and one in the square of a `town_b`) |
 | D21 Standing stones | none yet (a monument) | `in game` (2026-11-08: `custom/d21_standing_stones.gltf`, 512 tris, seven stones round an altar with one teal rune; 2-4 per world, hills preferred) |
 | Demon Lord's Fortress | endgame | `planned` (backlog) |
-| Refugee camp | `refugee_escort` | `planned` (backlog) |
-| Broken caravan | `missing_caravan` | `planned` (backlog) |
+| D9 Refugee camp | none (a monument; `refugee_escort` stays posted in a town) | `in game` (2026-12-01: concept `D9_refugee_camp` v1 → `custom/d9_refugee_camp.gltf`, 1,704 tris; 1-2 per world beside a town, "The Emblewick Shelters") |
+| D10 Broken caravan | `missing_caravan` ("a lost caravan to find") | `in game` (2026-12-01: concept `D10_broken_caravan` v1 → `custom/d10_broken_caravan.gltf`, 1,602 tris; a landmark, 1-2 per world on open land between towns, "The Glenk Wagons") |
+| D22 The master's dojo | none yet (03_STORY_BIBLE "The master's dojo": the agreement later) | `in game` (2026-12-01: concept `D22_master_dojo` v2 → `custom/d22_master_dojo.gltf`, 1,678 tris; one on every map, hills near towns preferred, "The Master's Dojo") |
+| D23 Cult sacrificial altar | none yet (could host `demon_cult_investigation` beside D2) | `in game` (2026-12-01: concept `D23_cult_altar` v1 → `custom/d23_cult_altar.gltf`, 1,550 tris, a {7/3} sigil in `emissive_demon`; 1-2 per world far from towns, "The Black Ring of Orrhessa") |
+| D24 Fallen Prior colossus | none yet (could host `ancient_artifact`) | `in game` (2026-12-01: concept `D24_fallen_colossus` v1 → `custom/d24_fallen_colossus.gltf`, 1,872 tris, a clock-face rune ring in `emissive_prior_teal`; 1-2 per world on open ground, "The Colossus of Auvaeth") |
+| D25 The Cold Hearth (Fable's pitch: an older guild tavern burned out round its Prior pillar) | none yet (could host `ancient_artifact`) | `in game` (2026-12-01: concept `D25_cold_hearth` v2 → `custom/d25_cold_hearth.gltf`, 2,748 tris; one per world on open land a few hexes from a town, "The Cold Hearth") |
 
 D2-D7 are placed by World Gen v2 and named ("The Thorbrook Bog"); their templates name them in
 `data/missions/mission_types.json` (`landmark`) and `WorldManager._pick_hex` puts the contract there when one is in reach
-(2026-11-08, failsafe Test 74). Concepts for D3-D7 can still be run in n8n to refine the models.
+(2026-11-08, failsafe Test 74). Concepts for D3-D7 can still be run in n8n to refine the models. **2026-12-01:** D3-D8
+concepts made (n8n, `08` §5-F; the in-game models are unchanged), and D9, D10, D22-D25 built by
+`build_map_landmarks.py -- hexes_v2` (previews in `<art>/shots/map_landmarks/`). World Gen v2 places them since
+2026-12-01 (`MONUMENTS_LATE` / `LANDMARKS_LATE`, `_place_late`: after the places to settle, from their own RNG, named
+last, so a seed's world is otherwise unchanged); only new worlds get them.
 
 The other mission templates use map buildings from §3 (mine, tower, castle, market, village,
 river crossing).

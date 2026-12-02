@@ -22282,7 +22282,8 @@ func test_map_towns_and_monuments() -> void:
 		if info.is_empty() or info.size.x > 2.0 or info.size.z > 2.3 or info.min_y < -0.4 or root_script != TOWN_SCRIPT:
 			bad.append("%s %s" % [path.get_file(), info])
 	check(bad.is_empty() and town_paths.size() == 7,
-		"the 3 monuments (≤ 3,000 tris, ≤ 2.1 m) and the 8 settlement scenes load and fit one hex (2.0 x 2.3 m) %s" % [bad])
+		"the %d monuments (≤ 3,000 tris, ≤ 2.1 m) and the 8 settlement scenes load and fit one hex (2.0 x 2.3 m) %s"
+		% [V2.MONUMENT_TOPPERS.size(), bad])
 
 	# 2. A world: sized settlements, cities with named quarters, monuments by their rules, each with its topper.
 	var gen = V2.new()
@@ -22363,6 +22364,9 @@ func test_map_towns_and_monuments() -> void:
 		if r.is_zone and r.get("town_tier", "") == "town":
 			if r.culture == "heartland" and heart.is_empty():
 				heart = r
+	for kind in V2.MONUMENTS_LATE:   # 2026-12-01: the late monuments, each at least once on this seed
+		var got: int = counts.get(kind, 0)
+		ranges_ok = ranges_ok and got >= 1 and got <= int(V2.MONUMENTS_LATE[kind][1])
 			elif r.culture == "northmark" and north.is_empty():
 				north = r
 	var tint_ok := true
@@ -22472,7 +22476,8 @@ func test_mission_landmarks() -> void:
 
 	# 1. The models: each loads and fits a hex within its card's budget; the bog's slimes are their own objects.
 	var budgets := {"demon_crypt": [2500, 2.0], "dragon_lair": [3000, 1.8], "bandit_hideout": [2500, 2.0],
-		"goblin_warren": [2500, 2.0], "slime_bog": [2000, 2.0], "herb_glade": [1200, 2.0]}
+		"goblin_warren": [2500, 2.0], "slime_bog": [2000, 2.0], "herb_glade": [1200, 2.0],
+		"broken_caravan": [2000, 2.0]}   # 2026-12-01, World Gen v2's LANDMARKS_LATE
 	var bad := []
 	for kind in V2.LANDMARK_TOPPERS:
 		var info := _t73_measure(V2.LANDMARK_TOPPERS[kind])
@@ -22483,17 +22488,19 @@ func test_mission_landmarks() -> void:
 	var slimes := ["slime_01", "slime_02", "slime_03"].filter(func(n): return bog.find_child(n, true, false) != null)
 	bog.free()
 	check(bad.is_empty() and budgets.size() == V2.LANDMARK_TOPPERS.size() and slimes.size() == 3,
-		"the 6 mission landmarks load, fit one hex within their cards' budgets; the bog's 3 slimes are their own objects %s" % [bad])
+		"the %d mission landmarks load, fit one hex within their cards' budgets; the bog's 3 slimes are their own objects %s"
+		% [V2.LANDMARK_TOPPERS.size(), bad])
 
-	# 2. The data: the six templates name their landmark, and every landmark has its template.
+	# 2. The data: one template names each landmark, and every landmark has its template.
 	var types = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/mission_types.json"))
 	var named := {}
 	for t in types.mission_templates:
 		if str(t.get("landmark", "")) != "":
 			named[str(t.landmark)] = str(t.id)
-	check(named.size() == 6 and named.keys().all(func(k): return V2.LANDMARK_TOPPERS.has(k))
-		and named.slime_bog == "slime_extermination" and named.demon_crypt == "demon_cult_investigation",
-		"mission_types.json: six templates name their landmark %s" % [named])
+	check(named.size() == V2.LANDMARK_TOPPERS.size() and named.keys().all(func(k): return V2.LANDMARK_TOPPERS.has(k))
+		and named.slime_bog == "slime_extermination" and named.demon_crypt == "demon_cult_investigation"
+		and named.get("broken_caravan", "") == "missing_caravan",
+		"mission_types.json: one template names each of the %d landmarks %s" % [V2.LANDMARK_TOPPERS.size(), named])
 
 	# 3. A world: each kind on its ground, named and modelled, spread out; places to settle keep off them.
 	var gen = V2.new()
@@ -22550,6 +22557,8 @@ func test_mission_landmarks() -> void:
 	wm.assign_missions_to_hexes(errands)
 	var on := {}
 	for r in wm.world_map:
+	for kind in V2.LANDMARKS_LATE:   # 2026-12-01
+		ranges_ok = ranges_ok and int(counts.get(kind, 0)) >= 1 and int(counts.get(kind, 0)) <= int(V2.LANDMARKS_LATE[kind][1])
 		var m = r.get("active_mission")
 		if m is Dictionary and str(m.get("name", "")).begins_with("T74"):
 			on[m.name] = [str(r.get("landmark", "")), wm._hex_distance(r.coord, site.coord)]

@@ -10,6 +10,12 @@ const MONUMENT_LINES := {
 	"standing_stones": "Standing stones, older than any town. One carving on the altar still glows.",
 	"watchtower": "A watchtower over the coast and the roads. Someone still keeps its fire.",
 	"hermit_tower": "A lone tower far from any town. A lantern burns at the top every night.",
+	# 2026-12-01, World Gen v2's MONUMENTS_LATE
+	"cold_hearth": "A guild tavern burned out long ago. Its fire is cold, but the Prior pillar at its heart still glows.",
+	"master_dojo": "A walled training hall on a hill. A gong sounds there at dawn.",
+	"fallen_colossus": "A giant Prior statue, fallen in three pieces. One stone hand still reaches for the sky.",
+	"cult_altar": "Black stones round a chained altar. The sigil in the ground glows red at night.",
+	"refugee_camp": "Patched tents and wagons by the road: families fleeing the war.",
 }
 const LANDMARK_LINES := {
 	"demon_crypt": "A ruined crypt. A red glow rises from the stairs below.",
@@ -18,6 +24,7 @@ const LANDMARK_LINES := {
 	"goblin_warren": "A mound burrowed full of goblin holes.",
 	"slime_bog": "A murky bog. Something glistens in the shallows.",
 	"herb_glade": "A quiet glade where healers' herbs grow.",
+	"broken_caravan": "Wagons left on the road, one on its side, the cargo spilled. Tracks run off into the trees.",
 }
 ## A landmark's or a monument's kind in a few words (the map table's "Work nearby" lines, 2026-11-29). DRAFT.
 const KIND_WORDS := {
@@ -25,6 +32,8 @@ const KIND_WORDS := {
 	"goblin_warren": "a goblin warren", "slime_bog": "a slime bog", "herb_glade": "an herb glade",
 	"prior_pillar": "an old Prior pillar", "standing_stones": "standing stones", "watchtower": "a watchtower",
 	"hermit_tower": "the Hermit's Tower",
+	"cold_hearth": "the Cold Hearth", "master_dojo": "the master's dojo", "fallen_colossus": "a fallen colossus",
+	"cult_altar": "a cult altar", "refugee_camp": "a refugee camp", "broken_caravan": "a lost caravan",
 }
 const TOWN_LINES := {
 	"city": ["The seat of its land: a keep, with quarters round it."],

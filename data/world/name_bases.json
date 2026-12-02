@@ -60,6 +60,10 @@
 		"hideout": ["{name}'s Camp", "the {name} Hideout", "the Camp at {name}"],
 		"warren": ["the {name} Warren", "the {name} Burrows", "the Holes of {name}"],
 		"bog": ["the {name} Bog", "{name} Mire", "the {name} Fen"],
-		"glade": ["{name} Glade", "the Glade of {name}", "{name} Meadow"]
+		"glade": ["{name} Glade", "the Glade of {name}", "{name} Meadow"],
+		"colossus": ["the Fallen Giant of {name}", "the Colossus of {name}", "the Sleeper at {name}"],
+		"altar": ["the Altar of {name}", "the {name} Circle", "the Black Ring of {name}"],
+		"camp": ["the {name} Shelters", "{name}'s Rest", "the Tents at {name}"],
+		"caravan": ["the {name} Wagons", "the Lost Caravan of {name}", "the {name} Ambush"]
 	}
 }

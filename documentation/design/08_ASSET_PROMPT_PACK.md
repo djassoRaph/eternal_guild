@@ -1462,6 +1462,49 @@ Presence Layer C).
 - **Demon Lord's Fortress:** on the map edge, for the endgame.
 - **Refugee camp**, **broken caravan**.
 
+### E. Town v2 hero pieces (concepts, 2026-12-01)
+
+The "concept first" pieces of `11_TOWN_LAYOUT_PLAN.md` §9.8, plus the brewhouse of `12_FARM_AND_BREWING.md` §4 and
+one overview of the whole plan. The full prompts live only in `tools/n8n/asset_prompts.json` (jobs below).
+
+**Style source changed.** These jobs do **not** use the inked K1–K3 key art: since 2026-11-29 the game is full
+resolution with no outlines, built from the Quaternius kit, and Nano Banana copies its reference's style. Their style
+reference is a game screenshot, `<art>/refs/style_town_kit_plaza.png` (the plaza, 2026-11-05, the clock cropped off).
+The overview also takes `<art>/refs/town_v2_layout_clean.png`: `tools/exterior/town_v2_sketch.py`'s drawing with the
+labels, camera frames, walls and side panel left out (rendered from a scratch copy; the repo script is unchanged).
+
+| Job | Stage | What it asks for | Models |
+|---|---|---|---|
+| `E30_prior_chapel` | concept | the Prior Ruins as a great pillar-chapel of pale mortarless stone with teal rune bands, a broken crown, a large doorway and a stair down into the dark (no hourglass) | Nano Banana 2.1 ×2 |
+| `E5_church` | concept | a stone nave with buttresses and round-topped windows, a curved slate-blue roof, a square bell tower with the bell showing, a round emblem over the door (no cross) | Nano Banana 2.1 ×2 |
+| `E22_airship_port` | concept | a timber lattice mooring mast, a railed deck and gangway, and the airship: a stitched cream envelope under rope netting, a wooden gondola hull, a propeller | Nano Banana 2.1 ×2 |
+| `E22_airship_port_v2` | concept | 2026-12-01, Raphael: "more steam punky and some giant magical crystals": the same mast, deck and gangway (the first airship's v2 is its second reference, `<art>/refs/airship_port_cosy_v2.png`), a riveted copper-and-brass gondola with gauges, gears, smokestacks and propellers, and huge sky-blue and violet crystals in brass cages powering it (not Prior teal: that colour is the Priors' mark) | Nano Banana 2.1 ×2 + Pro ×2 |
+| `E22_airship_turnaround` | concept | 2026-12-01, for Spellcast3D's multi-view (front / left / back / right, all at eye level; it has no top view): one 2×2 sheet of four level side elevations of the picked steampunk Pro v2 (`<art>/refs/airship_port_steampunk_v2.png`). nb21 v2 was the most consistent; cut into four views at `<art>/spellcast/airship_mv/` (each piece goes to the quadrant its centre is in, so the prow crystal crossing the middle stays whole). The two Pro sheets timed out in n8n (5-minute task limit) | Nano Banana 2.1 ×2 + Pro ×2 |
+| `E15_brewhouse` | concept | the open lean-to on the tavern's wing with E38 copper on a brick firebox, E39 mash tun, E40 vat, E41 casks on a rack, E42 tools and malt, H14 hop sacks | Nano Banana 2.1 ×2 |
+| `K5_town_v2_overview` | keyart | the whole town v2 as a 45° game screenshot from the south, following the layout sketch | Nano Banana 2.1 + Pro |
+
+A pick goes to `<art>/picked/<job id>.png` as usual. Sizes still come from `11_TOWN_LAYOUT_PLAN.md` §9.4; the concept
+gives the look.
+
+### F. Hex landmark concepts (2026-12-01)
+
+The D cards above were never run past D2. On 2026-12-01 the D3–D7 concept jobs were switched on, with the same
+prompts as their cards, but their reference changed from the inked K3 to a crop of the KayKit hex map,
+`<art>/refs/style_hex_kaykit.png` (from `shots/look/hex_v3_kaykit_close.png`), so the concepts sit with the map's
+KayKit buildings (Nano Banana 2.1 ×2, 2K). The models in game (2026-11-08, built from the cards' words) can be
+refined from the picks. `D3_dragon_skull` stays off. Four new jobs, same reference and settings:
+
+| Job | What it asks for |
+|---|---|
+| `D8_hermit_tower` | Den Fa's tower on a lonely outcrop: narrow, leaning, a glowing lantern room, a spider-web iron grille over the door, a herb garden (in game since 2026-11-08 without a concept) |
+| `D9_refugee_camp` | `refugee_escort`: families resting by the road, patched shelters, two wagons, a campfire, a stake-and-rope fence |
+| `D10_broken_caravan` | `missing_caravan`: two ambushed wagons, one tipped over, spilled cargo, arrows, tracks into the trees (no bodies) |
+| `D22_master_dojo` | the master's dojo hex (`03_STORY_BIBLE.md`, "The master's dojo"): a walled compound on a hill, a training hall with a sweeping roof, a sand yard with dummies, a gong, stone lanterns, a pine. Original design; `10_HOMAGE_CAST.md` rules apply, no lettering |
+
+Then (same day) `D23_cult_altar`, `D24_fallen_colossus` and `D25_cold_hearth` (a pitch by a Fable agent that read the
+docs first), and the six new ones were built (`build_map_landmarks.py -- hexes_v2`, picks: D9 v1, D10 v1, D22 v2, D23 v1,
+D24 v1, D25 v2) and placed by World Gen v2 (`MONUMENTS_LATE`, `LANDMARKS_LATE`).
+
 ---
 
 ## 6. Blender MCP prompts
