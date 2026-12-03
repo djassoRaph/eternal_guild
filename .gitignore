@@ -162,3 +162,6 @@ assets/environment/decorations/table_small.mtl
 assets/environment/decorations/table_small.obj
 assets/environment/decorations/table_small.obj.import
 scenes/ui/script/debug_panel.gd.uid
+# editor save leftovers, and the navmesh bake output (tools/tavern/patch_navmesh.py copies it into MainTavern.tscn)
+*.TMP
+tools/tavern/_baked_navmesh.tres
