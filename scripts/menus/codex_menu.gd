@@ -3,8 +3,8 @@
 # One overlay, opened from the main menu, the pause menu (in the hall and outside) and the book in the hall
 # (scripts/game/codex_lectern.gd, Story 18.5): a two-page spread with a tab per chapter. data/config/codex_book.json
 # holds the chapters (order, tab labels, titles), every word and the look; the chapters: Tarot Cards (18.2), Fallen
-# Heroes (18.1; Story 19.4 replaces it), Prior Artefacts (18.3), Guild History (18.4). A tab rebuilds both pages in place;
-# Esc or Close shuts the book.
+# Heroes (19.4), Prior Artefacts (18.3), Guild History (18.4). A tab rebuilds both pages in place; Esc or Close shuts the
+# book. `start_chapter` / `start_focus` open it straight on a page (Story 19.4: the wall, a grave).
 #
 # The look is a placeholder drawn in code (the Placeholder* nodes: a leather cover, two parchment pages, a gutter, a teal
 # eye clasp, ribbon tabs) until Story 25.19/25.20's art: codex_book.json `spread` names a texture that replaces it (drawn
@@ -46,8 +46,13 @@ var deck = null
 var pause_world := false
 ## The chapter shown.
 var current_chapter := ""
-## Who opened the book, for the "[Codex] open:" line: "main_menu", "pause_menu", "hall" (the book on the trunk), "menu".
+## Who opened the book, for the "[Codex] open:" line: "main_menu", "pause_menu", "hall" (the book on the trunk), "wall"
+## (Story 19.3), "grave" (Story 19.2), "menu".
 var opened_from := "menu"
+## Story 19.4 (DM-12): the chapter to open at and what it shows first, set before the book enters the tree. The reader
+## chose that page, so it is read at once. "" or an unknown chapter: the first one, as ever.
+var start_chapter := ""
+var start_focus = null
 
 var _cfg: Dictionary = {}
 var _spread: Control
@@ -82,7 +87,12 @@ func _ready() -> void:
 	_freeze(true)
 	print(open_line(opened_from))
 	var chapters: Array = _cfg.chapters
-	show_chapter(str(chapters[0].get("id", "")) if not chapters.is_empty() else "", null, false)
+	if start_chapter != "" and chapters.any(func(c): return str(c.get("id", "")) == start_chapter):
+		show_chapter(start_chapter, start_focus, true)
+	else:
+		if start_chapter != "":
+			UI.warn_once("start_" + start_chapter, "[Codex] fallback: no chapter '%s' to open at; the first one instead" % start_chapter)
+		show_chapter(str(chapters[0].get("id", "")) if not chapters.is_empty() else "", null, false)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -183,6 +193,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
+		if _chapter != null and _chapter.has_method("dismiss") and _chapter.dismiss():
+			return   # Story 19.4: an open list in the page closes first
 		close()
 		return
 	if event is InputEventKey or event is InputEventAction or event is InputEventJoypadButton:

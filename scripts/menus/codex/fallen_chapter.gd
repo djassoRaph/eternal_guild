@@ -1,122 +1,83 @@
-# fallen_chapter.gd — the Codex's Fallen Heroes chapter (Story 18.1, DC-3). Story 19.4 replaces it (the run filter, the
-# death record panel, codex-game-run.dat); until then it is the live list the old Codex overlay showed (2026-08-18):
-# every codex.dat `fallen_heroes` entry, newest death first, with the class portrait (PortraitSocket.resolve_texture),
-# name, class, card, hire and fall days, missions. The right page: how many fell, and an epigraph.
-# A click on a hero selects their row (highlighted) and counts as reading their entry (the book's note_read, review P1).
-# `focus` (a hero's id, or {id, name, hire_day}: Story 18.3's "See The Fallen" link) selects that row and scrolls to it.
+# fallen_chapter.gd — the Codex's Fallen Heroes chapter (Story 18.1; rebuilt by Story 19.4).
+#
+# The left page: how many fell, the run filter (all runs, each run someone fell in, the records from before runs were
+# written: fallen_records.gd's run_options) and a row per hero, newest death first: the card's art, name and class, the run
+# and the day. The right page: the record of the one selected (fallen_records.gd's fallen_view): their Tarot card, name,
+# class and card, what the record holds, the line written at their death exactly as it was stored, and a button per
+# artefact they found (it opens that page). This page is the one the wall (19.3) and the graves (19.2) open.
+#
+# The chapter opens on the newest record, or on `focus` (a hero's id, or {id, name, hire_day}: 18.3's "See The Fallen", the
+# wall, a grave), always with all runs shown. A click on a row or the book's arrows turn to another record; every record
+# shown is a read (the book's note_read). Read only.
 # Loaded by path; no class name, no autoload names (the book passes the codex and the deck).
 extends RefCounted
 
 const UI := preload("res://scripts/menus/codex/codex_ui.gd")
+const FALLEN := preload("res://scripts/legacy/fallen_records.gd")
+const CARD_SCENE := "res://scenes/ui/TarotCard.tscn"
+const CARD_WIDTH := 190.0
+const THUMB := Vector2(40, 48)
 
 var rows: Array = []         # [{entry, node}] in display order (tests read it)
 var focused: Control = null  # the selected (highlighted) row, if any
 var selected := -1
 var _ctx: Dictionary = {}
 var _scroll: ScrollContainer
+var _list: VBoxContainer
+var _right: VBoxContainer
+var _count: Label
+var _filter: OptionButton
+var _options: Array = []
 
 
-## codex.fallen_heroes, newest death first: the timestamp (real time, so it holds across runs, review P6), then the
-## in-run death day, then the later in the file; junk skipped. Pure.
+# The rules moved to fallen_records.gd (Story 19.4); these forwards keep the callers that knew them here.
 static func fallen_entries(codex: Dictionary) -> Array:
-	var raw = codex.get("fallen_heroes", [])
-	if not (raw is Array):
-		return []
-	var tagged: Array = []
-	for i in (raw as Array).size():
-		if raw[i] is Dictionary:
-			tagged.append([raw[i], i])
-	tagged.sort_custom(_newer)
-	return tagged.map(func(t): return t[0])
+	return FALLEN.fallen_entries(codex)
 
 
-static func _newer(a: Array, b: Array) -> bool:
-	var ta := _n(a[0].get("timestamp"))
-	var tb := _n(b[0].get("timestamp"))
-	if ta != tb:
-		return ta > tb
-	var da := _n(a[0].get("death_day"))
-	var db := _n(b[0].get("death_day"))
-	if da != db:
-		return da > db
-	return int(a[1]) > int(b[1])
-
-
-static func _n(v) -> float:
-	return float(v) if (v is int or v is float) else -INF
-
-
-## A deck card by id ({} when the deck doesn't know it: an old codex has "the_tower").
 static func card_of(deck: Array, card_id) -> Dictionary:
-	for c in deck:
-		if c is Dictionary and str(c.get("id", "")) == str(card_id):
-			return c
-	return {}
+	return FALLEN.card_of(deck, card_id)
 
 
-## A hero's two lines: "Name — Class (Card)" and the hire / fall / missions line. Pure.
-static func hero_lines(entry: Dictionary, deck: Array, cfg: Dictionary) -> Array:
-	var card := card_of(deck, entry.get("tarot_card", ""))
-	var top := "%s  —  %s" % [str(entry.get("name", "Unknown")), str(entry.get("class", "Unknown"))]
-	if str(card.get("name", "")) != "":
-		top += "  (%s)" % str(card.name)
-	var detail := UI.text(cfg, "fallen_detail", {"hired": UI.num(entry.get("hire_day")),
-		"fell": UI.num(entry.get("death_day", entry.get("day_fallen"))), "missions": UI.num(entry.get("missions_completed", 0))})
-	return [top, detail]
-
-
-## Is `entry` the hero `focus` names? An id (numbers as numbers), or {id, name, hire_day}: the id and, when given, the
-## name and the hire day must match too (ids restarted every session before Story 4.2). Pure.
 static func is_focus(entry: Dictionary, focus) -> bool:
-	if focus is Dictionary:
-		if not _same_id(entry.get("id"), focus.get("id")):
-			return false
-		if str(focus.get("name", "")) != "" and str(entry.get("name", "")) != str(focus.name):
-			return false
-		var fh = focus.get("hire_day")
-		var eh = entry.get("hire_day")
-		if (fh is int or fh is float) and (eh is int or eh is float) and int(fh) != int(eh):
-			return false
-		return true
-	return focus != null and _same_id(entry.get("id"), focus)
+	return FALLEN.is_focus(entry, focus)
 
 
 func build(left: VBoxContainer, right: VBoxContainer, ctx: Dictionary) -> void:
 	_ctx = ctx
+	_right = right
 	var cfg: Dictionary = ctx.cfg
-	var deck: Array = ctx.deck if ctx.deck is Array else []
-	var entries := fallen_entries(ctx.codex if ctx.codex is Dictionary else {})
-	_scroll = UI.scroll("FallenScroll")
-	left.add_child(_scroll)
-	var list := VBoxContainer.new()
-	list.name = "FallenList"
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
-	_scroll.add_child(list)
+	var entries := FALLEN.fallen_entries(_codex())
+	_count = UI.label(cfg, UI.text(cfg, "fallen_count", {"n": entries.size()}), "body", true)
+	_count.name = "Count"
+	left.add_child(_count)
 	if entries.is_empty():
 		var empty := UI.label(cfg, UI.text(cfg, "fallen_empty"), "body", true, true)
 		empty.name = "Empty"
-		list.add_child(empty)
-	var want := -1
-	for i in entries.size():
-		var e: Dictionary = entries[i]
-		var row := _row(e, deck, cfg)
-		row.gui_input.connect(_on_row_input.bind(i))
-		list.add_child(row)
-		rows.append({"entry": e, "node": row})
-		if want < 0 and ctx.get("focus") != null and is_focus(e, ctx.focus):
-			want = i
-	var count := UI.label(cfg, UI.text(cfg, "fallen_count", {"n": entries.size()}), "heading")
-	count.name = "Count"
-	right.add_child(count)
-	var epi := UI.label(cfg, UI.text(cfg, "fallen_epigraph"), "body", true, true)
-	epi.name = "Epigraph"
-	right.add_child(epi)
-	if want >= 0:
-		select(want)
+		left.add_child(empty)
+		var epi := UI.label(cfg, UI.text(cfg, "fallen_epigraph"), "body", true, true)
+		epi.name = "Epigraph"
+		right.add_child(epi)
+		return
+	left.add_child(_build_filter(cfg))
+	_scroll = UI.scroll("FallenScroll")
+	left.add_child(_scroll)
+	_list = VBoxContainer.new()
+	_list.name = "FallenList"
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 4)
+	_scroll.add_child(_list)
+	_fill(entries)
+	var want := 0
+	if ctx.get("focus") != null:
+		for i in entries.size():
+			if FALLEN.is_focus(entries[i], ctx.focus):
+				want = i
+				break
+	select(want)
 
 
-## Select hero `i`: their row highlighted (the others not), scrolled into view, and their entry read (the book's note_read).
+## Select hero `i`: their row highlighted (the others not) and scrolled into view, their record on the right page, read.
 func select(i: int) -> void:
 	if i < 0 or i >= rows.size():
 		return
@@ -126,12 +87,18 @@ func select(i: int) -> void:
 		var box := UI.box(UI.color(cfg, "highlight"), UI.color(cfg, "accent"), 2) if k == i else UI.box(Color(0, 0, 0, 0))
 		(rows[k].node as PanelContainer).add_theme_stylebox_override("panel", box)
 	focused = rows[i].node
-	if _scroll != null:
-		_scroll.ensure_control_visible.call_deferred(focused)
-	var book = _ctx.get("book")
-	if book != null and is_instance_valid(book) and book.has_method("note_read"):
+	_see.call_deferred(focused)
+	_show_page(rows[i].entry)
+	var book = _book()
+	if book != null and book.has_method("note_read"):
 		var hid = rows[i].entry.get("id", i)
 		book.note_read("fallen", UI.num(hid) if (hid is int or hid is float) else str(hid))
+
+
+## Scroll to a row once it is laid out (a filter picked meanwhile may have replaced it).
+func _see(row) -> void:
+	if is_instance_valid(row) and is_instance_valid(_scroll) and row.is_inside_tree() and _scroll.is_ancestor_of(row):
+		_scroll.ensure_control_visible(row)
 
 
 ## Turn to the next (1) or previous (-1) hero (the book's arrow keys), wrapping; from nothing selected, the first.
@@ -141,12 +108,85 @@ func turn(dir: int) -> void:
 	select(0 if selected < 0 else posmod(selected + dir, rows.size()))
 
 
+## The book's Esc: the filter's list, when it is open, closes first (true).
+func dismiss() -> bool:
+	if _filter == null or not is_instance_valid(_filter) or not _filter.get_popup().visible:
+		return false
+	_filter.get_popup().hide()
+	return true
+
+
+func _codex() -> Dictionary:
+	return _ctx.codex if _ctx.codex is Dictionary else {}
+
+
+func _deck() -> Array:
+	return _ctx.deck if _ctx.deck is Array else []
+
+
+func _book():
+	var book = _ctx.get("book")
+	return book if book != null and is_instance_valid(book) else null
+
+
+func _build_filter(cfg: Dictionary) -> OptionButton:
+	_options = FALLEN.run_options(_codex(), cfg.text if cfg.get("text") is Dictionary else {})
+	_filter = OptionButton.new()
+	_filter.name = "RunFilter"
+	_filter.focus_mode = Control.FOCUS_NONE
+	_filter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_filter.custom_minimum_size = Vector2(300, 0)
+	_filter.clip_text = true
+	var edge := UI.color(cfg, "page_edge")
+	for s in [["normal", "muted_ink", 1], ["hover", "accent", 1], ["pressed", "accent", 2], ["hover_pressed", "accent", 2]]:
+		_filter.add_theme_stylebox_override(s[0], UI.box(Color(edge.r, edge.g, edge.b, 0.55), UI.color(cfg, s[1]), s[2]))
+	_filter.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		_filter.add_theme_color_override(c, UI.color(cfg, "ink"))
+	_filter.add_theme_font_size_override("font_size", UI.font_size(cfg, "body"))
+	for o in _options:
+		_filter.add_item(o.label)
+	_filter.select(0)
+	var pop := _filter.get_popup()
+	pop.add_theme_stylebox_override("panel", UI.box(UI.color(cfg, "page"), UI.color(cfg, "muted_ink"), 1))
+	pop.add_theme_stylebox_override("hover", UI.box(UI.color(cfg, "highlight")))
+	for c in ["font_color", "font_hover_color"]:
+		pop.add_theme_color_override(c, UI.color(cfg, "ink"))
+	pop.add_theme_font_size_override("font_size", UI.font_size(cfg, "body"))
+	_filter.item_selected.connect(_on_filter)
+	return _filter
+
+
+## Another run picked: its records alone, the newest shown.
+func _on_filter(i: int) -> void:
+	if i < 0 or i >= _options.size():
+		return
+	_fill(FALLEN.entries_of_run(_codex(), _options[i].key))
+	select(0)
+
+
+func _fill(entries: Array) -> void:
+	var cfg: Dictionary = _ctx.cfg
+	for c in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+	rows = []
+	selected = -1
+	focused = null
+	_count.text = UI.text(cfg, "fallen_count", {"n": entries.size()})
+	for i in entries.size():
+		var row := _row(entries[i], cfg)
+		row.gui_input.connect(_on_row_input.bind(i))
+		_list.add_child(row)
+		rows.append({"entry": entries[i], "node": row})
+
+
 func _on_row_input(event: InputEvent, i: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		select(i)
 
 
-func _row(e: Dictionary, deck: Array, cfg: Dictionary) -> PanelContainer:
+func _row(e: Dictionary, cfg: Dictionary) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UI.box(Color(0, 0, 0, 0)))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -155,30 +195,88 @@ func _row(e: Dictionary, deck: Array, cfg: Dictionary) -> PanelContainer:
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(row)
-	var card := card_of(deck, e.get("tarot_card", ""))
-	var portrait := PortraitSocket.new()
-	portrait.custom_minimum_size = Vector2(48, 48)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.set_adventurer({"portrait": card.get("portrait", ""), "class": e.get("class", ""), "id": e.get("id", "?")})
-	row.add_child(portrait)
+	var art := _art(e)
+	var thumb := TextureRect.new()
+	thumb.name = "Thumb"
+	thumb.custom_minimum_size = THUMB
+	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	thumb.texture = art.texture
+	thumb.self_modulate = art.tint
+	row.add_child(thumb)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 0)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lines := hero_lines(e, deck, cfg)
-	var top := UI.label(cfg, lines[0], "body")
+	var top := UI.label(cfg, UI.text(cfg, "fallen_row", {"name": str(e.get("name", "")), "class": str(e.get("class", ""))}), "body")
 	top.name = "Name"
 	info.add_child(top)
-	var detail := UI.label(cfg, lines[1], "small", true)
+	var day = e.get("death_day", e.get("day_fallen"))
+	var run := FALLEN.run_of(e)
+	var sub := ""
+	if day is int or day is float:
+		sub = UI.text(cfg, "fallen_row_run", {"run": run, "day": int(day)}) if run > 0 else UI.text(cfg, "fallen_row_day", {"day": int(day)})
+	var detail := UI.label(cfg, sub, "small", true)
 	detail.name = "Detail"
 	info.add_child(detail)
 	row.add_child(info)
 	return panel
 
 
-static func _same_id(a, b) -> bool:
-	if (a is int or a is float) and (b is int or b is float):
-		return int(a) == int(b)
-	return a != null and str(a) == str(b)
+## The hero's card's art: its painting, else their class's silhouette (D-1).
+func _art(e: Dictionary) -> Dictionary:
+	return PortraitSocket.resolve_card_art({"class": str(e.get("class", "")), "portrait": str(FALLEN.card_of(_deck(), e.get("tarot_card", "")).get("portrait", ""))})
+
+
+## The right page: one hero's record, in a scroll area (a long line and many artefacts never leave the page).
+func _show_page(e: Dictionary) -> void:
+	for c in _right.get_children():
+		_right.remove_child(c)
+		c.queue_free()
+	var cfg: Dictionary = _ctx.cfg
+	var view := FALLEN.fallen_view(e, _codex(), _deck(), FALLEN.templates(), cfg.text if cfg.get("text") is Dictionary else {})
+	var sc := UI.scroll("RecordScroll")
+	_right.add_child(sc)
+	var page := VBoxContainer.new()
+	page.name = "Record"
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 14)
+	sc.add_child(page)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 22)
+	page.add_child(head)
+	var card: Control = (load(CARD_SCENE) as PackedScene).instantiate()
+	card.name = "Card"
+	card.custom_minimum_size = Vector2(CARD_WIDTH, PortraitSocket.card_height(CARD_WIDTH))
+	head.add_child(card)
+	var deck_card := FALLEN.card_of(_deck(), e.get("tarot_card", ""))
+	card.set_card(deck_card, _art(e))
+	var facts := VBoxContainer.new()
+	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	facts.add_theme_constant_override("separation", 6)
+	head.add_child(facts)
+	var who := UI.label(cfg, view.name, "title", false, true)
+	who.name = "PageName"
+	facts.add_child(who)
+	var cls := UI.label(cfg, view.class_line, "body", true, true)
+	cls.name = "PageClass"
+	facts.add_child(cls)
+	for i in view.lines.size():
+		var l := UI.label(cfg, view.lines[i], "body", false, true)
+		l.name = "PageFact%d" % i
+		facts.add_child(l)
+	if view.context_line != "":
+		var line := UI.label(cfg, view.context_line, "heading", true, true)
+		line.name = "PageLine"
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD
+		line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		page.add_child(line)
+	var book = _book()
+	for a in view.artefacts:
+		var b := UI.book_button(cfg, UI.text(cfg, "fallen_found", {"artefact": a.name}))
+		b.name = "Found%d" % a.index
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if book != null and book.has_method("show_chapter"):
+			b.pressed.connect(book.show_chapter.bind("artefacts", a.index))
+		page.add_child(b)

@@ -1,0 +1,22 @@
+{
+	"_comment": "Story 19.5: the line written with every death in codex.dat (the Bard's voice), and the short cause words its record page shows. EVERY WORD IS DRAFT (Raphael rewrites). template: {name}, {class}, {cause}, {day}. causes: one phrase per mission category (mission_types.json), and unknown; it follows 'fell'. labels: the same causes in a word or two. The line is written once, at the death: editing this file never changes a line already written. Checked by scripts/legacy/fallen_records.gd (a missing key: the built-in value).",
+	"template": "{name}, {class} — fell {cause} on Day {day}, never to return.",
+	"causes": {
+		"combat": "in battle",
+		"escort": "on the road, guarding others",
+		"gathering": "in the wilds, far from help",
+		"investigation": "chasing a rumour into the dark",
+		"delivery": "carrying the guild's word",
+		"construction": "building something meant to outlast them",
+		"unknown": "far from the hearth"
+	},
+	"labels": {
+		"combat": "In battle",
+		"escort": "On escort",
+		"gathering": "Gathering",
+		"investigation": "Scouting",
+		"delivery": "On delivery",
+		"construction": "At work",
+		"unknown": "Unknown"
+	}
+}

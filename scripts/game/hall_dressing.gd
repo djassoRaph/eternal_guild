@@ -1,8 +1,8 @@
 # hall_dressing.gd — the hall look, pass 2: set dressing (brainstorm 2026-11-03, BMAD
 # _bmad-output/brainstorming-session-2026-11-03.md). Code-made placeholders, built by hall_look.gd under its props
 # node (so key 5 and "hall_look": false take them away too), swappable for real models later:
-# the memorial wall (#21: helmets on a shelf with brass name plates, a shield with a crossed sword and axe, a memorial
-# candle), a horned beast skull over the hearth with two candles on the mantel (#24), a ring of hanging tankards over the back bar (#27), a living bar
+# the crest of the wall of the fallen (#21: a shield with a crossed sword and axe; crest() is called by the wall itself,
+# scenes/game/MemorialWall.tscn, Story 19.3, and isn't part of the look), a horned beast skull over the hearth with two candles on the mantel (#24), a ring of hanging tankards over the back bar (#27), a living bar
 # top (#33: candles, plants, the brass service bell), old notices round the guild board (#23), past guildmasters'
 # portraits with the last frame left empty (#26), roots wrapping the hourglass pillar with runes glowing in them (#30,
 # #11), a little dust in the light (#10), and since the tavern rebuild (2026-11-29) a candle on every round table, a
@@ -18,7 +18,7 @@ const TANKARD := preload("res://assets/environment/custom/h1_tankard_empty.gltf"
 const BAR_CENTER := Vector3(7.74015, 0.0, -8.21504)
 const COUNTER_TOP := 1.215          # the round bar's counter, between radius 2.2 and 3.0
 # The tavern rebuild (2026-11-29, layout C2): the partition is gone; the back 5 m of the hall is the guild dais (top
-# 0.7 m, scenes/game/GuildDais.tscn) along the back wall. The memorial (the Wall of the Fallen) and the board's old
+# 0.7 m, scenes/game/GuildDais.tscn) along the back wall. The wall of the fallen (MemorialWall.tscn) and the board's old
 # notices hang on that wall now, raised by the dais.
 const BACK_WALL_Z := -19.15         # the back (north) wall's inside face
 const DAIS_RISE := 0.6              # the dais' top above the hall floor
@@ -36,8 +36,6 @@ const TROPHY_CANDLE_DZ := 0.24
 const TROPHY_LIGHT_AT := Vector3(0.4, 0.55, 0.0)
 const TROPHY_LIGHT_ENERGY := 0.9
 const TROPHY_LIGHT_RANGE := 2.2
-## The memorial (the Wall of the Fallen): a shelf centred here on the back wall, on the dais, right of the guild desk.
-const MEMORIAL_X := 12.2
 ## The bar top (angle in degrees round the bar centre, atan2(z, x); the staff opening is at -90): candles, plants, bell.
 const BAR_CANDLES := [-30.0, 160.0, -150.0]
 const BAR_PLANTS := [15.0, -125.0]
@@ -82,7 +80,6 @@ static var _mats := {}
 ## Build the dressing under `props`; returns how many of each it made. `nav` (MainTavern's TavernNavigation) is where
 ## the round tables are found for their candles; without it the tables get none.
 static func build(props: Node3D, nav: Node = null) -> Dictionary:
-	props.add_child(_memorial())
 	props.add_child(_trophy())
 	var ring := _tankard_ring()
 	props.add_child(ring)
@@ -100,7 +97,7 @@ static func build(props: Node3D, nav: Node = null) -> Dictionary:
 	props.add_child(tables)
 	# counted from what was built, not from the loops' bounds
 	var count := func(parent: Node, pattern: String) -> int: return parent.find_children(pattern, "", false, false).size()
-	return {"memorial": count.call(props, "MemorialWall"), "trophy": count.call(props, "BeastTrophy"),
+	return {"trophy": count.call(props, "BeastTrophy"),
 		"tankards": count.call(ring, "Tankard*"), "bar_top": top.get_child_count(), "notices": count.call(props, "OldNotice*"),
 		"portraits": count.call(props, "Portrait*"), "roots": count.call(props, "Root*"), "dust": count.call(props, "Dust"),
 		"rug": count.call(props, "HearthRug"), "table_candles": count.call(tables, "TableCandle*"),
@@ -260,40 +257,12 @@ static func _round(deg: float, r: float, y: float) -> Vector3:
 
 # ---------------------------------------------------------------- the pieces --------------------------------------
 
-## The memorial wall on the back wall, on the dais (raised by DAIS_RISE): a shelf of fallen adventurers' helmets with
-## brass name plates, a shield with a crossed sword and axe above, and a memorial candle.
-static func _memorial() -> Node3D:
+## The crest over the wall of the fallen (Story 19.3): a shield with a crossed sword and axe, its origin the shield's
+## centre on the wall's face.
+static func crest() -> Node3D:
 	var m := Node3D.new()
-	m.name = "MemorialWall"
-	m.position.y = DAIS_RISE
-	var z := BACK_WALL_Z
-	var shelf_y := 1.95
-	m.add_child(_part(_box(Vector3(2.0, 0.05, 0.22)), _wood(), Vector3(MEMORIAL_X, shelf_y, z + 0.11)))
-	for dx in [-0.8, 0.8]:
-		m.add_child(_part(_box(Vector3(0.04, 0.16, 0.18)), _iron(), Vector3(MEMORIAL_X + dx, shelf_y - 0.1, z + 0.09)))
-	var top := shelf_y + 0.025
-	for i in 3:
-		var x: float = MEMORIAL_X - 0.6 + i * 0.6
-		var h := Node3D.new()
-		h.name = "Helmet%d" % (i + 1)
-		h.position = Vector3(x, top, z + 0.11)
-		match i:
-			0:   # a conical helm with a nose guard
-				h.add_child(_part(_cyl(0.03, 0.13, 0.17), _steel(), Vector3(0, 0.1, 0)))
-				h.add_child(_part(_cyl(0.135, 0.135, 0.025), _iron(), Vector3(0, 0.0125, 0)))
-				h.add_child(_part(_box(Vector3(0.03, 0.11, 0.015)), _iron(), Vector3(0, 0.0, 0.13)))
-			1:   # a round helm, dented
-				h.add_child(_part(_sphere(0.13), _steel(), Vector3(0, 0.06, 0), Vector3(0.15, 0, 0.1), Vector3(1, 0.85, 1)))
-				h.add_child(_part(_cyl(0.135, 0.135, 0.05), _iron(), Vector3(0, 0.025, 0)))
-			2:   # a horned helm
-				h.add_child(_part(_sphere(0.12), _steel(), Vector3(0, 0.06, 0), Vector3.ZERO, Vector3(1, 0.85, 1)))
-				h.add_child(_part(_cyl(0.125, 0.125, 0.05), _iron(), Vector3(0, 0.025, 0)))
-				for s in [-1.0, 1.0]:
-					h.add_child(_part(_cyl(0.0, 0.028, 0.15, 8), _bone(), Vector3(s * 0.13, 0.15, 0), Vector3(0, 0, -s * 0.7)))
-		m.add_child(h)
-		m.add_child(_part(_box(Vector3(0.2, 0.045, 0.008)), _brass(), Vector3(x, shelf_y - 0.005, z + 0.224)))
-	# the shield, and a crossed sword and axe over it
-	var shield_c := Vector3(MEMORIAL_X, 2.78, z + 0.03)
+	m.name = "Shield"
+	var shield_c := Vector3(0, 0, 0.03)
 	m.add_child(_part(_cyl(0.34, 0.34, 0.035, 20), _mat("shield", Color(0.3, 0.17, 0.15), 0.0, 0.85), shield_c, Vector3(PI * 0.5, 0, 0)))
 	m.add_child(_part(_cyl(0.345, 0.345, 0.02, 20), _iron(), shield_c + Vector3(0, 0, -0.01), Vector3(PI * 0.5, 0, 0)))
 	m.add_child(_part(_sphere(0.07), _iron(), shield_c + Vector3(0, 0, 0.03), Vector3.ZERO, Vector3(1, 1, 0.6)))
@@ -313,7 +282,6 @@ static func _memorial() -> Node3D:
 	axe.add_child(_part(_cyl(0.02, 0.02, 0.82, 6), _wood(), Vector3.ZERO))
 	axe.add_child(_part(_box(Vector3(0.2, 0.15, 0.02)), _steel(), Vector3(0.09, 0.3, 0)))
 	m.add_child(axe)
-	m.add_child(_candle(Vector3(MEMORIAL_X + 0.92, top, z + 0.12), 0.8, 2.6))
 	return m
 
 

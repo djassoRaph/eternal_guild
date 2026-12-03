@@ -1,0 +1,49 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/game/memorial_wall.gd" id="1_memorial"]
+
+[sub_resource type="StandardMaterial3D" id="placeholder_memorial_header"]
+resource_name = "placeholder_memorial_header"
+albedo_color = Color(0.227, 0.165, 0.118, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BoxMesh_header"]
+size = Vector3(1.5, 0.2, 0.04)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_read"]
+size = Vector3(3.6, 2, 1.6)
+
+[node name="MemorialWall" type="Node3D"]
+script = ExtResource("1_memorial")
+
+[node name="Crest" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.46, 0)
+
+[node name="Header" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.92, 0)
+
+[node name="Plate" type="MeshInstance3D" parent="Header"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.02)
+cast_shadow = 0
+material_override = SubResource("placeholder_memorial_header")
+mesh = SubResource("BoxMesh_header")
+
+[node name="Label" type="Label3D" parent="Header"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.046)
+pixel_size = 0.002
+shaded = true
+text = "THE FALLEN"
+font_size = 72
+outline_size = 10
+
+[node name="Plaques" type="Node3D" parent="."]
+
+[node name="ReadZone" type="Area3D" parent="."]
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ReadZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0.85)
+shape = SubResource("BoxShape3D_read")
+
+[node name="Anchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.65)

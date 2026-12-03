@@ -404,6 +404,9 @@ func _initialize() -> void:
 	await test_exterior_camera()   # 2026-12-01: the perspective camera outside (11_TOWN_LAYOUT_PLAN.md §5)
 	test_first_board()   # Story 6.10: slimes on the first board, and the order of the early contracts
 	test_enemies_on_the_job()   # Story 6.11: a failed solo contract draws an enemy
+	test_death_record()   # Story 19.5: the whole record of the dead, and its line
+	await test_fallen_chapter()   # Story 19.4: the book's list of the fallen, and their record
+	await test_memorial_wall()   # Story 19.3: the wall of the fallen in the hall
 
 	_finish()
 
@@ -8144,7 +8147,7 @@ func test_light_and_mood() -> void:
 		and hl_floor_mesh.material_override == HL.floor_material() and hl_low_mesh.material_override == HL.wall_material(true) \
 		and hl_lights.size() >= HL.LANTERNS.size() \
 		and hl_lights.all(func(l): return l.is_in_group("tavern_candle") and not l.visible and l.has_meta("base_energy")) \
-		and hl_on.get("memorial", 0) == 1 and hl_on.get("trophy", 0) == 1 and hl_on.get("tankards", 0) == HL.HALL_DRESSING.TANKARD_COUNT \
+		and not hl_on.has("memorial") and hl_on.get("trophy", 0) == 1 and hl_on.get("tankards", 0) == HL.HALL_DRESSING.TANKARD_COUNT \
 		and hl_on.get("notices", 0) == HL.HALL_DRESSING.NOTICES.size() and hl_on.get("portraits", 0) == HL.HALL_DRESSING.PORTRAITS.size() \
 		and hl_on.get("roots", 0) == HL.HALL_DRESSING.ROOT_ANGLES.size() and hl_on.get("dust", 0) == 1
 	var hl_off: Dictionary = HL.apply(hl_nav, hl_host, false)
@@ -16909,12 +16912,11 @@ func _check_t44_fallen(UI, dm) -> void:
 	ch.build(l, r, {"codex": _t44_codex(), "deck": dm.get_tarot_deck(), "cfg": cfg, "book": null, "focus": 2})
 	var tops: Array = ch.rows.map(func(x): return (x.node.find_child("Name", true, false) as Label).text)
 	var details: Array = ch.rows.map(func(x): return (x.node.find_child("Detail", true, false) as Label).text)
-	var count: Label = r.find_child("Count", true, false)
+	var count: Label = l.find_child("Count", true, false)
 	var nina_row: Control = ch.rows[2].node if ch.rows.size() == 3 else null
-	check(ch.rows.size() == 3 and str(tops[2]).contains("Nina") and str(tops[2]).contains("Healer") and str(tops[2]).contains("(King of Pentacles)")
-		and str(tops[1]).contains("Testla") and not str(tops[1]).contains("(") and details[2] == "Hired Day 3 · Fell Day 9 · 2 missions completed"
-		and count != null and count.text == "3 fallen" and r.find_child("Epigraph", true, false) is Label,
-		"the rows: name, class, the card's name (none for an id the deck doesn't know), ints for the days; the right page counts them %s" % [details])
+	check(ch.rows.size() == 3 and tops == ["Dain — Barbarian", "Testla — Fighter", "Nina — Healer"] and details[2] == "Fell Day 9"
+		and count != null and count.text == "3 fallen" and (r.find_child("PageClass", true, false) as Label).text == "Healer · King of Pentacles",
+		"the rows: name and class, ints for the days; the left page counts them; the record on the right has the card's name (Story 19.4) %s" % [details])
 	check(ch.focused != null and ch.focused == nina_row, "focus (a hero's id, 2.0 vs 2): that row is highlighted (18.3's link)")
 	l.free()
 	r.free()
@@ -16923,8 +16925,8 @@ func _check_t44_fallen(UI, dm) -> void:
 	var r2 := VBoxContainer.new()
 	ch2.build(l2, r2, {"codex": {}, "deck": [], "cfg": cfg, "book": null, "focus": null})
 	var empty: Label = l2.find_child("Empty", true, false)
-	check(empty != null and empty.text == "No heroes have fallen yet." and (r2.find_child("Count", true, false) as Label).text == "0 fallen",
-		"no fallen: 'No heroes have fallen yet.'")
+	check(empty != null and empty.text == "No one has fallen yet. May that remain true." and (l2.find_child("Count", true, false) as Label).text == "0 fallen",
+		"no fallen: 'No one has fallen yet. May that remain true.'")
 	l2.free()
 	r2.free()
 
@@ -18056,18 +18058,18 @@ func _check_t4r_reads(UI, dm) -> void:
 	(ch.slot_nodes[chariot] as Button).pressed.emit()
 	var one_click: bool = reads == [["tarot", "major_07_the_chariot"]]
 	book.show_chapter("fallen")
-	var tab_quiet: bool = reads.size() == 1   # the hero list itself isn't an entry
+	var tab_one: bool = reads.size() == 2 and reads[1][0] == "fallen"   # Story 19.4: the tab shows the newest record
 	var fch = book._chapter
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	fch._on_row_input(click, 1)
-	var fallen_ok: bool = fch.selected == 1 and fch.focused == fch.rows[1].node and reads.size() == 2 and reads[1][0] == "fallen" \
-		and reads[1][1] == UI.num(fch.rows[1].entry.id)
+	var fallen_ok: bool = fch.selected == 1 and fch.focused == fch.rows[1].node and reads.size() == 3 and reads[2][0] == "fallen" \
+		and reads[2][1] == UI.num(fch.rows[1].entry.id)
 	book.close()
 	await process_frame
-	check(opened_quiet and one_click and tab_quiet and fallen_ok and load(CODEX_MENU_PATH).open_line("hall") == "[Codex] open: hall",
-		"P1: opening the book reads nothing (its open line only); one click = one read; the hero list isn't a read, a clicked hero is %s" % [reads])
+	check(opened_quiet and one_click and tab_one and fallen_ok and load(CODEX_MENU_PATH).open_line("hall") == "[Codex] open: hall",
+		"P1: opening the book reads nothing (its open line only); one click = one read; a tab reads the record it shows, a clicked hero is a read %s" % [reads])
 	UI.set_config({"read_dwell_seconds": 0.25})
 	var b2 = _t44_open({}, dm)
 	var r2: Array = []
@@ -23840,3 +23842,1109 @@ func _check_t78_panel(E, dm) -> void:
 	var empty: Array = show.call({"enemy": null, "enemy_line": ""})
 	check(old[0] != "" and old[0] != line and old[1] == "Roll: 88 vs 70% chance\nAda returned injured." and empty[1] == "Roll: 88 vs 70% chance" and empty[0] != "",
 		"a report with no enemy looks as before")
+
+
+# --- Test 49: the death record (Story 19.5) ---
+# codex.dat's record of the dead: every field in the one write at the death, and a line from death_records.json that is
+# written once and never again. Save and codex redirected; the real ones' sha256 checked.
+const T49_DIR := "user://failsafe_t49"
+const T49_RULES := "res://scripts/legacy/fallen_records.gd"
+const T49_FILE := "res://data/reveal/death_records.json"
+const T49_CAUSES := ["combat", "escort", "gathering", "investigation", "delivery", "construction", "unknown"]
+
+func test_death_record() -> void:
+	print("[Test 49] The death record (Story 19.5)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	var lb = root.get_node_or_null("LegacyBus")
+	var F = load(T49_RULES) if ResourceLoader.exists(T49_RULES) else null
+	if gm == null or wm == null or dm == null or ss == null or nm == null or lb == null or F == null:
+		check(false, "fallen_records.gd, and the GameManager, WorldManager, DataManager, SaveSystem, NotificationManager, LegacyBus autoloads")
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T49_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T49_DIR + "/codex.dat"
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": []}
+	DirAccess.make_dir_recursive_absolute(T49_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	gm.game_over_active = false
+	gm.active_missions = []
+	gm.adventurers = []
+	F.set_templates(null)
+
+	_check_t49_file(F, dm)
+	_check_t49_line(F)
+	_check_t49_fallback(F)
+	_check_t49_death(F, gm, ss, lb)
+	_check_t49_briefing()
+	_check_t49_record(F, gm, ss)
+	_check_t49_run_end(ss)
+	_check_t49_stable(F, gm, ss)
+
+	F.set_templates(null)
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	nm.clear_banners()
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 49 never touched the real save or codex")
+	print("")
+
+
+static func _t49_adv(id, adv_name := "Vera", hire_day = 2) -> Dictionary:
+	return {"id": id, "name": adv_name, "class": "Ranger", "tarot_card": "wands_05_five", "hire_day": hire_day, "status": AdventurerStatus.Status.ON_MISSION,
+		"recovery": 0, "missions_completed": 4, "missions_failed": 0, "gold_earned": 0, "injuries_sustained": 0, "personality": "", "portrait": "",
+		"strength": 5, "dexterity": 5, "intelligence": 5, "endurance": 5, "daily_wage": 1}
+
+
+## The shipped file: the template, a phrase and a label for every mission category of mission_types.json, and unknown.
+func _check_t49_file(F, dm) -> void:
+	var raw = _read_json(T49_FILE)
+	var warn: Array = []
+	var tpl: Dictionary = F.checked(raw, warn)
+	var cats: Array = (dm.mission_types.get("mission_categories", {}) as Dictionary).keys()
+	var ok := raw is Dictionary and warn.is_empty() and str(raw.get("_comment", "")).contains("DRAFT") and not cats.is_empty()
+	for k in cats + ["unknown"]:
+		ok = ok and str(tpl.causes.get(k, "")) != "" and str(tpl.labels.get(k, "")) != "" and T49_CAUSES.has(k)
+	for k in ["{name}", "{class}", "{cause}", "{day}"]:
+		ok = ok and str(tpl.template).contains(k)
+	check(ok and F.templates() == tpl and F.DEFAULT_TEMPLATES.template == tpl.template and F.DEFAULT_TEMPLATES.causes == tpl.causes
+		and F.DEFAULT_TEMPLATES.labels == tpl.labels,
+		"death_records.json: the template, a phrase and a label for every mission category %s and 'unknown'; the built-in values are the shipped ones %s" % [cats, warn])
+	var src := FileAccess.get_file_as_string(T49_RULES)
+	check(not src.contains("class_name ") and ["GameManager", "SaveSystem", "DataManager", "LegacyBus", "PlayerManager", "WorldManager"].all(func(a): return not src.contains(a + ".")),
+		"fallen_records.gd: no class_name, no autoload")
+
+
+func _check_t49_line(F) -> void:
+	var tpl: Dictionary = F.templates()
+	var bad: Array = []
+	for c in T49_CAUSES + ["a_storm", ""]:
+		var got: String = F.context_line({"name": "Vera", "class": "Ranger", "cause_of_death": c, "death_day": 5.0}, tpl)
+		var phrase: String = tpl.causes.get(c, tpl.causes.unknown)
+		if got != "Vera, Ranger — fell %s on Day 5, never to return." % phrase:
+			bad.append([c, got])
+	check(bad.is_empty(), "the line: the name, the class, the cause's phrase (an unknown cause: 'unknown'), 'Day 5' from 5.0 %s" % [bad])
+	var odd: String = F.context_line({"name": "A {class} 100% {day}", "class": "Mage", "cause_of_death": "combat", "death_day": 3}, tpl)
+	check(odd == "A {class} 100% {day}, Mage — fell " + tpl.causes.combat + " on Day 3, never to return.", "a name with braces and a percent sign is kept as it is %s" % [odd])
+
+
+func _check_t49_fallback(F) -> void:
+	var d: Dictionary = F.DEFAULT_TEMPLATES
+	var rows := [[null, 1], [[], 1], [{}, 1], [{"template": "{name} fell {cause}.", "labels": d.labels}, 1],
+		[{"template": 5, "causes": d.causes, "labels": d.labels}, 1], [{"template": "x {name}", "causes": {"combat": "in a fight"}, "labels": d.labels}, 1],
+		[{"template": d.template, "causes": d.causes, "labels": d.labels}, 0]]
+	var bad: Array = []
+	for row in rows:
+		var warn: Array = []
+		var got: Dictionary = F.checked(row[0], warn)
+		if warn.size() != row[1] or not T49_CAUSES.all(func(k): return str(got.causes.get(k, "")) != "" and str(got.labels.get(k, "")) != "") or not (got.template is String):
+			bad.append([row[0], warn])
+	var partial: Dictionary = F.checked(rows[5][0], [])
+	check(bad.is_empty() and partial.template == "x {name}" and partial.causes.combat == "in a fight" and partial.causes.escort == d.causes.escort,
+		"a missing or partial file: the missing keys are the built-in ones, what is there is kept, one warning %s" % [bad])
+	var before: int = F.warnings
+	F.set_templates({"template": "{name} fell.", "labels": d.labels})
+	var t: Dictionary = F.templates()
+	F.templates()
+	check(t.template == "{name} fell." and t.causes == d.causes and F.warnings == before + 1, "set_templates with the causes missing: the built-in ones, one warning")
+	F.set_templates(null)
+	check(F.templates().template == d.template and F.warnings == before + 1, "set_templates(null): the shipped file again, no warning")
+
+
+## handle_adventurer_death: the whole record in the redirected codex file; LegacyBus hears of it with the status DEAD.
+func _check_t49_death(F, gm, ss, lb) -> void:
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": [], "total_runs": 2.0}
+	gm.current_day = 6
+	gm.deaths_this_run = 0
+	var a := _t49_adv(4900)
+	gm.adventurers = [a]
+	var heard: Array = []
+	var spy := func(adv: Dictionary): heard.append([adv.get("name"), adv.get("status")])
+	lb.adventurer_died.connect(spy)
+	gm.handle_adventurer_death(a, {"name": "Clear Slime Infestation", "category": "combat", "danger": 1})
+	lb.adventurer_died.disconnect(spy)
+	var disk := _d1_read_json(ss.codex_path)
+	var list: Array = disk.get("fallen_heroes", [])
+	var r: Dictionary = list[0] if list.size() == 1 and list[0] is Dictionary else {}
+	var want := {"id": 4900, "name": "Vera", "class": "Ranger", "tarot_card": "wands_05_five", "hire_day": 2, "death_day": 6, "day_fallen": 6,
+		"missions_completed": 4, "level": 2, "cause_of_death": "combat", "mission_name": "Clear Slime Infestation", "days_served": 4, "run": 3}
+	var bad: Array = want.keys().filter(func(k): return not r.has(k) or (int(r[k]) != want[k] if want[k] is int else r[k] != want[k]))
+	check(bad.is_empty() and r.get("timestamp", 0) > 0 and r.get("context_line") is String and r.context_line == F.context_line(r, F.templates())
+		and r.context_line.contains("Vera, Ranger") and r.context_line.contains("Day 6"),
+		"a death writes the whole record, its line too, to the redirected codex %s %s" % [bad, r.get("context_line")])
+	check(heard == [["Vera", AdventurerStatus.Status.DEAD]] and not gm.adventurers.has(a) and gm.deaths_this_run == 1,
+		"LegacyBus.adventurer_died is heard once, the adventurer already DEAD; off the roster, one death counted %s" % [heard])
+	var b := _t49_adv(4901, "Odd")
+	gm.adventurers = [b]
+	gm.handle_adventurer_death(b, {"name": "Doom Drill"})
+	var second: Dictionary = ss.codex_data.fallen_heroes[1] if ss.codex_data.fallen_heroes.size() == 2 else {}
+	check(second.get("cause_of_death") == "unknown" and second.get("mission_name") == "Doom Drill" and str(second.get("context_line", "")).contains(F.templates().causes.unknown),
+		"a mission without a category: the cause is 'unknown'")
+	gm.adventurers = []
+
+
+## The Reveal's own panel: a solo report with alive = false is a death (Story 7.3's pause).
+func _check_t49_briefing() -> void:
+	var mb: Node = (load("res://scenes/ui/MorningBriefing.tscn") as PackedScene).instantiate()
+	root.add_child(mb)
+	mb.show_reports([{"type": "solo", "mission_name": "Gather Healing Herbs", "adventurer_name": "Vera", "adventurer_class": "Ranger", "portrait": "",
+		"adventurer_id": 1, "success": false, "roll": 88, "success_chance": 70, "reward": 0, "loot": null, "duration": 1, "alive": false,
+		"injured": false, "category": "gathering"}])
+	mb._on_continue_pressed()
+	var got := [mb._death_pause_active, mb.continue_button.visible, mb.details_label.text.ends_with("Vera did not return.")]
+	mb.free()
+	check(got == [true, false, true], "the briefing shows a report with alive = false as a death, its pause on %s" % [got])
+
+
+func _check_t49_record(F, gm, ss) -> void:
+	gm.current_day = 9
+	var put := func(codex: Dictionary, adv: Dictionary, context = null) -> Dictionary:
+		ss.codex_data = codex
+		if context == null:
+			ss.record_fallen_hero(adv)
+		else:
+			ss.record_fallen_hero(adv, context)
+		var l = ss.codex_data.get("fallen_heroes")
+		return l.back() if l is Array and not l.is_empty() else {}
+	var no_hire: Dictionary = put.call({"fallen_heroes": [], "total_runs": 2.0}, _t49_adv(1, "A", -1), {"cause": "combat", "mission_name": "X", "level": 3})
+	check(not no_hire.has("days_served") and no_hire.run == 3 and no_hire.level == 3, "hire day -1: no days_served; total_runs 2.0 and no runs_started: run 3")
+	var later: Dictionary = put.call({"fallen_heroes": [], "total_runs": 1.0, "runs_started": 16.0}, _t49_adv(1, "A", 9.0), {"cause": "a_storm", "mission_name": "X"})
+	check(later.run == 16 and later.days_served == 0 and later.cause_of_death == "unknown" and not later.has("level"),
+		"runs_started 16.0: run 16; hired and fallen on Day 9: 0 days served; a cause the file doesn't know: 'unknown'; no level given: none written")
+	var old_call: Dictionary = put.call({"fallen_heroes": []}, _t49_adv(1))
+	check(old_call.cause_of_death == "unknown" and old_call.mission_name == "" and not old_call.has("level") and old_call.run == 1 and old_call.days_served == 7
+		and old_call.context_line == "Vera, Ranger — fell %s on Day 9, never to return." % F.templates().causes.unknown, "the one-argument call works")
+	var junk: Dictionary = put.call({"fallen_heroes": [], "total_runs": "x"}, _t49_adv(1), {"cause": 5, "mission_name": null, "level": "x"})
+	check(junk.cause_of_death == "unknown" and junk.mission_name == "" and not junk.has("level") and junk.run == 1, "junk in the context is left out")
+	var made: Dictionary = put.call({"artifacts_found": []}, _t49_adv(1), {"cause": "escort"})
+	var made2: Dictionary = put.call({"fallen_heroes": "broken"}, _t49_adv(1), {"cause": "escort"})
+	check(made.get("name") == "Vera" and made2.get("name") == "Vera" and made.cause_of_death == "escort", "a codex without fallen_heroes (or with junk there): the list is made")
+	ss.codex_data = {"fallen_heroes": []}
+	for adv in [_t49_adv(2, "Nina", 3), _t49_adv(2.0, "Nina", 3.0), _t49_adv(2, "Nina", 5), _t49_adv(2, "Bram", 3)]:
+		ss.record_fallen_hero(adv, {"cause": "combat", "mission_name": "X", "level": 1})
+	check(ss.codex_data.fallen_heroes.size() == 3, "the same hero twice is one record; another name or hire day is another hero")
+	# one write per record: a SaveSystem whose _save_codex only counts
+	var s := GDScript.new()
+	s.source_code = "extends \"res://systems/SaveSystem.gd\"\nvar saves := 0\nfunc _save_codex() -> bool:\n\tsaves += 1\n\treturn true\n"
+	s.reload()
+	var counter = s.new()
+	counter.codex_data = {"fallen_heroes": []}
+	counter.record_fallen_hero(_t49_adv(5), {"cause": "combat"})
+	counter.record_fallen_hero(_t49_adv(5), {"cause": "combat"})
+	check(counter.saves == 1 and counter.codex_data.fallen_heroes.size() == 1, "one codex write per new record, none for one already there (%d)" % counter.saves)
+	counter.free()
+
+
+## DM-1: the fall's entry holds the run's real number too, so a record's run can find its guild.
+func _check_t49_run_end(ss) -> void:
+	ss.codex_data = {"fallen_heroes": [], "total_runs": 1.0, "runs_started": 16.0, "guild_history": [{"run": 1, "cause": "bankruptcy"}]}
+	ss.record_run_end({"cause": "soft_lock", "end_day": 4, "gold_at_end": 0, "missions_completed": 1})
+	var h: Array = ss.codex_data.guild_history
+	check(h.size() == 2 and int(h[1].run) == 2 and int(h[1].get("run_started", 0)) == 16 and not h[0].has("run_started"),
+		"a run's end: run 2 (the falls) as before, and run_started 16; the older entry is left as it was")
+	ss.codex_data = {"total_runs": 1.0}
+	ss.record_run_end({"cause": "soft_lock", "end_day": 4, "gold_at_end": 0, "missions_completed": 1})
+	check(int(ss.codex_data.guild_history[0].run) == 2 and int(ss.codex_data.guild_history[0].get("run_started", 0)) == 2,
+		"no run was ever counted: both numbers are the run's that fell")
+
+
+## AC 4: the line is written once. Editing the templates later never changes one, and only record_fallen_hero builds one.
+func _check_t49_stable(F, gm, ss) -> void:
+	gm.current_day = 4
+	ss.codex_data = {"fallen_heroes": []}
+	ss.record_fallen_hero(_t49_adv(6, "Lysa", 1), {"cause": "delivery", "mission_name": "X", "level": 1})
+	var first: String = ss.codex_data.fallen_heroes[0].context_line
+	F.set_templates({"template": "{name} is gone.", "causes": {}, "labels": {}})
+	ss.record_fallen_hero(_t49_adv(6, "Lysa", 1), {"cause": "delivery", "mission_name": "X", "level": 1})
+	ss.record_fallen_hero(_t49_adv(7, "Dain", 1), {"cause": "delivery", "mission_name": "X", "level": 1})
+	var disk := _d1_read_json(ss.codex_path)
+	var lines: Array = disk.get("fallen_heroes", []).map(func(r): return r.context_line)
+	check(lines == [first, "Dain is gone."], "new words change only the records written after them %s" % [lines])
+	var builders: Array = []
+	for path in _t49_scripts("res://scripts") + _t49_scripts("res://systems") + _t49_scripts("res://scenes"):
+		if path != T49_RULES and FileAccess.get_file_as_string(path).contains(".context_line("):
+			builders.append(path)
+	check(builders == ["res://systems/SaveSystem.gd"], "only SaveSystem builds a context line %s" % [builders])
+
+
+static func _t49_scripts(dir: String) -> Array:
+	var out: Array = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_t49_scripts(dir.path_join(d)))
+	return out
+
+
+# --- Test 50: The Fallen chapter (Story 19.4) ---
+# The book's Fallen Heroes chapter: the list, the run filter, the record page, opening the book at a hero. Fixture
+# codexes only; save and codex redirected; the real ones' sha256 checked.
+const T50_DIR := "user://failsafe_t50"
+const T50_LONG := "Bram, Mage — fell [b]x[/b] and a very long line that has to wrap: " \
+	+ "over the hill and down the other side, past the mill, past the ford, past the place where the road forgets its name, " \
+	+ "and on until there was no more road to walk on, and on a little after that, because the letter was not delivered yet, never to return."
+
+func test_fallen_chapter() -> void:
+	print("[Test 50] The Fallen chapter (Story 19.4)")
+	var ss = root.get_node_or_null("SaveSystem")
+	var dm = root.get_node_or_null("DataManager")
+	var R = load(T49_RULES) if ResourceLoader.exists(T49_RULES) else null
+	var probe = load(CODEX_MENU_PATH).new()
+	var opens_at: bool = "start_chapter" in probe
+	probe.free()
+	if ss == null or dm == null or R == null or not R.new().has_method("fallen_view") or not opens_at:
+		check(false, "the SaveSystem and DataManager autoloads, fallen_records.gd's fallen_view and codex_menu.gd's start_chapter")
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var ss_saved := [ss.save_path, ss.codex_path, ss.codex_data]
+	var scene_saved := current_scene
+	ss.save_path = T50_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T50_DIR + "/codex.dat"
+	DirAccess.make_dir_recursive_absolute(T50_DIR)
+	var UI = load(CODEX_UI_PATH)
+	UI.set_config(null)
+	UI.reset_warnings()
+	R.set_templates(null)
+	_check_t50_words(UI)
+	_check_t50_rules(R, dm)
+	_check_t50_runs(R, UI)
+	_check_t50_view(R, UI, dm)
+	await _check_t50_open(UI, dm)
+	await _check_t50_chapter(UI, dm)
+	await _check_t50_focus(UI, dm)
+	await _check_t50_line(UI, dm)
+	await _check_t50_drop_down(dm)
+	_check_t50_sources()
+	UI.set_config(null)
+	UI.reset_warnings()
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.codex_data = ss_saved[2]
+	current_scene = scene_saved
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas and not FileAccess.file_exists(T50_DIR + "/codex.dat"),
+		"Test 50 never touched the real save or codex, and the book wrote none")
+	print("")
+
+
+## Raphael's five old records (no run, two called Nina, Gareth's card a Major) and one with a card the deck doesn't know;
+## two fallen in run 1, one in run 2 (this run); a guild_history entry that names run 1, one that names none.
+static func _t50_codex() -> Dictionary:
+	var old := func(id: float, n: String, cls: String, card: String, hire: float, day: float, ts: float) -> Dictionary:
+		return {"id": id, "name": n, "class": cls, "tarot_card": card, "hire_day": hire, "death_day": day, "day_fallen": day,
+			"missions_completed": 2.0, "timestamp": ts}
+	var full := func(id, n: String, cls: String, card: String, day: int, ts: float, run: float, line: String) -> Dictionary:
+		return {"id": id, "name": n, "class": cls, "tarot_card": card, "hire_day": 2.0, "death_day": float(day), "day_fallen": float(day),
+			"missions_completed": 5.0, "timestamp": ts, "level": 2.0, "cause_of_death": "delivery", "mission_name": "Deliver Urgent Message",
+			"days_served": float(day) - 2.0, "run": run, "context_line": line}
+	return {"fallen_heroes": [
+			old.call(2.0, "Nina", "Healer", "pentacles_14_king", 3.0, 9.0, 100.0),
+			old.call(4.0, "Dain", "Barbarian", "pentacles_01_ace", -1.0, 12.0, 110.0),
+			old.call(8.0, "Nina", "Healer", "cups_14_king", 1.0, 4.0, 120.0),
+			old.call(7.0, "Gareth", "Ranger", "major_09_the_hermit", 2.0, 30.0, 130.0),
+			old.call(13.0, "Lysa", "Healer", "swords_02_two", 5.0, 6.0, 140.0),
+			old.call(4242.0, "Testla", "Fighter", "the_tower", -1.0, 12.0, 150.0),
+			"junk",
+			full.call(77.0, "Ilse", "Rogue", "cups_05_five", 20, 1750000000.0, 1.0, "Ilse, Rogue — fell carrying the guild's word on Day 20, never to return."),
+			full.call(78.0, "Oda", "Fighter", "wands_05_five", 8, 1750001000.0, 1.0, "Oda, Fighter — fell."),
+			full.call(90.0, "Bram", "Mage", "major_00_the_fool", 5, 1760000000.0, 2.0, T50_LONG)],
+		"artifacts_found": [
+			{"id": "hollow_bell", "name": "Hollow Bell", "description": "Rings without a clapper.", "found_day": 1.0, "timestamp": 10.0},
+			{"id": "teal_rune_shard", "name": "Teal Rune Shard", "found_day": 4.0, "run": 1.0, "found_by": "Ilse", "found_by_id": 77.0, "found_by_hire_day": 2.0},
+			{"id": "other", "name": "Not Hers", "found_day": 4.0, "run": 1.0, "found_by": "Ilse", "found_by_id": 77.0, "found_by_hire_day": 9.0}],
+		"guild_history": [{"run": 1.0, "run_started": 1.0, "cause": "bankruptcy", "timestamp": 1755000000.0}, {"run": 2.0, "cause": "bankruptcy", "timestamp": 1.0}],
+		"total_runs": 1.0, "runs_started": 2.0}
+
+
+## codex_book.json and its twin: every new line in both, the same.
+func _check_t50_words(UI) -> void:
+	var raw = _read_json(CODEX_BOOK_CONFIG)
+	var keys := ["fallen_empty", "fallen_count", "fallen_epigraph", "fallen_all_runs", "fallen_run_current", "fallen_run_unrecorded", "fallen_run_label",
+		"fallen_row", "fallen_row_run", "fallen_row_day", "fallen_level", "fallen_fell", "fallen_fell_run", "fallen_cause", "fallen_mission",
+		"fallen_served", "fallen_missions", "fallen_found"]
+	var bad: Array = keys.filter(func(k): return str(raw.text.get(k, "")) == "" or raw.text.get(k) != UI.DEFAULTS.text.get(k))
+	check(bad.is_empty() and raw.text.fallen_empty == "No one has fallen yet. May that remain true." and not raw.text.has("fallen_detail"),
+		"the chapter's words are in codex_book.json and its built-in twin, the same %s" % [bad])
+
+
+func _check_t50_rules(R, dm) -> void:
+	var F = load(CODEX_FALLEN_PATH)
+	var cross := {"fallen_heroes": [{"name": "Old", "death_day": 30, "timestamp": 100.0}, "junk", {"name": "New", "death_day": 5, "timestamp": 200.0},
+		{"name": "Tie", "death_day": 9, "timestamp": 100.0}, {"name": "NoTime", "death_day": 40}]}
+	var names: Array = R.fallen_entries(cross).map(func(e): return e.name)
+	check(names == ["New", "Old", "Tie", "NoTime"] and F.fallen_entries(cross).map(func(e): return e.name) == names and R.fallen_entries({}).is_empty()
+		and R.fallen_entries({"fallen_heroes": 5}).is_empty(), "fallen_entries, moved to fallen_records.gd: the order as before, the chapter's forward too %s" % [names])
+	var deck: Array = dm.get_tarot_deck()
+	check(R.card_of(deck, "major_09_the_hermit").get("arcana") == "major" and R.card_of(deck, "the_tower").is_empty() and F.card_of(deck, "the_tower").is_empty()
+		and R.is_focus({"id": 8.0, "name": "Nina", "hire_day": 1.0}, {"id": 8, "name": "Nina", "hire_day": 1}) and not R.is_focus({"id": 8.0, "name": "Nina", "hire_day": 1.0}, {"id": 8, "name": "Nina", "hire_day": 3})
+		and F.is_focus({"id": 2.0}, 2), "card_of and is_focus moved too, forwarded by the chapter")
+	var S = load(SAVE_SYSTEM_PATH)
+	var codexes := [{}, {"total_runs": 2.0}, {"total_runs": 1, "runs_started": 16.0}, {"runs_started": 0}, {"runs_started": "x", "total_runs": null}]
+	check(codexes.all(func(c): return R.now_run(c) == S.current_run_number(c)), "now_run is the save system's current_run_number %s" % [codexes.map(func(c): return R.now_run(c))])
+
+
+func _check_t50_runs(R, UI) -> void:
+	var text: Dictionary = UI.config().text
+	var opts: Array = R.run_options(_t50_codex(), text)
+	var date := Time.get_date_string_from_unix_time(1755000000)
+	check(opts == [{"key": "all", "label": "All runs"}, {"key": 2, "label": "This guild"}, {"key": 1, "label": "The guild of run 1 · " + date},
+		{"key": "none", "label": "Before the records"}], "the run filter: all, this guild, run 1 by its guild_history entry, before the records %s" % [opts])
+	var named := _t50_codex()
+	named.guild_history[0]["guild_name"] = "The Salt Table"
+	named.fallen_heroes.append({"id": 1.0, "name": "X", "run": 5.0, "timestamp": 1756000000.0})
+	named.fallen_heroes.append({"id": 1.0, "name": "Y", "run": 5.0, "timestamp": 1757000000.0})
+	named.fallen_heroes.append({"id": 1.0, "name": "Z", "run": 4.0})
+	named["runs_started"] = 6.0
+	var labels: Array = R.run_options(named, text).map(func(o): return o.label)
+	check(labels == ["All runs", "The guild of run 5 · " + Time.get_date_string_from_unix_time(1757000000), "The guild of run 4",
+		"The guild of run 2 · " + Time.get_date_string_from_unix_time(1760000000), "The Salt Table · " + date, "Before the records"],
+		"a guild's name when the entry has one; a run with no entry: its number and its newest death's date, or no date %s" % [labels])
+	check(R.run_options({}, text) == [{"key": "all", "label": "All runs"}]
+		and R.run_options({"fallen_heroes": [{"name": "A", "run": 1.0}], "runs_started": 1.0}, text).map(func(o): return o.key) == ["all", 1],
+		"an empty codex: all runs alone; no old record: no 'Before the records'")
+	var by := [R.entries_of_run(_t50_codex(), "all").size(), R.entries_of_run(_t50_codex(), 1).size(), R.entries_of_run(_t50_codex(), 2).size(), R.entries_of_run(_t50_codex(), "none").size()]
+	check(by == [9, 2, 1, 6], "the records of a filter %s" % [by])
+
+
+func _check_t50_view(R, UI, dm) -> void:
+	var text: Dictionary = UI.config().text
+	var deck: Array = dm.get_tarot_deck()
+	var codex := _t50_codex()
+	var tpl: Dictionary = R.templates()
+	var by := {}
+	for e in R.fallen_entries(codex):
+		by["%s%d" % [e.name, int(e.id)]] = e
+	var v: Dictionary = R.fallen_view(by.Ilse77, codex, deck, tpl, text)
+	var want := ["Level 2", "Fell on Day 20, run 1", "Cause: On delivery", "Last mission: Deliver Urgent Message", "Days served: 18", "Missions completed: 5"]
+	check(v.name == "Ilse" and v.class_line.begins_with("Rogue · ") and v.lines == want and v.context_line == by.Ilse77.context_line,
+		"a full record: every line in its order, floats as whole numbers, the stored line %s %s" % [v.class_line, v.lines])
+	check(v.artefacts == [{"index": 1, "name": "Teal Rune Shard"}], "the artefacts they found, by id, name and hire day (77.0 or 77), with their place in the file %s" % [v.artefacts])
+	var o: Dictionary = R.fallen_view(by.Dain4, codex, deck, tpl, text)
+	check(o.lines == ["Fell on Day 12", "Missions completed: 2"] and o.context_line == "" and o.artefacts == [] and o.class_line == "Barbarian · Ace of Pentacles",
+		"an old record: only what it has, no '?', no line %s" % [o.lines])
+	var n: Dictionary = R.fallen_view(by.Nina2, codex, deck, tpl, text)
+	var t: Dictionary = R.fallen_view(by.Testla4242, codex, deck, tpl, text)
+	check(n.lines == ["Fell on Day 9", "Days served: 6", "Missions completed: 2"] and t.class_line == "Fighter" and not by.Nina2.has("days_served"),
+		"days served worked out for an old record (shown, never written); a card the deck doesn't know: the class alone %s" % [n.lines])
+	var odd: Dictionary = R.fallen_view({"id": 1, "name": "X", "class": "Mage", "death_day": 2.0, "cause_of_death": "a_storm", "run": 3.0, "mission_name": "", "level": 1}, codex, deck, tpl, text)
+	check(odd.lines == ["Level 1", "Fell on Day 2, run 3", "Cause: Unknown"], "a cause with no label: 'Unknown'; an empty mission: no line %s" % [odd.lines])
+	var bare: Dictionary = R.fallen_view({"name": "X"}, {}, [], tpl, text)
+	check(bare.name == "X" and bare.lines == [] and bare.class_line == "" and bare.artefacts == [], "a bare record: its name alone, no error %s" % [bare])
+	var nums: Array = R.fallen_view({"id": 1, "name": "X", "death_day": 4, "hire_day": 4}, {}, [], tpl, text).lines
+	check(nums == ["Fell on Day 4", "Days served: 0"], "hired and fallen on the same day: 0 %s" % [nums])
+
+
+## AC 1: the book opens at a chapter, on a record, and only that one is built and read.
+func _check_t50_open(UI, dm) -> void:
+	var made := func(chapter: String, focus, reads: Array):
+		var book = load(CODEX_MENU_PATH).new()
+		book.codex = _t50_codex()
+		book.deck = dm.get_tarot_deck()
+		book.start_chapter = chapter
+		book.start_focus = focus
+		book.opened_from = "wall"
+		book.entry_read.connect(func(c, id): reads.append([c, id]))
+		root.add_child(book)
+		return book
+	var r1: Array = []
+	var b1 = made.call("fallen", {"id": 77, "name": "Ilse", "hire_day": 2}, r1)
+	check(b1.current_chapter == "fallen" and r1 == [["fallen", "77"]] and (b1._tabs.fallen as Button).button_pressed and b1._chapter.rows[b1._chapter.selected].entry.name == "Ilse",
+		"the book opened at a hero: that chapter, that record, read at once and nothing else %s" % [r1])
+	b1.close()
+	await process_frame
+	UI.reset_warnings()
+	var r2: Array = []
+	var b2 = made.call("nonsense", null, r2)
+	check(b2.current_chapter == "tarot" and r2.is_empty() and UI.warnings == 1, "an unknown chapter to open at: the first one, one warning, nothing read before the dwell")
+	b2.close()
+	await process_frame
+	UI.reset_warnings()
+	var r3: Array = []
+	var b3 = made.call("", null, r3)
+	check(b3.current_chapter == "tarot" and r3.is_empty() and UI.warnings == 0, "no chapter to open at: as before")
+	b3.close()
+	await process_frame
+
+
+func _check_t50_chapter(UI, dm) -> void:
+	var book = _t44_open(_t50_codex(), dm)
+	var reads: Array = []
+	book.entry_read.connect(func(c, id): reads.append(id))
+	book.show_chapter("fallen")
+	await process_frame
+	var ch = book._chapter
+	var names := func() -> Array: return book._chapter.rows.map(func(x): return (x.node.find_child("Name", true, false) as Label).text)
+	var subs := func() -> Array: return book._chapter.rows.map(func(x): return (x.node.find_child("Detail", true, false) as Label).text)
+	var count := func() -> String: return (book._left.find_child("Count", true, false) as Label).text
+	var page := func() -> String: return (book._right.find_child("PageName", true, false) as Label).text
+	check(names.call() == ["Bram — Mage", "Oda — Fighter", "Ilse — Rogue", "Testla — Fighter", "Lysa — Healer", "Gareth — Ranger", "Nina — Healer", "Dain — Barbarian", "Nina — Healer"]
+		and subs.call().slice(0, 4) == ["Run 2 · Fell Day 5", "Run 1 · Fell Day 8", "Run 1 · Fell Day 20", "Fell Day 12"] and count.call() == "9 fallen",
+		"the list: newest first, each with their run and day (no run: the day alone); the count %s" % [subs.call().slice(0, 4)])
+	check(ch.selected == 0 and page.call() == "Bram" and reads == ["90"], "the tab opens on the newest record, read once %s" % [reads])
+	var thumbs: bool = ch.rows.all(func(x): return (x.node.find_child("Thumb", true, false) as TextureRect).texture != null)
+	var left_before: Array = book._left.get_children()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	ch._on_row_input(click, 2)
+	check(thumbs and page.call() == "Ilse" and ch.focused == ch.rows[2].node and reads == ["90", "77"] and book._left.get_children() == left_before
+		and book._right.find_child("Card", true, false) != null,
+		"a click: that record, its row marked, read; the left page stays; the hero's card on the page")
+	ch.turn(1)
+	var t1: String = page.call()
+	ch.turn(-1)
+	ch.turn(-1)
+	ch.turn(-1)
+	ch.turn(-1)
+	check(t1 == "Testla" and page.call() == "Nina" and ch.selected == 8, "the arrows turn the records and wrap %s" % [page.call()])
+	var link: Node = null
+	ch.select(2)
+	for b in book._right.find_children("Found*", "Button", true, false):
+		link = b
+	var link_text: String = link.text if link else ""
+	if link:
+		link.pressed.emit()
+	check(link_text == "Found: Teal Rune Shard" and book.current_chapter == "artefacts" and book._chapter.selected == 1
+		and (book._right.find_child("PageName", true, false) as Label).text == "Teal Rune Shard", "the artefact's button opens its page")
+	book.show_chapter("fallen")
+	ch = book._chapter
+	var filter: OptionButton = book._left.find_child("RunFilter", true, false)
+	var items: Array = range(filter.item_count).map(func(i): return filter.get_item_text(i))
+	var pick := func(i: int): filter.select(i); filter.item_selected.emit(i)
+	pick.call(2)
+	var run1 := [names.call(), count.call(), page.call(), ch.selected]
+	pick.call(3)
+	var before := [names.call().size(), count.call(), page.call()]
+	var tower := ""
+	for k in ch.rows.size():
+		if ch.rows[k].entry.name == "Testla":
+			ch.select(k)
+			tower = (book._right.find_child("PageClass", true, false) as Label).text
+	pick.call(0)
+	check(filter.selected == 0 and items.size() == 4 and items[0] == "All runs" and run1 == [["Oda — Fighter", "Ilse — Rogue"], "2 fallen", "Oda", 0]
+		and before == [6, "6 fallen", "Testla"] and tower == "Fighter" and names.call().size() == 9 and page.call() == "Bram",
+		"the filter: a run's records, the newest shown; the old ones; all again %s %s" % [run1, before])
+	book.close()
+	await process_frame
+	var e = _t44_open({}, dm)
+	e.show_chapter("fallen")
+	await process_frame
+	var empty: Label = e._left.find_child("Empty", true, false)
+	check(empty != null and empty.text == "No one has fallen yet. May that remain true." and e._right.find_child("Epigraph", true, false) is Label and e._chapter.rows.is_empty()
+		and e._left.find_child("RunFilter", true, false) == null, "no one has fallen: the words, the epigraph on the right")
+	e.close()
+	await process_frame
+
+
+func _check_t50_focus(UI, dm) -> void:
+	var got: Array = []
+	for f in [{"id": 77, "name": "Ilse", "hire_day": 2}, {"id": 8, "name": "Nina", "hire_day": 1}, {"id": 999, "name": "Nobody"}, 13, null]:
+		var book = _t44_open(_t50_codex(), dm)
+		book.show_chapter("fallen", f)
+		await process_frame
+		var ch = book._chapter
+		var filter: OptionButton = book._left.find_child("RunFilter", true, false)
+		got.append([ch.rows[ch.selected].entry.name, int(ch.rows[ch.selected].entry.id), (book._right.find_child("PageName", true, false) as Label).text, filter.selected])
+		book.close()
+		await process_frame
+	check(got == [["Ilse", 77, "Ilse", 0], ["Nina", 8, "Nina", 0], ["Bram", 90, "Bram", 0], ["Lysa", 13, "Lysa", 0], ["Bram", 90, "Bram", 0]],
+		"a focus: that hero (the second Nina, not the first); nobody: the newest; always all runs %s" % [got])
+
+
+## The stored line as it is: no BBCode, wrapped, never cut; it stays on the page.
+func _check_t50_line(UI, dm) -> void:
+	var book = _t44_open(_t50_codex(), dm)
+	book.show_chapter("fallen")
+	for i in 4:
+		await process_frame
+	var l: Label = book._right.find_child("PageLine", true, false)
+	check(l != null and l.text == T50_LONG and l.autowrap_mode == TextServer.AUTOWRAP_WORD and l.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING
+		and not l.clip_text and l.get_line_count() >= 4 and l.size.x <= book._right.size.x,
+		"the line is printed as stored, wrapped inside the page (%d lines)" % [l.get_line_count() if l else 0])
+	var ok := true
+	for k in book._chapter.rows.size():
+		book._chapter.select(k)
+		for i in 2:
+			await process_frame
+		var w: float = (book._right.find_child("RecordScroll", true, false) as Control).get_combined_minimum_size().x
+		ok = ok and w <= 650.0
+		if str(book._chapter.rows[k].entry.get("context_line", "")) == "":
+			ok = ok and book._right.find_child("PageLine", true, false) == null
+	check(ok, "every record fits the page's width; a record without a line shows none")
+	book.close()
+	await process_frame
+
+
+## Esc with the filter's list open closes the list, not the book.
+func _check_t50_drop_down(dm) -> void:
+	var book = _t44_open(_t50_codex(), dm)
+	book.show_chapter("fallen")
+	await process_frame
+	var filter: OptionButton = book._left.find_child("RunFilter", true, false)
+	filter.show_popup()
+	await process_frame
+	var was: bool = filter.get_popup().visible
+	book._input(_t50_esc())
+	var still: bool = is_instance_valid(book) and not book.is_closing()
+	await process_frame
+	var shut: bool = not filter.get_popup().visible
+	book._input(_t50_esc())
+	check(was and still and shut and book.is_closing(), "Esc closes the open list first, then the book %s" % [[was, still, shut]])
+	await process_frame
+
+
+static func _t50_esc() -> InputEventAction:
+	var e := InputEventAction.new()
+	e.action = "ui_cancel"
+	e.pressed = true
+	return e
+
+
+func _check_t50_sources() -> void:
+	var hits: Array = []
+	for p in [T49_RULES, CODEX_FALLEN_PATH]:
+		var s := FileAccess.get_file_as_string(p)
+		for t in T44_FORBIDDEN + ["SaveSystem", "DataManager", "LegacyBus", "store_string", "class_name "]:
+			if s.contains(t):
+				hits.append("%s: %s" % [p.get_file(), t])
+	check(hits.is_empty(), "the chapter and the rules: no autoload, no write %s" % [hits])
+
+
+# --- Test 51: The memorial wall (Story 19.3) ---
+# The wall of the fallen on the dais: its data, its scene and its place in the hall, the plaques, the fresh ones' candles,
+# when it builds again, E and the book. Fixture codexes only; save and codex redirected; the real ones' sha256 checked.
+const MEMORIAL_WALL_SCENE := "res://scenes/game/MemorialWall.tscn"
+const MEMORIAL_WALL_SCRIPT := "res://scripts/game/memorial_wall.gd"
+const MEMORIAL_CONFIG_SCRIPT := "res://scripts/legacy/memorial_config.gd"
+const MEMORIAL_DATA := "res://data/legacy/memorial.json"
+const T51_DIR := "user://failsafe_t51"
+const T51_FURNITURE := "SubViewportContainer/SubViewport/TavernNavigation/Furniture/"
+const T51_INTERACTIVE := "SubViewportContainer/SubViewport/TavernNavigation/Interactive/"
+
+func test_memorial_wall() -> void:
+	print("[Test 51] The memorial wall (Story 19.3)")
+	var gm = root.get_node_or_null("GameManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var dm = root.get_node_or_null("DataManager")
+	var missing: Array = [MEMORIAL_WALL_SCENE, MEMORIAL_WALL_SCRIPT, MEMORIAL_CONFIG_SCRIPT].filter(func(p): return not ResourceLoader.exists(p))
+	if gm == null or ss == null or dm == null or not missing.is_empty() or not FileAccess.file_exists(MEMORIAL_DATA):
+		check(false, "the autoloads, memorial.json, MemorialWall.tscn and its scripts (missing: %s)" % [missing])
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var ss_saved := [ss.save_path, ss.codex_path, ss.codex_data]
+	var gm_saved := [gm.current_day, gm.has_pending_briefing, gm.game_over_active]
+	var scene_saved := current_scene
+	ss.save_path = T51_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T51_DIR + "/codex.dat"
+	gm.has_pending_briefing = false
+	gm.game_over_active = false
+	var C = load(MEMORIAL_CONFIG_SCRIPT)
+	var S = load(MEMORIAL_WALL_SCRIPT)
+	var R = load(T49_RULES)
+	C.set_config(null)
+	_check_t51_data(C)
+	_check_t51_rules(S, C, R, dm)
+	_check_t51_scene(C)
+	_check_t51_hall(C)
+	await _check_t51_plaques(S, C, dm, gm)
+	await _check_t51_swaps(C, S, dm)
+	_check_t51_dressing()
+	await _check_t51_refresh(dm, gm)
+	await _check_t51_flow(dm, gm)
+	await _check_t51_empty(dm)
+	_check_t51_sources()
+	C.set_config(null)
+	paused = false
+	gm.current_day = gm_saved[0]
+	gm.has_pending_briefing = gm_saved[1]
+	gm.game_over_active = gm_saved[2]
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.codex_data = ss_saved[2]
+	current_scene = scene_saved
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas and not FileAccess.file_exists(T51_DIR + "/codex.dat")
+		and not FileAccess.file_exists(T51_DIR + "/eternal_guild_save.json"), "Test 51 never touched the real save or codex, and the wall wrote neither")
+	print("")
+
+
+## `n` fallen, the oldest first in the file: class by turn, cards the deck knows, in run 1, dead on days 2, 3, ...
+static func _t51_codex(n: int) -> Dictionary:
+	var classes := ["Fighter", "Rogue", "Mage", "Healer", "Barbarian", "Ranger"]
+	var list: Array = []
+	for i in n:
+		list.append({"id": float(100 + i), "name": "Hero%d" % i, "class": classes[i % 6], "tarot_card": "cups_05_five", "hire_day": 1.0,
+			"death_day": float(i + 2), "day_fallen": float(i + 2), "missions_completed": 1.0, "timestamp": 1000.0 + i, "run": 1.0})
+	return {"fallen_heroes": list, "total_runs": 0.0, "runs_started": 1.0}
+
+
+## Raphael's five old records (Test 50's fixture) and the one with a card the deck doesn't know.
+static func _t51_his() -> Dictionary:
+	var c := _t50_codex()
+	c.fallen_heroes = c.fallen_heroes.slice(0, 6)
+	return c
+
+
+static func _t51_make(codex: Dictionary, dm):
+	var wall = (load(MEMORIAL_WALL_SCENE) as PackedScene).instantiate()
+	wall.codex = codex
+	wall.deck = dm.get_tarot_deck()
+	return wall
+
+
+## AC 1: the file, and its built-in twin: a missing file, a missing key, a wrong type: that value is built in, one warning.
+func _check_t51_data(C) -> void:
+	var raw = _read_json(MEMORIAL_DATA)
+	var warn: Array = []
+	var read: Dictionary = C.checked(raw, warn)
+	check(raw is Dictionary and warn.is_empty() and read == C.DEFAULTS and str(raw.get("_comment", "")).contains("DRAFT"),
+		"memorial.json: every value there, the same as the built-in ones, marked DRAFT %s" % [warn])
+	C.set_config(null)
+	C.warnings = 0
+	var none: Array = []
+	var built_in: Dictionary = C.checked(null, none)
+	var partial: Array = []
+	var some: Dictionary = C.checked({"wall": {"columns": 4, "rows": "three", "pitch": [0.6], "placeholder": {"brass": ""}}, "text": {"wall_header": "THE DEAD"}}, partial)
+	var d: Dictionary = C.DEFAULTS
+	C.set_config({"wall": {}})
+	C.config()
+	C.config()
+	var warned: int = C.warnings
+	C.set_config(null)
+	C.warnings = 0
+	check(none.size() == 1 and built_in == d and partial.size() == 1 and some.wall.columns == 4 and some.wall.rows == d.wall.rows and some.wall.pitch == d.wall.pitch
+		and some.wall.placeholder.brass == d.wall.placeholder.brass and some.text.wall_header == "THE DEAD" and some.text.plaque == d.text.plaque
+		and str(partial[0]).contains("wall.rows") and str(partial[0]).contains("wall.pitch") and warned == 1,
+		"no file: the built-in values; a missing or wrong value: the built-in one; one warning each %s" % [partial])
+
+
+## AC 2: the pure rules: the slots, the tiers, the nearest plaque, the words, the weathering.
+func _check_t51_rules(S, C, R, dm) -> void:
+	var cfg: Dictionary = C.DEFAULTS.wall
+	var pitch := Vector2(cfg.pitch[0], cfg.pitch[1])
+	var got := {}
+	var bad: Array = []
+	for n in [0, 1, 7, 18, 25]:
+		var w: Dictionary = S.wall_slots(n, cfg)
+		got[n] = [w.slots.size(), w.shown, w.hidden]
+		for i in w.slots.size():
+			var s: Dictionary = w.slots[i]
+			if s.column != i % 6 or s.row != i / 6:
+				bad.append([n, i])
+			if i > 0 and s.row == w.slots[i - 1].row and not is_equal_approx(s.pos.x - w.slots[i - 1].pos.x, pitch.x):
+				bad.append([n, i, "x"])
+			if s.row > 0 and not is_equal_approx(w.slots[i - 6].pos.y - s.pos.y, pitch.y):
+				bad.append([n, i, "y"])
+	var full: Array = S.wall_slots(18, cfg).slots
+	var first: Vector3 = full[0].pos
+	var top_left: bool = full.all(func(s): return s.pos.x >= first.x - 0.001 and s.pos.y <= first.y + 0.001) and is_equal_approx(first.y + cfg.floor_y, cfg.top_row_y) \
+		and is_equal_approx(first.x, -full[5].pos.x)
+	check(bad.is_empty() and top_left and got[0] == [0, [], 0] and got[1] == [1, [0], 0] and got[7][0] == 7 and got[18] == [18, range(18), 0]
+		and got[25] == [18, range(7, 25), 7], "wall_slots: the oldest top left, row by row; past 18 the newest 18, still oldest first, 7 not shown %s" % [bad])
+	var apart := true
+	for tier in ["minor", "major"]:
+		apart = apart and cfg.plaque_size[tier][0] <= pitch.x and cfg.plaque_size[tier][1] <= pitch.y
+	check(apart, "the plaques of either tier never overlap (the pitch is wider)")
+	check(S.rebuilt_line(18, 7) == "[MemorialWall] rebuilt: 18 plaques (7 not shown)" and S.rebuilt_line(1, 0) == "[MemorialWall] rebuilt: 1 plaques (0 not shown)",
+		"the log line")
+	var deck: Array = dm.get_tarot_deck()
+	check(S.plaque_tier(R.card_of(deck, "major_09_the_hermit")) == "major" and S.plaque_tier(R.card_of(deck, "cups_05_five")) == "minor"
+		and S.plaque_tier(R.card_of(deck, "the_tower")) == "minor" and S.plaque_tier({}) == "minor" and S.plaque_tier({"arcana": 5}) == "minor",
+		"plaque_tier: the deck's Major cards; any other card, or one the deck doesn't know: minor")
+	var eight: Array = S.wall_slots(8, cfg).slots
+	check(S.nearest_plaque(0.0, []) == -1 and S.nearest_plaque(-9.0, eight) == 6 and S.nearest_plaque(eight[1].pos.x + 0.1, eight) == 7
+		and S.nearest_plaque(eight[2].pos.x, eight) == 2 and S.nearest_plaque(9.0, eight) == 5 and S.nearest_plaque(9.0, full) == 17
+		and S.nearest_plaque(9.0, S.wall_slots(1, cfg).slots) == 0, "nearest_plaque: the nearest column, the newest in it")
+	var tpl: String = C.DEFAULTS.text.plaque
+	check(S.plaque_text({"name": "{day}", "class": "Mage", "death_day": 4.0}, tpl) == "{day}\nMage\nFell Day 4"
+		and S.plaque_text({"name": "Nina", "class": "Healer"}, tpl) == "Nina\nHealer" and S.plaque_text({"name": "Nina", "class": "", "day_fallen": 3}, tpl) == "Nina\nFell Day 3"
+		and S.prompt_text({"name": "Nina", "class": "Healer"}, C.DEFAULTS.text.wall_prompt) == "Press E - Nina, Healer",
+		"the plaque's words (a missing day or class leaves its line out; a name with braces stays) and the prompt's")
+	var cases := [[{"run": 2.0, "death_day": 9.0}, "fresh"], [{"run": 2.0, "death_day": 7.0}, "fresh"], [{"run": 2.0, "death_day": 6.0}, "settled"],
+		[{"run": 2.0}, "settled"], [{"run": 1.0, "death_day": 9.0}, "old"], [{"death_day": 9.0}, "old"], [{"run": "x", "death_day": 9.0}, "old"], [{"lore": true}, "ancient"]]
+	var wrong: Array = cases.filter(func(c): return R.weathering(c[0], 2, 10, C.DEFAULTS.weathering) != c[1])
+	check(wrong.is_empty() and R.weathering({"run": 1, "death_day": 1}, 3, 1, {}) == "ancient" and R.weathering({"run": 3, "death_day": 1}, 3, 4, {}) == "fresh",
+		"weathering: this run and at most 3 days: fresh; this run: settled; the run before, or none written: old; earlier, or a lore stone: ancient %s" % [wrong])
+
+
+## AC 1: the scene: the script, its parts, the zone's box as the data says, no physics body, placeholder materials.
+func _check_t51_scene(C) -> void:
+	var wall = (load(MEMORIAL_WALL_SCENE) as PackedScene).instantiate()
+	var zone: Node = wall.get_node_or_null("ReadZone")
+	var shape = zone.get_node_or_null("CollisionShape3D") if zone else null
+	var z: Dictionary = C.DEFAULTS.wall.zone
+	var box_ok: bool = shape != null and shape.shape is BoxShape3D and (shape.shape as BoxShape3D).size.is_equal_approx(Vector3(z.size[0], z.size[1], z.size[2])) \
+		and (zone.position + shape.position).is_equal_approx(Vector3(z.center[0], z.center[1], z.center[2]))
+	check((wall.get_script() as Script).resource_path == MEMORIAL_WALL_SCRIPT and wall.get_node_or_null("Crest") is Node3D and wall.get_node_or_null("Header") is Node3D
+		and wall.get_node_or_null("Plaques") is Node3D and zone is Area3D and not zone.monitorable and box_ok and wall.get_node_or_null("Anchor") is Marker3D
+		and wall.find_children("*", "PhysicsBody3D", true, false).is_empty() and _t51_materials(wall).all(func(n): return str(n).begins_with("placeholder_memorial"))
+		and not _t51_materials(wall).is_empty(), "MemorialWall.tscn: memorial_wall.gd; Crest, Header, Plaques, ReadZone (the data's box), Anchor; no physics body; placeholder materials %s" % [_t51_materials(wall)])
+	wall.free()
+
+
+## The materials the wall's own meshes draw with: not the crest's (the hall dressing's) and not the candle prop's.
+static func _t51_materials(wall: Node) -> Array:
+	var out: Array = []
+	for m in wall.find_children("*", "MeshInstance3D", true, false):
+		var path := str(wall.get_path_to(m))
+		if path.begins_with("Crest") or path.contains("/Candle") or path.contains("/Body"):
+			continue
+		var mat: Material = (m as MeshInstance3D).material_override
+		out.append(mat.resource_name if mat else "none (%s)" % path)
+	return out
+
+
+## AC 1, DM-13: one wall in the hall, on the dais' back wall between the red banner and the torch, its zone clear of the others.
+func _check_t51_hall(C) -> void:
+	var nodes := _scene_nodes(TAVERN_SCENE_PATH)
+	var mine: Array = nodes.keys().filter(func(k): return nodes[k].instance == MEMORIAL_WALL_SCENE)
+	check(mine == [T51_FURNITURE + "MemorialWall"], "MainTavern.tscn: one MemorialWall, under Furniture %s" % [mine])
+	if mine.is_empty():
+		return
+	var at: Transform3D = nodes[mine[0]].world
+	var HL = load("res://scripts/game/hall_look.gd")
+	var cfg: Dictionary = C.DEFAULTS.wall
+	var half: float = (cfg.columns - 1) * 0.5 * cfg.pitch[0] + maxf(cfg.plaque_size.minor[0], cfg.plaque_size.major[0]) * 0.5
+	var banner_edge: float = HL.BANNERS[1].pos.x + HL.BANNER_SIZE.x * 0.5
+	var torch: float = (nodes["SubViewportContainer/SubViewport/TavernNavigation/Props/TorchMounted"].world as Transform3D).origin.x
+	check(at.basis.is_equal_approx(Basis.IDENTITY) and absf(at.origin.z - HL.HALL_DRESSING.BACK_WALL_Z) < 0.1 and absf(at.origin.y - cfg.floor_y) < 0.02
+		and at.origin.x - half > banner_edge + 0.2 and at.origin.x + half < torch - 0.2,
+		"it hangs on the back wall, on the dais, facing the hall, between the red banner (%.2f) and the torch (%.2f): %.2f .. %.2f" % [banner_edge, torch, at.origin.x - half, at.origin.x + half])
+	var lo := Vector2(at.origin.x + cfg.zone.center[0] - cfg.zone.size[0] * 0.5, at.origin.z + cfg.zone.center[2] - cfg.zone.size[2] * 0.5)
+	var hi := lo + Vector2(cfg.zone.size[0], cfg.zone.size[2])
+	var boxes := _scene_box_collider_aabbs(TAVERN_SCENE_PATH)
+	var gaps := {}
+	for zone_name in ["MissionBoard", "RecruitmentDesk", "NextDayArea"]:
+		var b = boxes.get(T51_INTERACTIVE + zone_name + "/CollisionShape3D")
+		gaps[zone_name] = -1.0 if b == null else Vector2(maxf(maxf(b[0][0] - hi.x, lo.x - b[0][1]), 0.0), maxf(maxf(b[2][0] - hi.y, lo.y - b[2][1]), 0.0)).length()
+	var lec = (load(CODEX_LECTERN_SCENE) as PackedScene).instantiate()
+	var ball: CollisionShape3D = lec.get_node("ReadZone/CollisionShape3D")
+	var c: Vector3 = (nodes[T51_FURNITURE + "CodexLectern"].world as Transform3D) * (lec.get_node("ReadZone").position + ball.position)
+	var near := Vector2(clampf(c.x, lo.x, hi.x), clampf(c.z, lo.y, hi.y))
+	gaps["CodexLectern"] = near.distance_to(Vector2(c.x, c.z)) - (ball.shape as SphereShape3D).radius
+	lec.free()
+	check(gaps.values().all(func(g): return g >= 2.0 * PLAYER_RADIUS), "its E zone is a body's width or more from every other zone on the dais %s" % [gaps])
+
+
+## AC 2: what hangs there: one plaque per record, the tiers, the words, the art, the fresh ones' candles, Raphael's records.
+func _check_t51_plaques(S, C, dm, gm) -> void:
+	gm.current_day = 13
+	var his = _t51_make(_t51_his(), dm)
+	root.add_child(his)
+	await process_frame
+	var names: Array = his.records.map(func(e): return e.name)
+	var tiers: Array = range(his.records.size()).map(func(i): return his.plaque(i).get_meta("tier"))
+	var labels: Array = range(his.records.size()).map(func(i): return (his.plaque(i).get_node("Label") as Label3D).text)
+	var drawn := true
+	var beside: Array = []   # the words' [left, right] beside the card's right edge and the plaque's own
+	for i in his.records.size():
+		var art: MeshInstance3D = his.plaque(i).get_node_or_null("Art")
+		var mat := art.material_override as StandardMaterial3D if art else null
+		var lab: Label3D = his.plaque(i).get_node("Label")
+		lab.generate_triangle_mesh()   # draws the words now, for their box
+		var box: AABB = lab.get_aabb()
+		var field: MeshInstance3D = his.plaque(i).get_node("Field")
+		beside.append([lab.position.x + box.position.x, lab.position.x + box.end.x, field.position.x + (field.mesh as QuadMesh).size.x * 0.5,
+			float(C.DEFAULTS.wall.plaque_size[tiers[i]][0]) * 0.5])
+		drawn = drawn and mat != null and mat.albedo_texture != null and mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR \
+			and not mat.emission_enabled and not lab.no_depth_test and his.plaque(i).get_node_or_null("Epitaph") == null and his.plaque(i).get_node_or_null("Candle") == null
+	check(names == ["Nina", "Dain", "Nina", "Gareth", "Lysa", "Testla"] and tiers == ["minor", "minor", "minor", "major", "minor", "minor"]
+		and labels[0] == "Nina\nHealer\nFell Day 9" and labels[2] == "Nina\nHealer\nFell Day 4" and drawn,
+		"Raphael's five and one whose card the deck doesn't know: a plaque each, the oldest first; Gareth's (The Hermit) the Major one; no candle (no run) %s" % [labels])
+	check(beside.all(func(b): return b[1] > b[0] and b[0] >= b[2] - 0.006 and b[0] <= b[2] + 0.03 and b[1] <= b[3]),
+		"the words start beside the card and end on the plaque %s" % [beside])
+	check(_t51_materials(his).all(func(n): return str(n).begins_with("placeholder_memorial")) and his.find_children("*", "PhysicsBody3D", true, false).is_empty()
+		and (his.get_node("Header").find_children("*", "Label3D", true, false)[0] as Label3D).text == C.DEFAULTS.text.wall_header and his.get_node("Crest").get_child_count() == 1,
+		"every plaque's material is a placeholder_memorial one; no body; the header's words and the crest over them")
+	his.free()
+	var codex := _t51_codex(0)
+	codex.total_runs = 1.0
+	codex.erase("runs_started")
+	var rec := func(day, run): return {"id": 1.0 + day, "name": "F%s" % day, "class": "Mage", "tarot_card": "cups_05_five", "death_day": day, "timestamp": float(day), "run": run}
+	codex.fallen_heroes = [rec.call(8.0, 2.0), rec.call(12.0, 2.0), rec.call(13.0, 1.0)]
+	var none: Dictionary = rec.call(14.0, 2.0)
+	none.erase("run")
+	codex.fallen_heroes.append(none)
+	var w = _t51_make(codex, dm)
+	root.add_child(w)
+	await process_frame
+	var lit: Array = range(4).map(func(i): return w.plaque(i).get_node_or_null("Candle") != null and w.plaque(i).get_node_or_null("Ledge") != null)
+	var lights: Array = w.get_node("Plaques").find_children("*", "OmniLight3D", true, false)
+	var header_lights: Array = w.get_node("Header").find_children("*", "OmniLight3D", true, false)
+	check(lit == [false, true, false, false] and lights.size() == 1 and lights[0].is_in_group("tavern_candle") and lights[0].has_meta("base_energy") and not lights[0].visible
+		and lights[0].omni_range <= 3.5 and not lights[0].shadow_enabled and header_lights.size() == 2
+		and header_lights.all(func(h): return h.is_in_group("tavern_candle") and h.has_meta("base_energy") and not h.visible and h.omni_range <= 3.5),
+		"a candle on a ledge for the one who fell in this run at most 3 days ago, none for 5 days, another run or none written; its light and the header's two join the hall's candles %s" % [lit])
+	w.free()
+	var lamp := OmniLight3D.new()
+	lamp.light_energy = 0.4
+	lamp.set_meta("base_energy", 0.8)
+	lamp.add_to_group("tavern_candle")
+	root.add_child(lamp)
+	var evening = _t51_make(codex, dm)
+	root.add_child(evening)
+	await process_frame
+	var at_dusk: OmniLight3D = evening.get_node("Plaques").find_children("*", "OmniLight3D", true, false)[0]
+	check(at_dusk.visible and is_equal_approx(at_dusk.light_energy, 0.5 * float(at_dusk.get_meta("base_energy"))),
+		"built while the hall's candles burn, its candle burns as they do")
+	evening.free()
+	lamp.free()
+	var deck: Array = [{"id": "major_09_the_hermit", "name": "The Hermit", "arcana": "major", "portrait": "", "epitaph": "The lamp went ahead."}]
+	var one = _t51_make(_t51_his(), dm)
+	one.deck = deck
+	root.add_child(one)
+	await process_frame
+	var e: Label3D = one.plaque(3).get_node_or_null("Epitaph")
+	check(e != null and e.text == "The lamp went ahead." and one.plaque(0).get_node_or_null("Epitaph") == null, "a deck card with an epitaph: its line on the Major plaque")
+	one.free()
+	var many = _t51_make(_t51_codex(25), dm)
+	root.add_child(many)
+	await process_frame
+	check(many.records.size() == 18 and many.records[0].name == "Hero7" and many.records[17].name == "Hero24" and many.get_node("Plaques").get_child_count() == 18,
+		"25 fallen: the newest 18, still oldest first")
+	many.free()
+	var junk = _t51_make({"fallen_heroes": [5, "x", {}, {"name": 4, "class": null, "death_day": "soon"}]}, dm)
+	root.add_child(junk)
+	await process_frame
+	check(junk.records.size() == 2 and junk.get_node("Plaques").get_child_count() == 2, "junk in the codex: what can be shown is, no error")
+	junk.free()
+
+
+## AC 1: the swap paths: a scene that loads replaces the placeholder; one that doesn't keeps it, one warning.
+func _check_t51_swaps(C, S, dm) -> void:
+	S.warnings = 0
+	C.set_config({"wall": {"plaque_scenes": {"minor": "res://scenes/game/t51_none.tscn", "major": TAROT_CARD_SCENE_PATH}, "header_scene": "res://scenes/game/t51_none.tscn"}})
+	var a = _t51_make(_t51_his(), dm)
+	root.add_child(a)
+	await process_frame
+	var minor_ok: bool = a.plaque(0).get_node_or_null("Body") == null and a.plaque(0).get_node("PlaceholderBody").visible
+	var major_ok: bool = a.plaque(3).get_node_or_null("Body") != null and not a.plaque(3).get_node("PlaceholderBody").visible
+	var header_ok: bool = a.get_node("Header").get_node_or_null("Body") == null and a.get_node("Header/Plate").visible
+	var warned: int = S.warnings
+	a.free()
+	C.set_config({"wall": {"header_scene": TAROT_CARD_SCENE_PATH}})
+	var b = _t51_make(_t51_codex(0), dm)
+	root.add_child(b)
+	await process_frame
+	var swapped: bool = b.get_node("Header").get_node_or_null("Body") != null and not b.get_node("Header/Plate").visible
+	b.free()
+	C.set_config(null)
+	S.warnings = 0
+	check(minor_ok and major_ok and header_ok and swapped and warned == 2,
+		"plaque_scenes and header_scene: a scene there replaces its placeholder; one that doesn't load keeps it, one warning a path (%d)" % warned)
+
+
+## DM-13: the hall dressing's nameless memorial is gone; its crest is the wall's, on or off with no hall look.
+func _check_t51_dressing() -> void:
+	var HL = load("res://scripts/game/hall_look.gd")
+	var HD = HL.HALL_DRESSING
+	var host := Node3D.new()
+	var made: Dictionary = HD.build(host)
+	var gone: bool = not made.has("memorial") and host.find_children("MemorialWall*", "", true, false).is_empty() and host.find_children("Helmet*", "", true, false).is_empty()
+	host.free()
+	var crest: Node3D = HD.crest()
+	var kept: bool = crest != null and crest.get_node_or_null("Sword") != null and crest.get_node_or_null("Axe") != null and crest.find_children("Helmet*", "", true, false).is_empty() \
+		and crest.find_children("*", "OmniLight3D", true, false).is_empty()
+	crest.free()
+	var dm = root.get_node("DataManager")
+	var hall := Node3D.new()
+	var look_host := Node3D.new()
+	hall.add_child(look_host)
+	var wall = _t51_make(_t51_codex(2), dm)
+	hall.add_child(wall)
+	root.add_child(hall)
+	HL.apply(hall, look_host, false)
+	check(gone and kept and wall.get_node("Crest").get_child_count() == 1 and wall.get_node("Plaques").get_child_count() == 2,
+		"the dressing builds no nameless memorial; its shield, sword and axe are the wall's crest; with the hall look off the wall stands")
+	hall.free()
+
+
+## AC 4, DM-16: built at load; built again only once the morning's reveal is over, whatever signal comes meanwhile.
+func _check_t51_refresh(dm, gm) -> void:
+	var codex := _t51_codex(3)
+	var w = _t51_make(codex, dm)
+	root.add_child(w)
+	await process_frame
+	var at_load: int = w.get_node("Plaques").get_child_count()
+	codex.fallen_heroes.append(_t51_codex(4).fallen_heroes[3])
+	var briefing := Node.new()
+	briefing.add_to_group("morning_briefing")
+	root.add_child(briefing)
+	await create_timer(1.2).timeout
+	var in_briefing: int = w.get_node("Plaques").get_child_count()
+	briefing.free()
+	gm.has_pending_briefing = true
+	var dead: Dictionary = codex.fallen_heroes[3].duplicate()
+	root.get_node("LegacyBus").adventurer_died.emit(dead)
+	root.get_node("GameBus").day_phase_changed.emit("day")
+	await create_timer(1.2).timeout
+	var pending: int = w.get_node("Plaques").get_child_count()
+	gm.has_pending_briefing = false
+	w._look = 0.0
+	root.get_node("LegacyBus").adventurer_died.emit(dead)
+	root.get_node("GameBus").day_phase_changed.emit("day")
+	var on_signal: int = w.get_node("Plaques").get_child_count()
+	await create_timer(1.0).timeout
+	var after: int = w.get_node("Plaques").get_child_count()
+	check([at_load, in_briefing, pending, on_signal, after] == [3, 3, 3, 3, 4] and w.records[3].name == "Hero3",
+		"a death: no plaque while the reveal is up or to come, none on a signal; one within a second of its end %s" % [[at_load, in_briefing, pending, on_signal, after]])
+	w.free()
+	gm.has_pending_briefing = true
+	var early = _t51_make(codex, dm)
+	root.add_child(early)
+	await process_frame
+	var held: int = early.get_node("Plaques").get_child_count()
+	gm.has_pending_briefing = false
+	await create_timer(1.0).timeout
+	check(held == 0 and early.get_node("Plaques").get_child_count() == 4, "a hall loaded with the reveal still to come: the plaques wait for its end too")
+	early.free()
+
+
+## Test 48's small world with the wall in it; the book reads the same codex as the wall (the save system's).
+func _t51_world(codex: Dictionary, dm) -> Dictionary:
+	root.get_node("SaveSystem").codex_data = codex
+	var w := _t48_world()
+	w.lec.free()
+	w.erase("lec")
+	var wall = _t51_make(codex, dm)
+	w.world.add_child(wall)
+	w["wall"] = wall
+	w.player.position = Vector3(0.0, 0.0, 1.0)
+	return w
+
+
+## AC 3: the prompt names the plaque in the nearest column; E opens the book at that hero, the hall frozen.
+func _check_t51_flow(dm, gm) -> void:
+	var w := _t51_world(_t51_his(), dm)
+	var wall = w.wall
+	var zone: Area3D = wall.get_node("ReadZone")
+	await _t48_settle(40)
+	var xs: Array = range(6).map(func(i): return wall.plaque(i).position.x)
+	var walk: Array = []
+	for i in [0, 2, 3]:
+		w.player.position = Vector3(xs[i], 0.0, 1.0)
+		await _t48_settle(6)
+		var marked: Array = range(6).filter(func(k): return (wall.plaque(k).get_node("Label") as Label3D).outline_modulate == wall.highlight_color())
+		walk.append([wall.highlighted, w.ui.prompt_label.text, marked, wall.can_read()])
+	check(w.ui.connected_zones.has(zone) and walk == [[0, "Press E - Nina, Healer", [0], true], [2, "Press E - Nina, Healer", [2], true], [3, "Press E - Gareth, Ranger", [3], true]],
+		"along the wall: the plaque in the nearest column is marked and named; E is the wall's %s" % [walk])
+	w.player.position = Vector3(xs[2], 0.0, 1.0)
+	await _t48_settle(6)
+	await _press("interact")
+	await _t48_settle(3)
+	var books: Array = get_nodes_in_group("codex_open")
+	var book = books[0] if books.size() == 1 else null
+	var page := ""
+	if book != null and book._right.find_child("PageFact0", true, false) != null:
+		page = str(book._chapter.rows[book._chapter.selected].entry.id)
+	check(book != null and book.get_parent() == w.world and book.pause_world and book.opened_from == "wall" and book.start_chapter == "fallen"
+		and book.start_focus == {"id": 8.0, "name": "Nina", "hire_day": 1.0} and page == "8.0" and w.world.calls == [true] and wall.is_book_open() and not wall.can_read(),
+		"E: the book opens on that hero's record (the second Nina), the hall frozen %s" % [page])
+	wall.interact()
+	await process_frame
+	var one: bool = get_nodes_in_group("codex_open").size() == 1
+	if book != null:
+		book.close()
+	await _t48_settle(2)
+	check(one and w.world.calls == [true, false] and not wall.is_book_open() and not wall.can_read() and wall._cooldown > 0.0,
+		"one book at a time; closing it thaws the hall and E waits out its cooldown")
+	wall._cooldown = 0.0
+	w.player.position = Vector3(xs[0], 0.0, 1.0)
+	await _t48_settle(6)
+	wall.interact()
+	await _t48_settle(2)
+	books = get_nodes_in_group("codex_open")
+	check(books.size() == 1 and books[0].start_focus == {"id": 2.0, "name": "Nina", "hire_day": 3.0}, "the first Nina opens her own record")
+	for b in books:
+		b.close()
+	await _t48_settle(2)
+	wall._cooldown = 0.0
+	var table := {}
+	await _t48_settle(2)
+	table["ready"] = wall.can_read()
+	w.player.position = Vector3(8, 0, 0)
+	await _t48_settle(6)
+	table["away"] = wall.can_read()
+	var unmarked: bool = wall.highlighted == -1
+	w.player.position = Vector3(xs[0], 0.0, 1.0)
+	await _t48_settle(6)
+	var blocker := Control.new()
+	blocker.add_to_group("blocks_player")
+	root.add_child(blocker)
+	table["panel"] = wall.can_read()
+	blocker.free()
+	var talk := Node.new()
+	talk.add_to_group("dialogue_open")
+	root.add_child(talk)
+	table["talk"] = wall.can_read()
+	talk.free()
+	wall._cooldown = 0.3
+	table["cooldown"] = wall.can_read()
+	wall._cooldown = 0.0
+	paused = true
+	table["paused"] = wall.can_read()
+	paused = false
+	gm.game_over_active = true
+	table["fallen"] = wall.can_read()
+	gm.game_over_active = false
+	var gs := GDScript.new()
+	gs.source_code = "extends Node\nfunc can_be_served_by(_p) -> bool:\n\treturn true\n"
+	gs.reload()
+	var patron := Node.new()
+	patron.set_script(gs)
+	patron.add_to_group("patrons")
+	root.add_child(patron)
+	table["patron"] = wall.can_read()
+	patron.free()
+	await _t48_settle(2)
+	check(table == {"ready": true, "away": false, "panel": false, "talk": false, "cooldown": false, "paused": false, "fallen": false, "patron": false} and unmarked,
+		"can_read: only at the wall with nothing else open (away, an open panel, a conversation, its cooldown, paused, Game Over, a waiting patron: no) %s" % [table])
+	_close_test_world(w.world)
+	await _t48_settle(2)
+
+
+## DM-16: before the first death: the crest and the header stand, no prompt, E does nothing; the first plaque brings it.
+func _check_t51_empty(dm) -> void:
+	var codex := _t51_codex(0)
+	var w := _t51_world(codex, dm)
+	var wall = w.wall
+	var zone: Area3D = wall.get_node("ReadZone")
+	await _t48_settle(40)
+	var quiet: bool = not w.ui.connected_zones.has(zone) and not wall.can_read() and wall.get_node("Header").visible and wall.get_node("Crest").get_child_count() == 1
+	wall.interact()
+	await process_frame
+	quiet = quiet and get_nodes_in_group("codex_open").is_empty()
+	codex.fallen_heroes.append(_t51_codex(1).fallen_heroes[0])
+	await create_timer(1.0).timeout
+	await _t48_settle(4)
+	var named: bool = w.ui.connected_zones.has(zone) and w.ui.prompt_label.text == "Press E - Hero0, Fighter" and wall.can_read()
+	codex.fallen_heroes.clear()
+	await create_timer(1.0).timeout
+	check(quiet and named and not w.ui.connected_zones.has(zone) and not wall.can_read(), "no one has fallen: no prompt and no E; with the first plaque there is; with none left it goes")
+	_close_test_world(w.world)
+	await _t48_settle(2)
+
+
+## AC 5: the wall reads only.
+func _check_t51_sources() -> void:
+	var hits: Array = []
+	for t in ["save_codex", "set_codex", "record_", "read_save", "load_game", "save_game", "save_path", "store_string", "adventurer_died", "day_phase_changed", "class_name "]:
+		for p in [MEMORIAL_WALL_SCRIPT, MEMORIAL_CONFIG_SCRIPT]:
+			if FileAccess.get_file_as_string(p).contains(t):
+				hits.append("%s: %s" % [p.get_file(), t])
+	for t in ["SaveSystem", "GameManager", "DataManager"]:
+		if FileAccess.get_file_as_string(MEMORIAL_CONFIG_SCRIPT).contains(t):
+			hits.append("memorial_config.gd: " + t)
+	check(hits.is_empty(), "the wall reads the codex and the deck and writes nothing %s" % [hits])

@@ -444,18 +444,26 @@ static func same_fallen_hero(existing, adventurer: Dictionary) -> bool:
 		and num.call(existing.get("hire_day"), -1.0) == num.call(adventurer.get("hire_day"), -1.0)
 
 
-func record_fallen_hero(adventurer: Dictionary) -> void:
+const FALLEN_RECORDS := preload("res://scripts/legacy/fallen_records.gd")   # Story 19.5: the words of a death's record
+
+## Story 19.5: `context` = {cause: the mission's category, mission_name, level}: how they died, written with the record,
+## and the record's line (death_records.json), written here once and never again.
+func record_fallen_hero(adventurer: Dictionary, context: Dictionary = {}) -> void:
 	# Story 7.1 — the cemetery/memorial record, written at the moment of death (before the
 	# reveal panels play) so a crash mid-reveal still leaves the codex correct.
+	if not (codex_data.get("fallen_heroes") is Array):
+		codex_data["fallen_heroes"] = []   # _load_codex uses the file as it is: an old one may not have the list
 	var adv_id = adventurer.get("id", -1)
 	# Guard against double-recording the same hero if the death path is ever re-entered. The same hero is the same id,
 	# name AND hire day (Story 4.2 review P10): ids restarted at 1 every session before 4.2, so an id alone could
 	# belong to a hero of an earlier run, and the new death went unrecorded.
 	if adv_id != -1:
-		for existing in codex_data.get("fallen_heroes", []):
+		for existing in codex_data["fallen_heroes"]:
 			if same_fallen_hero(existing, adventurer):
 				return
 	var death_day = GameManager.current_day
+	var tpl := FALLEN_RECORDS.templates()
+	var cause = context.get("cause")
 	var entry = {
 		"id": adv_id,
 		"name": adventurer.get("name", "Unknown"),
@@ -466,9 +474,19 @@ func record_fallen_hero(adventurer: Dictionary) -> void:
 		"day_fallen": death_day,  # legacy alias for pre-7.1 readers
 		"missions_completed": adventurer.get("missions_completed", 0),
 		"timestamp": Time.get_unix_time_from_system(),
+		"cause_of_death": cause if cause is String and tpl.causes.has(cause) else "unknown",
+		"mission_name": context.mission_name if context.get("mission_name") is String else "",
+		"run": current_run_number(codex_data),
 	}
+	if context.get("level") is int or context.get("level") is float:
+		entry["level"] = int(context.level)
+	var hired = entry["hire_day"]
+	if (hired is int or hired is float) and int(hired) >= 1:
+		entry["days_served"] = int(death_day) - int(hired)
+	entry["context_line"] = FALLEN_RECORDS.context_line(entry, tpl)
 	codex_data["fallen_heroes"].append(entry)
 	_save_codex()
+	print("[SaveSystem] record: fallen %s (%s, Day %d, run %d)" % [entry["name"], entry["cause_of_death"], int(death_day), entry["run"]])
 
 ## Story 18.3 (DC-8): `finder` is the adventurer who found it (the loot roll's recipient): its name, id and class are
 ## written with the find (found_by, found_by_id, found_by_class), so the Codex's Prior Artefacts chapter can say who, and
@@ -503,6 +521,7 @@ func record_artifact_found(artifact_id: String, finder: Dictionary = {}) -> void
 ## the fall screen shows) appended to guild_history with its run number. Epic 21 adds Fame and the heir to the same
 ## entry. One atomic write.
 func record_run_end(entry: Dictionary = {}) -> void:
+	var before := {"runs_started": codex_data.get("runs_started"), "total_runs": codex_data.get("total_runs")}
 	codex_data["total_runs"] = int(codex_data.get("total_runs", 0)) + 1
 	var day := int(entry.get("end_day", GameManager.current_day))
 	if day > int(codex_data.get("best_day_reached", 0)):
@@ -513,6 +532,7 @@ func record_run_end(entry: Dictionary = {}) -> void:
 	if not entry.is_empty():
 		var e := entry.duplicate(true)
 		e["run"] = codex_data["total_runs"]
+		e["run_started"] = current_run_number(before)   # Story 19.5: the run's own number, as its fallen's records hold it
 		if not (codex_data.get("guild_history") is Array):
 			codex_data["guild_history"] = []   # a codex.dat from before Story 13.4
 		codex_data["guild_history"].append(e)

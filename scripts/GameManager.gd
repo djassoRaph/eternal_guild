@@ -4606,7 +4606,8 @@ func handle_adventurer_death(adventurer: Dictionary, mission: Dictionary):
 	# Story 7.1 — commit the death to the eternal layer BEFORE any reveal panel plays:
 	# cemetery/codex record first, then the legacy-layer signal, then drop from the active
 	# roster. The morning-briefing reveal only ever reads this already-committed state.
-	SaveSystem.record_fallen_hero(adventurer)
+	SaveSystem.record_fallen_hero(adventurer, {"cause": mission.get("category", ""), "mission_name": mission.get("name", ""),
+		"level": get_adventurer_level(adventurer)})   # Story 19.5: how they died
 	LegacyBus.adventurer_died.emit(adventurer)
 
 	# Remove from adventurer roster

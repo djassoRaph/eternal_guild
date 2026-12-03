@@ -11,6 +11,8 @@
 #     bench's feet; Den Fa's walk to the bar keeps a clear gap);
 #   - the old tables, chairs, benches and kegs go (a clean slate); the floor inside the door stays clear for the
 #     visitors, the King's messenger and the bard to wait on.
+# A re-run drops what was added to MainTavern.tscn since: Furniture/MemorialWall (Story 19.3, 2026-12-03: one ext_resource,
+# one node) must be put back by hand.
 # python tools/tavern/rebuild_main_tavern.py   (from the project root)
 import math
 import os

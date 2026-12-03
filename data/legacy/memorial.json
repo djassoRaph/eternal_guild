@@ -1,0 +1,32 @@
+{
+	"_comment": "DRAFT (Story 19.3; Story 19.2 adds the cemetery's part). The wall of the fallen on the guild dais (scenes/game/MemorialWall.tscn). wall: columns x rows plaques at most (the newest; the book lists everyone), pitch = [across, down] between their centres in metres; floor_y = the dais' top and the wall node's height, top_row_y / header_y / crest_y = the world heights of the first row, the header plate and the shield over it; plaque_size = [width, height] a tier; zone = the E zone's box [x, y, z] local to the wall, +z into the hall (MemorialWall.tscn holds the same box). plaque_scenes.minor / .major and header_scene: a scene path replaces that placeholder (Story 25.18's art), empty = the placeholder drawn in code, in the placeholder colours. candle: the prop under a fresh plaque, its light joins the hall's candles. weathering.fresh_days: how many days after a death it is fresh. text: wall_prompt is the E prompt, plaque the words on one (a line whose {day} or {class} isn't known is left out).",
+	"wall": {
+		"columns": 6,
+		"rows": 3,
+		"pitch": [0.56, 0.52],
+		"floor_y": 0.7,
+		"top_row_y": 2.28,
+		"header_y": 2.62,
+		"crest_y": 3.18,
+		"plaque_size": {"minor": [0.46, 0.34], "major": [0.5, 0.46]},
+		"zone": {"size": [3.6, 2.0, 1.6], "center": [0.0, 1.0, 0.85]},
+		"plaque_scenes": {"minor": "", "major": ""},
+		"header_scene": "",
+		"candle": "res://assets/environment/decorations/candle_thin_lit.obj",
+		"placeholder": {
+			"brass": "#9a7430",
+			"brass_edge": "#5a4420",
+			"frame": "#2e1c12",
+			"frame_edge": "#8a6a30",
+			"header": "#3a2a1e",
+			"text": "#efe0bc",
+			"highlight": "#3fb7a6"
+		}
+	},
+	"weathering": {"fresh_days": 3},
+	"text": {
+		"wall_header": "THE FALLEN",
+		"wall_prompt": "Press E - {name}, {class}",
+		"plaque": "{name}\n{class}\nFell Day {day}"
+	}
+}
