@@ -22,7 +22,7 @@ const COOLDOWN := 1.0          # seconds after a talk before E is his again
 
 var variant_id := "traveller"
 var prompt := "Press E - Talk to the stranger"
-var exit_point := Vector3(8.7, 0.0, 3.3)
+var exit_point := Vector3(13.8, 0.0, 1.2)
 var leave_timeout := 12.0
 var fade_seconds := 1.0        # TD-6: not out in time, he fades this long before he goes (0: at once)
 var cooldown_seconds := COOLDOWN   # after a talk, before E is his again (Story 10.7 review P10: the King's messenger takes 3 s)

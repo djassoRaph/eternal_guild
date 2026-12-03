@@ -1,6 +1,6 @@
 # hall_look.gd — the guild hall's look, pass 1 (brainstorm 2026-11-03, BMAD _bmad-output/brainstorming-session-2026-11-03.md:
 # "this place has history"). The b9 shell kit gets world-space materials (hall_floor.gdshader: since the tavern rebuild
-# of 2026-11-29, the inked planks (planks_ink_2m.png) laid toward the door, a ring of Prior stones round the bar, the
+# of 2026-11-29, the inked planks (planks_ink_2m.png) laid north to south, a ring of Prior stones round the bar, the
 # hearth's flagstones and the compass rose; hall_wall.gdshader: ruin stone to waist height, plaster in a timber
 # frame, soot toward the top), its beams and posts go soot-dark, and code-made placeholder props join the hall:
 # lanterns on chains (each an OmniLight3D in group tavern_candle, saved hidden with base_energy, so TavernLighting's
@@ -32,14 +32,14 @@ const PROPS_NAME := "HallLookProps"
 const FLAME_GROUP := "tavern_candle_flame"
 ## The hall's numbers (MainTavern, measured 2026-11-03): the round bar's centre, the room's inside (min x, min z,
 ## max x, max z), and the worn lanes (ax, az, bx, bz; the floor shader takes 8). Re-laid for the tavern rebuild
-## (2026-11-29, layout C2): door -> bar front, on to the rose and the bar's east side, door -> the stage aisle and up it
-## to the stage's step, the bar's west side -> the fireside's open side, the bar's two back corners -> the dais steps.
+## (2026-11-29, layout C2), and from the door again when it moved to the east wall (2026-12-03): door -> bar front, on to
+## the rose, door -> the bar's east side, the bar front -> the stage aisle and up it to the stage's step, the bar's west side -> the fireside's open side, the bar's two back corners -> the dais steps.
 const BAR_CENTER := Vector2(7.74, -8.215)
 const ROSE_CENTER := Vector2(7.74, -4.3)
 const ROOM := Vector4(-5.0, -19.3, 15.2, 4.66)
 const LANES := [
-	Vector4(9.6, 4.4, 8.6, -1.0), Vector4(8.6, -1.0, 7.74, -4.0), Vector4(8.6, -1.0, 11.4, -2.9),
-	Vector4(8.6, -1.0, 2.4, -1.2), Vector4(2.4, -1.2, -2.3, -1.2), Vector4(3.6, -8.4, 0.6, -8.4),
+	Vector4(14.8, 1.2, 10.4, -0.8), Vector4(10.4, -0.8, 7.74, -4.0), Vector4(14.2, 0.8, 12.5, -4.6),
+	Vector4(10.4, -0.8, 2.4, -1.2), Vector4(2.4, -1.2, -2.3, -1.2), Vector4(3.6, -8.4, 0.6, -8.4),
 	Vector4(4.6, -11.2, 6.0, -13.2), Vector4(11.6, -10.8, 9.8, -13.2),
 ]
 ## Lanterns (x, z), re-hung for the tavern rebuild (2026-11-29): over four of the stage's tables (the two inner ones
@@ -47,7 +47,7 @@ const LANES := [
 ## screen), the bar's east side, west of the dais steps, over the fireside's north bench. They hang from CHAIN_TOP
 ## down to LANTERN_Y.
 const LANTERNS := [
-	Vector2(-2.43, -4.26), Vector2(10.8, 0.4), Vector2(1.28, -2.42), Vector2(13.4, -8.6), Vector2(3.0, -12.6),
+	Vector2(-2.43, -4.26), Vector2(11.9, 2.2), Vector2(1.28, -2.42), Vector2(13.4, -8.6), Vector2(3.0, -12.6),
 	Vector2(-2.2, -12.4), Vector2(-2.43, 1.86), Vector2(1.28, 0.02),
 ]
 const LANTERN_Y := 2.55

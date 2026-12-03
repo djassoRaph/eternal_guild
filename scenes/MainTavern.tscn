@@ -1,4 +1,4 @@
-[gd_scene load_steps=98 format=3 uid="uid://c27e75reyl3re"]
+[gd_scene load_steps=101 format=3 uid="uid://c27e75reyl3re"]
 
 [ext_resource type="Script" uid="uid://c1rafdi8kg21d" path="res://scripts/game/main_tavern.gd" id="1_0nrlt"]
 [ext_resource type="Script" uid="uid://c8juuxi6e6yrg" path="res://scripts/world/exit_zone_interior.gd" id="4_xtcff"]
@@ -9,7 +9,6 @@
 [ext_resource type="Script" uid="uid://blrj1xbsnxh50" path="res://scripts/npcs/PatronSpawner.gd" id="13_ghpec"]
 [ext_resource type="Script" uid="uid://dcb6ql0i352xc" path="res://scripts/ui/recruitment_popup.gd" id="13_rus88"]
 [ext_resource type="Script" uid="uid://bid6sqlhv351d" path="res://scripts/ui/fade_to_black.gd" id="15_in5p4"]
-[ext_resource type="ArrayMesh" uid="uid://b0fxsxu0q42uc" path="res://assets/environment/decorations/key.obj" id="16_u7xbe"]
 [ext_resource type="Script" uid="uid://bic7krwe7qf12" path="res://scenes/ui/script/AdventurerRosterPanel.gd" id="18_c1wdj"]
 [ext_resource type="ArrayMesh" uid="uid://d4l47mtaeuiqs" path="res://assets/environment/decorations/torch_mounted.obj" id="18_xtcff"]
 [ext_resource type="ArrayMesh" uid="uid://cvvfdn73jvyxa" path="res://assets/environment/decorations/trunk_large_A.obj" id="19_drhcq"]
@@ -49,6 +48,7 @@
 [ext_resource type="Script" uid="uid://8g1fspqsu6bv" path="res://scripts/game/tavern_lighting.gd" id="s2523_light"]
 
 [ext_resource type="PackedScene" path="res://scenes/game/GuildDais.tscn" id="t1_dais"]
+[ext_resource type="PackedScene" path="res://scenes/game/HallYard.tscn" id="door_yard"]
 [ext_resource type="PackedScene" path="res://scenes/game/BardStage.tscn" id="t1_stage"]
 [ext_resource type="PackedScene" path="res://scenes/game/tavern/FiresideBench.tscn" id="t1_bench"]
 [ext_resource type="PackedScene" path="res://scenes/game/tavern/FiresideArmchair.tscn" id="t1_armchair"]
@@ -57,8 +57,8 @@
 [ext_resource type="Script" path="res://scripts/ui/hud_top_bar.gd" id="hud_top_bar"]
 [ext_resource type="Script" path="res://scripts/ui/ledger_scroll.gd" id="hud_ledger"]
 [sub_resource type="NavigationMesh" id="NavigationMesh_g0upg"]
-vertices = PackedVector3Array(7.3, 1.16749, -17.3053, 7.55, 1.16749, -16.5553, 8.05, 1.16749, -16.5553, 8.3, 1.16749, -17.3053, 6.3, 1.16749, -17.3053, 14.3, 1.16749, -18.5553, -1.95, 1.41749, -18.3053, -4.2, 2.41749, -18.5553, -4.2, 2.41749, -18.0553, 4.3, 1.16749, -14.5553, 6.05, 1.16749, -15.5553, -1.95, 1.16749, -17.3053, 9.05, 1.16749, -17.3053, 9.3, 1.16749, -15.5553, 11.05, 1.16749, -14.5553, 14.3, 1.16749, -14.5553, -4.2, 1.16749, -16.8053, -4.2, 1.16749, -14.5553, -1.35385, 1.16749, -18.5553, 7.55, 0.417485, -11.5553, 7.8, 0.417485, -10.0553, 8.05, 0.417485, -11.5553, 9.05, 0.417485, -11.8053, 6.3, 0.417485, -11.8053, 9.05, 1.16749, -15.0553, 11.05, 0.417485, -13.0553, 6.3, 1.16749, -15.0553, 4.3, 0.667485, -13.3053, 5.3, 1.16749, -14.1803, 4.55, 0.417485, -10.0553, 14.3, 0.417485, -13.5553, 12.05, 0.417485, -13.5553, 11.8, 0.417485, -13.0553, 10.8, 0.417485, -10.5553, 11.3, 0.417485, -8.05526, 14.3, 0.417485, -8.05526, -1.2, 0.417485, -4.80526, -1.2, 0.417485, -3.80526, -0.700001, 0.417485, -3.80526, -0.450001, 0.417485, -5.80526, -0.700001, 0.417485, -1.30526, -0.700001, 0.417485, -1.05526, -0.200001, 0.417485, -0.305258, 0.549999, 0.417485, -1.05526, 0.549999, 0.417485, -1.30526, -0.200001, 0.417485, -2.05526, -4.2, 0.417485, 3.69474, -3.2, 0.417485, 2.94474, -3.7, 0.417485, 2.44474, -3.2, 0.417485, -7.55526, -3.7, 0.417485, -6.55526, -2.95, 0.417485, -5.55526, -2.45, 0.667485, -1.80526, -2.45, 0.417485, -3.05526, -3.2, 0.917485, -3.05526, 2.05, 0.417485, -1.05526, 2.05, 0.417485, -1.30526, -4.2, 0.417485, -6.55526, -3.7, 0.667485, -3.80526, -3.7, 0.417485, -4.80526, -3.7, 0.667485, 1.19474, 4.05, 0.417485, -9.05526, -1.7, 0.417485, -1.30526, -1.95, 0.417485, -1.05526, -4.2, 0.917485, -2.1624, -3.7, 0.917485, -0.0552578, -2.45, 0.667485, -0.555258, -1.95, 0.417485, -5.55526, -0.700001, 0.417485, 1.44474, -1.2, 0.417485, 1.44474, -1.7, 0.417485, 2.94474, -0.700001, 0.417485, 3.19474, 1.05, 0.417485, -5.80526, -4.2, 0.417485, -13.5553, -3.2, 0.417485, -10.8053, 1.3, 0.417485, 3.69474, 1.05, 0.417485, 3.44474, -2.45, 0.417485, 0.694742, -4.2, 0.417485, -11.0553, 1.55, 0.417485, -5.05526, 4.55, 0.417485, -6.30526, 8.8, 0.417485, 3.69474, 9.05, 0.417485, 4.44474, 10.3, 0.417485, 4.44474, 10.55, 0.417485, 3.69474, 10.3, 0.417485, -5.30526, 8.8, 0.417485, -4.55526, 7.05, 0.417485, -4.55526, 7.05, 0.417485, 3.69474, 11.3, 0.417485, -6.80526, 14.3, 0.417485, 3.69474, 1.55, 0.417485, 2.94474, 2.55, 0.417485, -1.80526, 2.55, 0.417485, -0.555258, 5.55, 0.417485, -5.05526, 2.55, 0.417485, 0.694742, 1.05, 0.417485, 1.19474, 1.55, 0.417485, 1.69474, 1.05, 0.417485, -3.55526, 2.55, 0.417485, -3.05526, 8.8, 0.167485, 5.19474, 10.55, 0.167485, 5.19474, -4.45, 0.167485, 5.19474, -4.7, 0.167485, 8.19474, 14.8, 0.167485, 8.19474, 14.55, 0.167485, 5.19474)
-polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(0, 4, 5), PackedInt32Array(5, 4, 6), PackedInt32Array(6, 8, 7), PackedInt32Array(10, 9, 4), PackedInt32Array(4, 9, 11), PackedInt32Array(4, 11, 6), PackedInt32Array(13, 12, 14), PackedInt32Array(14, 12, 15), PackedInt32Array(15, 12, 5), PackedInt32Array(16, 11, 17), PackedInt32Array(17, 11, 9), PackedInt32Array(5, 3, 0), PackedInt32Array(7, 18, 6), PackedInt32Array(6, 18, 5), PackedInt32Array(5, 12, 3), PackedInt32Array(21, 20, 19), PackedInt32Array(21, 19, 22), PackedInt32Array(22, 19, 23), PackedInt32Array(13, 14, 24), PackedInt32Array(24, 14, 25), PackedInt32Array(26, 28, 10), PackedInt32Array(10, 28, 9), PackedInt32Array(9, 28, 27), PackedInt32Array(23, 29, 27), PackedInt32Array(31, 30, 32), PackedInt32Array(32, 30, 33), PackedInt32Array(33, 30, 34), PackedInt32Array(34, 30, 35), PackedInt32Array(27, 28, 23), PackedInt32Array(23, 28, 26), PackedInt32Array(23, 26, 24), PackedInt32Array(23, 24, 22), PackedInt32Array(22, 24, 25), PackedInt32Array(32, 33, 25), PackedInt32Array(25, 33, 22), PackedInt32Array(37, 36, 38), PackedInt32Array(38, 36, 39), PackedInt32Array(40, 45, 41), PackedInt32Array(41, 45, 44), PackedInt32Array(41, 44, 43), PackedInt32Array(41, 43, 42), PackedInt32Array(48, 47, 46), PackedInt32Array(51, 50, 49), PackedInt32Array(54, 53, 52), PackedInt32Array(44, 56, 43), PackedInt32Array(43, 56, 55), PackedInt32Array(59, 58, 57), PackedInt32Array(48, 46, 60), PackedInt32Array(61, 27, 29), PackedInt32Array(40, 41, 62), PackedInt32Array(62, 41, 63), PackedInt32Array(60, 46, 65), PackedInt32Array(65, 46, 64), PackedInt32Array(65, 64, 58), PackedInt32Array(58, 64, 57), PackedInt32Array(52, 62, 63), PackedInt32Array(52, 63, 66), PackedInt32Array(39, 36, 67), PackedInt32Array(69, 68, 70), PackedInt32Array(70, 68, 71), PackedInt32Array(72, 39, 61), PackedInt32Array(61, 39, 27), PackedInt32Array(27, 39, 74), PackedInt32Array(27, 74, 73), PackedInt32Array(76, 75, 71), PackedInt32Array(71, 75, 47), PackedInt32Array(47, 75, 46), PackedInt32Array(66, 77, 60), PackedInt32Array(54, 52, 58), PackedInt32Array(58, 52, 66), PackedInt32Array(58, 66, 65), PackedInt32Array(65, 66, 60), PackedInt32Array(47, 70, 71), PackedInt32Array(67, 51, 39), PackedInt32Array(39, 51, 49), PackedInt32Array(39, 49, 74), PackedInt32Array(74, 78, 73), PackedInt32Array(50, 51, 57), PackedInt32Array(57, 51, 59), PackedInt32Array(79, 72, 80), PackedInt32Array(80, 72, 61), PackedInt32Array(82, 81, 83), PackedInt32Array(83, 81, 84), PackedInt32Array(84, 81, 86), PackedInt32Array(84, 86, 85), PackedInt32Array(86, 81, 87), PackedInt32Array(87, 81, 88), PackedInt32Array(89, 34, 35), PackedInt32Array(89, 35, 85), PackedInt32Array(85, 35, 84), PackedInt32Array(84, 35, 90), PackedInt32Array(91, 75, 76), PackedInt32Array(55, 56, 92), PackedInt32Array(55, 92, 93), PackedInt32Array(93, 92, 94), PackedInt32Array(93, 94, 87), PackedInt32Array(97, 96, 95), PackedInt32Array(98, 79, 99), PackedInt32Array(99, 79, 80), PackedInt32Array(99, 80, 94), PackedInt32Array(91, 97, 95), PackedInt32Array(91, 95, 75), PackedInt32Array(75, 95, 88), PackedInt32Array(92, 99, 94), PackedInt32Array(95, 93, 88), PackedInt32Array(88, 93, 87), PackedInt32Array(83, 101, 82), PackedInt32Array(82, 101, 100), PackedInt32Array(102, 100, 103), PackedInt32Array(103, 100, 104), PackedInt32Array(104, 101, 105), PackedInt32Array(104, 100, 101)]
+vertices = PackedVector3Array(7.3, 0.967687, -17.3053, 7.55, 0.967687, -16.5553, 8.05, 0.967687, -16.5553, 8.3, 0.967687, -17.3053, 14.3, 0.967687, -18.5553, -4.2, 2.46769, -18.5553, -1.7, 1.21769, -18.3053, -1.35385, 0.967687, -18.5553, -4.2, 2.46769, -18.0553, 4.3, 0.967687, -14.5553, 6.05, 0.967687, -15.5553, 6.3, 0.967687, -17.3053, -1.7, 0.967687, -17.3053, 9.05, 0.967687, -17.3053, 9.3, 0.967687, -15.5553, 11.05, 0.967687, -14.5553, 14.3, 0.967687, -14.5553, -4.2, 0.967687, -16.8053, -4.2, 0.967687, -14.5553, 7.3, 0.467687, -11.8053, 7.8, 0.467687, -10.0553, 8.05, 0.467687, -11.5553, 9.05, 0.467687, -11.8053, 9.05, 0.967687, -15.0553, 6.3, 0.967687, -15.0553, 4.3, 0.717687, -13.5553, 5.8, 0.467687, -11.5553, 4.8, 0.467687, -10.5553, 11.05, 0.717687, -13.3053, 10.8, 0.467687, -10.5553, 11.3, 0.467687, -8.05526, 14.3, 0.467687, -8.05526, 14.3, 0.467687, -13.5553, -1.2, 0.467687, -4.80526, -1.2, 0.467687, -3.80526, -0.700001, 0.467687, -3.80526, -0.450001, 0.467687, -5.80526, -0.700001, 0.467687, -1.30526, -0.700001, 0.467687, -1.05526, -0.200001, 0.467687, -0.305258, 0.549999, 0.467687, -1.05526, 0.549999, 0.467687, -1.30526, -0.200001, 0.467687, -2.05526, -4.2, 0.467687, 3.69474, -3.2, 0.467687, 2.94474, -3.7, 0.467687, 2.44474, -4.2, 0.467687, -6.55526, -3.7, 0.717687, -3.80526, -3.7, 0.467687, -4.80526, -2.45, 0.717687, -1.80526, -2.45, 0.467687, -3.05526, -3.2, 0.717687, -3.05526, 2.05, 0.467687, -1.05526, 2.05, 0.467687, -1.30526, 4.05, 0.467687, -9.05526, -3.7, 0.717687, 1.19474, -3.2, 0.467687, -7.55526, -3.7, 0.467687, -6.55526, -2.95, 0.467687, -5.55526, -1.7, 0.467687, -1.30526, -1.95, 0.467687, -1.05526, -2.45, 0.717687, -0.555258, -1.95, 0.467687, -5.55526, -0.700001, 0.467687, 1.44474, -1.2, 0.467687, 1.44474, -1.7, 0.467687, 2.94474, -0.700001, 0.467687, 3.19474, 1.05, 0.467687, -5.80526, -4.2, 0.467687, -13.5553, -3.2, 0.467687, -10.8053, 1.3, 0.467687, 3.69474, 1.05, 0.467687, 3.44474, -2.45, 0.467687, 0.694742, -4.2, 0.467687, -11.0553, 1.55, 0.467687, -5.05526, 4.55, 0.467687, -6.05526, 1.55, 0.467687, 2.94474, 2.55, 0.467687, -1.80526, 2.55, 0.467687, -0.555258, 6.05, 0.467687, -4.80526, 14.3, 0.467687, 3.69474, 14.55, 0.467687, 1.69474, 14.3, 0.467687, 0.444742, 2.55, 0.467687, 0.694742, 1.05, 0.467687, 1.19474, 1.55, 0.467687, 1.69474, 1.05, 0.467687, -3.55526, 2.55, 0.467687, -3.05526, 11.3, 0.467687, -6.80526, 15.8, 0.217687, 1.94474, 15.8, -0.0323131, 3.69474, 18.55, -0.0323131, 3.69474, 18.55, -0.0323131, -1.05526, 15.8, -0.0323131, -1.05526, 15.55, 0.217687, 0.694742, 10.55, 0.467687, -5.55526, 8.8, 0.467687, -4.55526)
+polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(5, 7, 6), PackedInt32Array(6, 7, 4), PackedInt32Array(6, 8, 5), PackedInt32Array(10, 9, 11), PackedInt32Array(11, 9, 12), PackedInt32Array(11, 12, 6), PackedInt32Array(14, 13, 15), PackedInt32Array(15, 13, 16), PackedInt32Array(16, 13, 4), PackedInt32Array(17, 12, 18), PackedInt32Array(18, 12, 9), PackedInt32Array(4, 3, 0), PackedInt32Array(0, 11, 4), PackedInt32Array(4, 11, 6), PackedInt32Array(4, 13, 3), PackedInt32Array(21, 20, 19), PackedInt32Array(22, 21, 19), PackedInt32Array(23, 14, 15), PackedInt32Array(10, 24, 9), PackedInt32Array(9, 24, 25), PackedInt32Array(25, 24, 26), PackedInt32Array(26, 24, 19), PackedInt32Array(26, 27, 25), PackedInt32Array(29, 22, 28), PackedInt32Array(15, 28, 23), PackedInt32Array(23, 28, 22), PackedInt32Array(23, 22, 19), PackedInt32Array(23, 19, 24), PackedInt32Array(30, 29, 31), PackedInt32Array(31, 29, 28), PackedInt32Array(31, 28, 32), PackedInt32Array(34, 33, 35), PackedInt32Array(35, 33, 36), PackedInt32Array(37, 42, 38), PackedInt32Array(38, 42, 41), PackedInt32Array(38, 41, 40), PackedInt32Array(38, 40, 39), PackedInt32Array(45, 44, 43), PackedInt32Array(48, 47, 46), PackedInt32Array(51, 50, 49), PackedInt32Array(41, 53, 40), PackedInt32Array(40, 53, 52), PackedInt32Array(25, 27, 54), PackedInt32Array(45, 43, 55), PackedInt32Array(58, 57, 56), PackedInt32Array(37, 38, 59), PackedInt32Array(59, 38, 60), PackedInt32Array(55, 43, 47), PackedInt32Array(47, 43, 46), PackedInt32Array(49, 59, 60), PackedInt32Array(49, 60, 61), PackedInt32Array(36, 33, 62), PackedInt32Array(64, 63, 65), PackedInt32Array(65, 63, 66), PackedInt32Array(67, 36, 54), PackedInt32Array(54, 36, 69), PackedInt32Array(54, 69, 68), PackedInt32Array(54, 68, 25), PackedInt32Array(71, 70, 66), PackedInt32Array(66, 70, 44), PackedInt32Array(44, 70, 43), PackedInt32Array(61, 72, 55), PackedInt32Array(51, 49, 47), PackedInt32Array(47, 49, 61), PackedInt32Array(47, 61, 55), PackedInt32Array(44, 65, 66), PackedInt32Array(62, 58, 36), PackedInt32Array(36, 58, 56), PackedInt32Array(36, 56, 69), PackedInt32Array(69, 73, 68), PackedInt32Array(57, 58, 46), PackedInt32Array(46, 58, 48), PackedInt32Array(74, 67, 75), PackedInt32Array(75, 67, 54), PackedInt32Array(76, 70, 71), PackedInt32Array(53, 77, 52), PackedInt32Array(52, 77, 78), PackedInt32Array(78, 77, 79), PackedInt32Array(82, 81, 80), PackedInt32Array(85, 84, 83), PackedInt32Array(86, 74, 87), PackedInt32Array(87, 74, 75), PackedInt32Array(76, 85, 83), PackedInt32Array(70, 76, 83), PackedInt32Array(88, 30, 31), PackedInt32Array(91, 90, 89), PackedInt32Array(94, 93, 89), PackedInt32Array(89, 93, 92), PackedInt32Array(89, 92, 91), PackedInt32Array(88, 31, 95), PackedInt32Array(95, 31, 82), PackedInt32Array(75, 79, 87), PackedInt32Array(87, 79, 77), PackedInt32Array(83, 78, 79), PackedInt32Array(96, 95, 82), PackedInt32Array(82, 94, 81), PackedInt32Array(81, 94, 89), PackedInt32Array(79, 96, 83), PackedInt32Array(83, 96, 70), PackedInt32Array(70, 96, 82), PackedInt32Array(70, 82, 80)]
 geometry_parsed_geometry_type = 1
 region_min_size = 8.0
 
@@ -76,6 +76,15 @@ albedo_color = Color(0.47451, 0.419608, 0.368627, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bianl"]
 size = Vector3(1.99863, 0.001, 1.01111)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_porch"]
+size = Vector3(4, 0.2, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_porch_edge_ns"]
+size = Vector3(4, 2, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_porch_edge_e"]
+size = Vector3(0.2, 2, 6.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_b7xp1"]
 
@@ -97,11 +106,11 @@ size = Vector3(0.599991, 1, 1)
 [sub_resource type="BoxShape3D" id="BoxShape3D_s253_CornerCollider"]
 size = Vector3(0.3, 4, 2.51)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_s253_GapColliderWest"]
-size = Vector3(1.67, 4, 0.3)
+[sub_resource type="BoxShape3D" id="BoxShape3D_s253_GapCollider"]
+size = Vector3(8.11, 4, 0.3)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_s253_GapColliderEast"]
-size = Vector3(4.04, 4, 0.3)
+[sub_resource type="BoxShape3D" id="BoxShape3D_s253_DoorColliderSouth"]
+size = Vector3(0.3, 4, 2.31)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_s253_CornerColliderEast"]
 size = Vector3(0.3, 4, 2.58)
@@ -360,7 +369,7 @@ shape = SubResource("BoxShape3D_cwghm")
 debug_color = Color(0, 0.371, 0.436, 1)
 
 [node name="FloorEntrance" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture"]
-transform = Transform3D(10.1103, 0, 0, 0, 0.2, 0, 0, 0, 3.86222, 9.93949, 0, 6.32592)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.22, -0.432313, 1.2)
 visible = false
 mesh = SubResource("BoxMesh_dbh4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_6oapo")
@@ -368,8 +377,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_6oapo")
 [node name="StaticBody3D" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/FloorEntrance"]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/FloorEntrance/StaticBody3D"]
-transform = Transform3D(1.00619, 0, 0, 0, 1.00619, 0, 0, 0, 1.00618, -0.4857, -1.66207, 0.0925493)
-shape = SubResource("BoxShape3D_bianl")
+shape = SubResource("BoxShape3D_porch")
 
 [node name="WallNorth" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture"]
 transform = Transform3D(20, 0, 0, 0, 4, 0, 0, 0, 0.3, 5, 2, -19.3223)
@@ -404,7 +412,7 @@ mesh = SubResource("BoxMesh_2qto8")
 shape = SubResource("BoxShape3D_for0f")
 
 [node name="WallWest" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture"]
-transform = Transform3D(0.3, 0, 0, 0, 4, 0, 0, 0, 21.2957, 14.9943, 2, -5.94013)
+transform = Transform3D(0.3, 0, 0, 0, 4, 0, 0, 0, 16.588, 14.9943, 2, -8.294)
 visible = false
 mesh = SubResource("BoxMesh_m4lj6")
 
@@ -788,66 +796,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.1, 1.44)
 [node name="Hall_9_11" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.1, 3.44)
 
-[node name="Porch_0_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -0.53, 5.72)
-
-[node name="Porch_0_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -0.53, 7.72)
-
-[node name="Porch_1_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.53, 5.72)
-
-[node name="Porch_1_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, -0.53, 7.72)
-
-[node name="Porch_2_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.53, 5.72)
-
-[node name="Porch_2_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.53, 7.72)
-
-[node name="Porch_3_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.53, 5.72)
-
-[node name="Porch_3_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, -0.53, 7.72)
-
-[node name="Porch_4_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.53, 5.72)
-
-[node name="Porch_4_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, -0.53, 7.72)
-
-[node name="Porch_5_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.53, 5.72)
-
-[node name="Porch_5_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.53, 7.72)
-
-[node name="Porch_6_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.53, 5.72)
-
-[node name="Porch_6_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.53, 7.72)
-
-[node name="Porch_7_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, -0.53, 5.72)
-
-[node name="Porch_7_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, -0.53, 7.72)
-
-[node name="Porch_8_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -0.53, 5.72)
-
-[node name="Porch_8_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -0.53, 7.72)
-
-[node name="Porch_9_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.53, 5.72)
-
-[node name="Porch_9_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/Floor" instance=ExtResource("s253_b9_floor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.53, 7.72)
-
 [node name="FarWalls" type="Node3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell"]
 
 [node name="North_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/FarWalls" instance=ExtResource("s253_b9_wall_full")]
@@ -1000,31 +948,34 @@ shape = SubResource("BoxShape3D_s253_CornerCollider")
 [node name="NearWalls" type="Node3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell"]
 
 [node name="South_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0.95714, 0, 0, 0, 1, 0, 0, 0, 1, -4.04286, 0, 4.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 4.48)
 
 [node name="South_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0.95714, 0, 0, 0, 1, 0, 0, 0, 1, -2.12857, 0, 4.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 4.48)
 
 [node name="South_2" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0.95714, 0, 0, 0, 1, 0, 0, 0, 1, -0.21429, 0, 4.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.48)
 
 [node name="South_3" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0.95714, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, 4.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 4.48)
 
 [node name="South_4" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0.95714, 0, 0, 0, 1, 0, 0, 0, 1, 3.61429, 0, 4.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 4.48)
 
 [node name="South_5" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0.95714, 0, 0, 0, 1, 0, 0, 0, 1, 5.52857, 0, 4.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 4.48)
 
 [node name="South_6" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0.95714, 0, 0, 0, 1, 0, 0, 0, 1, 7.44286, 0, 4.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 4.48)
 
-[node name="SouthEast_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(1.05, 0, 0, 0, 1, 0, 0, 0, 1, 11.85, 0, 4.48)
+[node name="South_7" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 4.48)
 
-[node name="SouthEast_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(1.05, 0, 0, 0, 1, 0, 0, 0, 1, 13.95, 0, 4.48)
+[node name="South_8" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 4.48)
+
+[node name="South_9" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 4.48)
 
 [node name="Plinth_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -1, 4.48)
@@ -1056,56 +1007,89 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -1, 4.48)
 [node name="Plinth_9" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -1, 4.48)
 
+[node name="PlinthEast_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -18.1846)
+
+[node name="PlinthEast_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -16.2138)
+
+[node name="PlinthEast_2" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -14.2429)
+
+[node name="PlinthEast_3" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -12.2721)
+
+[node name="PlinthEast_4" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -10.3013)
+
+[node name="PlinthEast_5" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -8.33043)
+
+[node name="PlinthEast_6" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -6.35959)
+
+[node name="PlinthEast_7" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -4.38876)
+
+[node name="PlinthEast_8" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -2.41792)
+
+[node name="PlinthEast_9" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, -0.447087)
+
+[node name="PlinthEast_10" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, 1.52375)
+
+[node name="PlinthEast_11" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.985418, 0, 0, 15, -1, 3.49458)
+
 [node name="East_0" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -18.1846)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -18.2115)
 
 [node name="East_1" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -16.2138)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -16.2945)
 
 [node name="East_2" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -14.2429)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -14.3775)
 
 [node name="East_3" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -12.2721)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -12.4605)
 
 [node name="East_4" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -10.3012)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -10.5435)
 
 [node name="East_5" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -8.33042)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -8.62651)
 
 [node name="East_6" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -6.35958)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -6.70951)
 
 [node name="East_7" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -4.38875)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -4.79251)
 
 [node name="East_8" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -2.41792)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -2.8755)
 
 [node name="East_9" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, -0.44708)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -0.958501, 0, 0, 15, 0, -0.958501)
 
 [node name="East_10" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, 1.52375)
-
-[node name="East_11" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_wall_low")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -0.98542, 0, 0, 15, 0, 3.49458)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1.04, 0, 0, 15, 0, 3.44)
 
 [node name="PostSE" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls" instance=ExtResource("s253_b9_post_low")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 4.48)
 
-[node name="GapColliderWest" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.565, 2, 4.48)
+[node name="GapCollider" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.785, 2, 4.48)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/GapColliderWest"]
-shape = SubResource("BoxShape3D_s253_GapColliderWest")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/GapCollider"]
+shape = SubResource("BoxShape3D_s253_GapCollider")
 
-[node name="GapColliderEast" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.82, 2, 4.48)
+[node name="DoorColliderSouth" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.99, 2, 3.555)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/GapColliderEast"]
-shape = SubResource("BoxShape3D_s253_GapColliderEast")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/DoorColliderSouth"]
+shape = SubResource("BoxShape3D_s253_DoorColliderSouth")
 
 [node name="CornerColliderEast" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.99, 2, -17.88)
@@ -1113,14 +1097,32 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.99, 2, -17.88)
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/CornerColliderEast"]
 shape = SubResource("BoxShape3D_s253_CornerColliderEast")
 
+[node name="PorchEdgeNorth" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.22, 0.6, -1.9)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/PorchEdgeNorth"]
+shape = SubResource("BoxShape3D_porch_edge_ns")
+
+[node name="PorchEdgeSouth" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.22, 0.6, 4.3)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/PorchEdgeSouth"]
+shape = SubResource("BoxShape3D_porch_edge_ns")
+
+[node name="PorchEdgeEast" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.32, 0.6, 1.2)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/PorchEdgeEast"]
+shape = SubResource("BoxShape3D_porch_edge_e")
+
 [node name="DoorThreshold" type="StaticBody3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 0, 4)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 14.59, 0, 1.2)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/NearWalls/DoorThreshold"]
 shape = SubResource("ConvexPolygonShape3D_s253_door_threshold")
 
 [node name="FrontDoor" type="Node3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 0, 4.48)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15, 0, 1.2)
 script = ExtResource("s253_front_door")
 
 [node name="Frame" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/FrontDoor" instance=ExtResource("s253_b10_door_frame")]
@@ -1143,6 +1145,8 @@ monitorable = false
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/FrontDoor/Trigger"]
 shape = SubResource("BoxShape3D_s253_door_trigger")
+
+[node name="HallYard" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture" instance=ExtResource("door_yard")]
 
 [node name="GuildDais" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture" instance=ExtResource("t1_dais")]
 
@@ -1341,10 +1345,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.36588, 1.73438, -16.39995)
 [node name="MemorialWall" parent="SubViewportContainer/SubViewport/TavernNavigation/Furniture" instance=ExtResource("s193_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.88658, 0.73438, -19.15465)
 
-[node name="Key" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Furniture"]
-transform = Transform3D(1, 0, 0, 0, -0.206187, 0.978513, 0, -0.978513, -0.206187, 7.68487, 0.209238, 2.67651)
-mesh = ExtResource("16_u7xbe")
-
 [node name="TorchMounted" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Furniture"]
 transform = Transform3D(-0.0761448, 0, 0.997097, 0, 1, 0, -0.997097, 0, -0.0761448, -4.81856, 2.01981, 1.05)
 mesh = ExtResource("18_xtcff")
@@ -1465,14 +1465,14 @@ transform = Transform3D(-0.99803, 0, 0.06267, 0, 1, 0, -0.06267, 0, -0.99803, 0.
 
 [node name="Bartender" parent="SubViewportContainer/SubViewport/TavernNavigation/Staff" instance=ExtResource("s2513_bartender")]
 bar_path = NodePath("../../Architecture/RoundBar")
-arrive_route = PackedVector3Array(9.6, -0.33, 6.2, 9.6, 0.1, 3.4, 3, 0.1, -4.5, 3, 0.1, -10.6, 4.6, 0.1, -12.3, 7.74, 0.1, -11.915)
+arrive_route = PackedVector3Array(16.72, -0.33, 1.2, 13.9, 0.1, 1.2, 12.5, 0.1, -4.6, 12.5, 0.1, -10.6, 10.9, 0.1, -12.3, 7.74, 0.1, -11.915)
 door_path = NodePath("../../Architecture/Shell/FrontDoor")
 
 [node name="QuestDealer" parent="SubViewportContainer/SubViewport/TavernNavigation/Staff" instance=ExtResource("s2513_dealer")]
 desk_path = NodePath("../../Furniture/GuildDesk")
 recruitment_zone_path = NodePath("../../Interactive/RecruitmentDesk")
 recruitment_popup_path = NodePath("../../../../../GameUI/PopupManager/RecruitmentPopup")
-arrive_route = PackedVector3Array(9.6, -0.33, 6.2, 9.6, 0.1, 3.4, 9.6, 0.1, -3, 12.6, 0.1, -4.6, 12.6, 0.1, -12.3, 10.7, 0.1, -13.1, 10.7, 0.7, -14.3, 6, 0.7, -15, 6, 0.7, -17.45, 7.14, 0.7, -17.45)
+arrive_route = PackedVector3Array(16.72, -0.33, 1.2, 13.9, 0.1, 1.2, 12.6, 0.1, -4.6, 12.6, 0.1, -12.3, 10.7, 0.1, -13.1, 10.7, 0.7, -14.3, 6, 0.7, -15, 6, 0.7, -17.45, 7.14, 0.7, -17.45)
 door_path = NodePath("../../Architecture/Shell/FrontDoor")
 
 [node name="Props" type="Node3D" parent="SubViewportContainer/SubViewport/TavernNavigation"]
@@ -1590,11 +1590,11 @@ skeleton = NodePath("../../..")
 surface_material_override/0 = SubResource("StandardMaterial3D_g0upg")
 
 [node name="ExitArea" type="Area3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Interactive"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.94829, 0, 6.44987)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.1529, 0, 1.2)
 script = ExtResource("4_xtcff")
 
 [node name="exitcollision" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Interactive/ExitArea"]
-transform = Transform3D(1.00619, 0, 0, 0, 1.00619, 0, 0, 0, 1.00619, -0.194678, 0.420556, -0.182519)
+transform = Transform3D(0, 0, 1.00619, 0, 1.00619, 0, -1.00619, 0, 0, 0, 0.420556, 0)
 shape = SubResource("BoxShape3D_bianl")
 
 [node name="Camera3D" type="Camera3D" parent="SubViewportContainer/SubViewport/TavernNavigation"]

@@ -28,7 +28,7 @@ const FIRST_FLAG := "bard_first_visit"   # set by door_first (bridge.mark_seen) 
 ## Every key bard.json may hold, with the value used when the file (or the key) is missing.
 const DEFAULTS := {
 	"bard": {"body": "merchant", "speaker": "bard", "dialogue": "res://data/dialogue/bard.dialogue",
-		"porch": [9.6, -0.33, 6.2], "route_in": [[9.6, 0.0, 3.4]], "wait_spot": [13.5, 2.5, -115.0],
+		"porch": [16.72, -0.33, 1.2], "route_in": [[13.9, 0.0, 1.2]], "wait_spot": [10.25, 2.75, -115.0],
 		"perform_spot": [-3.6, -1.2, 90.0], "walk_in_timeout_seconds": 12.0, "perform_clip": "Interact",
 		"lute": {"carry": {"bone": "chest", "offset": [0.0, 0.05, -0.22], "rotation_deg": [0.0, 0.0, 35.0]},
 			"play": {"bone": "chest", "offset": [0.0, -0.12, 0.24], "rotation_deg": [0.0, 0.0, 60.0]}, "scale": 1.0},

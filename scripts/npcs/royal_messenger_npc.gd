@@ -148,7 +148,7 @@ func _physics_process(delta: float) -> void:
 				_stand("by_player", p.global_position)
 				return
 			if _phase_left <= 0.0:
-				print("[DemoEnding] the messenger didn't reach the guild master in %.0f s: he waits by the door" % approach_timeout)
+				print("[DemoEnding] the messenger didn't reach the guild master in %.0f s: he waits at his spot" % approach_timeout)
 				_go_wait()
 				return
 			if _repath_left <= 0.0 and _flat(p.global_position - _aimed_at).length() > REPATH_MOVE:

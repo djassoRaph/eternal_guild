@@ -8,7 +8,7 @@ extends Area3D
 # =============================================================================
 @export var prompt_text := "Press E - Enter Tavern"
 @export var interior_scene_path := "res://scenes/MainTavern.tscn"
-@export var interior_spawn_position := Vector3(10, 0.5, 6)  # Near tavern entrance inside
+@export var interior_spawn_position := Vector3(13.2, 0.5, 1.2)  # just inside the front door (the hall's east wall)
 
 # =============================================================================
 # STATE

@@ -395,9 +395,13 @@ under day 16, a blank line.
   work of that kind is raised a day sooner, because somebody there has done it before. (Demo: one run, so none of this.)
 
 ## 8. Where it attaches, and what it needs
-The hall (inside, 20 × 24 m) and the tavern (outside, 8 × 8 m and a wing) don't match in size, but **they agree in direction**: inside
-south is the outside front (east), inside east is outside north. The hall's east wall is a bare knee wall, and north of the tavern is
-open ground. **So the wing grows there in both scenes**, on the hall camera's own side, with no wall in the way.
+The hall (inside, 20 × 24 m) and the tavern (outside, 8 × 8 m and a wing) don't match in size, but **they agree in direction**: since
+2026-12-03 the front door is in the hall's **east** wall (x 15, z 1.2; it was in the south one), so inside east is outside east, and inside
+north is outside north. Outside it is a small yard: grass and the town's cobbles (`scenes/game/HallYard.tscn`).
+
+**Open: where the wing grows.** The sheet and the table below were drawn when inside east was outside north. North of the tavern is still
+open ground, but the hall's north wall is a full one with the dais in front of it. The bay's spot off the east wall (z −13…−6) is still
+free, 5 m north of the door's yard; it is now the tavern's front, left of the door as you face it.
 
 **The sheet** (`<art>/generated/tavern_layout_2026-12-02.png`, drawn by script: the ground and the hall to scale from the game's and the town
 sketch's coordinates, the depths only sketched) has the ground outside, the hall inside, the second floor, the three
@@ -412,7 +416,7 @@ steps, and a cut from the cellar to the ruins. Drawing it moved four things:
 | tower (11 ⇄ 12, 13 ⇄ 14) | x −33.2…−29.2, z 3…7 | unmoved |
 | upstairs (1, 2) | over the hall; dormers on the south slope, which the camera sees | unmoved |
 | brewhouse 10 | x −29.3…−23.1, z 15…19 | unmoved |
-| inside: the bay | off the east wall, x 15…21, z −13…−6 | behind the bar, in view |
+| inside: the bay | off the east wall, x 15…21, z −13…−6 | behind the bar, in view; **open since the door moved (above)** |
 | inside: upstairs | a walk and rooms along the west wall, x −5…−1, z −13.3…4.5, floor 4.15 m; second flight from the landing (−4.4, 2.0, −17.5) | it fades, so it hides nothing (§2c); **replaces panel F of the first sheet** |
 | inside: cellar hatch (15, 17) | (−2, −13.5), in front of the dais | already there, chained |
 

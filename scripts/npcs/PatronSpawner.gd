@@ -9,7 +9,7 @@ class_name PatronSpawner
 const PATRON_SCENE = preload("res://scenes/npcs/RealisticPatron.tscn")
 
 # Entrance and table positions
-var entrance_position = Vector3(8.7, 0.0, 3.3)
+var entrance_position = Vector3(13.8, 0.0, 1.2)   # inside the front door, in the east wall (it was in the south wall until 2026-12-03)
 
 
 # The fallback table spots, for a scene without seat markers (the tests' stand-in halls). MainTavern sets its own to

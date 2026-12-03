@@ -19,7 +19,7 @@ const DayClockRules := preload("res://scripts/game/day_clock_rules.gd")   # Stor
 const Runner := preload("res://scripts/dialogue/dialogue_runner.gd")
 const DIALOGUE := "res://data/dialogue/disturbances.dialogue"
 const CHECK_SECONDS := 1.0
-const DEFAULT_EXIT := Vector3(8.7, 0.0, 3.3)   # PatronSpawner.entrance_position, when the hall has no spawner
+const DEFAULT_EXIT := Vector3(13.8, 0.0, 1.2)   # PatronSpawner.entrance_position, when the hall has no spawner
 
 ## Where the visitor is added (the patrons' parent, TavernNavigation); found in the scene unless set first (tests).
 var world_parent: Node3D = null

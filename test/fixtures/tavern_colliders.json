@@ -1,5 +1,5 @@
 {
-	"_comment": "Story 25.3 T0.3: world AABBs of the original tavern architecture colliders at baseline e3d4bde. The navmesh is baked from static colliders; these must never change. The tavern rebuild (2026-11-29, layout C2) took out the partition, so IndoorNorthwall's collider went with it: six remain.",
+	"_comment": "Story 25.3 T0.3: world AABBs of the original tavern architecture colliders at baseline e3d4bde. The navmesh is baked from static colliders; these must never change. The tavern rebuild (2026-11-29, layout C2) took out the partition, so IndoorNorthwall's collider went with it: six remain. The front door moved to the east wall (2026-12-03): WallWest, which is the east wall, ends at the doorway (z 0) and FloorEntrance is the porch outside it.",
 	"colliders": {
 		"Floor": [
 			[
@@ -17,16 +17,16 @@
 		],
 		"FloorEntrance": [
 			[
-				-5.14,
-				15.19
+				15.22,
+				19.22
 			],
 			[
-				-0.33,
+				-0.53,
 				-0.33
 			],
 			[
-				4.72,
-				8.65
+				-1.8,
+				4.2
 			]
 		],
 		"WallNorth": [
@@ -82,7 +82,7 @@
 			],
 			[
 				-16.59,
-				4.71
+				0.0
 			]
 		]
 	}

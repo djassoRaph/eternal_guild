@@ -7,7 +7,7 @@
 # screen, a tavern disturbance's visitor, a pending Tarot card reveal: Story 17.3's NotificationManager.card_reveal_pending()
 # or its "card_reveal" group), it waits arrival_delay_seconds of that, then the King's messenger (royal_messenger_npc.gd)
 # appears on the porch and walks in through the front door, an event banner says he is asking for the guild master, and
-# the state is "waiting". He walks to the player (or waits by the door). E opens his conversation
+# the state is "waiting". He walks to the player (or waits at his spot in the hall). E opens his conversation
 # (data/dialogue/royal_messenger.dialogue) with a bridge kept here; when the box closes with bridge.choice "heard",
 # _play_ending() runs: GameManager.demo_ending_heard() (no automatic save after it), _stop_hall() (the world frozen and the
 # tree paused), _play_court_panel() (Story 10.1's seam: a "story_panels" director's play(panel_id), awaited; a no-op while
@@ -27,7 +27,7 @@ const CHECK_SECONDS := 1.0
 ## Every key demo_ending.json may hold, with the value used when the file (or the key) is missing.
 const DEFAULTS := {
 	"messenger": {"body": "guard", "speaker": "royal_messenger", "dialogue": "res://data/dialogue/royal_messenger.dialogue",
-		"title": "deliver", "porch": [9.6, -0.33, 6.2], "route_in": [[9.6, 0.0, 3.4]], "wait_spot": [6.0, 0.75, 180.0],
+		"title": "deliver", "porch": [16.72, -0.33, 1.2], "route_in": [[13.9, 0.0, 1.2]], "wait_spot": [6.0, 0.75, 180.0],
 		"approach": true, "approach_stop_m": 1.3, "repath_seconds": 1.5, "approach_timeout_seconds": 25.0,
 		"walk_in_timeout_seconds": 12.0, "arrival_delay_seconds": 10.0},
 	"text": {"banner_arrival": "A messenger of the King has come. He's asking for the guild master.",

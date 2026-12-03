@@ -1,7 +1,7 @@
 // hall_floor.gdshader: the guild hall's floor as one world-space surface on every b9_floor tile (hall_look.gd sets the
 // hall's numbers). The tavern rebuild, 2026-11-29 (layout C2; Raphael approved the inked planks: "Much better"). The
 // game draws no outlines since that day, so every line here is ink in the surface:
-//  - the inked planks: planks_ink_2m.png (a seamless 2 m tile, 20 cm planks laid toward the door along z, ink lines
+//  - the inked planks: planks_ink_2m.png (a seamless 2 m tile, 20 cm planks laid along z, ink lines
 //    2.5 cm), sampled in world xz. Each 2 m-wide column of tiles is mirrored or not and slid along its planks by its
 //    own hash, so the tile doesn't read as a repeat; both keep the tile seamless (textureGrad: no seam at the mirror);
 //  - paler worn lanes where feet go (the ink stays dark), grime along the walls;

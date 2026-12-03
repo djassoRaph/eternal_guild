@@ -1,0 +1,149 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/game/hall_yard.gd" id="1_yard"]
+[ext_resource type="PackedScene" path="res://assets/environment/custom/hall_yard.gltf" id="2_ground"]
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Bush_Common.gltf" id="p_0"]
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Fern_1.gltf" id="p_1"]
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Grass_Wispy_Tall.gltf" id="p_2"]
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Plant_1_Big.gltf" id="p_3"]
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Rock_Medium_1.gltf" id="p_4"]
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Rock_Medium_2.gltf" id="p_5"]
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Rock_Medium_3.gltf" id="p_6"]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.14, 0.1, 0.07, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.08, 0.075, 0.07, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+albedo_color = Color(1, 0.7, 0.4, 1)
+emission_enabled = true
+emission = Color(1, 0.7, 0.4, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="BoxMesh" id="post"]
+material = SubResource("wood")
+size = Vector3(0.12, 2.5, 0.12)
+
+[sub_resource type="BoxMesh" id="arm"]
+material = SubResource("iron")
+size = Vector3(0.06, 0.06, 0.5)
+
+[sub_resource type="BoxMesh" id="lit"]
+material = SubResource("glass")
+size = Vector3(0.17, 0.24, 0.17)
+
+[sub_resource type="CylinderMesh" id="cap"]
+material = SubResource("iron")
+top_radius = 0.03
+bottom_radius = 0.14
+height = 0.08
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="base"]
+material = SubResource("iron")
+top_radius = 0.11
+bottom_radius = 0.09
+height = 0.04
+radial_segments = 8
+
+[node name="HallYard" type="Node3D"]
+script = ExtResource("1_yard")
+
+[node name="Ground" parent="." instance=ExtResource("2_ground")]
+
+[node name="Forest" type="Node3D" parent="."]
+
+[node name="Bush_Common_0" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_0")]
+transform = Transform3D(0.50658, 0, 0.21418, 0, 0.55, 0, -0.21418, 0, 0.50658, 16.2, -0.34614, -3.3)
+
+[node name="Fern_1_1" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_1")]
+transform = Transform3D(0.1993, 0, 0.51262, 0, 0.55, 0, -0.51262, 0, 0.1993, 17.6, -0.35265, -3.5)
+
+[node name="Grass_Wispy_Tall_2" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_2")]
+transform = Transform3D(-0.20807, 0, 0.45465, 0, 0.5, 0, -0.45465, 0, -0.20807, 15.6, -0.37084, -2.3)
+
+[node name="Rock_Medium_2_3" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_5")]
+transform = Transform3D(0.2476, 0, 0.16939, 0, 0.3, 0, -0.16939, 0, 0.2476, 19.6, -0.40892, -2.2)
+
+[node name="Grass_Wispy_Tall_4" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_2")]
+transform = Transform3D(0.54725, 0, 0.05491, 0, 0.55, 0, -0.05491, 0, 0.54725, 19, -0.37329, -2.7)
+
+[node name="Grass_Wispy_Tall_5" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_2")]
+transform = Transform3D(-0.4455, 0, 0.0635, 0, 0.45, 0, -0.0635, 0, -0.4455, 20.1, -0.34953, -1)
+
+[node name="Fern_1_6" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_1")]
+transform = Transform3D(0.35103, 0, 0.19177, 0, 0.4, 0, -0.19177, 0, 0.35103, 20.2, -0.35455, 0.2)
+
+[node name="Rock_Medium_1_7" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_4")]
+transform = Transform3D(-0.12947, 0, 0.17787, 0, 0.22, 0, -0.17787, 0, -0.12947, 19.9, -0.36899, 5)
+
+[node name="Plant_1_Big_8" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_3")]
+transform = Transform3D(0.19892, 0, 0.25066, 0, 0.32, 0, -0.25066, 0, 0.19892, 19, -0.3671, 5.2)
+
+[node name="Grass_Wispy_Tall_9" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_2")]
+transform = Transform3D(-0.06442, 0, 0.49583, 0, 0.5, 0, -0.49583, 0, -0.06442, 17.9, -0.36507, 5.6)
+
+[node name="Bush_Common_10" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_0")]
+transform = Transform3D(-0.42844, 0, 0.25775, 0, 0.5, 0, -0.25775, 0, -0.42844, 16.4, -0.36957, 6.1)
+
+[node name="Fern_1_11" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_1")]
+transform = Transform3D(-0.32682, 0, -0.3784, 0, 0.5, 0, 0.3784, 0, -0.32682, 15.3, -0.37895, 5.5)
+
+[node name="Grass_Wispy_Tall_12" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_2")]
+transform = Transform3D(0.14183, 0, -0.47946, 0, 0.5, 0, 0.47946, 0, 0.14183, 13.6, -0.33839, 5.4)
+
+[node name="Rock_Medium_3_13" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_6")]
+transform = Transform3D(0.10806, 0, 0.16829, 0, 0.2, 0, -0.16829, 0, 0.10806, 14.3, -0.34762, 6.2)
+
+[node name="Grass_Wispy_Tall_14" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_2")]
+transform = Transform3D(0.27868, 0, 0.28694, 0, 0.4, 0, -0.28694, 0, 0.27868, 15.5, -0.37564, 3.5)
+
+[node name="Grass_Wispy_Tall_15" parent="Forest" groups=["nature_kit"] instance=ExtResource("p_2")]
+transform = Transform3D(-0.0922, 0, -0.28548, 0, 0.3, 0, 0.28548, 0, -0.0922, 15.5, -0.36427, -0.6)
+
+[node name="LampPost" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 16.3, -0.33448, -1.1)
+
+[node name="Post" type="MeshInstance3D" parent="LampPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1.25, 0)
+mesh = SubResource("post")
+
+[node name="Arm" type="MeshInstance3D" parent="LampPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2.42, 0.22)
+mesh = SubResource("arm")
+
+[node name="Glass" type="MeshInstance3D" parent="LampPost" groups=["tavern_candle_flame"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2.13, 0.42)
+cast_shadow = 0
+mesh = SubResource("lit")
+
+[node name="Cap" type="MeshInstance3D" parent="LampPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2.29, 0.42)
+mesh = SubResource("cap")
+
+[node name="Base" type="MeshInstance3D" parent="LampPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1.99, 0.42)
+mesh = SubResource("base")
+
+[node name="Light" type="OmniLight3D" parent="LampPost" groups=["tavern_candle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.25, 1.95, 0.5)
+visible = false
+light_color = Color(1, 0.66, 0.36, 1)
+light_energy = 1.2
+omni_range = 3.5
+metadata/base_energy = 1.2
+
+[node name="Daylight" type="SpotLight3D" parent="." groups=["tavern_window"]]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 18.1, 6.4, 1.6)
+visible = false
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 4.5
+spot_range = 9.5
+spot_attenuation = 0.5
+spot_angle = 34.0
+spot_angle_attenuation = 0.6
+metadata/base_energy = 4.5

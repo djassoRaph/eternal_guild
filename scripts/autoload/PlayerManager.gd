@@ -261,7 +261,9 @@ func _find_spawn_point(root: Node) -> Node3D:
 ## Why `pos` (a world position) can't be used as a spawn in this scene, or "" if it can. Reads the
 ## scene's own geometry: the "Bounds" walls (box colliders round the play area), the "Terrain" meshes and
 ## collider, and the bodies of the buildings (Town v2: a save from before the town spread out can stand where a
-## house is now, or under a hill). A scene without them accepts any position. Static so the failsafe suite can call it.
+## house is now, or under a hill), and MainTavern's two floors (a save from before the front door moved to the east
+## wall, 2026-12-03, can stand on the old south porch). A scene without them accepts any position. Static so the
+## failsafe suite can call it.
 static func spawn_reject_reason(scene_root: Node, pos: Vector3) -> String:
 	var bounds := scene_root.get_node_or_null("Bounds")
 	if bounds:
@@ -302,7 +304,21 @@ static func spawn_reject_reason(scene_root: Node, pos: Vector3) -> String:
 			var local: Vector3 = _to_root(scene_root, c).affine_inverse() * pos
 			if absf(local.x) < box.size.x * 0.5 and absf(local.z) < box.size.z * 0.5 and absf(local.y) < box.size.y * 0.5 + 0.5:
 				return "inside a building"
+	var hall := scene_root.get_node_or_null(HALL_PATH)
+	if hall:
+		var floors: Array[AABB] = []
+		for floor_name in HALL_FLOORS:
+			var c := hall.get_node_or_null(floor_name + "/StaticBody3D/CollisionShape3D") as CollisionShape3D
+			if c and c.shape is BoxShape3D:
+				var size: Vector3 = (c.shape as BoxShape3D).size
+				floors.append(_to_root(scene_root, c) * AABB(-size * 0.5, size))
+		if not floors.is_empty() and not floors.any(func(f): return _xz_inside(f, pos)):
+			return "off the hall's floor"
 	return ""
+
+
+const HALL_PATH := "SubViewportContainer/SubViewport/TavernNavigation/Architecture"   # MainTavern
+const HALL_FLOORS := ["Floor", "FloorEntrance"]   # the hall and the porch
 
 
 const SPAWN_SINK := 0.4   # a saved spot may be this far under the ground (the feet's own margin) and still be fine

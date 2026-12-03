@@ -23,24 +23,28 @@ const TAVERN_COLLIDERS_FIXTURE := "res://test/fixtures/tavern_colliders.json"
 const ARCH_PATH := "SubViewportContainer/SubViewport/TavernNavigation/Architecture/"
 const SHELL_KIT := ["b9_floor", "b9_wall_full", "b9_wall_window", "b9_wall_doorway", "b9_wall_low",
 	"b9_post_full", "b9_post_low", "b9_beam", "b10_door_frame", "b10_door_leaf"]
-# New colliders added by Story 25.3 (world AABB [x, y, z] ranges): the south-wall gap either side
-# of the front door, and the two back corner holes Raphael asked to close (2026-09-24).
+# New colliders added by Story 25.3 (world AABB [x, y, z] ranges), re-set when the front door moved to the east wall
+# (2026-12-03): the rest of the south wall, the east wall south of the door, the porch's edges, and the two back corner
+# holes Raphael asked to close (2026-09-24).
 const SHELL_NEW_COLLIDERS := {
-	"Shell/NearWalls/GapColliderWest/CollisionShape3D": [[6.73, 8.4], [0.0, 4.0], [4.33, 4.63]],
-	"Shell/NearWalls/GapColliderEast/CollisionShape3D": [[10.8, 14.84], [0.0, 4.0], [4.33, 4.63]],
+	"Shell/NearWalls/GapCollider/CollisionShape3D": [[6.73, 14.84], [0.0, 4.0], [4.33, 4.63]],
+	"Shell/NearWalls/DoorColliderSouth/CollisionShape3D": [[14.84, 15.14], [0.0, 4.0], [2.4, 4.71]],
+	"Shell/NearWalls/PorchEdgeNorth/CollisionShape3D": [[15.22, 19.22], [-0.4, 1.6], [-2.0, -1.8]],
+	"Shell/NearWalls/PorchEdgeSouth/CollisionShape3D": [[15.22, 19.22], [-0.4, 1.6], [4.2, 4.4]],
+	"Shell/NearWalls/PorchEdgeEast/CollisionShape3D": [[19.22, 19.42], [-0.4, 1.6], [-2.0, 4.4]],
 	"Shell/FarWalls/CornerCollider/CollisionShape3D": [[-5.15, -4.85], [0.0, 4.0], [-19.17, -16.66]],
 	"Shell/NearWalls/CornerColliderEast/CollisionShape3D": [[14.84, 15.14], [0.0, 4.0], [-19.17, -16.59]],
 }
-# Review 2026-10-03 (Story 25.3): the hall floor collider ends at z 4.43 (top y 0.10) and the porch's starts at
-# z 4.72, 0.43 m lower (top y -0.33): too high a step for the bake's 0.25 m climb, so the navmesh had no doorway.
-# DoorThreshold is an invisible wedge under the doorway (between GapColliderWest and GapColliderEast) whose top
-# runs from the hall floor's top down to the porch's.
+# Review 2026-10-03 (Story 25.3), on the east wall since 2026-12-03: the hall floor collider ends at x 15.02 (top y
+# 0.10) and the porch's starts at x 15.22, 0.43 m lower (top y -0.33): too high a step for the bake's 0.25 m climb, so
+# the navmesh had no doorway. DoorThreshold is an invisible wedge under the doorway (between WallWest and
+# DoorColliderSouth) whose top runs from the hall floor's top down to the porch's.
 const DOOR_THRESHOLD := "Shell/NearWalls/DoorThreshold/CollisionShape3D"
-const DOORWAY_X := [8.4, 10.8]                 # the gap between GapColliderWest and GapColliderEast
+const DOORWAY_Z := [0.0, 2.4]                  # the gap between WallWest and DoorColliderSouth
 const HALL_FLOOR_TOP := 0.100175               # the Floor collider's top
 const PORCH_FLOOR_TOP := -0.332313             # the FloorEntrance collider's top
-const HALL_NAV_POINT := Vector3(9.6, 0.42, 2.0)    # in the hall, 2.5 m inside the front door
-const PORCH_NAV_POINT := Vector3(9.6, 0.17, 6.5)   # on the porch, 2 m outside it
+const HALL_NAV_POINT := Vector3(12.5, 0.42, 1.2)   # in the hall, 2.5 m inside the front door
+const PORCH_NAV_POINT := Vector3(17.0, 0.17, 1.2)  # on the porch, 2 m outside it
 # Story 25.8: the Guild Tavern outside (A1), its hex miniature (A2) and the home marker (C9).
 const A1_PATH := "res://assets/environment/custom/a1_guild_tavern.gltf"
 const A2_PATH := "res://assets/environment/custom/a2_guild_tavern_mini.gltf"
@@ -207,7 +211,7 @@ const STAFF_ONE_SHOTS := ["Pour", "Serve", "Sit_Chair_Down", "Sit_Chair_StandUp"
 const BARTENDER_MESH_ALLOW := ["Barbarian_Body", "Barbarian_Head", "Barbarian_ArmLeft", "Barbarian_ArmRight", "Barbarian_LegLeft", "Barbarian_LegRight"]
 const DEALER_MESH_ALLOW := ["Mage_Body", "Mage_ArmLeft", "Mage_ArmRight", "Mage_LegLeft", "Mage_LegRight", "Rogue_Head"]
 const RING_CENTER := Vector3(7.740, 0.100, -8.215)     # the RoundBar's origin (MainTavern, no rotation)
-const DOOR_CENTER := Vector3(9.6, 0.0, 4.48)            # the FrontDoor's origin
+const DOOR_CENTER := Vector3(15.0, 0.0, 1.2)            # the FrontDoor's origin (the east wall since 2026-12-03)
 const DESK_WORLD := Vector3(7.740, 0.700, -16.250)      # the GuildDesk's origin (Furniture offset included), on the dais since 2026-11-29
 const DAIS_FRONT_Z := -14.2                             # the guild dais' front edge (GuildDais.tscn, the tavern rebuild 2026-11-29)
 const DAIS_TOP_Y := 0.7                                # its top (the hall floor is 0.1)
@@ -842,11 +846,11 @@ func test_tavern_shell() -> void:
 		hi = hi.max(q)
 	var layer: int = int(body.props.get("collision_layer", 1)) if body != null else 0
 	check(pts.size() >= 6 and body != null and body.type == "StaticBody3D"
-		and absf(lo.x - DOORWAY_X[0]) < 0.01 and absf(hi.x - DOORWAY_X[1]) < 0.01
+		and absf(lo.z - DOORWAY_Z[0]) < 0.01 and absf(hi.z - DOORWAY_Z[1]) < 0.01
 		and absf(hi.y - HALL_FLOOR_TOP) < 0.005 and absf(lo.y - PORCH_FLOOR_TOP) < 0.005
-		and lo.z < 4.43 and hi.z > 4.72 and nav != null and (layer & nav.geometry_collision_mask) != 0,
-		"DoorThreshold: a static wedge across the doorway x %s, from the hall floor's top (y %.2f) to the porch's (y %.2f), z %.2f..%.2f, on a layer the bake reads (%d)"
-			% [DOORWAY_X, hi.y, lo.y, lo.z, hi.z, layer])
+		and lo.x < 15.02 and hi.x > 15.22 and nav != null and (layer & nav.geometry_collision_mask) != 0,
+		"DoorThreshold: a static wedge across the doorway z %s, from the hall floor's top (y %.2f) to the porch's (y %.2f), x %.2f..%.2f, on a layer the bake reads (%d)"
+			% [DOORWAY_Z, hi.y, lo.y, lo.x, hi.x, layer])
 	check(not tav.keys().any(func(k): return str(k).begins_with(ARCH_PATH + "Shell/NearWalls/DoorThreshold/") and tav[k].type == "MeshInstance3D"),
 		"DoorThreshold draws nothing (collider only)")
 	if nav == null:
@@ -867,11 +871,69 @@ func test_tavern_shell() -> void:
 		if comp[i] != hall_piece:
 			cut_off += 1
 	check(hall_piece >= 0 and cut_off == 0, "navmesh: every polygon connects to the hall, no islands (%d of %d cut off)" % [cut_off, comp.size()])
+	_check_hall_ways_in(nav)
 	print("")
 
 
+## Test 7 (2026-12-03, the door on the east wall): coming in from the town lands inside the front door, on the hall's
+## navmesh and off the exit's E zone; the patrons come in there; a save from the old south porch falls back to the hall.
+func _check_hall_ways_in(nav: NavigationMesh) -> void:
+	var tav := _scene_nodes(TAVERN_SCENE_PATH)
+	var door := Transform3D.IDENTITY
+	for k in tav:
+		if str(k).ends_with("Shell/FrontDoor"):
+			door = tav[k].world
+	check(door.origin.distance_to(DOOR_CENTER) < 0.01 and door.basis.z.distance_to(Vector3.RIGHT) < 0.01,
+		"the front door stands in the east wall and opens to the east, as the tavern's does outside (%s, %s)" % [door.origin, door.basis.z])
+	var ext := _scene_nodes(EXTERIOR_SCENE_PATH)
+	var spawn = null
+	for k in ext:
+		if str(k).ends_with("TavernEntranceZone"):
+			spawn = ext[k].props.get("interior_spawn_position")
+	var zone_at := Vector3.INF
+	for k in tav:
+		if str(k).ends_with("Interactive/ExitArea/exitcollision"):
+			zone_at = (tav[k].world as Transform3D).origin
+	var ps = load("res://scripts/npcs/PatronSpawner.gd").new()
+	var patron_in: Vector3 = ps.entrance_position
+	ps.free()
+	check(spawn is Vector3 and spawn.x < 14.3 and _nav_contains(nav, spawn.x, spawn.z) and absf(spawn.z - DOOR_CENTER.z) < 0.5
+		and spawn.distance_to(zone_at) > 2.5 and zone_at.x > 15.5 and zone_at.x < 18.0 and absf(zone_at.z - DOOR_CENTER.z) < 0.1,
+		"in from the town: inside the front door %s, the way out's E zone is on the porch %s" % [spawn, zone_at])
+	check(_nav_contains(nav, patron_in.x, patron_in.z) and patron_in.distance_to(DOOR_CENTER) < 1.6, "the patrons come in by the front door %s" % patron_in)
+	var pm = load(PLAYER_MANAGER_PATH)
+	var hall: Node = (load(TAVERN_SCENE_PATH) as PackedScene).instantiate()
+	var wrong := []
+	for q in [Vector3(9.6, 0.2, 6.2), Vector3(6.0, 0.5, 6.0), Vector3(-3.0, 0.2, 8.0), Vector3(40.0, 0.5, 0.0)]:
+		if pm.spawn_reject_reason(hall, q) == "":
+			wrong.append("accepted %s" % q)
+	for q in [Vector3(13.2, 0.5, 1.2), Vector3(17.0, 0.2, 1.2), Vector3(7.0, 1.0, 2.0), Vector3(-0.6, 1.0, -18.0)]:
+		var reason: String = pm.spawn_reject_reason(hall, q)
+		if reason != "":
+			wrong.append("refused %s (%s)" % [q, reason])
+	hall.free()
+	check(wrong.is_empty(), "saved hall positions: the old south porch refused (the hall's spawn point instead), the hall and the porch accepted %s" % [wrong])
+	# the yard outside it (Raphael, 2026-12-03: grass and the town's cobbles instead of planks), standing on its own here
+	var yard: Node = (load("res://scenes/game/HallYard.tscn") as PackedScene).instantiate()
+	yard._ready()   # off the tree: this test runs before the first frame
+	var looks := {}
+	for mi in yard.get_node("Ground").find_children("*", "MeshInstance3D", true, false):
+		var sm := (mi as MeshInstance3D).material_override as ShaderMaterial
+		looks[str(mi.name)] = sm.shader.resource_path.get_file() if sm else ""
+	var lights := yard.find_children("*", "Light3D", true, false)
+	var lights_ok: bool = lights.size() == 2 and lights.all(func(l): return not l.visible and not l.shadow_enabled and l.has_meta("base_energy")) 		and lights.all(func(l): return l.is_in_group("tavern_candle") or l.is_in_group("tavern_window"))
+	var plants := yard.get_node("Forest").get_children()
+	var tinted: bool = plants.size() >= 10 and plants.all(func(n): return n.find_children("*", "MeshInstance3D", true, false).all(func(q): return q.get_surface_override_material(0) != null))
+	var bodies := yard.find_children("*", "CollisionObject3D", true, false).size()
+	var on_path := plants.filter(func(n): return absf(n.position.z - DOOR_CENTER.z) < 1.2 and n.position.x < 18.5)
+	check(looks.get("terrain") == "ext_grass.gdshader" and looks.get("terrain_paths") == "ext_cobble.gdshader" and lights_ok and tinted and bodies == 0 and on_path.is_empty(),
+		"the yard outside the front door: the town's grass and cobbles, its plants in the town's tints (%d, none on the path), a lamp and daylight the hall's lighting drives, nothing to bump into (%s, %d bodies)" % [plants.size(), looks, bodies])
+	yard.free()
+	check(not tav.keys().any(func(k): return str(k).ends_with("Furniture/Key")), "no key floats in the hall (2026-12-03)")
+
+
 ## Test 7, runtime part (review 2026-10-03): a NavigationServer3D map holding MainTavern's baked mesh finds a
-## path porch -> hall and hall -> porch, through the front doorway (it crosses the wall line between the gap colliders).
+## path porch -> hall and hall -> porch, through the front doorway (it crosses the wall line inside the doorway).
 func test_doorway_path() -> void:
 	print("[Test 7] Doorway: NavigationServer3D paths porch -> hall -> porch")
 	var nav := _tavern_navmesh()
@@ -899,12 +961,12 @@ func test_doorway_path() -> void:
 		for i in range(1, path.size()):
 			var a := path[i - 1]
 			var b := path[i]
-			if (a.z - DOOR_CENTER.z) * (b.z - DOOR_CENTER.z) <= 0.0 and a.z != b.z:
-				cross = lerpf(a.x, b.x, (DOOR_CENTER.z - a.z) / (b.z - a.z))
+			if (a.x - DOOR_CENTER.x) * (b.x - DOOR_CENTER.x) <= 0.0 and a.x != b.x:
+				cross = lerpf(a.z, b.z, (DOOR_CENTER.x - a.x) / (b.x - a.x))
 		var ends_ok := path.size() >= 2 and Vector2(path[0].x - from.x, path[0].z - from.z).length() < 0.3 \
 			and Vector2(path[-1].x - to.x, path[-1].z - to.z).length() < 0.3
-		check(ends_ok and cross > DOORWAY_X[0] and cross < DOORWAY_X[1],
-			"%s: a path from start to goal, through the doorway (crosses z %.2f at x %.2f; %d points)" % [leg[2], DOOR_CENTER.z, cross, path.size()])
+		check(ends_ok and cross > DOORWAY_Z[0] and cross < DOORWAY_Z[1],
+			"%s: a path from start to goal, through the doorway (crosses x %.2f at z %.2f; %d points)" % [leg[2], DOOR_CENTER.x, cross, path.size()])
 	NavigationServer3D.free_rid(region)
 	NavigationServer3D.free_rid(map)
 	print("")
@@ -3995,9 +4057,9 @@ func test_staff_tavern() -> void:
 			if ab.position.y < 2.0 and ab.size.y > 0.05 and not str(m.get_path()).contains("/TheCat") and not str(m.get_path()).contains("/DenFa"):
 				foots.append(ab)
 	var legs := {
-		"Bartender": func(q: Vector3) -> bool: return q.z >= 3.69 and q.z <= 5.25,
+		"Bartender": func(q: Vector3) -> bool: return q.x >= 14.2 and q.x <= 15.8,
 		# her last leg, behind the desk to her approach point (the desk on the dais since 2026-11-29)
-		"QuestDealer": func(q: Vector3) -> bool: return (q.z >= 3.69 and q.z <= 5.25) or (q.x < DESK_WORLD.x - 0.3 and q.z >= DESK_WORLD.z - 1.35 and q.z <= DESK_WORLD.z - 0.95),
+		"QuestDealer": func(q: Vector3) -> bool: return (q.x >= 14.2 and q.x <= 15.8) or (q.x < DESK_WORLD.x - 0.3 and q.z >= DESK_WORLD.z - 1.35 and q.z <= DESK_WORLD.z - 0.95),
 	}
 	# the route ends from the scripts' own constants and the live bar and desk: a re-measured FLAP_R or
 	# APPROACH_LOCAL without a matching MainTavern route fails here
@@ -4018,7 +4080,7 @@ func test_staff_tavern() -> void:
 		if route.size() < 3:
 			why.append("%d points" % route.size())
 		else:
-			if route[0].z <= 5.25 or absf(route[0].y + 0.33) > 0.05:
+			if route[0].x <= 15.8 or absf(route[0].y + 0.33) > 0.05:
 				why.append("starts at (%.2f, %.2f, %.2f), not on the porch" % [route[0].x, route[0].y, route[0].z])
 			if Vector2(route[route.size() - 1].x, route[route.size() - 1].z).distance_to(Vector2(ends[n].x, ends[n].z)) > 0.2:
 				why.append("ends at (%.2f, %.2f)" % [route[route.size() - 1].x, route[route.size() - 1].z])
@@ -4026,13 +4088,13 @@ func test_staff_tavern() -> void:
 			for i in route.size() - 1:
 				var a := route[i]
 				var b := route[i + 1]
-				if a.z < 3.69 and absf(a.y - _hall_floor_y(a)) > 0.05:
+				if a.x < 14.2 and absf(a.y - _hall_floor_y(a)) > 0.05:
 					why.append("hall point y %.2f" % a.y)
-				if (a.z - 4.48) * (b.z - 4.48) < 0.0:
+				if (a.x - DOOR_CENTER.x) * (b.x - DOOR_CENTER.x) < 0.0:
 					crossings += 1
-					var x := a.x + (b.x - a.x) * (4.48 - a.z) / (b.z - a.z)
-					if x < 9.45 or x > 9.75:
-						why.append("the door at x %.2f" % x)
+					var dz := a.z + (b.z - a.z) * (DOOR_CENTER.x - a.x) / (b.x - a.x)
+					if absf(dz - DOOR_CENTER.z) > 0.15:
+						why.append("the door at z %.2f" % dz)
 				var steps := maxi(int(ceil(a.distance_to(b) / 0.25)), 1)
 				for s in steps + 1:
 					var q := a.lerp(b, float(s) / steps)
@@ -4049,12 +4111,12 @@ func test_staff_tavern() -> void:
 							why.append("by furniture at (%.2f, %.2f)" % [q.x, q.z])
 							break
 			var last := route[route.size() - 1]
-			if last.z < 3.69 and absf(last.y - _hall_floor_y(last)) > 0.05:
+			if last.x < 14.2 and absf(last.y - _hall_floor_y(last)) > 0.05:
 				why.append("hall point y %.2f" % last.y)
 			if crossings != 1:
 				why.append("%d door crossings" % crossings)
 		check(why.is_empty() and seats.size() >= 17 and foots.size() > 20,
-			"%s: arrive_route from the porch through the door (x 9.45-9.75), on the navmesh but for its listed legs, ≥ 0.9 m from %d seats, ≥ 0.3 m from %d footprints %s" % [n, seats.size(), foots.size(), why.slice(0, 4)])
+			"%s: arrive_route from the porch through the door's middle (z 1.05-1.35), on the navmesh but for its listed legs, ≥ 0.9 m from %d seats, ≥ 0.3 m from %d footprints %s" % [n, seats.size(), foots.size(), why.slice(0, 4)])
 	var expect_paths := {"bar_path": "Architecture/RoundBar", "desk_path": "Furniture/GuildDesk", "door_path": "Architecture/Shell/FrontDoor",
 		"recruitment_zone_path": "Interactive/RecruitmentDesk", "recruitment_popup_path": "GameUI/PopupManager/RecruitmentPopup"}
 	var need := {"Bartender": ["bar_path", "door_path"], "QuestDealer": ["desk_path", "door_path", "recruitment_zone_path", "recruitment_popup_path"]}
@@ -4139,7 +4201,7 @@ func test_staff_runtime() -> void:
 	body.add_child(cap)
 	body.collision_layer = 2
 	world.add_child(body)
-	body.global_position = DOOR_CENTER + Vector3(0, 1.0, -1.0)
+	body.global_position = DOOR_CENTER + Vector3(0, 1.0, -1.0)   # in the trigger (the test's door is not turned)
 	for i in 6:
 		await physics_frame
 	var holder_c := Node.new()
