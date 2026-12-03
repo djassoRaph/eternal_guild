@@ -18294,7 +18294,8 @@ func _check_t4r_hall(gm) -> void:
 # --- Test 70: The day clock (Story 3.7; decision log K-14…K-19) ---
 const T70_RULES := "res://scripts/game/day_clock_rules.gd"
 const T70_CLOCK := "res://scripts/game/day_clock.gd"
-const T70_LABEL := "res://scripts/ui/clock_label.gd"
+const T70_STATS := "res://scripts/ui/hud_stats.gd"
+const T70_BAR := "res://scripts/ui/hud_top_bar.gd"
 const T70_TEXT := "res://data/narrative/day_clock.json"
 const T70_SPAWNER := "res://scripts/npcs/PatronSpawner.gd"
 const T70_DIR := "user://failsafe_t70"
@@ -18318,7 +18319,7 @@ func test_day_clock() -> void:
 	if gm == null or wm == null or dm == null or gb == null or ss == null or nm == null:
 		check(false, "the GameManager, WorldManager, DataManager, GameBus, SaveSystem, NotificationManager autoloads")
 		return
-	var missing := [T70_RULES, T70_CLOCK, T70_LABEL].filter(func(p): return not ResourceLoader.exists(p))
+	var missing := [T70_RULES, T70_CLOCK, T70_STATS, T70_BAR].filter(func(p): return not ResourceLoader.exists(p))
 	var pc = gm.day_clock_node() if gm.has_method("day_clock_node") else null
 	if not missing.is_empty() or pc == null or not gb.has_signal("day_clock_changed"):
 		check(false, "the day clock's scripts %s, GameManager's DayClock node and GameBus.day_clock_changed" % [missing])
@@ -19068,16 +19069,29 @@ func _check_t70_hud_f12(R, gm, dm, gb, pc) -> void:
 	var hall = _t70_scene("T70HudHall", true)
 	root.add_child(hall)
 	_d1_set_scene(hall)
-	var lbl = load(T70_LABEL).new()
-	root.add_child(lbl)
+	# 2026-12-03: the status bar outside (hud_top_bar.gd + hud_stats.gd, no Ledger button) replaces the corner clock
+	var bar = load(T70_BAR).new()
+	bar.with_ledger = false
+	root.add_child(bar)
+	bar.place_bottom()
+	bar.add_child(load(T70_STATS).new())
 	gm.day_clock_minutes = 1247.0
 	gb.day_clock_changed.emit(1247)
-	var t1: String = lbl.label.text
+	var t1: String = bar._values["clock"].text
 	gm.day_clock_minutes = 1500.0
 	gb.day_phase_changed.emit("late_night")
-	var t2: String = lbl.label.text
-	lbl.free()
-	check(t1 == "20:40 · Evening" and t2 == "1:00 · Late night", "the exterior's corner clock: '20:40 · Evening', then '1:00 · Late night' (%s, %s)" % [t1, t2])
+	var t2: String = bar._values["clock"].text
+	gm.gold_changed.emit(321)
+	gm.beer_changed.emit(17)
+	var said := ["day", "gold", "beer", "wood", "fire", "tax", "reputation"].map(func(k): return bar._values[k].text)
+	var full_ok: bool = said[0] == str(gm.get_day()) and said[1] == "321" and said[2] == "17" and said.all(func(x): return x != "")
+	bar._k = 0.6
+	bar._build_row()
+	var kept: bool = bar._values["gold"].text == "321" and bar._values["clock"].text == t2
+	var no_ledger: bool = bar.find_child("LedgerButton", true, false) == null
+	bar.free()
+	check(t1 == "20:40 · Evening" and t2 == "1:00 · Late night", "the bar outside tells the time: '20:40 · Evening', then '1:00 · Late night' (%s, %s)" % [t1, t2])
+	check(full_ok and kept and no_ledger, "the bar outside: the hall's numbers without the Ledger button, kept when the row is built at another size %s" % [said])
 	var DP = load(DEBUG_PANEL_SCRIPT_PATH)
 	check(DP.clock_line(1240.0, "evening", 1.0, "") == "20:40 evening · x1 · running" and DP.clock_line(600.0, "day", 10.0, "a screen") == "10:00 day · x10 · held: a screen"
 		and DP.clock_line(360.0, "morning", 1.0, "off: MainMenu") == "6:00 morning · x1 · off: MainMenu",
@@ -19146,9 +19160,9 @@ func _check_t70_sources() -> void:
 			senders.append("%s:%d" % [f.get_file(), n])
 	check(clock_src.count("GameBus.day_phase_changed.emit(") == 1 and senders == ["bedroom_popup.gd:2"] and clock_src.contains("game_over_triggered.connect"),
 		"one phase sender: the day clock (its _sync); elsewhere only the bedroom's two no-clock fallbacks %s" % [senders])
-	check(_func_body(tav, "_enter_tree").contains("add_to_group(\"day_clock_scene\")") and _func_body(tav, "_update_day_phase_display").contains("hud_text(")
-		and _func_body(ext, "_enter_tree").contains("add_to_group(\"day_clock_scene\")") and _func_body(ext, "_ready").contains("CLOCK_LABEL"),
-		"the hall and the exterior are day scenes (joined in _enter_tree); the hall's PhaseLabel and the exterior's corner clock show the clock")
+	check(_func_body(tav, "_enter_tree").contains("add_to_group(\"day_clock_scene\")") and _func_body(tav, "_ready").contains("HUD_STATS") and FileAccess.get_file_as_string(T70_STATS).contains("hud_text(")
+		and _func_body(ext, "_enter_tree").contains("add_to_group(\"day_clock_scene\")") and _func_body(ext, "_add_status_bar").contains("HUD_STATS") and _func_body(ext, "_ready").contains("_add_status_bar()"),
+		"the hall and the exterior are day scenes (joined in _enter_tree); the hall's and the exterior's status bars show the clock")
 	check(bed.contains("func start_sleep_sequence(reason := \"bed\")") and _func_body(bed, "start_sleep_sequence").contains("if reason != NOD_OFF:")
 		and _func_body(bed, "_ready").contains("add_to_group(\"bedroom\")") and _func_body(spn, "can_spawn_patron").contains("is_running()")
 		and bus.contains("signal day_phase_changed(phase: String)") and bus.contains("signal day_clock_changed(minutes: int)"),

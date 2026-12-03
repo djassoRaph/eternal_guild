@@ -2,7 +2,10 @@
 # Main script for ExteriorWorld scene
 extends Node3D
 
-const CLOCK_LABEL := "res://scripts/ui/clock_label.gd"   # Story 3.7: the corner clock (loaded by path)
+const HUD_BAR := preload("res://scripts/ui/hud_top_bar.gd")     # 2026-12-03: the hall's status bar, outside too
+const HUD_STATS := preload("res://scripts/ui/hud_stats.gd")
+
+var status_bar: PanelContainer
 
 
 ## Story 3.7 (K-19): time passes outside too: the exterior is a day scene, so the day clock runs here.
@@ -10,15 +13,33 @@ func _enter_tree() -> void:
 	add_to_group("day_clock_scene")
 
 
+## 2026-12-03 (Raphael: "the menu of the indoors should follow through onto the outside as well ... data daty gold beers
+## etc"): the hall's status bar at the bottom, with the same numbers. No Ledger button: the Ledger is the hall's. It
+## replaces Story 3.7's corner clock.
+func _add_status_bar() -> void:
+	var ui := CanvasLayer.new()
+	ui.name = "GameUI"
+	add_child(ui)
+	status_bar = HUD_BAR.new()
+	status_bar.name = "TopStatsBar"
+	status_bar.with_ledger = false
+	ui.add_child(status_bar)
+	status_bar.place_bottom()
+	var stats := HUD_STATS.new()
+	stats.name = "HudStats"
+	status_bar.add_child(stats)
+
+
+func _process(_delta: float) -> void:
+	if status_bar:
+		status_bar.visible = not GameManager.game_over_active   # as in the hall: the fall screen owns the screen
+
+
 func _ready() -> void:
 	var zui_script = preload("res://scripts/game/ZonePromptUI.gd")
 	var zui = zui_script.new()
 	add_child(zui)
-	# Story 3.7 (CL-17): no top bar out here, so a small corner clock (the hall's words)
-	var clock_label = CanvasLayer.new()
-	clock_label.name = "ClockLabel"
-	clock_label.set_script(load(CLOCK_LABEL))
-	add_child(clock_label)
+	_add_status_bar()
 	# Story 11.3: the pause menu outside (Esc): Save, Load, Save & Exit... as in the hall. It builds its own buttons
 	# and pauses the tree while open.
 	var pause_menu = CanvasLayer.new()

@@ -8,14 +8,8 @@ extends Node3D
 @onready var game_over_screen = %GameOverScreen
 @onready var pause_menu = %PauseMenu
 
-## The fire's value in the top bar, by its level (2026-11-30: inks readable on the bar's dark glass).
-const FIRE_COZY := Color(0.56, 0.86, 0.46)
-const FIRE_WARM := Color(0.96, 0.84, 0.40)
-const FIRE_CHILLY := Color(0.98, 0.60, 0.26)
-const FIRE_COLD := Color(0.96, 0.38, 0.32)
-const HUD_STYLE := preload("res://scripts/ui/paper_style.gd")
+const HUD_STATS := preload("res://scripts/ui/hud_stats.gd")     # 2026-12-03: fills the status bar (the town's bar too)
 const MAIL_STACK := preload("res://scripts/ui/mail_stack.gd")   # 2026-11-30: the guild's mail on the right edge
-const TAX_DUE := Color(0.96, 0.38, 0.32)   # the tax value when it falls due within a day (the fire's cold red)
 
 const ZONE_PROMPT_UI := preload("res://scripts/game/ZonePromptUI.gd")
 const DISTURBANCE_DIRECTOR := "res://scripts/game/disturbance_director.gd"   # Story 14.4 (loaded by path)
@@ -72,28 +66,11 @@ func _ready():
 	# Allow this node to process input even when paused
 	process_mode = Node.PROCESS_MODE_ALWAYS
 		
-	# Connect GameManager signals to update UI
-	GameManager.gold_changed.connect(_on_gold_changed)
-	GameManager.beer_changed.connect(_on_beer_changed)
-	GameManager.day_changed.connect(_on_day_changed)
 	GameBus.game_over_triggered.connect(_on_game_over_triggered)   # Story 13.4: the fall, by its cause key
-	
-	GameManager.firewood_changed.connect(_on_firewood_changed)
-	GameManager.fireplace_fuel_changed.connect(_on_fuel_changed)
-	GameManager.reputation_changed.connect(_on_reputation_changed)
-	# Story 3.7: the HUD clock follows the day clock (its minute and its phase)
-	GameBus.day_clock_changed.connect(func(_m): _update_day_phase_display())
-	GameBus.day_phase_changed.connect(func(_p): _update_day_phase_display())
-
-	# Initialize UI with current GameManager values
-	_on_gold_changed(GameManager.get_gold())
-	_on_beer_changed(GameManager.get_beer())
-	_on_day_changed(GameManager.get_day())
-	_on_firewood_changed(GameManager.get_firewood_stock())
-	_on_fuel_changed(GameManager.get_fireplace_fuel())
-	_on_reputation_changed(GameManager.tavern_reputation)
-
-	print("UI connected to GameManager signals")
+	# The status bar's numbers: filled now, then as the game changes (hud_stats.gd; the town's bar has its own)
+	var stats = HUD_STATS.new()
+	stats.name = "HudStats"
+	top_bar.add_child(stats)
 
 	# New-Game overwrite-window fix (Epic 11) — write the fresh Day 1 state to disk now,
 	# rather than waiting for the Day-2 autosave, so quitting early doesn't leave the
@@ -114,28 +91,8 @@ func _ready():
 		story_panels.open_run_start_window()   # "The Inheritance": once, on a new run's first hall load
 
 
-# === UI UPDATE FUNCTIONS (Connected to GameManager signals) ===
-func _on_gold_changed(new_amount: int):
-	"""Update gold display when GameManager gold changes"""
-	top_bar.set_stat("gold", str(new_amount))
-
-func _on_reputation_changed(new_value: int):
-	"""Update reputation display when GameManager reputation changes (Epic 14)"""
-	var tier: Dictionary = GameManager.get_reputation_tier()
-	top_bar.set_stat("reputation", "%d · %s" % [new_value, str(tier.get("label", "Unknown"))])
-
-func _on_beer_changed(new_amount: int):
-	"""Update beer display when GameManager beer changes"""
-	top_bar.set_stat("beer", str(new_amount))
-
-func _on_day_changed(new_day: int):
-	"""Update day display when GameManager day changes"""
-	top_bar.set_stat("day", str(new_day))
-	_update_day_phase_display()
-	_update_tax_display()
-
-## 2026-11-30 (the HUD): the mail on the right edge (GameUI/MailStack, under the popups), the Ledger button on the bar,
-## the letters filed in the Ledger when they go, and the tax on the bar.
+## 2026-11-30 (the HUD): the mail on the right edge (GameUI/MailStack, under the popups), the Ledger button on the bar
+## and the letters filed in the Ledger when they go.
 func _add_mail() -> void:
 	var ui = get_node_or_null("GameUI")
 	if ui == null:
@@ -149,29 +106,11 @@ func _add_mail() -> void:
 	top_bar.ledger_pressed.connect(log_panel.toggle)
 	log_panel.ledger_toggled.connect(top_bar.set_ledger_open)
 	GameManager.mailbox().letter_removed.connect(_on_letter_filed)
-	GameManager.adventurer_roster_changed.connect(_update_tax_display)
-	EconomyBus.tax_paid.connect(func(_a): _update_tax_display())
-	EconomyBus.tax_overdue.connect(func(_d): _update_tax_display())
 
 ## A letter left the mail (read, set aside, faded): the Ledger keeps it.
 func _on_letter_filed(letter: Dictionary, how: String) -> void:
 	if log_panel and log_panel.has_method("append_filed"):
 		log_panel.append_filed(letter, how, _stamp())
-
-## The tax on the bar: what's owed and on which day; red from the day before (and overdue in its grace days).
-func _update_tax_display() -> void:
-	if top_bar == null:
-		return
-	var amount := int(GameManager.current_tax_amount())
-	var left := int(GameManager.tax_due_day) - int(GameManager.current_day)
-	var when := "Day %d" % int(GameManager.tax_due_day)
-	if left < 0 or int(GameManager.tax_grace_days) > 0:
-		when = "overdue"
-	elif left == 0:
-		when = "today"
-	elif left == 1:
-		when = "tomorrow"
-	top_bar.set_stat("tax", "%d · %s" % [amount, when], TAX_DUE if left <= 1 else HUD_STYLE.CHRONICLE)
 
 ## The clock now, in the status bar's steps ("19:10").
 func _stamp() -> String:
@@ -356,30 +295,6 @@ func _on_game_over_triggered(reason: String):
 	else:
 		print("GameOverScreen not found!")
 		
-		
-func _on_firewood_changed(new_amount: int):
-	"""Update firewood display when stock changes"""
-	top_bar.set_stat("wood", "%d/%d" % [new_amount, GameManager.get_max_firewood_storage()])
-
-func _on_fuel_changed(new_percentage: float):
-	"""Update fuel display when fire level changes — show comfort impact"""
-	var fuel_int = int(new_percentage)
-	if fuel_int >= 75:
-		top_bar.set_stat("fire", "%d%% · Cozy, +tips" % fuel_int, FIRE_COZY)
-	elif fuel_int >= 50:
-		top_bar.set_stat("fire", "%d%% · Warm" % fuel_int, FIRE_WARM)
-	elif fuel_int >= 25:
-		top_bar.set_stat("fire", "%d%% · Chilly" % fuel_int, FIRE_CHILLY)
-	elif fuel_int > 0:
-		top_bar.set_stat("fire", "%d%% · Cold, no tips" % fuel_int, FIRE_COLD)
-	else:
-		top_bar.set_stat("fire", "Out · no tips", FIRE_COLD)
-
-func _update_day_phase_display():
-	"""The HUD clock (Story 3.7, CL-11): "20:40 · Evening", in day_clock.display_step_minutes steps."""
-	if top_bar == null:
-		return
-	top_bar.set_stat("clock", DAY_CLOCK_RULES.hud_text(GameManager.day_clock_minutes, GameManager.day_clock_config()), HUD_STYLE.GOLD)
 		
 func _init_zone_prompts():
 	var zui_script = preload("res://scripts/game/ZonePromptUI.gd")
