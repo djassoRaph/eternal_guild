@@ -104,13 +104,16 @@ const SITE_NEAR := 12
 ## What a place to settle might offer (2026-11-29, _work_lines): the stages (Tier 1, 2, 3), how many untied monuments it
 ## names at most, and the lines' words. DRAFT.
 const STAGE_NAMES := ["Early", "Middle", "Late"]
-## The paper and inks of the table's 2D UI: the hall's contract scroll's (one palette), each stage's tag ink, the tag's
-## width, the scroll's margin, and the untied monuments' tag.
+## The paper and inks of the table's 2D UI: the hall's contract scroll's (one palette), each stage's tag [fill, letters],
+## the tag's width, the scroll's margin, and the untied monuments' tag.
+## The stage tags are one brown, darker the later (2026-12-03, Raphael: "a late game in red is good and it's red so a
+## user will think it's bad"). Never the green / gold / red inks here: on the board those mean danger and success chance.
 const BOARD := preload("res://scenes/world/world_map_board.gd")
-const STAGE_INKS := [BOARD.INK_GREEN, BOARD.INK_GOLD, BOARD.INK_RED]
+const STAGE_TAGS := [[BOARD.SCROLL_SLOT, BOARD.INK], [BOARD.INK_SOFT, BOARD.SCROLL_PAPER], [BOARD.INK, BOARD.SCROLL_PAPER]]
 const STAGE_TAG_W := 62.0
 const SCROLL_MARGIN := 16.0
 const WORK_ALSO_TAG := "Nearby"
+const WORK_ALSO_TAG_INKS := [Color.TRANSPARENT, BOARD.INK_SOFT]   # an outline only: it is not a stage
 ## The click panel's width: any hex, and a place to settle (its longer lines wrap less).
 const DETAIL_W := 320.0
 const DETAIL_W_SITE := 420.0
@@ -561,7 +564,7 @@ func _terrain(rec: Dictionary) -> String:
 
 ## The click panel (a popup: freed on close, never hidden): a parchment scroll like the hall's contract scroll
 ## (world_map_board.gd's paper and inks; 2026-11-29, Raphael: "ux ui that"). Its facts in soft ink; a place to settle
-## then says what it might offer, stage by stage (a tag in the stage's ink, one row per place, a rule between stages);
+## then says what it might offer, stage by stage (a tag, darker the later the stage, one row per place, a rule between stages);
 ## then the contract line, Settle here (the wax-red button) and Close. DRAFT text throughout.
 func _open_detail(rec: Dictionary) -> void:
 	_close_detail()
@@ -609,10 +612,10 @@ func _open_detail(rec: Dictionary) -> void:
 				if i > 0:
 					box.add_child(_rule(BOARD.INK_SOFT, 0.3, 1))
 				var st: Dictionary = work.stages[i]
-				box.add_child(_stage_row(STAGE_NAMES[st.tier - 1], STAGE_INKS[st.tier - 1], st.items, inner))
+				box.add_child(_stage_row(STAGE_NAMES[st.tier - 1], STAGE_TAGS[st.tier - 1], st.items, inner))
 			if not work.also.is_empty():
 				box.add_child(_rule(BOARD.INK_SOFT, 0.3, 1))
-				box.add_child(_stage_row(WORK_ALSO_TAG, BOARD.INK_SOFT, work.also, inner))
+				box.add_child(_stage_row(WORK_ALSO_TAG, WORK_ALSO_TAG_INKS, work.also, inner))
 	box.add_child(_rule(BOARD.INK, 0.45, 2))
 	box.add_child(_ink(_contract_line(rec), 14, BOARD.INK, inner))
 	if not new_run:
@@ -643,18 +646,20 @@ func _open_detail(rec: Dictionary) -> void:
 	_detail = panel
 
 
-## One stage of what a place might offer: its tag (paper letters on the stage's ink) and one row per place,
+## One stage of what a place might offer: its tag (tag_inks: [fill, letters], edged in soft ink) and one row per place,
 ## "what  ·  where" (the place in soft ink).
-func _stage_row(tag_text: String, tag_ink: Color, items: Array, inner: float) -> Control:
+func _stage_row(tag_text: String, tag_inks: Array, items: Array, inner: float) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var tag := Label.new()
 	tag.text = tag_text.to_upper()
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.add_theme_font_size_override("font_size", 11)
-	tag.add_theme_color_override("font_color", BOARD.SCROLL_PAPER)
+	tag.add_theme_color_override("font_color", tag_inks[1])
 	var ts := StyleBoxFlat.new()
-	ts.bg_color = tag_ink
+	ts.bg_color = tag_inks[0]
+	ts.border_color = BOARD.INK_SOFT
+	ts.set_border_width_all(1)
 	ts.set_corner_radius_all(3)
 	ts.content_margin_left = 5.0
 	ts.content_margin_right = 5.0
