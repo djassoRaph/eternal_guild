@@ -1,0 +1,200 @@
+{
+	"asset": {
+		"generator": "Khronos glTF Blender I/O v4.5.47",
+		"version": "2.0"
+	},
+	"scene": 0,
+	"scenes": [
+		{
+			"name": "Scene",
+			"nodes": [
+				0
+			]
+		}
+	],
+	"nodes": [
+		{
+			"mesh": 0,
+			"name": "S_haybale"
+		}
+	],
+	"materials": [
+		{
+			"doubleSided": true,
+			"name": "F_Straw",
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.7799999713897705,
+					0.6000000238418579,
+					0.25999999046325684,
+					1
+				],
+				"metallicFactor": 0
+			}
+		},
+		{
+			"doubleSided": true,
+			"name": "F_StrawDark",
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.5799999833106995,
+					0.41999998688697815,
+					0.1599999964237213,
+					1
+				],
+				"metallicFactor": 0
+			}
+		}
+	],
+	"meshes": [
+		{
+			"name": "S_haybale",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 0
+				},
+				{
+					"attributes": {
+						"POSITION": 4,
+						"NORMAL": 5,
+						"TEXCOORD_0": 6
+					},
+					"indices": 7,
+					"material": 1
+				}
+			]
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 896,
+			"max": [
+				0.7399916648864746,
+				1.4172520637512207,
+				0.6000000238418579
+			],
+			"min": [
+				-0.7422072887420654,
+				-0.04543536901473999,
+				-0.6000000238418579
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 896,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 896,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5123,
+			"count": 1344,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 4,
+			"componentType": 5126,
+			"count": 256,
+			"max": [
+				0.7400000095367432,
+				1.4300000667572021,
+				0.24500003457069397
+			],
+			"min": [
+				-0.7400000095367432,
+				-0.050000011920928955,
+				-0.24500003457069397
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 5,
+			"componentType": 5126,
+			"count": 256,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 6,
+			"componentType": 5126,
+			"count": 256,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 7,
+			"componentType": 5123,
+			"count": 384,
+			"type": "SCALAR"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteLength": 10752,
+			"byteOffset": 0,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 10752,
+			"byteOffset": 10752,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 7168,
+			"byteOffset": 21504,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 2688,
+			"byteOffset": 28672,
+			"target": 34963
+		},
+		{
+			"buffer": 0,
+			"byteLength": 3072,
+			"byteOffset": 31360,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 3072,
+			"byteOffset": 34432,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 2048,
+			"byteOffset": 37504,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 768,
+			"byteOffset": 39552,
+			"target": 34963
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 40320,
+			"uri": "S_haybale.bin"
+		}
+	]
+}

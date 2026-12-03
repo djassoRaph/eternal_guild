@@ -61,7 +61,7 @@ messenger, get better because of it? **Epic** is a proposal everywhere except wh
 
 | # | Idea | State | Home | Epic | Sort |
 |---|---|---|---|---|---|
-| V1 | **Spread the town out** like a real village | Planned, §8 settled. Camera built; layout steps 2 to 7 not started | 11 §6 | 25 | **full** |
+| V1 | **Spread the town out** like a real village | Camera and layout built (2026-12-03): the spread-out town, the farms, the mill bridge. Landmarks (gate, town hall, church, sawmill, port, ruins) not started | 11 §6 | 25 | **full** |
 | V2 | **The airship port**, *"more steam punky and some giant magical crystals"* | On the south-east bluff (decided). Two 3D tests (Spellcast, by hand); two new pictures with bigger crystals wait for a pick | 11; 09 E22 | 25 | **full** |
 | V3 | **Hops to beer:** growing, a container, the harvest minigame, malt from the market, a cold brewhouse to restore | Planned, all 7 decisions taken | 12 | 15 (has stories, older than plan 12) | **full** |
 | V4 | **Kitchen garden** | Decoration only (decided) | 12 §6 | 25 | **full** |

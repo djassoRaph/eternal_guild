@@ -1,0 +1,658 @@
+{
+	"asset": {
+		"generator": "Khronos glTF Blender I/O v4.5.47",
+		"version": "2.0"
+	},
+	"scene": 0,
+	"scenes": [
+		{
+			"name": "Scene",
+			"nodes": [
+				0,
+				1,
+				2,
+				3,
+				4,
+				5
+			]
+		}
+	],
+	"nodes": [
+		{
+			"mesh": 0,
+			"name": "S_millbridge"
+		},
+		{
+			"mesh": 1,
+			"name": "bridge_deck_col-colonly"
+		},
+		{
+			"mesh": 2,
+			"name": "bridge_rail_s-convcolonly"
+		},
+		{
+			"mesh": 3,
+			"name": "bridge_rail_nw-convcolonly"
+		},
+		{
+			"mesh": 4,
+			"name": "bridge_rail_ne-convcolonly"
+		},
+		{
+			"mesh": 5,
+			"name": "bridge_platform-convcolonly"
+		}
+	],
+	"materials": [
+		{
+			"doubleSided": true,
+			"name": "MI_UnevenBrick",
+			"normalTexture": {
+				"index": 0
+			},
+			"pbrMetallicRoughness": {
+				"baseColorTexture": {
+					"index": 1
+				},
+				"metallicFactor": 0,
+				"metallicRoughnessTexture": {
+					"index": 2
+				}
+			}
+		},
+		{
+			"doubleSided": true,
+			"name": "MI_RockTrim",
+			"normalTexture": {
+				"index": 3
+			},
+			"pbrMetallicRoughness": {
+				"baseColorTexture": {
+					"index": 4
+				},
+				"metallicRoughnessTexture": {
+					"index": 5
+				}
+			}
+		},
+		{
+			"doubleSided": true,
+			"name": "MI_Brick",
+			"normalTexture": {
+				"index": 6
+			},
+			"pbrMetallicRoughness": {
+				"baseColorTexture": {
+					"index": 7
+				},
+				"metallicFactor": 0,
+				"metallicRoughnessTexture": {
+					"index": 8
+				}
+			}
+		}
+	],
+	"meshes": [
+		{
+			"name": "S_millbridge",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 0
+				},
+				{
+					"attributes": {
+						"POSITION": 4,
+						"NORMAL": 5,
+						"TEXCOORD_0": 6
+					},
+					"indices": 7,
+					"material": 1
+				},
+				{
+					"attributes": {
+						"POSITION": 8,
+						"NORMAL": 9,
+						"TEXCOORD_0": 10
+					},
+					"indices": 11,
+					"material": 2
+				}
+			]
+		},
+		{
+			"name": "bridge_deck_col-colonly",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 12,
+						"NORMAL": 13
+					},
+					"indices": 14
+				}
+			]
+		},
+		{
+			"name": "bridge_rail_s-convcolonly",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 15,
+						"NORMAL": 16
+					},
+					"indices": 17
+				}
+			]
+		},
+		{
+			"name": "bridge_rail_nw-convcolonly",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 18,
+						"NORMAL": 19
+					},
+					"indices": 17
+				}
+			]
+		},
+		{
+			"name": "bridge_rail_ne-convcolonly",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 20,
+						"NORMAL": 21
+					},
+					"indices": 17
+				}
+			]
+		},
+		{
+			"name": "bridge_platform-convcolonly",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 22,
+						"NORMAL": 23
+					},
+					"indices": 17
+				}
+			]
+		}
+	],
+	"textures": [
+		{
+			"sampler": 0,
+			"source": 0
+		},
+		{
+			"sampler": 0,
+			"source": 1
+		},
+		{
+			"sampler": 0,
+			"source": 2
+		},
+		{
+			"sampler": 0,
+			"source": 3
+		},
+		{
+			"sampler": 0,
+			"source": 4
+		},
+		{
+			"sampler": 0,
+			"source": 5
+		},
+		{
+			"sampler": 0,
+			"source": 6
+		},
+		{
+			"sampler": 0,
+			"source": 7
+		},
+		{
+			"sampler": 0,
+			"source": 8
+		}
+	],
+	"images": [
+		{
+			"mimeType": "image/png",
+			"name": "T_UnevenBrick_Normal",
+			"uri": "../kit_textures/T_UnevenBrick_Normal.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "T_UnevenBrick_BaseColor",
+			"uri": "../kit_textures/T_UnevenBrick_BaseColor.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "T_UnevenBrick_Roughness",
+			"uri": "../kit_textures/T_UnevenBrick_Roughness.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "T_RockTrim_Normal",
+			"uri": "../kit_textures/T_RockTrim_Normal.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "T_RockTrim_BaseColor",
+			"uri": "../kit_textures/T_RockTrim_BaseColor.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "T_RockTrim_ORM",
+			"uri": "../kit_textures/T_RockTrim_ORM.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "T_Brick_Normal",
+			"uri": "../kit_textures/T_Brick_Normal.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "T_Brick_BaseColor",
+			"uri": "../kit_textures/T_Brick_BaseColor.png"
+		},
+		{
+			"mimeType": "image/png",
+			"name": "T_Brick_Roughness",
+			"uri": "../kit_textures/T_Brick_Roughness.png"
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 3824,
+			"max": [
+				10.5,
+				2.4000000953674316,
+				3.3499999046325684
+			],
+			"min": [
+				-10.5,
+				-1.7100000381469727,
+				-9.600000381469727
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 3824,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 3824,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5123,
+			"count": 5736,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 4,
+			"componentType": 5126,
+			"count": 4128,
+			"max": [
+				10.5,
+				2.5399999618530273,
+				3.3499999046325684
+			],
+			"min": [
+				-10.5,
+				-0.4320697784423828,
+				-9.699999809265137
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 5,
+			"componentType": 5126,
+			"count": 4128,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 6,
+			"componentType": 5126,
+			"count": 4128,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 7,
+			"componentType": 5123,
+			"count": 6180,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 8,
+			"componentType": 5126,
+			"count": 592,
+			"max": [
+				10.5,
+				1.7000000476837158,
+				2.5999999046325684
+			],
+			"min": [
+				-10.5,
+				0,
+				-9.600000381469727
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 9,
+			"componentType": 5126,
+			"count": 592,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 10,
+			"componentType": 5126,
+			"count": 592,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 11,
+			"componentType": 5123,
+			"count": 888,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 12,
+			"componentType": 5126,
+			"count": 102,
+			"max": [
+				10.5,
+				1.7000000476837158,
+				2.5999999046325684
+			],
+			"min": [
+				-10.5,
+				0,
+				-2.5999999046325684
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 13,
+			"componentType": 5126,
+			"count": 102,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 14,
+			"componentType": 5123,
+			"count": 180,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 15,
+			"componentType": 5126,
+			"count": 24,
+			"max": [
+				10.5,
+				2.9000000953674316,
+				2.700000047683716
+			],
+			"min": [
+				-10.5,
+				-0.6000000238418579,
+				2.299999952316284
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 16,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 17,
+			"componentType": 5123,
+			"count": 36,
+			"type": "SCALAR"
+		},
+		{
+			"bufferView": 18,
+			"componentType": 5126,
+			"count": 24,
+			"max": [
+				-3.049999952316284,
+				2.9000000953674316,
+				-2.299999952316284
+			],
+			"min": [
+				-10.5,
+				-0.6000000238418579,
+				-2.700000047683716
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 19,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 20,
+			"componentType": 5126,
+			"count": 24,
+			"max": [
+				10.5,
+				2.9000000953674316,
+				-2.299999952316284
+			],
+			"min": [
+				3.049999952316284,
+				-0.6000000238418579,
+				-2.700000047683716
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 21,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 22,
+			"componentType": 5126,
+			"count": 24,
+			"max": [
+				3.4000000953674316,
+				1.690000057220459,
+				-2.5999999046325684
+			],
+			"min": [
+				-3.4000000953674316,
+				-1.7000000476837158,
+				-9.600000381469727
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 23,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteLength": 45888,
+			"byteOffset": 0,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 45888,
+			"byteOffset": 45888,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 30592,
+			"byteOffset": 91776,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 11472,
+			"byteOffset": 122368,
+			"target": 34963
+		},
+		{
+			"buffer": 0,
+			"byteLength": 49536,
+			"byteOffset": 133840,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 49536,
+			"byteOffset": 183376,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 33024,
+			"byteOffset": 232912,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 12360,
+			"byteOffset": 265936,
+			"target": 34963
+		},
+		{
+			"buffer": 0,
+			"byteLength": 7104,
+			"byteOffset": 278296,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 7104,
+			"byteOffset": 285400,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 4736,
+			"byteOffset": 292504,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 1776,
+			"byteOffset": 297240,
+			"target": 34963
+		},
+		{
+			"buffer": 0,
+			"byteLength": 1224,
+			"byteOffset": 299016,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 1224,
+			"byteOffset": 300240,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 360,
+			"byteOffset": 301464,
+			"target": 34963
+		},
+		{
+			"buffer": 0,
+			"byteLength": 288,
+			"byteOffset": 301824,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 288,
+			"byteOffset": 302112,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 72,
+			"byteOffset": 302400,
+			"target": 34963
+		},
+		{
+			"buffer": 0,
+			"byteLength": 288,
+			"byteOffset": 302472,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 288,
+			"byteOffset": 302760,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 288,
+			"byteOffset": 303048,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 288,
+			"byteOffset": 303336,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 288,
+			"byteOffset": 303624,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 288,
+			"byteOffset": 303912,
+			"target": 34962
+		}
+	],
+	"samplers": [
+		{
+			"magFilter": 9729,
+			"minFilter": 9987
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 304200,
+			"uri": "S_millbridge.bin"
+		}
+	]
+}

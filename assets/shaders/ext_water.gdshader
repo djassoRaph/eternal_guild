@@ -11,8 +11,13 @@ uniform vec2 flow = vec2(0.0, 0.35);
 
 varying vec3 world_pos;
 
+// whole-number hash (Town v2): the sin() one broke into hard squares away from the middle of the map
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	ivec2 i = ivec2(floor(p * 16.0 + 0.5));
+	uint n = uint(i.x) * 1597334677u ^ uint(i.y) * 3812015801u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	n = (n ^ (n >> 13u)) * 3266489917u;
+	return float(n ^ (n >> 16u)) / 4294967295.0;
 }
 
 float noise(vec2 p) {
@@ -31,8 +36,8 @@ void fragment() {
 	float n1 = noise(p * vec2(0.9, 0.35) - flow * TIME);
 	float n2 = noise(p * vec2(2.3, 0.8) - flow * TIME * 1.7 + 4.0);
 	vec3 c = mix(deep, shallow, n1 * 0.7);
-	float ripple = smoothstep(0.72, 0.8, n2) * (1.0 - smoothstep(0.8, 0.9, n2));
-	c = mix(c, ripple_light, ripple * 0.28);
+	float ripple = smoothstep(0.70, 0.84, noise(p * vec2(3.1, 0.42) - flow * TIME * 1.4 + 11.0));
+	c = mix(c, ripple_light, ripple * 0.20);
 	ALBEDO = c;
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.7;

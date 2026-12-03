@@ -1,16 +1,18 @@
 {
  "asset": {
   "version": "2.0",
-  "generator": "tools/exterior/gen_town.py (Story 25.35)",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
   "extras": {
-   "bin_md5": "9b4083d1747eaa205c5d8119b7ebd416"
+   "bin_md5": "be54fb012bed5291a401d50cde184fca"
   }
  },
  "scene": 0,
  "scenes": [
   {
    "nodes": [
-    0
+    0,
+    1,
+    2
    ]
   }
  ],
@@ -18,21 +20,14 @@
   {
    "name": "terrain_paths",
    "mesh": 0
-  }
- ],
- "materials": [
+  },
   {
-   "name": "town_street",
-   "pbrMetallicRoughness": {
-    "baseColorFactor": [
-     0.42,
-     0.38,
-     0.34,
-     1.0
-    ],
-    "metallicFactor": 0.0,
-    "roughnessFactor": 1.0
-   }
+   "name": "terrain_dirt",
+   "mesh": 1
+  },
+  {
+   "name": "terrain_track",
+   "mesh": 2
   }
  ],
  "meshes": [
@@ -49,37 +44,135 @@
      "material": 0
     }
    ]
+  },
+  {
+   "name": "terrain_dirt",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "terrain_track",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 11,
+     "material": 1
+    }
+   ]
   }
  ],
- "buffers": [
+ "materials": [
   {
-   "uri": "a6_town_streets.bin",
-   "byteLength": 13696
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.42,
+     0.38,
+     0.34,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "name": "cobble"
+  },
+  {
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.34,
+     0.26,
+     0.18,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "name": "dirt"
   }
  ],
  "bufferViews": [
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 3768,
+   "byteLength": 35004,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3768,
-   "byteLength": 3768,
+   "byteOffset": 35004,
+   "byteLength": 35004,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 7536,
-   "byteLength": 2512,
+   "byteOffset": 70008,
+   "byteLength": 23336,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 10048,
-   "byteLength": 3648,
+   "byteOffset": 93344,
+   "byteLength": 62592,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 155936,
+   "byteLength": 68892,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 224828,
+   "byteLength": 68892,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 293720,
+   "byteLength": 45928,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 339648,
+   "byteLength": 119880,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 459528,
+   "byteLength": 40152,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 499680,
+   "byteLength": 40152,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 539832,
+   "byteLength": 26768,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 566600,
+   "byteLength": 68592,
    "target": 34963
   }
  ],
@@ -87,36 +180,140 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 314,
+   "count": 2917,
    "type": "VEC3",
    "min": [
-    16.1,
-    -2.96,
-    -24.51308354077845
+    -20.96036148071289,
+    -3.3299760818481445,
+    -8.0
    ],
    "max": [
-    43.64442206556868,
-    -2.96,
-    44.508484692660886
+    142.13331604003906,
+    0.06499999761581421,
+    16.0
    ]
   },
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 314,
-   "type": "VEC3"
+   "count": 2917,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "max": [
+    0.0,
+    1.0,
+    0.0
+   ]
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 314,
+   "count": 2917,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5125,
-   "count": 912,
+   "count": 15648,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 5741,
+   "type": "VEC3",
+   "min": [
+    15.62549114227295,
+    -3.2151174545288086,
+    -56.34209060668945
+   ],
+   "max": [
+    83.49870300292969,
+    -0.003431414719671011,
+    62.45344543457031
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 5741,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "max": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 5741,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5125,
+   "count": 29970,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 3346,
+   "type": "VEC3",
+   "min": [
+    -62.883888244628906,
+    -3.240657329559326,
+    -54.03828430175781
+   ],
+   "max": [
+    64.08257293701172,
+    8.039999961853027,
+    66.51837158203125
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 3346,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "max": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 3346,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5125,
+   "count": 17148,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "a6_town_streets.bin",
+   "byteLength": 635192
   }
  ]
 }

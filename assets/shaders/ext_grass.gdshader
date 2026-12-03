@@ -16,8 +16,13 @@ uniform float flower_density = 0.05;
 varying vec3 world_pos;
 varying vec3 world_nrm;
 
+// whole-number hash (Town v2): the sin() one broke into hard squares away from the middle of the map
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	ivec2 i = ivec2(floor(p * 16.0 + 0.5));
+	uint n = uint(i.x) * 1597334677u ^ uint(i.y) * 3812015801u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	n = (n ^ (n >> 13u)) * 3266489917u;
+	return float(n ^ (n >> 16u)) / 4294967295.0;
 }
 
 float noise(vec2 p) {

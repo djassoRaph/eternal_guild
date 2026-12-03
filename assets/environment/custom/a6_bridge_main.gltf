@@ -1,0 +1,328 @@
+{
+ "asset": {
+  "generator": "tools/exterior/terrain_v2.py (a6_bridge stretched)",
+  "version": "2.0",
+  "extras": {
+   "bin_md5": "9e1c9a8c007c1c2405f345b321d9c6a6"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    4
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "bridge"
+  },
+  {
+   "mesh": 1,
+   "name": "bridge_deck_col-colonly"
+  },
+  {
+   "mesh": 2,
+   "name": "bridge_rail_n-convcolonly"
+  },
+  {
+   "mesh": 3,
+   "name": "bridge_rail_s-convcolonly"
+  },
+  {
+   "children": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "name": "a6_bridge_main"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "kaykit_atlas_mat",
+   "pbrMetallicRoughness": {
+    "baseColorTexture": {
+     "index": 0
+    },
+    "metallicFactor": 0,
+    "baseColorFactor": [
+     0.33,
+     0.36,
+     0.36,
+     1.0
+    ]
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "bridge",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "bridge_deck_col-colonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5
+     },
+     "indices": 6
+    }
+   ]
+  },
+  {
+   "name": "bridge_rail_n-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 7,
+      "NORMAL": 8
+     },
+     "indices": 9
+    }
+   ]
+  },
+  {
+   "name": "bridge_rail_s-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 10,
+      "NORMAL": 11
+     },
+     "indices": 9
+    }
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "sampler": 0,
+   "source": 0
+  }
+ ],
+ "images": [
+  {
+   "mimeType": "image/png",
+   "name": "hexagons_medieval",
+   "uri": "hexagons_medieval.png"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1680,
+   "max": [
+    7.699999809265137,
+    1.3099045753479004,
+    1.9615384340286255
+   ],
+   "min": [
+    -7.699999809265137,
+    -0.8999999761581421,
+    -1.9615384340286255
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1680,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1680,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 2520,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 40,
+   "max": [
+    7.0,
+    0.3499999940395355,
+    1.6999999284744263
+   ],
+   "min": [
+    -7.0,
+    0.0,
+    -1.6999999284744263
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 40,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5123,
+   "count": 60,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 24,
+   "max": [
+    6.199999809265137,
+    1.2999999523162842,
+    -1.5953845977783203
+   ],
+   "min": [
+    -6.199999809265137,
+    -0.10000002384185791,
+    -1.8307690620422363
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 24,
+   "max": [
+    6.199999809265137,
+    1.2999999523162842,
+    1.8307690620422363
+   ],
+   "min": [
+    -6.199999809265137,
+    -0.10000002384185791,
+    1.5953845977783203
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 20160,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 20160,
+   "byteOffset": 20160,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 13440,
+   "byteOffset": 40320,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5040,
+   "byteOffset": 53760,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 480,
+   "byteOffset": 58800,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 480,
+   "byteOffset": 59280,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 120,
+   "byteOffset": 59760,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 59880,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 60168,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 72,
+   "byteOffset": 60456,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 60528,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 60816,
+   "target": 34962
+  }
+ ],
+ "samplers": [
+  {
+   "magFilter": 9728,
+   "minFilter": 9984
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "a6_bridge_main.bin",
+   "byteLength": 61104
+  }
+ ]
+}

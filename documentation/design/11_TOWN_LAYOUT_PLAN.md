@@ -5,6 +5,16 @@ a time (§6). **2026-12-01: the camera is picked ("Perspective") and step 1 is b
 committed 8858e91). The layout questions (§8) are settled the same day: this layout at full size,
 the square moved east, the airship port on the south-east bluff, the fountain kept.**
 
+**2026-12-03: the layout is built** (the ground, river and waterfall, roads, all houses and shops
+re-placed, farms, orchards, fields, a pasture; stand-ins for the ruins and the church stones):
+`tools/exterior/town_v2_plan.py` (the numbers), `terrain_v2.py` (the ground), `gen_town_v2.py` (the
+scene), `tools/blender/village_kit/export_farm.py` and `export_bridge.py` (the new pieces). Run the
+three in that order, then let Godot import. `gen_town.py` is the old town's and must not be re-run.
+**Changed from the plan (Raphael, 2026-12-03):** no plank footbridge and no mill on the bank: the
+**mill bridge**, a wide three-arch stone bridge at (9, -25) with the mill house on its own platform
+beside the road (people walk past it, not through it), its wheel in the east channel, the river
+widened there. Left: the town gate, town hall, church, sawmill, airship port, the real ruins.
+
 Raphael, 2026-11-30: the outdoor town is too cramped; he wants it spread out like a real village
 (four reference images, §2) and a better camera while walking around outside.
 

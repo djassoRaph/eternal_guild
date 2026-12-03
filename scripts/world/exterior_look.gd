@@ -18,6 +18,8 @@ extends Node
 const GRASS_SHADER := preload("res://assets/shaders/ext_grass.gdshader")
 const COBBLE_SHADER := preload("res://assets/shaders/ext_cobble.gdshader")
 const WATER_SHADER := preload("res://assets/shaders/ext_water.gdshader")
+const DIRT_SHADER := preload("res://assets/shaders/ext_dirt.gdshader")
+const FALLS_SHADER := preload("res://assets/shaders/ext_falls.gdshader")
 const BUILDING_SHADER := preload("res://assets/shaders/ext_building.gdshader")
 const KIT_ROOF_SHADER := preload("res://assets/shaders/kit_roof.gdshader")
 const PHASES := ["morning", "day", "dusk", "evening", "late_night", "dawn"]
@@ -30,7 +32,9 @@ const PROPS_NAME := "ExteriorLookProps"
 const TERRAIN_PATH := "Terrain/TerrainMesh"
 ## Story 25.35: the town's street ribbons (a6_town_streets.gltf, mesh terrain_paths) take the same ground pass.
 const STREETS_PATH := "Terrain/Streets"
-const GROUND :={"terrain": "grass", "terrain_paths": "cobble", "terrain_water": "water"}
+## Town v2: the lanes (terrain_dirt), the farm tracks (terrain_track) and the waterfall (terrain_falls).
+const GROUND := {"terrain": "grass", "terrain_paths": "cobble", "terrain_water": "water", "terrain_dirt": "dirt",
+	"terrain_track": "track", "terrain_falls": "falls"}
 const VILLAGE_PATH := "Village"
 const VILLAGE_SKIP := ["Street", "Well", "Fountain"]   # not buildings with windows: no atlas look, no glow
 ## Story 25.35: the kit town. Kit buildings (group KIT_GROUP) skip the KayKit atlas pass; they and the kit forest
@@ -39,6 +43,11 @@ const VILLAGE_SKIP := ["Street", "Well", "Fountain"]   # not buildings with wind
 ## the kit window glass swapped for one shared pane that glows by phase (KIT_WINDOW_ENERGY x the look's windows).
 const KIT_GROUP := &"village_kit"
 const NATURE_GROUP := &"nature_kit"
+## Town v2: the farms' fields, walls and fences (a6_farm_fields.gltf) and the stand-in landmarks: the kit look, but never
+## faded by the camera (the fields are one mesh: its box would always be "in the way").
+const FARM_GROUP := &"farm_kit"
+## The nodes whose children take the kit look.
+const KIT_PARENTS := ["Village", "Farms", "Landmarks", "Forest", "Backdrop", "Terrain"]   # Terrain: the double bridge
 const KIT_SAVED_META := &"exterior_look_kit_saved"
 const KIT_ROOF := "MI_RoundTiles"
 const KIT_WINDOW := "MI_WindowGlass"
@@ -53,6 +62,9 @@ const KIT_TINT := {
 	"MI_Plaster": Color(0.62, 0.60, 0.56), "MI_UnevenBrick": Color(0.64, 0.65, 0.67), "MI_RedBrick": Color(0.40, 0.42, 0.44),
 	"MI_Brick": Color(0.58, 0.58, 0.60), "MI_RockTrim": Color(0.64, 0.65, 0.67), "P_Terracotta": Color(0.70, 0.56, 0.52),
 	"Leaves_Pine": Color(0.78, 0.85, 0.72), "Leaves_NormalTree": Color(0.78, 0.85, 0.72), "Leaves_TwistedTree": Color(0.85, 0.80, 0.78),
+	"F_Straw": Color(0.72, 0.66, 0.54), "F_StrawDark": Color(0.72, 0.66, 0.54), "F_Leaf": Color(0.66, 0.70, 0.55),
+	"F_LeafLight": Color(0.62, 0.66, 0.52), "F_HopCone": Color(0.70, 0.70, 0.52), "F_Cabbage": Color(0.72, 0.76, 0.62),
+	"F_CabbageHeart": Color(0.66, 0.74, 0.56), "F_Leek": Color(0.72, 0.76, 0.60), "kaykit_atlas_mat": Color(0.58, 0.57, 0.56),
 	"Leaves": Color(0.78, 0.85, 0.72), "Grass": Color(0.80, 0.86, 0.74), "Bark_NormalTree": Color(0.75, 0.70, 0.68),
 	"Bark_DeadTree": Color(0.70, 0.68, 0.70), "Bark_TwistedTree": Color(0.72, 0.68, 0.66), "Rocks": Color(0.78, 0.78, 0.82),
 }
@@ -229,7 +241,10 @@ static func ground_material(mesh_name: String) -> ShaderMaterial:
 	if kind == "":
 		return null
 	var m := ShaderMaterial.new()
-	m.shader = {"grass": GRASS_SHADER, "cobble": COBBLE_SHADER, "water": WATER_SHADER}[kind]
+	m.shader = {"grass": GRASS_SHADER, "cobble": COBBLE_SHADER, "water": WATER_SHADER, "dirt": DIRT_SHADER,
+		"track": DIRT_SHADER, "falls": FALLS_SHADER}[kind]
+	if kind == "track":
+		m.set_shader_parameter("track", 1.0)
 	return m
 
 
@@ -284,13 +299,13 @@ static func _building_material(src: Material, cache: Dictionary) -> ShaderMateri
 	return cache[base.albedo_texture]
 
 
-## Story 25.35: put the kit look on (or back off) every kit building (KIT_GROUP) under Village and every kit piece
-## (NATURE_GROUP) under Forest. `cache` holds the material copies (source material [+ roof colour] -> copy) and the
+## Story 25.35: put the kit look on (or back off) every kit building (KIT_GROUP), kit piece (NATURE_GROUP) and farm mesh
+## (FARM_GROUP) under KIT_PARENTS. `cache` holds the material copies (source material [+ roof colour] -> copy) and the
 ## shared window pane, so a re-apply reuses them. Returns {meshes, window}.
 static func apply_kit(world: Node, on: bool, cache: Dictionary) -> Dictionary:
 	var out := {"meshes": 0, "window": null}
 	var kit_nodes := []
-	for parent_path in [VILLAGE_PATH, "Forest"]:
+	for parent_path in KIT_PARENTS:
 		var parent := world.get_node_or_null(parent_path)
 		if parent:
 			kit_nodes.append_array(parent.get_children())
@@ -298,7 +313,7 @@ static func apply_kit(world: Node, on: bool, cache: Dictionary) -> Dictionary:
 	if tavern:
 		kit_nodes.append(tavern)
 	for b in kit_nodes:
-		if not (b.is_in_group(KIT_GROUP) or b.is_in_group(NATURE_GROUP)):   # the Fountain too: the kit look, no glow
+		if not (b.is_in_group(KIT_GROUP) or b.is_in_group(NATURE_GROUP) or b.is_in_group(FARM_GROUP)):   # the Fountain too: the kit look, no glow
 			continue
 		var roof: Color = b.get_meta("roof_tint", KIT_TINT[KIT_ROOF])
 		for mi in b.find_children("*", "MeshInstance3D", true, false):
@@ -574,12 +589,14 @@ func _build_props() -> void:
 	props.name = PROPS_NAME
 	_world.add_child(props)
 	_lamps.clear()
-	for i in BRAZIERS.size():
-		var at = _ground(BRAZIERS[i])
+	var braziers := _spots("braziers", BRAZIERS)
+	for i in braziers.size():
+		var at = _ground(braziers[i])
 		if at != null:
 			props.add_child(_brazier(i, at))
-	for i in LAMP_POSTS.size():
-		var at = _ground(LAMP_POSTS[i])
+	var lamp_posts := _spots("lamp_posts", LAMP_POSTS)
+	for i in lamp_posts.size():
+		var at = _ground(lamp_posts[i])
 		if at != null:
 			props.add_child(_lamp_post(i, at))
 	var tavern := _world.get_node_or_null(TAVERN_PATH) as Node3D
@@ -595,10 +612,18 @@ func _build_props() -> void:
 			if b.has_meta("glow"):   # a kit building: its door (local point, from the layout generator)
 				props.add_child(_glow((b as Node3D).to_global(b.get_meta("glow")), HOUSE_ENERGY, 4.5, false))
 				continue
-			var to_square := (SQUARE_CENTER - Vector2(at.x, at.z)).normalized() * 1.8
+			var square: Vector2 = village.get_meta("square_center", SQUARE_CENTER)
+			var to_square := (square - Vector2(at.x, at.z)).normalized() * 1.8
 			props.add_child(_glow(at + Vector3(to_square.x, 1.3, to_square.y), HOUSE_ENERGY, 4.5, false))
 	props.add_child(_leaves())
 	_apply(applied)
+
+
+## The spots for a kind of prop: the Village node's metadata (gen_town_v2.py writes them with the layout), else `fallback`.
+func _spots(key: String, fallback: Array) -> Array:
+	var village := _world.get_node_or_null(VILLAGE_PATH)
+	var v = village.get_meta(key) if village and village.has_meta(key) else null
+	return Array(v) if v is PackedVector2Array or v is Array else fallback
 
 
 ## The terrain's surface under (x, z), by a ray down that takes only hits under GROUND_ROOT (anything else above it,

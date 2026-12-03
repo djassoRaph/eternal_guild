@@ -56,10 +56,10 @@ const EDGE_SHADER_UIDS := ["uid://dluc7tau70k3i", "uid://uqpthorhne6x"]
 const PLAYER_RADIUS := 0.5   # Player.tscn CapsuleShape3D radius
 # Story 25.29: the exterior terrain (hill, path, stream), bridge, village and forest.
 const TERRAIN_PATH := "res://assets/environment/custom/a6_exterior_terrain.gltf"
-const BRIDGE_PATH := "res://assets/environment/custom/a6_bridge.gltf"
+const BRIDGE_PATH := "res://assets/environment/custom/a6_bridge_main.gltf"   # Town v2: a6_bridge stretched over the wider river
 const HEIGHTFIELD_FIXTURE := "res://test/fixtures/exterior_heightfield.json"
 const PLAYER_MANAGER_PATH := "res://scripts/autoload/PlayerManager.gd"
-const SEATED_GROUPS := ["Village/", "Yard/", "Forest/", "Scatter/", "Props/"]
+const SEATED_GROUPS := ["Village/", "Yard/", "Forest/", "Scatter/", "Farms/", "Landmarks/"]   # not Farms/Fields: one mesh in world space
 const SEATED_ROOT_NODES := ["GuildTavern", "barrel2", "candle_thin_lit_obj", "candle_thin_lit_obj (1)"]
 # Story 25.4: the Hourglass Pillar (B6) at the centre of the round bar, with reveal stages.
 const PILLAR_PATH := "res://assets/environment/custom/b6_hourglass_pillar.gltf"
@@ -1179,11 +1179,14 @@ func test_exterior_world() -> void:
 			buildings.append((ext[k].world as Transform3D).origin)
 		if ext[k].instance == A1_PATH:
 			keep_out.append_array(_convex_rects(A1_PATH, ext[k].world))
-		if key.begins_with("Props/FarmingPlot") and ext[k].props.get("mesh") is Mesh:
-			var plot: AABB = (ext[k].world as Transform3D) * (ext[k].props.mesh as Mesh).get_aabb()
-			keep_out.append([[plot.position.x, plot.end.x], [plot.position.z, plot.end.z]])
-	check(village_boxes >= 7 and keep_out.size() >= village_boxes + 3 + 2,
-		"keep-out footprints: %d village colliders, A1's proxies and the 2 farm plots (%d in all)" % [village_boxes, keep_out.size()])
+	var farm_boxes := 0
+	for k in boxes:
+		if str(k).begins_with("Farms/") and str(k).contains("/Body/"):
+			farm_boxes += 1
+			keep_out.append([boxes[k][0], boxes[k][2]])
+	var fields: Array = hf.get("fields", [])
+	check(village_boxes >= 7 and farm_boxes >= 5 and fields.size() >= 5 and keep_out.size() >= village_boxes + farm_boxes + 3,
+		"keep-out footprints: %d village colliders, %d farm colliders, A1's proxies (%d in all) and %d fields" % [village_boxes, farm_boxes, keep_out.size(), fields.size()])
 	var stream_ok: bool = hf.get("stream") is Array and hf.stream.size() >= 2
 	check(stream_ok, "heightfield fixture has a stream centre line")
 	var square: Array = hf.get("square", [])
@@ -1192,10 +1195,12 @@ func test_exterior_world() -> void:
 		var n: Dictionary = ext[k]
 		var grouped: bool = SEATED_GROUPS.any(func(g): return key.begins_with(g))
 		var is_placed: bool = n.instance != "" or n.props.has("mesh")
-		if not ((grouped and is_placed and key.count("/") <= 2) or key in SEATED_ROOT_NODES):
+		if key == "Farms/Fields" or not ((grouped and is_placed and key.count("/") <= 2) or key in SEATED_ROOT_NODES):
 			continue
 		var o: Vector3 = (n.world as Transform3D).origin
 		var ground := _hf_height(hf, o.x, o.z)
+		if key == "Village/Watermill":   # the mill house stands on its bridge's platform, over the river
+			ground = (ext["Terrain/MillBridge"].world as Transform3D).origin.y + float(hf.mill_bridge.deck) if ext.has("Terrain/MillBridge") else INF
 		seated += 1
 		# Floating is the bug (shadows detach); a little sinking is fine (the forest sits 0.05 in), but no
 		# more than the AC's 0.12: three trees at the slope foot were 0.13-0.19 under (review 2026-10-03).
@@ -1205,15 +1210,16 @@ func test_exterior_world() -> void:
 			tree_count += 1
 			var o2 := Vector2(o.x, o.z)
 			var on_path := _dist_to_polyline(o2, hf.path) < float(hf.path_half) + 0.3
-			var in_stream := stream_ok and absf(o.x - _hf_stream_x(hf, o.z)) < float(hf.stream_half) + 0.3
+			var in_stream := stream_ok and absf(o.x - _hf_stream_x(hf, o.z)) < _hf_stream_half(hf, o.z) + 0.3
 			var in_footprint: bool = keep_out.any(func(b): return _circle_hits_rect(o2, 0.5, b))
 			var in_square: bool = square.size() == 3 and o2.distance_to(Vector2(square[0], square[1])) < float(square[2])
-			if on_path or in_stream or in_footprint or in_square:
+			var in_field: bool = fields.any(func(poly): return Geometry2D.is_point_in_polygon(o2, PackedVector2Array(poly.map(func(c): return Vector2(c[0], c[1])))))
+			if on_path or in_stream or in_footprint or in_square or in_field:
 				trees_bad.append(key)
 	check(seated >= 50 and floating.is_empty(),
 		"%d placed nodes sit on the terrain (≤ 0.15 m above, ≤ 0.12 m sunk); off: %s" % [seated, floating.slice(0, 4)])
 	check(tree_count >= 100, "the forest has %d trees and rocks" % tree_count)
-	check(trees_bad.is_empty(), "no tree or rock on the path, stream, square, a building, the tavern or a farm plot: %s" % [trees_bad.slice(0, 4)])
+	check(trees_bad.is_empty(), "no tree or rock on the path, stream, square, a building, the tavern or a field: %s" % [trees_bad.slice(0, 4)])
 	check(buildings.size() >= 7, "the village has %d buildings" % buildings.size())
 	# The walls must close the play rectangle (fixture "play": x0, x1, z0, z1) on all four sides and stand
 	# taller than the player, not merely exist (review 2026-10-03).
@@ -1333,7 +1339,15 @@ func _check_exterior_spawn_fallback(play: Array) -> void:
 		"far off the map": Vector3(500.0, 1.0, 500.0),
 		"under the terrain": Vector3(sp.position.x, -60.0, sp.position.z) if sp else Vector3(0, -60, 0),
 	}
-	var good := {"PlayerSpawnPoint": sp.position if sp else Vector3.INF, "the village square": Vector3(17.5, -2.0, 8.0)}
+	# Town v2: an old save can stand where a house is now, or under a new hill
+	var house := world.get_node_or_null("Village/House01") as Node3D
+	var barn := world.get_node_or_null("Farms/Barn") as Node3D
+	if house:
+		bad["inside a house"] = house.position + Vector3(0, 0.6, 0)
+	if barn:
+		bad["inside the barn"] = barn.position + Vector3(0, 0.6, 0)
+	bad["under a hill"] = Vector3(-70.0, 0.0, -60.0)
+	var good := {"PlayerSpawnPoint": sp.position if sp else Vector3.INF, "the village square": Vector3(36.0, -2.0, 9.0), "a lane": Vector3(39.0, -2.4, 40.0)}
 	var wrong := []
 	for label in bad:
 		if pm.spawn_reject_reason(world, bad[label]) == "":
@@ -2782,9 +2796,11 @@ static func _villager_spot_problem(hf: Dictionary, p: Vector2, buildings: Array,
 	var play: Array = hf.play
 	if p.x < float(play[0]) or p.x > float(play[1]) or p.y < float(play[2]) or p.y > float(play[3]):
 		return "outside the play area"
-	var br: Dictionary = hf.get("bridge", {})
-	var on_bridge: bool = not br.is_empty() and p.x >= float(br.x0) and p.x <= float(br.x1) and absf(p.y - float(br.z)) <= float(br.width) / 2.0
-	if not on_bridge and absf(p.x - _hf_stream_x(hf, p.y)) < float(hf.stream_half) + 0.5:
+	var on_bridge := false
+	for br in [hf.get("bridge", {}), hf.get("mill_bridge", {})]:
+		if not br.is_empty() and p.x >= float(br.x0) and p.x <= float(br.x1) and absf(p.y - float(br.z)) <= float(br.width) / 2.0:
+			on_bridge = true
+	if not on_bridge and absf(p.x - _hf_stream_x(hf, p.y)) < _hf_stream_half(hf, p.y) + 0.5:
 		return "in the stream"
 	for b in buildings:   # a building's origin (2.5 m round it), or (Story 25.35) a footprint [[x0, x1], [z0, z1]]
 		if b is Array:
@@ -7276,6 +7292,16 @@ static func _hf_stream_x(hf: Dictionary, z: float) -> float:
 			var t := (z - float(s[k][0])) / maxf(float(s[k + 1][0]) - float(s[k][0]), 0.0001)
 			return lerpf(float(s[k][1]), float(s[k + 1][1]), t)
 	return float(s[0][1]) if z < float(s[0][0]) else float(s[-1][1])
+
+
+## Half the stream's width at z: at least the fixture's one number, wider where a row says so (the mill's water).
+static func _hf_stream_half(hf: Dictionary, z: float) -> float:
+	var s: Array = hf.get("stream", [])
+	var half := float(hf.get("stream_half", 0.0))
+	for row in s:
+		if absf(float(row[0]) - z) <= 1.0 and row.size() > 2:
+			half = maxf(half, float(row[2]))
+	return half
 
 
 static func _dist_to_polyline(p: Vector2, pts: Array) -> float:
@@ -20931,9 +20957,77 @@ const WATER_WHEEL_PATH := "res://scripts/world/water_wheel.gd"
 const EXTERIOR_LOOK_PATH_2535 := "res://scripts/world/exterior_look.gd"
 
 
+## Town v2 (Raphael 2026-12-03: "the houses more spread out, at least the smithy, the pottery, the mill; all that, the
+## farms"): the old town's whole width was 36 m. The smithy, the pottery and the mill now stand far from each other, the
+## houses cover several times the old ground, and there are three farms, each piece with a body that blocks.
+func _check_town_spread(ext: Dictionary) -> void:
+	var at := func(k: String) -> Vector2:
+		var o: Vector3 = (ext[k].world as Transform3D).origin
+		return Vector2(o.x, o.z)
+	var named := ["Village/Smithy", "Village/Pottery", "Village/Watermill"]
+	if not named.all(func(k): return ext.has(k)):
+		check(false, "the smithy, the pottery and the watermill are in the village")
+		return
+	var apart := INF
+	for i in named.size():
+		for j in range(i + 1, named.size()):
+			apart = minf(apart, at.call(named[i]).distance_to(at.call(named[j])))
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var bodiless := []
+	var farm_pieces := 0
+	for k in ext:
+		var key := str(k)
+		if key.begins_with("Village/House") and key.count("/") == 1:
+			lo = lo.min(at.call(key))
+			hi = hi.max(at.call(key))
+		if key.begins_with("Farms/") and key.count("/") == 1 and key != "Farms/Fields":
+			farm_pieces += 1
+			if not (ext.has(key + "/Body/CollisionShape3D") and "village_kit" in ext[k].groups):
+				bodiless.append(key)
+	var span := hi - lo
+	check(apart >= 24.0 and span.x >= 70.0 and span.y >= 80.0, "the town is spread out: smithy, pottery and mill at least %.0f m apart, houses over %.0f x %.0f m" % [apart, span.x, span.y])
+	check(["Farms/Barn", "Farms/CartShed", "Farms/Garden", "Farms/HopYard1"].all(func(k): return ext.has(k)) and farm_pieces >= 12 and bodiless.is_empty(),
+		"the farms: %d pieces, each in village_kit with a body (off: %s)" % [farm_pieces, bodiless.slice(0, 4)])
+	check(ext.has("Farms/Fields") and "farm_kit" in ext["Farms/Fields"].groups and not "village_kit" in ext["Farms/Fields"].groups,
+		"the fields take the kit look but the camera never fades them")
+
+
+## Town v2, the mill bridge (Raphael 2026-12-03: "a house on the bridge with the mill thing", "we need the space to let
+## people walk past the house not inside"): the mill house stands on the bridge's platform with its walls against the
+## road, its wheel's foot in the water; from the house and its crates to the far parapet there are >= 3 m of road.
+func _check_mill_bridge(ext: Dictionary) -> void:
+	var hf = _read_json(HEIGHTFIELD_FIXTURE)
+	var ok: bool = hf is Dictionary and hf.has("mill_bridge") and ext.has("Terrain/MillBridge") and ext.has("Village/Watermill")
+	check(ok and str(ext["Terrain/MillBridge"].instance) == TOWN_KIT_DIR + "S_millbridge.gltf"
+		and str(ext["Village/Watermill"].instance) == TOWN_KIT_DIR + "S_millhouse.gltf", "the mill house and its bridge are in the town")
+	if not ok:
+		return
+	var mb: Dictionary = hf.mill_bridge
+	var bridge := (ext["Terrain/MillBridge"].world as Transform3D).origin
+	var house := (ext["Village/Watermill"].world as Transform3D)
+	check(absf(bridge.x - (float(mb.x0) + float(mb.x1)) / 2.0) < 0.01 and absf(bridge.z - float(mb.z)) < 0.01 and house.basis.z.z > 0.99,
+		"the bridge is where the fixture says, the mill's door faces the road")
+	var boxes := _scene_box_collider_aabbs(EXTERIOR_SCENE_PATH)
+	var front := -INF
+	for k in boxes:
+		if str(k).begins_with("Village/Watermill/Body/"):
+			front = maxf(front, float(boxes[k][2][1]))
+	var parapet := float(mb.z) + float(mb.width) / 2.0 - 0.3
+	check(front < parapet - 3.0, "people walk past the mill: %.1f m of road between its crates and the parapet (>= 3)" % (parapet - front))
+	var scene := load(TOWN_KIT_DIR + "S_millbridge.gltf") as PackedScene
+	var b: Node3D = scene.instantiate() if scene else null
+	var bodies := []
+	if b:
+		for n in b.find_children("*", "CollisionShape3D", true, false):
+			bodies.append(str(n.get_parent().name))
+		b.free()
+	check(bodies.size() >= 5, "the mill bridge carries its deck, its parapets and the platform as colliders %s" % [bodies])
+
+
 func test_town_kit() -> void:
 	print("[Test 72] The kit town (Story 25.35)")
-	for f in ["S_smithy", "S_pottery", "S_watermill", "S_fountain", "H01", "H05", "H12"]:
+	for f in ["S_smithy", "S_pottery", "S_watermill", "S_millhouse", "S_millbridge", "S_fountain", "H01", "H05", "H12"]:
 		check(ResourceLoader.exists(TOWN_KIT_DIR + f + ".gltf"), "kit building %s exists" % f)
 	for f in ["Pine_1", "CommonTree_1", "DeadTree_1", "Rock_Medium_1", "Bush_Common"]:
 		check(ResourceLoader.exists(NATURE_KIT_DIR + f + ".gltf"), "nature piece %s exists" % f)
@@ -20962,7 +21056,9 @@ func test_town_kit() -> void:
 				problems.append(key + " lacks roof_tint / glow")
 	for n in ["Village/Watermill", "Village/Smithy", "Village/Pottery", "Village/Fountain"]:
 		check(n in kit, "%s is a kit building" % n)
-	check(houses >= 12, "the town has %d kit houses (>= 12)" % houses)
+	check(houses >= 24, "the town has %d kit houses (>= 24)" % houses)
+	_check_town_spread(ext)
+	_check_mill_bridge(ext)
 	check(problems.is_empty(), "every kit building: in village_kit, a box collider, houses with roof and glow %s" % [problems.slice(0, 4)])
 	check(ext.has("Village/Watermill") and ext["Village/Watermill"].props.get("script") == load(WATER_WHEEL_PATH),
 		"the watermill carries water_wheel.gd")
@@ -20978,7 +21074,7 @@ func test_town_kit() -> void:
 	check(forest >= 300 and stray.is_empty(), "the forest: %d nature-kit pieces, each in nature_kit with a body (off: %s)" % [forest, stray.slice(0, 4)])
 
 	# the assets themselves: the wheel is its own node, the streets' mesh is named for the cobble look
-	var mill_scene := load(TOWN_KIT_DIR + "S_watermill.gltf") as PackedScene
+	var mill_scene := load(TOWN_KIT_DIR + "S_millhouse.gltf") as PackedScene
 	var mill: Node3D = mill_scene.instantiate() if mill_scene else null
 	var wheel: Node3D = mill.find_child("Wheel", true, false) as Node3D if mill else null
 	check(wheel != null, "the watermill's wheel is its own node")
@@ -20994,7 +21090,11 @@ func test_town_kit() -> void:
 		mill.free()
 	var streets_scene := load(TOWN_STREETS_PATH) as PackedScene
 	var streets: Node = streets_scene.instantiate() if streets_scene else null
-	check(streets != null and streets.find_child("terrain_paths", true, false) is MeshInstance3D, "the streets' mesh is terrain_paths (the cobble look)")
+	var street_kinds := ["terrain_paths", "terrain_dirt", "terrain_track"].filter(func(n): return streets != null and streets.find_child(n, true, false) is MeshInstance3D)
+	check(street_kinds.size() == 3, "the streets: cobble roads, dirt lanes and farm tracks %s" % [street_kinds])
+	var XLG = load(EXTERIOR_LOOK_PATH_2535)
+	check(["terrain", "terrain_paths", "terrain_water", "terrain_dirt", "terrain_track", "terrain_falls"].all(func(n): return XLG.ground_material(n) is ShaderMaterial),
+		"the look has a material for each ground mesh (grass, cobble, water, dirt, track, falls)")
 	if streets:
 		streets.free()
 

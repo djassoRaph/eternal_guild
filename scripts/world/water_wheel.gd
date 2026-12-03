@@ -1,6 +1,6 @@
-# water_wheel.gd — Story 25.35: the watermill's wheel turns. Put on the watermill (village_kit/S_watermill.gltf): it
-# finds the child "Wheel" (its origin on the axle, the axle along local X) and turns it at turns_per_minute, the top of
-# the wheel moving downstream. Loaded by path: no class_name.
+# water_wheel.gd — Story 25.35: the watermill's wheel turns. Put on the watermill (village_kit/S_millhouse.gltf): it
+# finds the child "Wheel" (its origin on the axle, the axle along local X) and turns it at turns_per_minute, its foot in
+# the water moving toward local +Z (downstream, the mill house facing south). Loaded by path: no class_name.
 extends Node3D
 
 @export var turns_per_minute := 5.0

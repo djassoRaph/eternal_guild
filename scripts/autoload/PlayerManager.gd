@@ -259,8 +259,9 @@ func _find_spawn_point(root: Node) -> Node3D:
 
 
 ## Why `pos` (a world position) can't be used as a spawn in this scene, or "" if it can. Reads the
-## scene's own geometry: the "Bounds" walls (box colliders round the play area) and the "Terrain"
-## meshes. A scene without them accepts any position. Static so the failsafe suite can call it.
+## scene's own geometry: the "Bounds" walls (box colliders round the play area), the "Terrain" meshes and
+## collider, and the bodies of the buildings (Town v2: a save from before the town spread out can stand where a
+## house is now, or under a hill). A scene without them accepts any position. Static so the failsafe suite can call it.
 static func spawn_reject_reason(scene_root: Node, pos: Vector3) -> String:
 	var bounds := scene_root.get_node_or_null("Bounds")
 	if bounds:
@@ -288,7 +289,50 @@ static func spawn_reject_reason(scene_root: Node, pos: Vector3) -> String:
 				return "off the terrain"
 			if pos.y < ground.position.y:
 				return "under the terrain"
+			if pos.y < _terrain_height(scene_root, terrain, pos) - SPAWN_SINK:
+				return "under the ground"
+	for parent_name in ["Village", "Farms", "Landmarks"]:
+		var parent := scene_root.get_node_or_null(parent_name)
+		if parent == null:
+			continue
+		for c in parent.find_children("*", "CollisionShape3D", true, false):
+			var box := (c as CollisionShape3D).shape as BoxShape3D
+			if box == null:
+				continue
+			var local: Vector3 = _to_root(scene_root, c).affine_inverse() * pos
+			if absf(local.x) < box.size.x * 0.5 and absf(local.z) < box.size.z * 0.5 and absf(local.y) < box.size.y * 0.5 + 0.5:
+				return "inside a building"
 	return ""
+
+
+const SPAWN_SINK := 0.4   # a saved spot may be this far under the ground (the feet's own margin) and still be fine
+
+
+## The terrain collider's height under `pos` (XZ), or -INF when nothing is there.
+static func _terrain_height(scene_root: Node, terrain: Node, pos: Vector3) -> float:
+	var best := -INF
+	for c in terrain.find_children("*", "CollisionShape3D", true, false):
+		var tri := (c as CollisionShape3D).shape as ConcavePolygonShape3D
+		if tri == null:
+			continue
+		var xf := _to_root(scene_root, c)
+		var p: Vector3 = xf.affine_inverse() * pos
+		var f := tri.get_faces()
+		for i in range(0, f.size(), 3):
+			var a := f[i]
+			var b := f[i + 1]
+			var d := f[i + 2]
+			if (p.x < a.x and p.x < b.x and p.x < d.x) or (p.x > a.x and p.x > b.x and p.x > d.x) \
+					or (p.z < a.z and p.z < b.z and p.z < d.z) or (p.z > a.z and p.z > b.z and p.z > d.z):
+				continue
+			var det := (b.z - d.z) * (a.x - d.x) + (d.x - b.x) * (a.z - d.z)
+			if absf(det) < 1e-9:
+				continue
+			var u := ((b.z - d.z) * (p.x - d.x) + (d.x - b.x) * (p.z - d.z)) / det
+			var v := ((d.z - a.z) * (p.x - d.x) + (a.x - d.x) * (p.z - d.z)) / det
+			if u >= -0.001 and v >= -0.001 and u + v <= 1.001:
+				best = maxf(best, (xf * Vector3(p.x, u * a.y + v * b.y + (1.0 - u - v) * d.y, p.z)).y)
+	return best
 
 
 static func _xz_inside(box: AABB, p: Vector3) -> bool:
