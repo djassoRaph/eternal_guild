@@ -759,6 +759,7 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - Raphael: "the inside and outside passage doesn't make sense, the door is on the left; should be on the right". The door, its ramp, colliders and way out are in the hall's east wall (x 15, z 1.2): inside east is outside east. The south wall is whole; navmesh re-baked. The patrons', staff's, Bard's, messenger's and visitors' points moved with it, as did two worn lanes and one lantern. Coming in from the town you land inside the door; a save standing on the old south porch falls back to the hall's spawn point.
 - The planks outside became a yard ("some sort of grass ground", "it's stone ground"): grass and the town's cobbles, a stone step, kit plants, a lamp post, daylight by phase. `tools/tavern/gen_hall_yard.py` -> `hall_yard.gltf`, `scenes/game/HallYard.tscn`, `scripts/game/hall_yard.gd`. Invisible edges keep the player on it. The key that floated in the hall is gone.
 - Walked with the real player, a patron and the Bard, both ways; suite 2136 pass / 0 fail. Open: a kitchen with a chimney (his idea, not designed); where the upgrades' wing grows (14_TAVERN_UPGRADES §8).
+- The hall's window light ("weird"): the panes were painted as plaster, the two walls' beams crossed, one came out of the stage's curtain. Now three real leaded windows (glass, glow), soft shafts along one sun and a window-shaped patch on the floor; blue by night. `tools/tavern/gen_window_light.py` writes the textures and MainTavern's WindowLights.
 
 ## Installed Plugins
 

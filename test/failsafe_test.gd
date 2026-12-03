@@ -8527,7 +8527,7 @@ func test_light_and_mood() -> void:
 		if pr.get("visible", true) or pr.get("shadow_enabled", false) or float(pr.get("metadata/base_energy", 0.0)) <= 0.0 \
 				or (e[1].groups.has("tavern_candle") and float(pr.get("omni_range", 9)) > 3.5):
 			lbad.append(e[0])
-	check(cn.size() >= 6 and wn.size() >= 4 and lbad.is_empty(),
+	check(cn.size() >= 6 and wn.size() >= 3 and lbad.is_empty(),
 		"%d candle/torch lights (board sconces, torches, the thin candle) and %d window lights: saved hidden, unshadowed, a base_energy, candles' range <= 3.5 m (wrong: %s)" % [cn.size(), wn.size(), lbad])
 	var tln: Dictionary = tav.get(TAVERN_ENV + "TavernLighting", {})
 	check(tln.get("props", {}).get("script") is GDScript and (tln.props.script as GDScript).resource_path == TAVERN_LIGHTING_SCRIPT, "MainTavern runs TavernLighting under its Environment")
@@ -8547,6 +8547,25 @@ func test_light_and_mood() -> void:
 				or (cm as StandardMaterial3D).blend_mode != BaseMaterial3D.BLEND_MODE_ADD or (cm as StandardMaterial3D).render_priority < 1:
 			card_bad.append(k)
 	check(cards.size() >= 4 and card_bad.is_empty(), "%d window light cards (fog shafts rejected by the spike): saved hidden, additive, unshaded, render_priority >= 1, no shadow; roughness 0 at runtime (wrong: %s)" % [cards.size(), card_bad])
+	# 2026-12-03 (he called the light "weird"): one sun for the whole hall, a lit pane at every window that shines, and no
+	# light at the window behind the stage's curtain (tools/tavern/gen_window_light.py)
+	var rays := []
+	var lit := 0
+	for k in tav:
+		var kn := str(k)
+		if not kn.begins_with(TAVERN_ENV + "WindowLights/"):
+			continue
+		var wt: Transform3D = tav[k].props.get("transform", Transform3D.IDENTITY)
+		var leaf := kn.get_file()
+		if leaf.begins_with("Shaft"):
+			rays.append(-wt.basis.y.normalized())
+		elif leaf.begins_with("Window"):
+			rays.append(-wt.basis.z.normalized())
+			var side := leaf.trim_prefix("Window")
+			lit += int(tav.has(TAVERN_ENV + "WindowLights/Glass" + side) and tav.has(TAVERN_ENV + "WindowLights/Glow" + side) and tav.has(TAVERN_ENV + "WindowLights/Patch" + side))
+	var one_sun: bool = rays.size() >= 12 and rays.all(func(d): return (d as Vector3).distance_to(rays[0]) < 0.01) and (rays[0] as Vector3).y < -0.3
+	var curtained: bool = cards.any(func(k): return (tav[k].props.get("transform", Transform3D.IDENTITY) as Transform3D).origin.z > -6.0)
+	check(one_sun and lit == 3 and not curtained, "the hall's window light: %d shafts and lights all along one sun (%s), %d windows with glass, a glow and a floor patch, none behind the stage's curtain" % [rays.size(), one_sun, lit])
 	# LookDev follows the hall's mood (LM-12): "today" changes nothing; a moody mood moves its ambient, sun and fills
 	var ld: Node = (load("res://scenes/dev/LookDev.tscn") as PackedScene).instantiate()
 	root.add_child(ld)

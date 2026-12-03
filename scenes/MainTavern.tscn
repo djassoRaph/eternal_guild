@@ -1,4 +1,4 @@
-[gd_scene load_steps=101 format=3 uid="uid://c27e75reyl3re"]
+[gd_scene load_steps=107 format=3 uid="uid://c27e75reyl3re"]
 
 [ext_resource type="Script" uid="uid://c1rafdi8kg21d" path="res://scripts/game/main_tavern.gd" id="1_0nrlt"]
 [ext_resource type="Script" uid="uid://c8juuxi6e6yrg" path="res://scripts/world/exit_zone_interior.gd" id="4_xtcff"]
@@ -46,7 +46,6 @@
 [ext_resource type="PackedScene" path="res://scenes/game/TheCat.tscn" id="s2515_cat"]
 [ext_resource type="PackedScene" path="res://scenes/game/FloorRuneCue.tscn" id="s2523_cue"]
 [ext_resource type="Script" uid="uid://8g1fspqsu6bv" path="res://scripts/game/tavern_lighting.gd" id="s2523_light"]
-
 [ext_resource type="PackedScene" path="res://scenes/game/GuildDais.tscn" id="t1_dais"]
 [ext_resource type="PackedScene" path="res://scenes/game/HallYard.tscn" id="door_yard"]
 [ext_resource type="PackedScene" path="res://scenes/game/BardStage.tscn" id="t1_stage"]
@@ -56,6 +55,49 @@
 [ext_resource type="PackedScene" path="res://scenes/game/tavern/RoundTable.tscn" id="t1_table"]
 [ext_resource type="Script" path="res://scripts/ui/hud_top_bar.gd" id="hud_top_bar"]
 [ext_resource type="Script" path="res://scripts/ui/ledger_scroll.gd" id="hud_ledger"]
+[ext_resource type="Texture2D" path="res://assets/environment/window_light/window_glass.png" id="winlight_glass"]
+[ext_resource type="Texture2D" path="res://assets/environment/window_light/window_glow.png" id="winlight_glow"]
+[ext_resource type="Texture2D" path="res://assets/environment/window_light/window_shaft.png" id="winlight_shaft"]
+[ext_resource type="Texture2D" path="res://assets/environment/window_light/window_patch.png" id="winlight_patch"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_winlight"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_winlight_glow"]
+render_priority = 1
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.95, 0.85, 0.35)
+albedo_texture = ExtResource("winlight_glow")
+texture_repeat = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_winlight_shaft"]
+render_priority = 1
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.95, 0.85, 0.35)
+albedo_texture = ExtResource("winlight_shaft")
+texture_repeat = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_winlight_patch"]
+render_priority = 1
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.95, 0.85, 0.35)
+albedo_texture = ExtResource("winlight_patch")
+texture_repeat = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_winlight_glass"]
+cull_mode = 2
+shading_mode = 0
+albedo_texture = ExtResource("winlight_glass")
+texture_repeat = false
+
 [sub_resource type="NavigationMesh" id="NavigationMesh_g0upg"]
 vertices = PackedVector3Array(7.3, 0.967687, -17.3053, 7.55, 0.967687, -16.5553, 8.05, 0.967687, -16.5553, 8.3, 0.967687, -17.3053, 14.3, 0.967687, -18.5553, -4.2, 2.46769, -18.5553, -1.7, 1.21769, -18.3053, -1.35385, 0.967687, -18.5553, -4.2, 2.46769, -18.0553, 4.3, 0.967687, -14.5553, 6.05, 0.967687, -15.5553, 6.3, 0.967687, -17.3053, -1.7, 0.967687, -17.3053, 9.05, 0.967687, -17.3053, 9.3, 0.967687, -15.5553, 11.05, 0.967687, -14.5553, 14.3, 0.967687, -14.5553, -4.2, 0.967687, -16.8053, -4.2, 0.967687, -14.5553, 7.3, 0.467687, -11.8053, 7.8, 0.467687, -10.0553, 8.05, 0.467687, -11.5553, 9.05, 0.467687, -11.8053, 9.05, 0.967687, -15.0553, 6.3, 0.967687, -15.0553, 4.3, 0.717687, -13.5553, 5.8, 0.467687, -11.5553, 4.8, 0.467687, -10.5553, 11.05, 0.717687, -13.3053, 10.8, 0.467687, -10.5553, 11.3, 0.467687, -8.05526, 14.3, 0.467687, -8.05526, 14.3, 0.467687, -13.5553, -1.2, 0.467687, -4.80526, -1.2, 0.467687, -3.80526, -0.700001, 0.467687, -3.80526, -0.450001, 0.467687, -5.80526, -0.700001, 0.467687, -1.30526, -0.700001, 0.467687, -1.05526, -0.200001, 0.467687, -0.305258, 0.549999, 0.467687, -1.05526, 0.549999, 0.467687, -1.30526, -0.200001, 0.467687, -2.05526, -4.2, 0.467687, 3.69474, -3.2, 0.467687, 2.94474, -3.7, 0.467687, 2.44474, -4.2, 0.467687, -6.55526, -3.7, 0.717687, -3.80526, -3.7, 0.467687, -4.80526, -2.45, 0.717687, -1.80526, -2.45, 0.467687, -3.05526, -3.2, 0.717687, -3.05526, 2.05, 0.467687, -1.05526, 2.05, 0.467687, -1.30526, 4.05, 0.467687, -9.05526, -3.7, 0.717687, 1.19474, -3.2, 0.467687, -7.55526, -3.7, 0.467687, -6.55526, -2.95, 0.467687, -5.55526, -1.7, 0.467687, -1.30526, -1.95, 0.467687, -1.05526, -2.45, 0.717687, -0.555258, -1.95, 0.467687, -5.55526, -0.700001, 0.467687, 1.44474, -1.2, 0.467687, 1.44474, -1.7, 0.467687, 2.94474, -0.700001, 0.467687, 3.19474, 1.05, 0.467687, -5.80526, -4.2, 0.467687, -13.5553, -3.2, 0.467687, -10.8053, 1.3, 0.467687, 3.69474, 1.05, 0.467687, 3.44474, -2.45, 0.467687, 0.694742, -4.2, 0.467687, -11.0553, 1.55, 0.467687, -5.05526, 4.55, 0.467687, -6.05526, 1.55, 0.467687, 2.94474, 2.55, 0.467687, -1.80526, 2.55, 0.467687, -0.555258, 6.05, 0.467687, -4.80526, 14.3, 0.467687, 3.69474, 14.55, 0.467687, 1.69474, 14.3, 0.467687, 0.444742, 2.55, 0.467687, 0.694742, 1.05, 0.467687, 1.19474, 1.55, 0.467687, 1.69474, 1.05, 0.467687, -3.55526, 2.55, 0.467687, -3.05526, 11.3, 0.467687, -6.80526, 15.8, 0.217687, 1.94474, 15.8, -0.0323131, 3.69474, 18.55, -0.0323131, 3.69474, 18.55, -0.0323131, -1.05526, 15.8, -0.0323131, -1.05526, 15.55, 0.217687, 0.694742, 10.55, 0.467687, -5.55526, 8.8, 0.467687, -4.55526)
 polygons = [PackedInt32Array(1, 0, 2), PackedInt32Array(2, 0, 3), PackedInt32Array(5, 7, 6), PackedInt32Array(6, 7, 4), PackedInt32Array(6, 8, 5), PackedInt32Array(10, 9, 11), PackedInt32Array(11, 9, 12), PackedInt32Array(11, 12, 6), PackedInt32Array(14, 13, 15), PackedInt32Array(15, 13, 16), PackedInt32Array(16, 13, 4), PackedInt32Array(17, 12, 18), PackedInt32Array(18, 12, 9), PackedInt32Array(4, 3, 0), PackedInt32Array(0, 11, 4), PackedInt32Array(4, 11, 6), PackedInt32Array(4, 13, 3), PackedInt32Array(21, 20, 19), PackedInt32Array(22, 21, 19), PackedInt32Array(23, 14, 15), PackedInt32Array(10, 24, 9), PackedInt32Array(9, 24, 25), PackedInt32Array(25, 24, 26), PackedInt32Array(26, 24, 19), PackedInt32Array(26, 27, 25), PackedInt32Array(29, 22, 28), PackedInt32Array(15, 28, 23), PackedInt32Array(23, 28, 22), PackedInt32Array(23, 22, 19), PackedInt32Array(23, 19, 24), PackedInt32Array(30, 29, 31), PackedInt32Array(31, 29, 28), PackedInt32Array(31, 28, 32), PackedInt32Array(34, 33, 35), PackedInt32Array(35, 33, 36), PackedInt32Array(37, 42, 38), PackedInt32Array(38, 42, 41), PackedInt32Array(38, 41, 40), PackedInt32Array(38, 40, 39), PackedInt32Array(45, 44, 43), PackedInt32Array(48, 47, 46), PackedInt32Array(51, 50, 49), PackedInt32Array(41, 53, 40), PackedInt32Array(40, 53, 52), PackedInt32Array(25, 27, 54), PackedInt32Array(45, 43, 55), PackedInt32Array(58, 57, 56), PackedInt32Array(37, 38, 59), PackedInt32Array(59, 38, 60), PackedInt32Array(55, 43, 47), PackedInt32Array(47, 43, 46), PackedInt32Array(49, 59, 60), PackedInt32Array(49, 60, 61), PackedInt32Array(36, 33, 62), PackedInt32Array(64, 63, 65), PackedInt32Array(65, 63, 66), PackedInt32Array(67, 36, 54), PackedInt32Array(54, 36, 69), PackedInt32Array(54, 69, 68), PackedInt32Array(54, 68, 25), PackedInt32Array(71, 70, 66), PackedInt32Array(66, 70, 44), PackedInt32Array(44, 70, 43), PackedInt32Array(61, 72, 55), PackedInt32Array(51, 49, 47), PackedInt32Array(47, 49, 61), PackedInt32Array(47, 61, 55), PackedInt32Array(44, 65, 66), PackedInt32Array(62, 58, 36), PackedInt32Array(36, 58, 56), PackedInt32Array(36, 56, 69), PackedInt32Array(69, 73, 68), PackedInt32Array(57, 58, 46), PackedInt32Array(46, 58, 48), PackedInt32Array(74, 67, 75), PackedInt32Array(75, 67, 54), PackedInt32Array(76, 70, 71), PackedInt32Array(53, 77, 52), PackedInt32Array(52, 77, 78), PackedInt32Array(78, 77, 79), PackedInt32Array(82, 81, 80), PackedInt32Array(85, 84, 83), PackedInt32Array(86, 74, 87), PackedInt32Array(87, 74, 75), PackedInt32Array(76, 85, 83), PackedInt32Array(70, 76, 83), PackedInt32Array(88, 30, 31), PackedInt32Array(91, 90, 89), PackedInt32Array(94, 93, 89), PackedInt32Array(89, 93, 92), PackedInt32Array(89, 92, 91), PackedInt32Array(88, 31, 95), PackedInt32Array(95, 31, 82), PackedInt32Array(75, 79, 87), PackedInt32Array(87, 79, 77), PackedInt32Array(83, 78, 79), PackedInt32Array(96, 95, 82), PackedInt32Array(82, 94, 81), PackedInt32Array(81, 94, 89), PackedInt32Array(79, 96, 83), PackedInt32Array(83, 96, 70), PackedInt32Array(70, 96, 82), PackedInt32Array(70, 82, 80)]
@@ -124,28 +166,6 @@ size = Vector3(3, 2.5, 4)
 [sub_resource type="Environment" id="Environment_kr071"]
 ambient_light_color = Color(0.4, 0.5, 0.7, 1)
 ambient_light_energy = 0.3
-
-[sub_resource type="QuadMesh" id="QuadMesh_s2523_shaft"]
-size = Vector2(1.3, 3.6)
-
-[sub_resource type="Gradient" id="Gradient_s2523_shaft"]
-offsets = PackedFloat32Array(0, 0.15, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_s2523_shaft"]
-gradient = SubResource("Gradient_s2523_shaft")
-width = 8
-fill_from = Vector2(0.5, 0)
-fill_to = Vector2(0.5, 1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s2523_shaft"]
-render_priority = 1
-transparency = 1
-blend_mode = 1
-cull_mode = 2
-shading_mode = 0
-albedo_color = Color(1, 0.95, 0.85, 0.35)
-albedo_texture = SubResource("GradientTexture2D_s2523_shaft")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hearthzone"]
 size = Vector3(2.7, 2.2, 2.8)
@@ -1218,77 +1238,176 @@ metadata/base_energy = 0.6
 
 [node name="WindowLights" type="Node3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment"]
 
+[node name="GlassNorthWest" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights"]
+transform = Transform3D(0.9, 0, 0, 0, 1.1, 0, 0, 0, 1, -2, 2.35, -19.275)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_glass")
+
+[node name="GlowNorthWest" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(0.9, 0, 0, 0, 1.1, 0, 0, 0, 1, -2, 2.35, -19.26)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_glow")
+metadata/base_alpha = 0.72
+
+[node name="ShaftNorthWest1" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(1.215, -2.3805, 0, 0, 2.07, 0.6247, 0, -1.656, 0.78087, -0.80975, 1.765, -18.292)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="ShaftNorthWest2" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(1.215, -1.863, 0, 0, 1.62, 0.6247, 0, -1.296, 0.78087, -1.0685, 1.54, -18.472)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="ShaftNorthWest3" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(1.215, -1.3455, 0, 0, 1.17, 0.6247, 0, -0.936, 0.78087, -1.32725, 1.315, -18.652)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="PatchNorthWest" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(1.35, 1.8975, 0, 0, 0, 1, 0, 1.32, 0, -0.1255, 0.72, -17.816)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_patch")
+metadata/base_alpha = 0.16
+
 [node name="WindowNorthWest" type="SpotLight3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window"]]
-transform = Transform3D(-1, 0, 0, 0, 0.775562, 0.631271, 0, 0.631271, -0.775562, -2, 3.6, -20.7)
+transform = Transform3D(-0.57106, 0.47694, -0.66814, 0, 0.81391, 0.58099, 0.82091, 0.33178, -0.46479, -2.80177, 3.04719, -19.67775)
 visible = false
 light_color = Color(1, 0.95, 0.85, 1)
-light_energy = 3.0
-spot_range = 9.0
+light_energy = 4.2
+spot_range = 8.0
 spot_attenuation = 0.6
-spot_angle = 24.0
-metadata/base_energy = 3.0
+spot_angle = 42
+spot_angle_attenuation = 3.0
+metadata/base_energy = 4.2
+
+[node name="GlassNorthEast" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights"]
+transform = Transform3D(0.9, 0, 0, 0, 1.1, 0, 0, 0, 1, 8, 2.35, -19.275)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_glass")
+
+[node name="GlowNorthEast" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(0.9, 0, 0, 0, 1.1, 0, 0, 0, 1, 8, 2.35, -19.26)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_glow")
+metadata/base_alpha = 0.72
+
+[node name="ShaftNorthEast1" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(1.215, -2.3805, 0, 0, 2.07, 0.6247, 0, -1.656, 0.78087, 9.19025, 1.765, -18.292)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="ShaftNorthEast2" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(1.215, -1.863, 0, 0, 1.62, 0.6247, 0, -1.296, 0.78087, 8.9315, 1.54, -18.472)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="ShaftNorthEast3" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(1.215, -1.3455, 0, 0, 1.17, 0.6247, 0, -0.936, 0.78087, 8.67275, 1.315, -18.652)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="PatchNorthEast" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(1.35, 1.8975, 0, 0, 0, 1, 0, 1.32, 0, 9.8745, 0.72, -17.816)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_patch")
+metadata/base_alpha = 0.16
 
 [node name="WindowNorthEast" type="SpotLight3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window"]]
-transform = Transform3D(-1, 0, 0, 0, 0.775562, 0.631271, 0, 0.631271, -0.775562, 8, 3.6, -20.7)
+transform = Transform3D(-0.57106, 0.47694, -0.66814, 0, 0.81391, 0.58099, 0.82091, 0.33178, -0.46479, 7.19823, 3.04719, -19.67775)
 visible = false
 light_color = Color(1, 0.95, 0.85, 1)
-light_energy = 3.0
-spot_range = 9.0
+light_energy = 4.2
+spot_range = 8.0
 spot_attenuation = 0.6
-spot_angle = 24.0
-metadata/base_energy = 3.0
+spot_angle = 42
+spot_angle_attenuation = 3.0
+metadata/base_energy = 4.2
+
+[node name="GlassWestFar" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights"]
+transform = Transform3D(0, 0, 1, 0, 1.1, 0, -0.9, 0, 0, -4.955, 2.35, -16.21)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_glass")
+
+[node name="GlowWestFar" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(0, 0, 1, 0, 1.1, 0, -0.9, 0, 0, -4.94, 2.35, -16.21)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_glow")
+metadata/base_alpha = 0.72
+
+[node name="ShaftWestFar1" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(0, -2.3805, 0.65618, 0, 2.07, 0.75461, -1.215, -1.656, 0, -3.60975, 1.765, -15.382)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="ShaftWestFar2" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(0, -1.863, 0.65618, 0, 1.62, 0.75461, -1.215, -1.296, 0, -3.8685, 1.54, -15.562)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="ShaftWestFar3" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(0, -1.3455, 0.65618, 0, 1.17, 0.75461, -1.215, -0.936, 0, -4.12725, 1.315, -15.742)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_shaft")
+metadata/base_alpha = 0.095
+
+[node name="PatchWestFar" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
+transform = Transform3D(0, 1.8975, 0, 0, 0, 1, -1.35, 1.32, 0, -2.9255, 0.72, -14.906)
+visible = false
+cast_shadow = 0
+mesh = SubResource("QuadMesh_winlight")
+surface_material_override/0 = SubResource("StandardMaterial3D_winlight_patch")
+metadata/base_alpha = 0.16
 
 [node name="WindowWestFar" type="SpotLight3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window"]]
-transform = Transform3D(0, 0.631271, -0.775562, 0, 0.775562, 0.631271, 1, 0, 0, -6.4, 3.6, -16.21)
+transform = Transform3D(-0.57106, 0.47694, -0.66814, 0, 0.81391, 0.58099, 0.82091, 0.33178, -0.46479, -5.60177, 3.04719, -16.76775)
 visible = false
 light_color = Color(1, 0.95, 0.85, 1)
-light_energy = 3.0
-spot_range = 9.0
+light_energy = 4.2
+spot_range = 8.0
 spot_attenuation = 0.6
-spot_angle = 24.0
-metadata/base_energy = 3.0
-
-[node name="WindowWestNear" type="SpotLight3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window"]]
-transform = Transform3D(0, 0.631271, -0.775562, 0, 0.775562, 0.631271, 1, 0, 0, -6.4, 3.6, -2.42)
-visible = false
-light_color = Color(1, 0.95, 0.85, 1)
-light_energy = 3.0
-spot_range = 9.0
-spot_attenuation = 0.6
-spot_angle = 24.0
-metadata/base_energy = 3.0
-
-[node name="ShaftNorthWest" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
-transform = Transform3D(1, 0, 0, 0, 0.55238, 0.833592, 0, -0.833592, 0.55238, -2, 1.65572, -17.6495)
-visible = false
-cast_shadow = 0
-mesh = SubResource("QuadMesh_s2523_shaft")
-surface_material_override/0 = SubResource("StandardMaterial3D_s2523_shaft")
-metadata/base_alpha = 0.22
-
-[node name="ShaftNorthEast" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
-transform = Transform3D(1, 0, 0, 0, 0.55238, 0.833592, 0, -0.833592, 0.55238, 8, 1.65572, -17.6495)
-visible = false
-cast_shadow = 0
-mesh = SubResource("QuadMesh_s2523_shaft")
-surface_material_override/0 = SubResource("StandardMaterial3D_s2523_shaft")
-metadata/base_alpha = 0.22
-
-[node name="ShaftWestFar" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
-transform = Transform3D(0, -0.833592, -0.55238, 0, 0.55238, -0.833592, 1, 0, 0, -3.32953, 1.65572, -16.21)
-visible = false
-cast_shadow = 0
-mesh = SubResource("QuadMesh_s2523_shaft")
-surface_material_override/0 = SubResource("StandardMaterial3D_s2523_shaft")
-metadata/base_alpha = 0.22
-
-[node name="ShaftWestNear" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Environment/WindowLights" groups=["tavern_window_card"]]
-transform = Transform3D(0, -0.833592, -0.55238, 0, 0.55238, -0.833592, 1, 0, 0, -3.32953, 1.05572, -2.42)
-visible = false
-cast_shadow = 0
-mesh = SubResource("QuadMesh_s2523_shaft")
-surface_material_override/0 = SubResource("StandardMaterial3D_s2523_shaft")
-metadata/base_alpha = 0.22
+spot_angle = 42
+spot_angle_attenuation = 3.0
+metadata/base_energy = 4.2
 
 [node name="Furniture" type="Node3D" parent="SubViewportContainer/SubViewport/TavernNavigation"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0134249, -0.0343782, 0.00465202)

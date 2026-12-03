@@ -501,7 +501,7 @@ Fire burn states (dormant, high, low, dying) and the last fire going out at the 
 rune and hourglass glow; glowing floor runes for interaction (the fireplace's built, 25.23); the hall's
 light (25.23, V10 and V11: moods today / moody_a / moody_b and six day phases as data in
 `game_config.json`, `scripts/game/tavern_lighting.gd`; warm pools from the hearth, torches, candles,
-the board's sconces and a bar pool; window spot lights and additive light cards, the fake god rays,
+the board's sconces and a bar pool; window spot lights, leaded panes and additive light cards (`tools/tavern/gen_window_light.py`), the fake god rays,
 since volumetric fog shafts don't render under the orthographic camera; the picks are Raphael's); coin burst; minigame target glow;
 speech-bubble pop and fade; hex reveal animation (lift, tumble, flip, settle), which the
 WorldMapBoard doesn't have yet. Sources: EPIC_PROGRESS:132-140,252, 03_STORY_BIBLE:116,
