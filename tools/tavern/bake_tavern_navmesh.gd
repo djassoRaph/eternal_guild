@@ -20,6 +20,10 @@ func _initialize() -> void:
 		push_error("[bake] no NavigationRegion3D at %s" % REGION)
 		quit(1)
 		return
+	# the second floor isn't walked by NPCs yet: only its posts and the stair's low end (PostsBody) are baked
+	var upstairs := region.get_node_or_null("Architecture/SecondFloor/Body") as StaticBody3D
+	if upstairs:
+		upstairs.collision_layer = 0
 	var nm := region.navigation_mesh
 	var before := nm.get_polygon_count()
 	region.bake_navigation_mesh(false)       # synchronous: parses the region's static colliders as saved

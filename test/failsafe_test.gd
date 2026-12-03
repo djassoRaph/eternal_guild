@@ -278,6 +278,8 @@ const RUNE_CUE_SCRIPT := "res://scripts/game/floor_rune_cue.gd"
 ## interact_point the cue snaps to ("" = the cue stays where it is placed).
 const RUNE_CUE_SPOTS := {"FireplaceArea": "Hearth", "MissionBoard": "GuildNoticeBoard", "RecruitmentDesk": "GuildDesk",
 	"NextDayArea": "", "BarArea": ""}
+const SECOND_FLOOR_SCENE := "res://scenes/game/SecondFloor.tscn"
+const SECOND_FLOOR_LEANS := 3                                  # its railing's E spots, each with a cue in its own scene
 const CAMERA_SCRIPT := "res://scripts/camera/camera_3d.gd"
 const BEDROOM_SCRIPT := "res://scenes/bedroom_popup.gd"
 const BRIEFING_SCRIPT := "res://scenes/ui/script/morning_briefing.gd"
@@ -8639,7 +8641,78 @@ func test_light_and_mood() -> void:
 	check(cues.size() == RUNE_CUE_SPOTS.size() and cue_zones == RUNE_CUE_SPOTS,
 		"MainTavern has one floor rune cue per E spot: the fire at the hearth, the board and the desk at their interact_points, the bedroom and the bar where placed (%s)" % [cue_zones])
 	await _check_rune_cue_spots()
+	await _check_second_floor()
 	print("")
+
+
+## The second floor (14_TAVERN_UPGRADES.md §2c, 2026-12-03): gone from the hall until you climb, whole at the top; every
+## open edge of the floor and the stair has an unseen wall no jump clears (feet rise 1.03 m); nobody is sent up there.
+func _check_second_floor() -> void:
+	var packed := load(SECOND_FLOOR_SCENE) as PackedScene
+	var f2: Node3D = packed.instantiate() if packed else null
+	check(f2 != null, "SecondFloor.tscn loads")
+	if f2 == null:
+		return
+	root.add_child(f2)
+	await physics_frame
+	await physics_frame
+	var upper: Node3D = f2.get_node("Upper")
+	var dim: MeshInstance3D = f2.get_node("Dim")
+	var lamps := upper.find_children("*", "OmniLight3D", true, false)
+	var meshes := upper.find_children("*", "MeshInstance3D", true, false)
+	var fades := meshes.all(func(m): return m.mesh.surface_get_material(0) is ShaderMaterial and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	var gone: bool = not upper.visible and not dim.visible and lamps.all(func(l): return l.light_energy == 0.0)
+	f2._apply(0.5)
+	var half: bool = upper.visible and dim.visible and meshes.all(func(m): return is_equal_approx(float(m.mesh.surface_get_material(0).get_shader_parameter("reveal")), 0.5)) and lamps.all(func(l): return l.light_energy > 0.0)
+	f2._apply(0.0)
+	check(meshes.size() > 60 and fades and gone and half and not upper.visible and not dim.visible,
+		"the second floor: %d pieces that all fade and cast no shadow; hidden at the hall, half there half-way, hidden again (fade %s, gone %s, half %s)" % [meshes.size(), fades, gone, half])
+	var steps := []
+	for y in [0.1, 0.7, 2.0, 2.3, 2.8, 3.2, 3.7, 4.15]:
+		steps.append(f2.reveal_at(y))
+	var rising := true
+	for i in range(1, steps.size()):
+		rising = rising and steps[i] >= steps[i - 1]
+	check(rising and steps[3] == 0.0 and steps[4] > 0.0 and steps[5] < 1.0 and steps[6] == 1.0,
+		"it fades in with the climb: none up to the landing (2.0 m), all a step below the top (%s)" % [steps])
+	# the edges: a ray from inside, at the feet, the waist and 1.9 m up
+	var ss := f2.get_world_3d().direct_space_state
+	var open := []
+	var rays := []
+	for k in 37:
+		rays.append([Vector3(-2.0, 4.15, -14.2 + k * 0.5), Vector3(2.0, 0, 0)])
+	for x in [-3.4, -2.6, -1.8, -1.2]:
+		rays.append([Vector3(x, 4.15, -13.6), Vector3(0, 0, -2.0)])
+	for x in [-4.6, -3.6, -2.6, -1.8, -1.2]:
+		rays.append([Vector3(x, 4.15, 3.6), Vector3(0, 0, 2.0)])
+	for k in 12:
+		rays.append([Vector3(-4.3, 2.0 + 2.15 * (k + 0.5) / 12.0, -17.45 + 3.05 * (k + 0.5) / 12.0), Vector3(2.0, 0, 0)])
+	for r in rays:
+		for h in [0.1, 1.0, 1.9]:
+			var from: Vector3 = r[0] + Vector3(0, h, 0)
+			if ss.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + r[1])).is_empty():
+				open.append(from)
+	var down := ss.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-1.7, 5.0, 0.0), Vector3(-1.7, 3.0, 0.0)))
+	check(open.is_empty() and not down.is_empty() and absf(down.position.y - 4.15) < 0.01,
+		"the second floor is solid at 4.15 m and closed along its railing and its stair (%d rays, open at %s)" % [rays.size() * 3, open])
+	# the railing: its E spots are out of reach from the hall, and the hall's camera can lean
+	var leans := f2.get_children().filter(func(n): return n is Area3D)
+	var lowest := INF
+	for a in leans:
+		var box := a.get_child(0) as CollisionShape3D
+		lowest = minf(lowest, box.global_position.y - (box.shape as BoxShape3D).size.y * 0.5)
+	var cam = load(CAMERA_SCRIPT).new()
+	var can_lean: bool = "look_shift" in cam and "lean_size" in cam and cam.look_shift == Vector3.ZERO and cam.lean_size == 0.0
+	cam.free()
+	check(leans.size() == SECOND_FLOOR_LEANS and lowest > 4.0 and can_lean, "%d spots to lean on the railing, all above 4 m (%.2f); the hall's camera can look down from them" % [leans.size(), lowest])
+	f2.free()
+	var tav: Node = (load(TAVERN_SCENE_PATH) as PackedScene).instantiate()
+	var tn := tav.get_node("SubViewportContainer/SubViewport/TavernNavigation") as NavigationRegion3D
+	var top := -INF
+	for v in tn.navigation_mesh.get_vertices():
+		top = maxf(top, v.y)
+	check(tn.get_node_or_null("Architecture/SecondFloor") != null and top < 2.7, "the hall has its second floor, and the navmesh stays below it (%.2f)" % top)
+	tav.free()
 
 
 ## Raphael 2026-11-05: each floor rune cue marks a spot the player can stand on with its zone taking E. The hall is
@@ -8690,7 +8763,7 @@ func _check_rune_cue_spots() -> void:
 		if not (inside and on_floor and fits):
 			bad.append("%s at %s: in its zone %s, floor %.3f, player fits %s" % [cue.name, spot, inside, fy, fits])
 	scene.free()
-	check(specs.size() == RUNE_CUE_SPOTS.size() and bad.is_empty(),
+	check(specs.size() == RUNE_CUE_SPOTS.size() + SECOND_FLOOR_LEANS and bad.is_empty(),
 		"each floor rune cue marks a spot inside its zone, 12 mm above the floor, where the player can stand (%s)%s" % [", ".join(report), "" if bad.is_empty() else " BAD: %s" % [bad]])
 
 
@@ -19639,6 +19712,8 @@ func _check_t39_spots() -> void:
 	var tn := scene.get_node(tn_path) as NavigationRegion3D
 	var zones := []
 	for a in scene.find_children("*", "Area3D", true, false):
+		if a.is_in_group("second_floor_lean"):
+			continue   # 4 m up, on the second floor: no E zone of the hall's floor
 		for c in a.find_children("*", "CollisionShape3D", true, false):
 			var t: Transform3D = (c as CollisionShape3D).global_transform
 			var sh = (c as CollisionShape3D).shape

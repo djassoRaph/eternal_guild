@@ -1,4 +1,4 @@
-[gd_scene load_steps=53 format=3]
+[gd_scene load_steps=52 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/environment/hall/planks_ink_2m.png" id="1_planks"]
 
@@ -162,46 +162,42 @@ material = SubResource("Mat_timber")
 size = Vector3(2.5698, 0.08, 0.09)
 
 [sub_resource type="BoxMesh" id="Box_31"]
-material = SubResource("Mat_timber")
-size = Vector3(1, 0.08, 0.09)
-
-[sub_resource type="BoxMesh" id="Box_32"]
 material = SubResource("Mat_door")
 size = Vector3(0.08, 1.85, 0.96)
 
-[sub_resource type="BoxMesh" id="Box_33"]
+[sub_resource type="BoxMesh" id="Box_32"]
 material = SubResource("Mat_timber")
 size = Vector3(0.13, 1.95, 0.1)
 
-[sub_resource type="BoxMesh" id="Box_34"]
+[sub_resource type="BoxMesh" id="Box_33"]
 material = SubResource("Mat_timber")
 size = Vector3(0.13, 0.12, 1.16)
 
-[sub_resource type="BoxMesh" id="Box_35"]
+[sub_resource type="BoxMesh" id="Box_34"]
 material = SubResource("Mat_iron")
 size = Vector3(0.04, 0.1, 0.08)
 
-[sub_resource type="BoxMesh" id="Box_36"]
+[sub_resource type="BoxMesh" id="Box_35"]
 material = SubResource("Mat_door")
 size = Vector3(1.24, 0.03, 1)
 
-[sub_resource type="BoxMesh" id="Box_37"]
+[sub_resource type="BoxMesh" id="Box_36"]
 material = SubResource("Mat_iron")
 size = Vector3(1.32, 0.045, 0.06)
 
-[sub_resource type="BoxMesh" id="Box_38"]
+[sub_resource type="BoxMesh" id="Box_37"]
 material = SubResource("Mat_iron")
 size = Vector3(0.06, 0.045, 1.08)
 
-[sub_resource type="BoxMesh" id="Box_39"]
+[sub_resource type="BoxMesh" id="Box_38"]
 material = SubResource("Mat_timber")
 size = Vector3(1.5, 0.04, 0.16)
 
-[sub_resource type="BoxMesh" id="Box_40"]
+[sub_resource type="BoxMesh" id="Box_39"]
 material = SubResource("Mat_iron")
 size = Vector3(0.1, 0.05, 0.84)
 
-[sub_resource type="BoxMesh" id="Box_41"]
+[sub_resource type="BoxMesh" id="Box_40"]
 material = SubResource("Mat_iron")
 size = Vector3(0.18, 0.13, 0.12)
 
@@ -450,73 +446,61 @@ mesh = SubResource("Box_29")
 transform = Transform3D(0.8503, 0.5264, 0, -0.5264, 0.8503, 0, 0, 0, 1, -2.75, 2.27, -17.885)
 mesh = SubResource("Box_30")
 
-[node name="LandingPost0" type="MeshInstance3D" parent="Meshes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.75, 2.475, -17.505)
-mesh = SubResource("Box_29")
-
-[node name="LandingPost1" type="MeshInstance3D" parent="Meshes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.85, 2.475, -17.505)
-mesh = SubResource("Box_29")
-
-[node name="LandingRail" type="MeshInstance3D" parent="Meshes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.94, -17.505)
-mesh = SubResource("Box_31")
-
 [node name="RoomDoorLeaf" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 2.925, -18.55)
-mesh = SubResource("Box_32")
+mesh = SubResource("Box_31")
 
 [node name="RoomDoorFrameN" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.785, 2.975, -19.08)
-mesh = SubResource("Box_33")
+mesh = SubResource("Box_32")
 
 [node name="RoomDoorFrameS" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.785, 2.975, -18.02)
-mesh = SubResource("Box_33")
+mesh = SubResource("Box_32")
 
 [node name="RoomDoorLintel" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.785, 3.91, -18.55)
-mesh = SubResource("Box_34")
+mesh = SubResource("Box_33")
 
 [node name="RoomDoorRing" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.72, 2.95, -18.23)
-mesh = SubResource("Box_35")
+mesh = SubResource("Box_34")
 
 [node name="CellarHatch" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.115, -13.45)
-mesh = SubResource("Box_36")
+mesh = SubResource("Box_35")
 
 [node name="CellarFrameN" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.1225, -13.96)
-mesh = SubResource("Box_37")
+mesh = SubResource("Box_36")
 
 [node name="CellarFrameS" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.1225, -12.94)
-mesh = SubResource("Box_37")
+mesh = SubResource("Box_36")
 
 [node name="CellarFrameW" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.63, 0.1225, -13.45)
-mesh = SubResource("Box_38")
+mesh = SubResource("Box_37")
 
 [node name="CellarFrameE" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.37, 0.1225, -13.45)
-mesh = SubResource("Box_38")
+mesh = SubResource("Box_37")
 
 [node name="CellarBoard0" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(0.848, 0, 0.5299, 0, 1, 0, -0.5299, 0, 0.848, -2, 0.155, -13.45)
-mesh = SubResource("Box_39")
+mesh = SubResource("Box_38")
 
 [node name="CellarBoard1" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(0.848, 0, -0.5299, 0, 1, 0, 0.5299, 0, 0.848, -2, 0.165, -13.45)
-mesh = SubResource("Box_39")
+mesh = SubResource("Box_38")
 
 [node name="CellarChain" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.195, -13.45)
-mesh = SubResource("Box_40")
+mesh = SubResource("Box_39")
 
 [node name="CellarLock" type="MeshInstance3D" parent="Meshes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.235, -13.31)
-mesh = SubResource("Box_41")
+mesh = SubResource("Box_40")
 
 [node name="Body" type="StaticBody3D" parent="."]
 

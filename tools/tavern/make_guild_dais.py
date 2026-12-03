@@ -100,9 +100,7 @@ for k, t in enumerate((0.05, 0.5, 0.95)):
     y = DAIS_TOP + (LAND_TOP - DAIS_TOP) * t
     box("StairPost%d" % k, x - 0.045, x + 0.045, y, y + 0.95, ST_Z[1] + 0.02, ST_Z[1] + 0.11, "timber")
 boxes.append(("StairRail", (round(L + 0.1, 4), 0.08, 0.09), (round((x_bottom + LAND[1]) / 2, 4), round((DAIS_TOP + LAND_TOP) / 2 + 0.92, 4), ST_Z[1] + 0.065), "timber_slope", -ang))
-for k, x in enumerate((LAND[0] + 0.25, LAND[1] - 0.05)):
-    box("LandingPost%d" % k, x - 0.045, x + 0.045, LAND_TOP, LAND_TOP + 0.95, -17.55, -17.46, "timber")
-box("LandingRail", LAND[0] + 0.2, LAND[1], LAND_TOP + 0.9, LAND_TOP + 0.98, -17.55, -17.46, "timber")
+# (no rail on the landing's south edge: the second flight starts there, make_second_floor.py)
 # the room's door on the west wall above the landing: a frame and a plank leaf
 DZ = -18.55
 box("RoomDoorLeaf", -4.84, -4.76, LAND_TOP, LAND_TOP + 1.85, DZ - 0.48, DZ + 0.48, "door")

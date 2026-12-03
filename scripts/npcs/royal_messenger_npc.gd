@@ -17,6 +17,7 @@ const REPATH_MOVE := 1.5      # the player moved this far from where he was aimi
 const STEP_ARRIVE := 0.35     # this close to a route point or the wait spot counts as there
 const STOP_SLACK := 0.1       # beside the player: within stop_distance + this; the stop point itself: within this
 const TALK_COOLDOWN := 3.0    # KM-6: after a talk, before E is his again (the visitors' is 1 s)
+const UPSTAIRS_Y := 4.3             # a player standing on the hall's second floor is above this (4.15 + 0.75); nobody in the hall is
 
 var route: Array = []                 # world points walked first, in order (inside the door)
 var wait_spot := Vector3.ZERO
@@ -69,7 +70,7 @@ func place_waiting() -> void:
 ## board, the desk, the hearth: he would walk into it), nor without a player in the hall: then he waits at the wait spot.
 func _after_route() -> void:
 	var p := _player_node()
-	if approach and p != null and not _approached and not player_in_other_zone(p):
+	if approach and p != null and not _approached and not player_in_other_zone(p) and not upstairs(p):
 		_approached = true
 		mode = "approaching"
 		_phase_left = approach_timeout
@@ -98,6 +99,11 @@ func _stop_point(p: Vector3) -> Vector3:
 	if d.length() < 0.01:
 		return p
 	return p + d.normalized() * stop_distance
+
+
+## Whether the player is on the second floor (he would walk to the spot under them): he waits, or stops seeking.
+func upstairs(p: Node3D) -> bool:
+	return p.global_position.y > UPSTAIRS_Y
 
 
 ## Whether the player stands in an E zone of the scene's ZonePromptUI other than his own (review P3).
@@ -138,7 +144,7 @@ func _physics_process(delta: float) -> void:
 				_glide_toward(_target, delta)
 		"approaching":
 			var p := _player_node()
-			if p == null:
+			if p == null or upstairs(p):
 				_go_wait()
 				return
 			_phase_left -= delta

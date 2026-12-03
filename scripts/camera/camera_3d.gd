@@ -13,6 +13,12 @@ extends Camera3D
 
 var player: CharacterBody3D = null
 var target_zoom: float = 12.0
+## The second floor's say in the view (scripts/game/second_floor.gd): look_shift moves it off the player; lean_size > 0
+## widens it to that (leaning on the railing), slower than a zoom. The wheel's zoom is kept for when he steps back.
+var look_shift: Vector3 = Vector3.ZERO
+var lean_size: float = 0.0
+const LEAN_SPEED := 2.2
+var _lean := 0.0                         # 1 while leaning, back to 0 as he steps away (the slow follow lets go)
 
 
 func _ready() -> void:
@@ -109,10 +115,13 @@ func _process(delta: float) -> void:
 			return
 	
 	# Smooth zoom
-	size = lerp(size, target_zoom, zoom_smoothing * delta)
+	var leaning := lean_size > 0.0
+	_lean = move_toward(_lean, 1.0 if leaning else 0.0, delta * LEAN_SPEED)
+	var slow := leaning or _lean > 0.0
+	size = lerp(size, lean_size if leaning else target_zoom, minf((LEAN_SPEED if slow else zoom_smoothing) * delta, 1.0))
 	
 	# Calculate target position (player + offset)
-	var target_position = player.global_position + camera_offset
+	var target_position = player.global_position + camera_offset + look_shift
 	
 	# Smoothly move camera to follow player
-	global_position = global_position.lerp(target_position, follow_speed * delta)
+	global_position = global_position.lerp(target_position, minf((LEAN_SPEED if slow else follow_speed) * delta, 1.0))

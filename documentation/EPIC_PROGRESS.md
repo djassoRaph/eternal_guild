@@ -761,6 +761,11 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - Walked with the real player, a patron and the Bard, both ways; suite 2136 pass / 0 fail. Open: a kitchen with a chimney (his idea, not designed); where the upgrades' wing grows (14_TAVERN_UPGRADES §8).
 - The hall's window light ("weird"): the panes were painted as plaster, the two walls' beams crossed, one came out of the stage's curtain. Now three real leaded windows (glass, glow), soft shafts along one sun and a window-shaped patch on the floor; blue by night. `tools/tavern/gen_window_light.py` writes the textures and MainTavern's WindowLights.
 
+**The hall's second floor, as grey boxes (2026-12-03; plan 14 §2c and §9 step 1, idea T4; in review).**
+- Raphael: "There's time. Let's build it." A second flight from the landing, a walk with a railing over the hall, three rooms and five bunks as grey boxes, four lamps and one on the landing. It dissolves in as you climb (by the height of your feet, 2.3 to 3.7 m) and the hall below dims. `tools/tavern/make_second_floor.py` -> `scenes/game/SecondFloor.tscn`, `scripts/game/second_floor.gd`, `hall_upstairs.gdshader`, `hall_dim.gdshader`.
+- "Look out onto/down": E at three spots on the railing widens the view over the whole hall (`camera_3d.gd` look_shift, lean_size); E again or walking steps back.
+- Three posts where nobody walks; navmesh re-baked, every seat's route unchanged; the landing's rail is gone; the messenger waits while the player is upstairs. Climbed, pushed and jumped at every edge with the real player; suite 2143 pass / 0 fail. Left: who sleeps there (14 §4), the art, NPCs on the stair.
+
 ## Installed Plugins
 
 | Plugin | Required By | Status |

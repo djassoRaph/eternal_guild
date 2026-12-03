@@ -54,7 +54,7 @@ messenger, get better because of it? **Epic** is a proposal everywhere except wh
 | T1 | **Upgrades, rooms, training, research** | Draft plan, 15 works kept, 12 open decisions. *"I am okay wit this higher level plan it's nice what you built"* (2026-12-02; §11 not answered) | 14 | 27 | **full** |
 | T2 | **A carpenter you befriend with a drink**, who suggests the upgrades | Draft plan (Hessa Tenon) | 14 §2b | 27 | **full** |
 | T3 | **How modules are built inside the hall** | Draft plan | 14 §2c | 27 | **full** |
-| T4 | **Second floor of beds** that fades into view as you climb, with a railing looking down on the hall | Draft plan (works 1 and 2) | 14 §2c | 27 | **full** |
+| T4 | **Second floor of beds** that fades into view as you climb, with a railing looking down on the hall | Draft plan (works 1 and 2); **grey boxes built 2026-12-03** (the stair, the fade, the walk, the railing; nobody lives there yet) | 14 §2c | 27 | **full**, its first step early: Raphael, *"There's time. Let's build it."* |
 | T5 | **Concept art of the modules** | 6 pictures made, nothing locked; study not made, cellar to redo | 14 §12 | 25 | **parked** |
 
 ## 4. The town and the farm

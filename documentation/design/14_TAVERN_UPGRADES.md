@@ -149,6 +149,13 @@ A finished room is empty: it fills as somebody lives in it (§4).
 stops at a landing (2.0 m) by your own door; the second flight is twelve steps more. **Where you put somebody matters:** rooms 1 and 2 share the
 chimney (warm while the hall's fire is kept; 1 hears who comes up, 2 is quiet); room 3 is cold and hears the tables; the bunks are over the Bard.
 
+**Built as grey boxes (2026-12-03; §9 step 1's first half, Raphael: *"There's time. Let's build it."*):** `tools/tavern/make_second_floor.py` →
+`scenes/game/SecondFloor.tscn`, `scripts/game/second_floor.gd`. What changed from the drawing: the floor runs north to z −14.4 (the second flight is
+3 m long), and it has **three posts**, not four: in the dais' rail (−1.06, −14.32), between two stage tables (−1.9, −3.6) and at the front wall (−1.06, 4.32);
+the sheet's middle two stood in the fireside's way in and the stage's aisle. Every seat's route is what it was. A lamp on the landing always burns.
+The fade is a **screen-door dissolve** by the height of the player's feet (no alpha, so no murky x-ray), boards first at the stair's head. The bodies are always there.
+Nobody but the player goes up: the navmesh leaves the floor out; the King's messenger waits while the player is upstairs.
+
 **The fade** (Raphael: *"fades into view once the player walks up the stairs"*)
 - It follows the climb, not a clock: nothing below 2.3 m, all of it at 3.7 m. Stop on the stair and it stops. Coming down, it goes.
 - Beds, people, lamps and shadows up there fade with the floor; the hall below dims by about a quarter so the eye goes up.
@@ -438,7 +445,7 @@ budget. One-piece Spellcast models suit the open ones (yard, shed: E15 showed it
 
 ## 9. Build order (each leaves a working game)
 0. **Measure money** over Day 1–30 (a log, no more).
-1. **The fade, on grey boxes** (half a day): the second flight, the walk, the railing, E to lean. If it isn't a pleasure to climb, change it here.
+1. ~~**The fade, on grey boxes**: the second flight, the walk, the railing, E to lean.~~ Built 2026-12-03 (§2c).
    Then **Hessa at the bar** (seat, one pour, the door) **and one room, one key**: the walk's first two bays and one door, which you give to a name.
    Lit when they're home, dark when they're out, their one thing in it from the first night, left dark after a death.
    *If that isn't felt, look again at §4 before building the rest.* It suits the demo.

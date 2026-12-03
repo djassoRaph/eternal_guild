@@ -1,0 +1,1196 @@
+[gd_scene load_steps=94 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/hall/planks_ink_2m.png" id="1_planks"]
+[ext_resource type="Shader" path="res://assets/shaders/hall_upstairs.gdshader" id="2_fade"]
+[ext_resource type="Shader" path="res://assets/shaders/hall_dim.gdshader" id="3_dim"]
+[ext_resource type="Script" path="res://scripts/game/second_floor.gd" id="4_script"]
+[ext_resource type="PackedScene" path="res://scenes/game/FloorRuneCue.tscn" id="5_cue"]
+
+[sub_resource type="ShaderMaterial" id="Mat_boards"]
+resource_name = "upstairs_boards"
+render_priority = 0
+shader = ExtResource("2_fade")
+shader_parameter/tint = Color(0.6, 0.49, 0.41, 1)
+shader_parameter/planks = ExtResource("1_planks")
+shader_parameter/plank_scale = 0.5
+shader_parameter/reveal = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/sweep = 0.9
+shader_parameter/from_z = -14.4
+shader_parameter/length_z = 18.8
+
+[sub_resource type="ShaderMaterial" id="Mat_dark"]
+resource_name = "upstairs_dark"
+render_priority = 0
+shader = ExtResource("2_fade")
+shader_parameter/tint = Color(0.25, 0.165, 0.11, 1)
+shader_parameter/plank_scale = 0.5
+shader_parameter/reveal = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/sweep = 0.9
+shader_parameter/from_z = -14.4
+shader_parameter/length_z = 18.8
+
+[sub_resource type="ShaderMaterial" id="Mat_plaster"]
+resource_name = "upstairs_plaster"
+render_priority = 0
+shader = ExtResource("2_fade")
+shader_parameter/tint = Color(0.5, 0.46, 0.4, 1)
+shader_parameter/plank_scale = 0.5
+shader_parameter/reveal = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/sweep = 0.9
+shader_parameter/from_z = -14.4
+shader_parameter/length_z = 18.8
+
+[sub_resource type="ShaderMaterial" id="Mat_room"]
+resource_name = "upstairs_room"
+render_priority = 0
+shader = ExtResource("2_fade")
+shader_parameter/tint = Color(0.47, 0.46, 0.45, 1)
+shader_parameter/plank_scale = 0.5
+shader_parameter/reveal = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/sweep = 0.9
+shader_parameter/from_z = -14.4
+shader_parameter/length_z = 18.8
+
+[sub_resource type="ShaderMaterial" id="Mat_bed"]
+resource_name = "upstairs_bed"
+render_priority = 0
+shader = ExtResource("2_fade")
+shader_parameter/tint = Color(0.36, 0.35, 0.35, 1)
+shader_parameter/plank_scale = 0.5
+shader_parameter/reveal = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/sweep = 0.9
+shader_parameter/from_z = -14.4
+shader_parameter/length_z = 18.8
+
+[sub_resource type="ShaderMaterial" id="Mat_linen"]
+resource_name = "upstairs_linen"
+render_priority = 0
+shader = ExtResource("2_fade")
+shader_parameter/tint = Color(0.78, 0.76, 0.72, 1)
+shader_parameter/plank_scale = 0.5
+shader_parameter/reveal = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/sweep = 0.9
+shader_parameter/from_z = -14.4
+shader_parameter/length_z = 18.8
+
+[sub_resource type="ShaderMaterial" id="Mat_cloth"]
+resource_name = "upstairs_cloth"
+render_priority = 0
+shader = ExtResource("2_fade")
+shader_parameter/tint = Color(0.42, 0.18, 0.16, 1)
+shader_parameter/plank_scale = 0.5
+shader_parameter/reveal = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/sweep = 0.9
+shader_parameter/from_z = -14.4
+shader_parameter/length_z = 18.8
+
+[sub_resource type="ShaderMaterial" id="Mat_glow"]
+resource_name = "upstairs_glow"
+render_priority = 0
+shader = ExtResource("2_fade")
+shader_parameter/tint = Color(1, 0.8, 0.45, 1)
+shader_parameter/plank_scale = 0.5
+shader_parameter/reveal = 0.0
+shader_parameter/glow = 1.6
+shader_parameter/sweep = 0.9
+shader_parameter/from_z = -14.4
+shader_parameter/length_z = 18.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_dais"]
+resource_name = "guild_dais_wood"
+albedo_color = Color(0.68, 0.55, 0.46, 1)
+albedo_texture = ExtResource("1_planks")
+roughness = 0.86
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_timber"]
+resource_name = "dark_timber"
+albedo_color = Color(0.25, 0.165, 0.11, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_lamp"]
+resource_name = "stair_lamp"
+albedo_color = Color(1, 0.8, 0.45, 1)
+emission_enabled = true
+emission = Color(1, 0.72, 0.36, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="ShaderMaterial" id="Mat_dim"]
+render_priority = 20
+shader = ExtResource("3_dim")
+shader_parameter/amount = 0.0
+shader_parameter/player = Vector3(0, 0, 0)
+shader_parameter/clear_in = 1.2
+shader_parameter/clear_out = 3.0
+
+[sub_resource type="QuadMesh" id="Mesh_dim"]
+material = SubResource("Mat_dim")
+size = Vector2(2, 2)
+
+[sub_resource type="BoxMesh" id="Box_0"]
+material = SubResource("Mat_dais")
+size = Vector3(1.08, 0.06, 0.2842)
+
+[sub_resource type="BoxMesh" id="Box_1"]
+material = SubResource("Mat_timber")
+size = Vector3(0.07, 0.26, 3.7316)
+
+[sub_resource type="BoxMesh" id="Box_2"]
+material = SubResource("Mat_timber")
+size = Vector3(0.09, 0.08, 3.8316)
+
+[sub_resource type="BoxMesh" id="Box_3"]
+material = SubResource("Mat_timber")
+size = Vector3(0.09, 1, 0.09)
+
+[sub_resource type="BoxMesh" id="Box_4"]
+material = SubResource("Mat_timber")
+size = Vector3(0.22, 3.25, 0.22)
+
+[sub_resource type="BoxMesh" id="Box_5"]
+material = SubResource("Mat_timber")
+size = Vector3(0.32, 0.14, 0.32)
+
+[sub_resource type="BoxMesh" id="Box_6"]
+material = SubResource("Mat_timber")
+size = Vector3(0.22, 3.85, 0.22)
+
+[sub_resource type="BoxMesh" id="Box_7"]
+material = SubResource("Mat_boards")
+size = Vector3(3.84, 0.2, 18.8)
+
+[sub_resource type="BoxMesh" id="Box_8"]
+material = SubResource("Mat_dark")
+size = Vector3(0.18, 0.38, 18.8)
+
+[sub_resource type="BoxMesh" id="Box_9"]
+material = SubResource("Mat_dark")
+size = Vector3(2.7, 0.38, 0.16)
+
+[sub_resource type="BoxMesh" id="Box_10"]
+material = SubResource("Mat_dark")
+size = Vector3(3.84, 0.38, 0.16)
+
+[sub_resource type="BoxMesh" id="Box_11"]
+material = SubResource("Mat_plaster")
+size = Vector3(0.16, 2.45, 18.8)
+
+[sub_resource type="BoxMesh" id="Box_12"]
+material = SubResource("Mat_dark")
+size = Vector3(0.28, 0.16, 18.8)
+
+[sub_resource type="BoxMesh" id="Box_13"]
+material = SubResource("Mat_dark")
+size = Vector3(0.07, 2.2, 0.12)
+
+[sub_resource type="BoxMesh" id="Box_14"]
+material = SubResource("Mat_dark")
+size = Vector3(0.09, 0.95, 0.09)
+
+[sub_resource type="BoxMesh" id="Box_15"]
+material = SubResource("Mat_dark")
+size = Vector3(0.11, 0.08, 18.74)
+
+[sub_resource type="BoxMesh" id="Box_16"]
+material = SubResource("Mat_dark")
+size = Vector3(0.05, 0.05, 18.74)
+
+[sub_resource type="BoxMesh" id="Box_17"]
+material = SubResource("Mat_dark")
+size = Vector3(0.05, 0.04, 18.74)
+
+[sub_resource type="BoxMesh" id="Box_18"]
+material = SubResource("Mat_dark")
+size = Vector3(2.64, 0.08, 0.11)
+
+[sub_resource type="BoxMesh" id="Box_19"]
+material = SubResource("Mat_dark")
+size = Vector3(2.64, 0.05, 0.05)
+
+[sub_resource type="BoxMesh" id="Box_20"]
+material = SubResource("Mat_dark")
+size = Vector3(2.64, 0.04, 0.05)
+
+[sub_resource type="BoxMesh" id="Box_21"]
+material = SubResource("Mat_dark")
+size = Vector3(1.44, 0.08, 0.11)
+
+[sub_resource type="BoxMesh" id="Box_22"]
+material = SubResource("Mat_dark")
+size = Vector3(1.44, 0.05, 0.05)
+
+[sub_resource type="BoxMesh" id="Box_23"]
+material = SubResource("Mat_dark")
+size = Vector3(1.44, 0.04, 0.05)
+
+[sub_resource type="BoxMesh" id="Box_24"]
+material = SubResource("Mat_room")
+size = Vector3(0.65, 2.36, 1.31)
+
+[sub_resource type="BoxMesh" id="Box_25"]
+material = SubResource("Mat_room")
+size = Vector3(2.44, 1.1, 0.1)
+
+[sub_resource type="BoxMesh" id="Box_26"]
+material = SubResource("Mat_room")
+size = Vector3(0.1, 1.1, 0.85)
+
+[sub_resource type="BoxMesh" id="Box_27"]
+material = SubResource("Mat_room")
+size = Vector3(0.1, 1.1, 0.95)
+
+[sub_resource type="BoxMesh" id="Box_28"]
+material = SubResource("Mat_bed")
+size = Vector3(1.9, 0.42, 0.9)
+
+[sub_resource type="BoxMesh" id="Box_29"]
+material = SubResource("Mat_linen")
+size = Vector3(0.4, 0.12, 0.6)
+
+[sub_resource type="BoxMesh" id="Box_30"]
+material = SubResource("Mat_cloth")
+size = Vector3(1.11, 0.06, 0.94)
+
+[sub_resource type="BoxMesh" id="Box_31"]
+material = SubResource("Mat_bed")
+size = Vector3(0.55, 0.45, 0.56)
+
+[sub_resource type="BoxMesh" id="Box_32"]
+material = SubResource("Mat_bed")
+size = Vector3(1.9, 0.4, 0.8)
+
+[sub_resource type="BoxMesh" id="Box_33"]
+material = SubResource("Mat_linen")
+size = Vector3(0.35, 0.1, 0.54)
+
+[sub_resource type="BoxMesh" id="Box_34"]
+material = SubResource("Mat_cloth")
+size = Vector3(1.16, 0.06, 0.84)
+
+[sub_resource type="BoxMesh" id="Box_35"]
+material = SubResource("Mat_dark")
+size = Vector3(1.5, 0.05, 0.05)
+
+[sub_resource type="BoxMesh" id="Box_36"]
+material = SubResource("Mat_glow")
+size = Vector3(0.2, 0.3, 0.2)
+
+[sub_resource type="BoxMesh" id="Box_37"]
+material = SubResource("Mat_timber")
+size = Vector3(0.42, 0.04, 0.04)
+
+[sub_resource type="BoxMesh" id="Box_38"]
+material = SubResource("Mat_lamp")
+size = Vector3(0.18, 0.28, 0.18)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_FlightRamp"]
+points = PackedVector3Array(-4.84, 1.9859, -17.47, -4.84, 4.15, -14.4, -4.84, 1.6859, -17.47, -4.84, 3.85, -14.4, -3.7, 1.9859, -17.47, -3.7, 4.15, -14.4, -3.7, 1.6859, -17.47, -3.7, 3.85, -14.4)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_FlightGuard"]
+points = PackedVector3Array(-3.76, 1.9859, -17.47, -3.76, 4.15, -14.4, -3.76, 4.3859, -17.47, -3.76, 6.55, -14.4, -3.6, 1.9859, -17.47, -3.6, 4.15, -14.4, -3.6, 4.3859, -17.47, -3.6, 6.55, -14.4)
+
+[sub_resource type="BoxShape3D" id="Shape_FlightWall"]
+size = Vector3(0.16, 4.55, 3.05)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_FlightUnder"]
+points = PackedVector3Array(-4.84, 0.7, -17.45, -4.84, 0.7, -16.352, -4.84, 1.7, -17.45, -4.84, 2.474, -16.352, -3.7, 0.7, -17.45, -3.7, 0.7, -16.352, -3.7, 1.7, -17.45, -3.7, 2.474, -16.352)
+
+[sub_resource type="BoxShape3D" id="Shape_LandingGuard"]
+size = Vector3(0.1, 2.4, 0.45)
+
+[sub_resource type="BoxShape3D" id="Shape_PostNCol"]
+size = Vector3(0.22, 3.25, 0.22)
+
+[sub_resource type="BoxShape3D" id="Shape_PostMidCol"]
+size = Vector3(0.22, 3.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="Shape_PostSCol"]
+size = Vector3(0.22, 3.85, 0.22)
+
+[sub_resource type="BoxShape3D" id="Shape_BoardsCol"]
+size = Vector3(3.84, 0.2, 18.8)
+
+[sub_resource type="BoxShape3D" id="Shape_UpperWallCol"]
+size = Vector3(0.16, 2.45, 18.8)
+
+[sub_resource type="BoxShape3D" id="Shape_GuardE"]
+size = Vector3(0.2, 2.4, 19)
+
+[sub_resource type="BoxShape3D" id="Shape_GuardN"]
+size = Vector3(2.7, 2.4, 0.2)
+
+[sub_resource type="BoxShape3D" id="Shape_GuardS"]
+size = Vector3(3.84, 2.4, 0.2)
+
+[sub_resource type="BoxShape3D" id="Shape_ChimneyUpCol"]
+size = Vector3(0.65, 2.36, 1.31)
+
+[sub_resource type="BoxShape3D" id="Shape_Fin0Col"]
+size = Vector3(2.44, 1.1, 0.1)
+
+[sub_resource type="BoxShape3D" id="Shape_Fin1Col"]
+size = Vector3(2.44, 1.1, 0.1)
+
+[sub_resource type="BoxShape3D" id="Shape_Fin2Col"]
+size = Vector3(2.44, 1.1, 0.1)
+
+[sub_resource type="BoxShape3D" id="Shape_Fin3Col"]
+size = Vector3(2.44, 1.1, 0.1)
+
+[sub_resource type="BoxShape3D" id="Shape_Front0aCol"]
+size = Vector3(0.1, 1.1, 0.85)
+
+[sub_resource type="BoxShape3D" id="Shape_Front0bCol"]
+size = Vector3(0.1, 1.1, 0.85)
+
+[sub_resource type="BoxShape3D" id="Shape_Front1aCol"]
+size = Vector3(0.1, 1.1, 0.95)
+
+[sub_resource type="BoxShape3D" id="Shape_Front1bCol"]
+size = Vector3(0.1, 1.1, 0.95)
+
+[sub_resource type="BoxShape3D" id="Shape_Front2aCol"]
+size = Vector3(0.1, 1.1, 0.85)
+
+[sub_resource type="BoxShape3D" id="Shape_Front2bCol"]
+size = Vector3(0.1, 1.1, 0.85)
+
+[sub_resource type="BoxShape3D" id="Shape_Bed0Col"]
+size = Vector3(1.9, 0.42, 0.9)
+
+[sub_resource type="BoxShape3D" id="Shape_Bed1Col"]
+size = Vector3(1.9, 0.42, 0.9)
+
+[sub_resource type="BoxShape3D" id="Shape_Bed2Col"]
+size = Vector3(1.9, 0.42, 0.9)
+
+[sub_resource type="BoxShape3D" id="Shape_Chest0Col"]
+size = Vector3(0.55, 0.45, 0.56)
+
+[sub_resource type="BoxShape3D" id="Shape_Chest1Col"]
+size = Vector3(0.55, 0.45, 0.56)
+
+[sub_resource type="BoxShape3D" id="Shape_Chest2Col"]
+size = Vector3(0.55, 0.45, 0.56)
+
+[sub_resource type="BoxShape3D" id="Shape_Bunk0Col"]
+size = Vector3(1.9, 0.4, 0.8)
+
+[sub_resource type="BoxShape3D" id="Shape_Bunk1Col"]
+size = Vector3(1.9, 0.4, 0.8)
+
+[sub_resource type="BoxShape3D" id="Shape_Bunk2Col"]
+size = Vector3(1.9, 0.4, 0.8)
+
+[sub_resource type="BoxShape3D" id="Shape_Bunk3Col"]
+size = Vector3(1.9, 0.4, 0.8)
+
+[sub_resource type="BoxShape3D" id="Shape_Bunk4Col"]
+size = Vector3(1.9, 0.4, 0.8)
+
+[sub_resource type="BoxShape3D" id="Shape_lean"]
+size = Vector3(1.4, 2.2, 2.4)
+
+[node name="SecondFloor" type="Node3D"]
+script = ExtResource("4_script")
+metadata/_note = "Generated by tools/tavern/make_second_floor.py. Edit the script, not this file."
+
+[node name="Flight" type="Node3D" parent="."]
+
+[node name="Posts" type="Node3D" parent="."]
+
+[node name="Upper" type="Node3D" parent="."]
+visible = false
+
+[node name="Tread1" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.1492, -17.3379)
+mesh = SubResource("Box_0")
+
+[node name="Tread2" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.3283, -17.0838)
+mesh = SubResource("Box_0")
+
+[node name="Tread3" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.5075, -16.8296)
+mesh = SubResource("Box_0")
+
+[node name="Tread4" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.6867, -16.5754)
+mesh = SubResource("Box_0")
+
+[node name="Tread5" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 2.8658, -16.3212)
+mesh = SubResource("Box_0")
+
+[node name="Tread6" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 3.045, -16.0671)
+mesh = SubResource("Box_0")
+
+[node name="Tread7" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 3.2242, -15.8129)
+mesh = SubResource("Box_0")
+
+[node name="Tread8" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 3.4033, -15.5587)
+mesh = SubResource("Box_0")
+
+[node name="Tread9" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 3.5825, -15.3046)
+mesh = SubResource("Box_0")
+
+[node name="Tread10" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 3.7617, -15.0504)
+mesh = SubResource("Box_0")
+
+[node name="Tread11" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 3.9408, -14.7963)
+mesh = SubResource("Box_0")
+
+[node name="Tread12" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 4.12, -14.5421)
+mesh = SubResource("Box_0")
+
+[node name="FlightStringerE" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 0.8173, 0.5762, 0, -0.5762, 0.8173, -3.73, 2.955, -15.925)
+mesh = SubResource("Box_1")
+
+[node name="FlightStringerW" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 0.8173, 0.5762, 0, -0.5762, 0.8173, -4.8, 2.955, -15.925)
+mesh = SubResource("Box_1")
+
+[node name="FlightRail" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 0.8173, 0.5762, 0, -0.5762, 0.8173, -3.73, 4.025, -15.925)
+mesh = SubResource("Box_2")
+
+[node name="FlightPost0" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.73, 2.5, -17.41)
+mesh = SubResource("Box_3")
+
+[node name="FlightPost1" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.73, 3.2095, -16.4035)
+mesh = SubResource("Box_3")
+
+[node name="FlightPost2" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.73, 3.9405, -15.3665)
+mesh = SubResource("Box_3")
+
+[node name="PostN" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 2.325, -14.32)
+mesh = SubResource("Box_4")
+
+[node name="PostFootN" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 0.77, -14.32)
+mesh = SubResource("Box_5")
+
+[node name="PostMid" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 2.025, -3.6)
+mesh = SubResource("Box_6")
+
+[node name="PostFootMid" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0.17, -3.6)
+mesh = SubResource("Box_5")
+
+[node name="PostS" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 2.025, 4.32)
+mesh = SubResource("Box_6")
+
+[node name="PostFootS" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 0.17, 4.32)
+mesh = SubResource("Box_5")
+
+[node name="Boards" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.92, 4.05, -5)
+cast_shadow = 0
+mesh = SubResource("Box_7")
+
+[node name="EdgeBeamE" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 3.98, -5)
+cast_shadow = 0
+mesh = SubResource("Box_8")
+
+[node name="EdgeBeamN" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.35, 3.98, -14.36)
+cast_shadow = 0
+mesh = SubResource("Box_9")
+
+[node name="EdgeBeamS" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.92, 3.98, 4.36)
+cast_shadow = 0
+mesh = SubResource("Box_10")
+
+[node name="UpperWall" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.92, 5.225, -5)
+cast_shadow = 0
+mesh = SubResource("Box_11")
+
+[node name="UpperWallTop" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.88, 6.43, -5)
+cast_shadow = 0
+mesh = SubResource("Box_12")
+
+[node name="UpperStud0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, -14.4)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, -12.3111)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, -10.2222)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud3" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, -8.1333)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud4" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, -6.0444)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud5" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, -3.9556)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud6" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, -1.8667)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud7" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, 0.2222)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud8" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, 2.3111)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="UpperStud9" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.805, 5.25, 4.4)
+cast_shadow = 0
+mesh = SubResource("Box_13")
+
+[node name="RailEPost0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -14.32)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -13.0773)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -11.8347)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost3" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -10.592)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost4" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -9.3493)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost5" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -8.1067)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost6" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -6.864)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost7" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -5.6213)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost8" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -4.3787)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost9" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -3.136)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost10" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -1.8933)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost11" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -0.6507)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost12" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, 0.592)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost13" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, 1.8347)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost14" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, 3.0773)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailEPost15" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, 4.32)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailETop" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 5.1, -5)
+cast_shadow = 0
+mesh = SubResource("Box_15")
+
+[node name="RailEMid" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.635, -5)
+cast_shadow = 0
+mesh = SubResource("Box_16")
+
+[node name="RailELow" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.29, -5)
+cast_shadow = 0
+mesh = SubResource("Box_17")
+
+[node name="RailNPost0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.625, -14.32)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailNPost1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.33, 4.625, -14.32)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailNPost2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, -14.32)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailNTop" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.33, 5.1, -14.32)
+cast_shadow = 0
+mesh = SubResource("Box_18")
+
+[node name="RailNMid" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.33, 4.635, -14.32)
+cast_shadow = 0
+mesh = SubResource("Box_19")
+
+[node name="RailNLow" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.33, 4.29, -14.32)
+cast_shadow = 0
+mesh = SubResource("Box_20")
+
+[node name="RailSPost0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 4.625, 4.32)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailSPost1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 4.625, 4.32)
+cast_shadow = 0
+mesh = SubResource("Box_14")
+
+[node name="RailSTop" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.73, 5.1, 4.32)
+cast_shadow = 0
+mesh = SubResource("Box_21")
+
+[node name="RailSMid" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.73, 4.635, 4.32)
+cast_shadow = 0
+mesh = SubResource("Box_22")
+
+[node name="RailSLow" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.73, 4.29, 4.32)
+cast_shadow = 0
+mesh = SubResource("Box_23")
+
+[node name="ChimneyUp" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.515, 5.33, -9.295)
+cast_shadow = 0
+mesh = SubResource("Box_24")
+
+[node name="Fin0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.62, 4.7, -12.4)
+cast_shadow = 0
+mesh = SubResource("Box_25")
+
+[node name="Fin1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.62, 4.7, -9.3)
+cast_shadow = 0
+mesh = SubResource("Box_25")
+
+[node name="Fin2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.62, 4.7, -6)
+cast_shadow = 0
+mesh = SubResource("Box_25")
+
+[node name="Fin3" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.62, 4.7, -2.9)
+cast_shadow = 0
+mesh = SubResource("Box_25")
+
+[node name="Front0a" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -11.925)
+cast_shadow = 0
+mesh = SubResource("Box_26")
+
+[node name="Front0b" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -9.775)
+cast_shadow = 0
+mesh = SubResource("Box_26")
+
+[node name="Front1a" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -8.775)
+cast_shadow = 0
+mesh = SubResource("Box_27")
+
+[node name="Front1b" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -6.525)
+cast_shadow = 0
+mesh = SubResource("Box_27")
+
+[node name="Front2a" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -5.525)
+cast_shadow = 0
+mesh = SubResource("Box_26")
+
+[node name="Front2b" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -3.375)
+cast_shadow = 0
+mesh = SubResource("Box_26")
+
+[node name="Bed0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.74, 4.36, -11.78)
+cast_shadow = 0
+mesh = SubResource("Box_28")
+
+[node name="Pillow0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.44, 4.63, -11.78)
+cast_shadow = 0
+mesh = SubResource("Box_29")
+
+[node name="Blanket0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.335, 4.58, -11.78)
+cast_shadow = 0
+mesh = SubResource("Box_30")
+
+[node name="Bed1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.74, 4.36, -6.62)
+cast_shadow = 0
+mesh = SubResource("Box_28")
+
+[node name="Pillow1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.44, 4.63, -6.62)
+cast_shadow = 0
+mesh = SubResource("Box_29")
+
+[node name="Blanket1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.335, 4.58, -6.62)
+cast_shadow = 0
+mesh = SubResource("Box_30")
+
+[node name="Bed2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.74, 4.36, -3.52)
+cast_shadow = 0
+mesh = SubResource("Box_28")
+
+[node name="Pillow2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.44, 4.63, -3.52)
+cast_shadow = 0
+mesh = SubResource("Box_29")
+
+[node name="Blanket2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.335, 4.58, -3.52)
+cast_shadow = 0
+mesh = SubResource("Box_30")
+
+[node name="Chest0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.925, 4.375, -9.75)
+cast_shadow = 0
+mesh = SubResource("Box_31")
+
+[node name="Chest1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.925, 4.375, -8.75)
+cast_shadow = 0
+mesh = SubResource("Box_31")
+
+[node name="Chest2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.925, 4.375, -5.45)
+cast_shadow = 0
+mesh = SubResource("Box_31")
+
+[node name="Bunk0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, -1.9)
+cast_shadow = 0
+mesh = SubResource("Box_32")
+
+[node name="BunkPillow0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.515, 4.6, -1.9)
+cast_shadow = 0
+mesh = SubResource("Box_33")
+
+[node name="BunkBlanket0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.41, 4.56, -1.9)
+cast_shadow = 0
+mesh = SubResource("Box_34")
+
+[node name="Bunk1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, -0.55)
+cast_shadow = 0
+mesh = SubResource("Box_32")
+
+[node name="BunkPillow1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.515, 4.6, -0.55)
+cast_shadow = 0
+mesh = SubResource("Box_33")
+
+[node name="BunkBlanket1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.41, 4.56, -0.55)
+cast_shadow = 0
+mesh = SubResource("Box_34")
+
+[node name="Bunk2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, 0.8)
+cast_shadow = 0
+mesh = SubResource("Box_32")
+
+[node name="BunkPillow2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.515, 4.6, 0.8)
+cast_shadow = 0
+mesh = SubResource("Box_33")
+
+[node name="BunkBlanket2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.41, 4.56, 0.8)
+cast_shadow = 0
+mesh = SubResource("Box_34")
+
+[node name="Bunk3" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, 2.15)
+cast_shadow = 0
+mesh = SubResource("Box_32")
+
+[node name="BunkPillow3" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.515, 4.6, 2.15)
+cast_shadow = 0
+mesh = SubResource("Box_33")
+
+[node name="BunkBlanket3" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.41, 4.56, 2.15)
+cast_shadow = 0
+mesh = SubResource("Box_34")
+
+[node name="Bunk4" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, 3.5)
+cast_shadow = 0
+mesh = SubResource("Box_32")
+
+[node name="BunkPillow4" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.515, 4.6, 3.5)
+cast_shadow = 0
+mesh = SubResource("Box_33")
+
+[node name="BunkBlanket4" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.41, 4.56, 3.5)
+cast_shadow = 0
+mesh = SubResource("Box_34")
+
+[node name="LampArm0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.09, 6.195, -13.3)
+cast_shadow = 0
+mesh = SubResource("Box_35")
+
+[node name="LampBox0" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.34, 6.02, -13.3)
+cast_shadow = 0
+mesh = SubResource("Box_36")
+
+[node name="LampArm1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.09, 6.195, -8.2)
+cast_shadow = 0
+mesh = SubResource("Box_35")
+
+[node name="LampBox1" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.34, 6.02, -8.2)
+cast_shadow = 0
+mesh = SubResource("Box_36")
+
+[node name="LampArm2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.09, 6.195, -2.9)
+cast_shadow = 0
+mesh = SubResource("Box_35")
+
+[node name="LampBox2" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.34, 6.02, -2.9)
+cast_shadow = 0
+mesh = SubResource("Box_36")
+
+[node name="LampArm3" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.09, 6.195, 2.2)
+cast_shadow = 0
+mesh = SubResource("Box_35")
+
+[node name="LampBox3" type="MeshInstance3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.34, 6.02, 2.2)
+cast_shadow = 0
+mesh = SubResource("Box_36")
+
+[node name="StairLampArm" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.63, 3.52, -17.7)
+mesh = SubResource("Box_37")
+
+[node name="StairLampBox" type="MeshInstance3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.45, 3.36, -17.7)
+mesh = SubResource("Box_38")
+
+[node name="Lamp0" type="OmniLight3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 5.95, -12.7)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 0.0
+omni_range = 5.6
+omni_attenuation = 1.0
+metadata/base_energy = 2.2
+
+[node name="Lamp1" type="OmniLight3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 5.95, -7.6)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 0.0
+omni_range = 5.6
+omni_attenuation = 1.0
+metadata/base_energy = 2.2
+
+[node name="Lamp2" type="OmniLight3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 5.95, -2.3)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 0.0
+omni_range = 5.6
+omni_attenuation = 1.0
+metadata/base_energy = 2.2
+
+[node name="Lamp3" type="OmniLight3D" parent="Upper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 5.95, 2.8)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 0.0
+omni_range = 5.6
+omni_attenuation = 1.0
+metadata/base_energy = 2.2
+
+[node name="Dim" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("Mesh_dim")
+
+[node name="StairLamp" type="OmniLight3D" parent="Flight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.24, 3.36, -17.7)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 1.1
+omni_range = 4.2
+omni_attenuation = 1.1
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="FlightRamp" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("Shape_FlightRamp")
+
+[node name="FlightGuard" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("Shape_FlightGuard")
+
+[node name="FlightWall" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.92, 4.275, -15.925)
+shape = SubResource("Shape_FlightWall")
+
+[node name="LandingGuard" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 3.2, -17.675)
+shape = SubResource("Shape_LandingGuard")
+
+[node name="BoardsCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.92, 4.05, -5)
+shape = SubResource("Shape_BoardsCol")
+
+[node name="UpperWallCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.92, 5.225, -5)
+shape = SubResource("Shape_UpperWallCol")
+
+[node name="GuardE" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 5.35, -5)
+shape = SubResource("Shape_GuardE")
+
+[node name="GuardN" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.35, 5.35, -14.4)
+shape = SubResource("Shape_GuardN")
+
+[node name="GuardS" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.92, 5.35, 4.4)
+shape = SubResource("Shape_GuardS")
+
+[node name="ChimneyUpCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.515, 5.33, -9.295)
+shape = SubResource("Shape_ChimneyUpCol")
+
+[node name="Fin0Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.62, 4.7, -12.4)
+shape = SubResource("Shape_Fin0Col")
+
+[node name="Fin1Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.62, 4.7, -9.3)
+shape = SubResource("Shape_Fin1Col")
+
+[node name="Fin2Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.62, 4.7, -6)
+shape = SubResource("Shape_Fin2Col")
+
+[node name="Fin3Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.62, 4.7, -2.9)
+shape = SubResource("Shape_Fin3Col")
+
+[node name="Front0aCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -11.925)
+shape = SubResource("Shape_Front0aCol")
+
+[node name="Front0bCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -9.775)
+shape = SubResource("Shape_Front0bCol")
+
+[node name="Front1aCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -8.775)
+shape = SubResource("Shape_Front1aCol")
+
+[node name="Front1bCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -6.525)
+shape = SubResource("Shape_Front1bCol")
+
+[node name="Front2aCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -5.525)
+shape = SubResource("Shape_Front2aCol")
+
+[node name="Front2bCol" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 4.7, -3.375)
+shape = SubResource("Shape_Front2bCol")
+
+[node name="Bed0Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.74, 4.36, -11.78)
+shape = SubResource("Shape_Bed0Col")
+
+[node name="Bed1Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.74, 4.36, -6.62)
+shape = SubResource("Shape_Bed1Col")
+
+[node name="Bed2Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.74, 4.36, -3.52)
+shape = SubResource("Shape_Bed2Col")
+
+[node name="Chest0Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.925, 4.375, -9.75)
+shape = SubResource("Shape_Chest0Col")
+
+[node name="Chest1Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.925, 4.375, -8.75)
+shape = SubResource("Shape_Chest1Col")
+
+[node name="Chest2Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.925, 4.375, -5.45)
+shape = SubResource("Shape_Chest2Col")
+
+[node name="Bunk0Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, -1.9)
+shape = SubResource("Shape_Bunk0Col")
+
+[node name="Bunk1Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, -0.55)
+shape = SubResource("Shape_Bunk1Col")
+
+[node name="Bunk2Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, 0.8)
+shape = SubResource("Shape_Bunk2Col")
+
+[node name="Bunk3Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, 2.15)
+shape = SubResource("Shape_Bunk3Col")
+
+[node name="Bunk4Col" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.79, 4.35, 3.5)
+shape = SubResource("Shape_Bunk4Col")
+
+[node name="PostsBody" type="StaticBody3D" parent="."]
+
+[node name="FlightUnder" type="CollisionShape3D" parent="PostsBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("Shape_FlightUnder")
+
+[node name="PostNCol" type="CollisionShape3D" parent="PostsBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 2.325, -14.32)
+shape = SubResource("Shape_PostNCol")
+
+[node name="PostMidCol" type="CollisionShape3D" parent="PostsBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 2.025, -3.6)
+shape = SubResource("Shape_PostMidCol")
+
+[node name="PostSCol" type="CollisionShape3D" parent="PostsBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.06, 2.025, 4.32)
+shape = SubResource("Shape_PostSCol")
+
+[node name="LeanNorth" type="Area3D" parent="." groups=["second_floor_lean"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 5.25, -10.6)
+
+[node name="Shape" type="CollisionShape3D" parent="LeanNorth"]
+shape = SubResource("Shape_lean")
+
+[node name="LeanNorthCue" parent="." instance=ExtResource("5_cue")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 4.162, -10.6)
+zone_path = NodePath("../LeanNorth")
+
+[node name="LeanMiddle" type="Area3D" parent="." groups=["second_floor_lean"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 5.25, -4.6)
+
+[node name="Shape" type="CollisionShape3D" parent="LeanMiddle"]
+shape = SubResource("Shape_lean")
+
+[node name="LeanMiddleCue" parent="." instance=ExtResource("5_cue")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 4.162, -4.6)
+zone_path = NodePath("../LeanMiddle")
+
+[node name="LeanSouth" type="Area3D" parent="." groups=["second_floor_lean"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 5.25, 1.6)
+
+[node name="Shape" type="CollisionShape3D" parent="LeanSouth"]
+shape = SubResource("Shape_lean")
+
+[node name="LeanSouthCue" parent="." instance=ExtResource("5_cue")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 4.162, 1.6)
+zone_path = NodePath("../LeanSouth")
