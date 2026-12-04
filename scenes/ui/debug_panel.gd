@@ -11,7 +11,7 @@ extends CanvasLayer
 # === STATE ===
 var _visible: bool = false
 var _current_tab: int = 0
-var _tab_names: Array = ["State", "Economy", "Missions", "NPCs", "Failures"]
+var _tab_names: Array = ["State", "Economy", "Missions", "NPCs", "Failures", "Tarot"]
 var _content_stack: Array = []
 var _state_labels: Dictionary = {}
 var _bard_status: Label = null   # Epic 9: the NPCs tab's Bard line
@@ -145,6 +145,7 @@ func _build_ui() -> void:
 	_build_tab_missions (_content_stack[2])
 	_build_tab_npcs     (_content_stack[3])
 	_build_tab_failures (_content_stack[4])
+	_build_tab_tarot    (_content_stack[5])
 
 func _switch_tab(index: int) -> void:
 	_current_tab = index
@@ -156,6 +157,8 @@ func _switch_tab(index: int) -> void:
 		_refresh_state_tab()
 	if index == 3:
 		_debug_bard_refresh()
+	if index == 5:
+		_refresh_tarot_tab()   # Story 17.1: the locked cards, read again from codex.dat
 	_fit_height.call_deferred()
 
 ## The panel as tall as the open tab's content, scrolling past the room above the hall's bottom bar.
@@ -832,6 +835,60 @@ func _full_reset() -> void:
 	GameManager.day_changed.emit(1)
 	GameManager.adventurer_roster_changed.emit()
 	print("Full reset — Day 1 starting state restored")
+
+# ============================================================
+# TAB 5 — TAROT (Story 17.1)
+# ============================================================
+
+const TAROT_UNLOCKS := preload("res://scripts/tarot/tarot_unlocks.gd")
+const TAROT_CARD_SCRIPT := preload("res://scripts/ui/tarot_card.gd")
+
+var _tarot_readout: Label = null
+var _tarot_pick: OptionButton = null
+var _tarot_unlock_btn: Button = null
+var _tarot_locked: Array = []   # the locked cards' ids, in the list's order
+
+## Story 17.1 (DA-12): how many cards are revealed, the locked ones, and a button that unlocks the picked card through
+## the game's one path (GameManager.unlock_tarot_card, with no context: a debug unlock has no story line on its page).
+func _build_tab_tarot(parent: VBoxContainer) -> void:
+	_h(parent, "TAROT CARDS")
+	_tarot_readout = Label.new()
+	parent.add_child(_tarot_readout)
+	_tarot_pick = OptionButton.new()
+	_tarot_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(_tarot_pick)
+	_tarot_unlock_btn = _btn(parent, "Unlock (writes codex.dat)", _debug_tarot_unlock)
+	_refresh_tarot_tab()
+
+## A card's line in the list: "XIV Temperance" for a Major Arcana (its numeral), the name alone for a Minor.
+static func tarot_label(card: Dictionary) -> String:
+	var n = card.get("number")
+	var card_name := str(card.get("name", card.get("id", "?")))
+	if str(card.get("arcana", "")) == "major" and (n is int or n is float):
+		return "%s %s" % [TAROT_CARD_SCRIPT.roman(int(n)), card_name]
+	return card_name
+
+## The readout and the list, read again from the deck and codex.dat (when the tab opens, and after an unlock).
+func _refresh_tarot_tab() -> void:
+	if _tarot_pick == null:
+		return
+	var deck: Array = DataManager.get_tarot_deck()
+	var unlocked: Array = TAROT_UNLOCKS.unlocked_ids(deck, SaveSystem.codex_data)
+	_tarot_readout.text = "Revealed: %d / %d" % [unlocked.size(), deck.size()]
+	_tarot_pick.clear()
+	_tarot_locked.clear()
+	for card in deck:
+		if card is Dictionary and not unlocked.has(str(card.get("id", ""))):
+			_tarot_locked.append(str(card.get("id", "")))
+			_tarot_pick.add_item(tarot_label(card))
+	_tarot_unlock_btn.disabled = _tarot_locked.is_empty()
+
+func _debug_tarot_unlock() -> void:
+	var i := _tarot_pick.selected
+	if i < 0 or i >= _tarot_locked.size():
+		return
+	GameManager.unlock_tarot_card(_tarot_locked[i])
+	_refresh_tarot_tab()
 
 # ============================================================
 # SHARED HELPERS
