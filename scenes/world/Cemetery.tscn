@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/cemetery.gd" id="1_cemetery"]
+
+[node name="Cemetery" type="Node3D"]
+script = ExtResource("1_cemetery")
+
+[node name="Graves" type="Node3D" parent="."]
+
+[node name="Border" type="Node3D" parent="."]
+
+[node name="Gate" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.8)
