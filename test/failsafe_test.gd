@@ -64,7 +64,7 @@ const BRIDGE_PATH := "res://assets/environment/custom/a6_bridge_main.gltf"   # T
 const HEIGHTFIELD_FIXTURE := "res://test/fixtures/exterior_heightfield.json"
 const PLAYER_MANAGER_PATH := "res://scripts/autoload/PlayerManager.gd"
 const SEATED_GROUPS := ["Village/", "Yard/", "Forest/", "Scatter/", "Farms/", "Landmarks/"]   # not Farms/Fields: one mesh in world space
-const SEATED_ROOT_NODES := ["GuildTavern", "barrel2", "candle_thin_lit_obj", "candle_thin_lit_obj (1)"]
+const SEATED_ROOT_NODES := ["GuildTavern", "barrel2", "candle_thin_lit_obj", "candle_thin_lit_obj (1)", "Cemetery"]
 # Story 25.4: the Hourglass Pillar (B6) at the centre of the round bar, with reveal stages.
 const PILLAR_PATH := "res://assets/environment/custom/b6_hourglass_pillar.gltf"
 const PILLAR_SCENE_PATH := "res://scenes/game/HourglassPillar.tscn"
@@ -413,6 +413,7 @@ func _initialize() -> void:
 	test_death_record()   # Story 19.5: the whole record of the dead, and its line
 	await test_fallen_chapter()   # Story 19.4: the book's list of the fallen, and their record
 	await test_memorial_wall()   # Story 19.3: the wall of the fallen in the hall
+	await test_cemetery()   # Story 19.2: the cemetery outside
 
 	_finish()
 
@@ -25346,3 +25347,493 @@ func _check_t51_sources() -> void:
 		if FileAccess.get_file_as_string(MEMORIAL_CONFIG_SCRIPT).contains(t):
 			hits.append("memorial_config.gd: " + t)
 	check(hits.is_empty(), "the wall reads the codex and the deck and writes nothing %s" % [hits])
+
+
+# --- Test 52: The cemetery (Story 19.2) ---
+# The walled plot outside: its data, its scene and its place in ExteriorWorld, where the stones stand, how they weather,
+# the lore stones, E (the book on a hero's record, a lore stone's card). Fixture codexes only; save and codex redirected;
+# the real ones' sha256 checked.
+const CEMETERY_SCENE := "res://scenes/world/Cemetery.tscn"
+const CEMETERY_SCRIPT := "res://scripts/world/cemetery.gd"
+const STONE_CARD_SCRIPT := "res://scripts/ui/stone_card.gd"
+const LORE_GRAVES_DATA := "res://data/legacy/lore_graves.json"
+const T52_DIR := "user://failsafe_t52"
+const T52_CENTRE := Vector3(-30.0, 0.0, -18.0)
+const T52_CLEARING := 8.0
+
+func test_cemetery() -> void:
+	print("[Test 52] The cemetery (Story 19.2)")
+	var gm = root.get_node_or_null("GameManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var dm = root.get_node_or_null("DataManager")
+	var missing: Array = [CEMETERY_SCENE, CEMETERY_SCRIPT, STONE_CARD_SCRIPT, MEMORIAL_CONFIG_SCRIPT].filter(func(p): return not ResourceLoader.exists(p))
+	if gm == null or ss == null or dm == null or not missing.is_empty() or not FileAccess.file_exists(LORE_GRAVES_DATA):
+		check(false, "the autoloads, lore_graves.json, Cemetery.tscn and its scripts (missing: %s)" % [missing])
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var ss_saved := [ss.save_path, ss.codex_path, ss.codex_data]
+	var gm_saved := [gm.current_day, gm.game_over_active]
+	var scene_saved := current_scene
+	var paused_saved := paused
+	ss.save_path = T52_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T52_DIR + "/codex.dat"
+	gm.game_over_active = false
+	var C = load(MEMORIAL_CONFIG_SCRIPT)
+	var S = load(CEMETERY_SCRIPT)
+	C.set_config(null)
+	_check_t52_data(C, S)
+	_check_t52_plots(S, C)
+	_check_t52_exterior(S, C)
+	await _check_t52_scene(S, C, dm, gm)
+	await _check_t52_his(dm)
+	await _check_t52_flow(dm, gm)
+	_check_t52_sources()
+	C.set_config(null)
+	paused = paused_saved
+	gm.current_day = gm_saved[0]
+	gm.game_over_active = gm_saved[1]
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.codex_data = ss_saved[2]
+	current_scene = scene_saved
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas and not FileAccess.file_exists(T52_DIR + "/codex.dat")
+		and not FileAccess.file_exists(T52_DIR + "/eternal_guild_save.json"), "Test 52 never touched the real save or codex, and the cemetery wrote neither")
+	print("")
+
+
+## Raphael's five old records (Test 50's fixture), oldest first by their time: Nina, Dain, Nina, Gareth, Lysa.
+static func _t52_his() -> Dictionary:
+	var c := _t50_codex()
+	c.fallen_heroes = c.fallen_heroes.slice(0, 5)
+	return c
+
+
+## One of each weathering state, oldest first: run 1 (ancient), run 2 (old), run 3 day 2 (settled), run 3 day 9 (fresh).
+static func _t52_ages() -> Dictionary:
+	var list: Array = []
+	var rows := [[1.0, 5.0], [2.0, 5.0], [3.0, 2.0], [3.0, 9.0]]
+	for i in rows.size():
+		list.append({"id": float(200 + i), "name": "Age%d" % i, "class": "Fighter", "tarot_card": "cups_05_five", "hire_day": 1.0,
+			"death_day": rows[i][1], "day_fallen": rows[i][1], "timestamp": 2000.0 + i, "run": rows[i][0]})
+	return {"fallen_heroes": list, "total_runs": 2.0, "runs_started": 3.0}
+
+
+static func _t52_lore() -> Array:
+	var raw = _read_json(LORE_GRAVES_DATA)
+	return raw.graves if raw is Dictionary and raw.get("graves") is Array else []
+
+
+static func _t52_make(codex: Dictionary, dm, lore = null):
+	var cem = (load(CEMETERY_SCENE) as PackedScene).instantiate()
+	cem.codex = codex
+	cem.deck = dm.get_tarot_deck()
+	cem.lore = lore if lore is Array else _t52_lore()
+	return cem
+
+
+## AC 3 and the data half of AC 2: the lore file, memorial.json's cemetery part and its built-in twin.
+func _check_t52_data(C, S) -> void:
+	var raw = _read_json(LORE_GRAVES_DATA)
+	var stones: Array = raw.graves if raw is Dictionary and raw.get("graves") is Array else []
+	var columns: Array = stones.map(func(g): return int(g.get("column", -1)))
+	var unique := {}
+	for c in columns:
+		unique[c] = true
+	var texts_ok: bool = stones.all(func(g): return g is Dictionary and str(g.get("face", "")) != "" and str(g.get("epitaph", "")) != "" and str(g.get("age", "")) != "")
+	check(stones.size() == 3 and texts_ok and columns.all(func(c): return c >= 0 and c < int(C.DEFAULTS.cemetery.columns)) and unique.size() == 3,
+		"lore_graves.json: 3 stones, each with a face, an age and an epitaph, each on its own column of the back row %s" % [columns])
+	var note := str(raw.get("_comment", "")) if raw is Dictionary else ""
+	check(note.contains("DRAFT") and note.to_lower().contains("never generated") and note.to_lower().contains("backer"),
+		"its comment says DRAFT, that names are never generated here and that backer graves join this file")
+	var mem = _read_json(MEMORIAL_DATA)
+	var warn: Array = []
+	var read: Dictionary = C.checked(mem, warn)
+	var keys := ["columns", "pitch_x", "lore_row_z", "hero_rows_z", "stone_size", "mound_size", "zone_radius", "zone_offset", "border", "stone_scenes",
+		"mound_scene", "border_scene", "placeholder"]
+	var words := ["grave_face", "grave_prompt_hero", "grave_prompt_lore", "stone_card_close"]
+	check(mem is Dictionary and mem.get("cemetery") is Dictionary and keys.all(func(k): return mem.cemetery.has(k)) and words.all(func(k): return str(mem.text.get(k, "")) != "")
+		and warn.is_empty() and read.cemetery == C.DEFAULTS.cemetery, "memorial.json has the cemetery's keys and words, the same as the built-in values")
+	var cut: Dictionary = (mem as Dictionary).duplicate(true)
+	cut.erase("cemetery")
+	cut.text.erase("grave_face")
+	var warn_cut: Array = []
+	var read_cut: Dictionary = C.checked(cut, warn_cut)
+	var warn_none: Array = []
+	var read_none: Dictionary = C.checked(null, warn_none)
+	check(warn_cut.size() == 1 and read_cut.cemetery == C.DEFAULTS.cemetery and read_cut.text.grave_face == C.DEFAULTS.text.grave_face
+		and warn_none.size() == 1 and read_none == C.DEFAULTS, "a memorial.json without the cemetery's keys, or no file: the built-in values and one warning")
+	var warn_lore: Array = []
+	var none: Array = S.lore_of(null, warn_lore)
+	var warn_bad: Array = []
+	var bad: Array = S.lore_of({"graves": "x"}, warn_bad)
+	var warn_ok: Array = []
+	var good: Array = S.lore_of(raw, warn_ok)
+	check(none.is_empty() and warn_lore.size() == 1 and bad.is_empty() and warn_bad.size() == 1 and good.size() == 3 and warn_ok.is_empty(),
+		"a missing or broken lore file: no lore stones and one warning, never an error")
+
+
+## AC 2: where the stones stand, for 0, 1, 3, 18 and 25 fallen; the lore stones' row.
+func _check_t52_plots(S, C) -> void:
+	var cfg: Dictionary = C.DEFAULTS.cemetery
+	var rows: Array = cfg.hero_rows_z
+	var per := int(cfg.columns)
+	var most := per * rows.size()
+	var bad: Array = []
+	for count in [0, 1, 3, 18, 25]:
+		var plan: Dictionary = S.plots(count, cfg)
+		var slots: Array = plan.slots
+		var want := mini(count, most)
+		if slots.size() != want or plan.hidden != maxi(0, count - most) or Array(plan.shown) != Array(range(maxi(0, count - most), count)):
+			bad.append("%d: %d slots, hidden %d" % [count, slots.size(), plan.hidden])
+		for i in slots.size():
+			var s: Dictionary = slots[i]
+			if s.row != i / per or s.column != i % per or not is_equal_approx(s.pos.z, float(rows[i / per])) or is_equal_approx(s.pos.z, float(cfg.lore_row_z)):
+				bad.append("%d: slot %d" % [count, i])
+			if i > 0 and s.row == slots[i - 1].row and s.pos.x <= slots[i - 1].pos.x:
+				bad.append("%d: slot %d not right of the one before" % [count, i])
+			for k in i:
+				if (s.pos as Vector3).distance_to(slots[k].pos) < float(cfg.stone_size[0]) + 0.5:
+					bad.append("%d: slots %d and %d too close" % [count, k, i])
+	var back_first: bool = float(rows[0]) < float(rows[1]) and float(rows[1]) < float(rows[2]) and float(cfg.lore_row_z) < float(rows[0])
+	check(bad.is_empty() and back_first, "plots for 0, 1, 3, 18, 25 fallen: the back row first, left to right, oldest first, none on the lore row, none closer than a stone + 0.5 m; 25 -> the newest 18, 7 not shown %s" % [bad.slice(0, 3)])
+	check(S.built_line(18, 3, 7) == "[Cemetery] built: 18 graves, 3 lore stones (7 not shown)", "the built line names the graves, the lore stones and those not shown")
+	var lore: Array = _t52_lore()
+	var ls: Array = S.lore_slots(lore, cfg)
+	var twice: Array = S.lore_slots([{"column": 2, "face": "a"}, {"column": 2, "face": "b"}, {"column": 9, "face": "c"}, {"column": -1, "face": "d"}, "junk"], cfg)
+	check(ls.size() == 3 and ls.all(func(s): return is_equal_approx(s.pos.z, float(cfg.lore_row_z)) and is_equal_approx(s.pos.x, S.column_x(int(lore[s.index].column), cfg)))
+		and twice.size() == 1 and twice[0].index == 0, "the lore stones stand in the back row only, each on its column; one off the row or on a taken column is left out")
+	var segs: Array = S.border_segments(cfg)
+	var gate_left := -INF
+	var gate_right := INF
+	for seg in segs:
+		if str(seg.name).begins_with("Wall_South"):
+			if seg.pos.x < 0.0:
+				gate_left = seg.pos.x + seg.size.x * 0.5
+			else:
+				gate_right = seg.pos.x - seg.size.x * 0.5
+	check(segs.size() == 5 and is_equal_approx(gate_right - gate_left, float(cfg.border.gate_width)) and is_equal_approx(gate_left, -gate_right)
+		and segs.all(func(seg): return is_equal_approx(seg.size.y, float(cfg.border.height))),
+		"the wall has four sides, the +z side open %.1f m in its middle for the gate" % (gate_right - gate_left))
+
+
+## AC 1, 5: ExteriorWorld.tscn holds one Cemetery at the clearing; every stone and wall stands in it, on the ground, clear of the forest.
+func _check_t52_exterior(S, C) -> void:
+	var ext := _scene_nodes(EXTERIOR_SCENE_PATH)
+	var mine: Array = ext.keys().filter(func(k): return ext[k].instance == CEMETERY_SCENE)
+	var at: Vector3 = (ext[mine[0]].world as Transform3D).origin if mine.size() == 1 else Vector3.INF
+	var basis_ok: bool = mine.size() == 1 and (ext[mine[0]].world as Transform3D).basis.is_equal_approx(Basis.IDENTITY)
+	check(mine.size() == 1 and str(mine[0]) == "Cemetery" and at.distance_to(T52_CENTRE) <= 0.5 and basis_ok and "Cemetery" in SEATED_ROOT_NODES,
+		"ExteriorWorld.tscn has one Cemetery, a root child at (-30, 0, -18), unturned; Test 9 seats it %s" % [mine])
+	if mine.size() != 1:
+		return
+	var cfg: Dictionary = C.DEFAULTS.cemetery
+	var hf = _read_json(HEIGHTFIELD_FIXTURE)
+	var play: Array = hf.get("play", []) if hf is Dictionary else []
+	var points: Array = []
+	for s in S.plots(18, cfg).slots:
+		points.append(at + s.pos)
+	for c in int(cfg.columns):
+		points.append(at + Vector3(S.column_x(c, cfg), 0.0, float(cfg.lore_row_z)))
+	for seg in S.border_segments(cfg):
+		for sx in [-0.5, 0.5]:
+			for sz in [-0.5, 0.5]:
+				points.append(at + Vector3(seg.pos.x + seg.size.x * sx, 0.0, seg.pos.z + seg.size.z * sz))
+	var out: Array = []
+	var off: Array = []
+	for p in points:
+		if Vector2(p.x - T52_CENTRE.x, p.z - T52_CENTRE.z).length() > T52_CLEARING or play.size() != 4 or p.x < float(play[0]) or p.x > float(play[1]) or p.z < float(play[2]) or p.z > float(play[3]):
+			out.append(p)
+		if not (hf is Dictionary) or absf(_hf_height(hf, p.x, p.z) - at.y) > 0.05:
+			off.append(p)
+	check(points.size() == 18 + int(cfg.columns) + 20 and out.is_empty(), "every plot, lore slot and wall corner is within the clearing (r %.0f) and the play rectangle %s" % [T52_CLEARING, out.slice(0, 3)])
+	check(off.is_empty(), "the ground under each of them is at the cemetery's height (± 0.05) %s" % [off.slice(0, 3)])
+	var crowd: Array = []
+	for k in ext:
+		if not str(k).begins_with("Forest/") or ext[k].instance == "":
+			continue
+		var o: Vector3 = (ext[k].world as Transform3D).origin
+		if points.any(func(p): return Vector2(p.x - o.x, p.z - o.z).length() < 1.0):
+			crowd.append(str(k))
+	check(crowd.is_empty(), "no tree or rock of the forest within 1 m of a stone or the wall %s" % [crowd.slice(0, 3)])
+	var gate: Dictionary = _scene_nodes(CEMETERY_SCENE).get("Gate", {})
+	check(not gate.is_empty() and (gate.local as Transform3D).origin.z > 0.0 and absf((gate.local as Transform3D).origin.x) < 0.01,
+		"the gate's opening faces +z, toward the tavern")
+
+
+static func _t52_materials(node: Node) -> Array:
+	var out: Array = []
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		var m: Material = (mi as MeshInstance3D).material_override
+		out.append(m.resource_name if m is Material else "(none) " + str(mi.name))
+	return out
+
+
+## AC 1, 2: the scene, a built plot, how the stones weather, the lore stones, the swaps' fallback.
+func _check_t52_scene(S, C, dm, gm) -> void:
+	var cfg: Dictionary = C.config().cemetery
+	gm.current_day = 10
+	var cem = _t52_make(_t52_ages(), dm)
+	root.add_child(cem)
+	await process_frame
+	var script_path: String = (cem.get_script() as Script).resource_path if cem.get_script() else ""
+	check(script_path == CEMETERY_SCRIPT and cem.get_node_or_null("Graves") != null and cem.get_node_or_null("Border") != null and cem.get_node_or_null("Gate") is Marker3D,
+		"Cemetery.tscn loads: its root runs cemetery.gd, with Graves, Border and Gate")
+	var names: Array = _t52_materials(cem)
+	check(names.size() >= 13 and names.all(func(n): return str(n).begins_with("placeholder_")), "every material of the built plot is a placeholder_ one (%d meshes)" % names.size())
+	var states: Array = []
+	var looks_ok := true
+	for i in 4:
+		var g: Node3D = cem.get_node_or_null("Graves/Grave_%d" % i)
+		if g == null:
+			looks_ok = false
+			continue
+		var state := str(g.get_meta("weathering", ""))
+		states.append(state)
+		var slab := g.get_node_or_null("Stone/Slab") as MeshInstance3D
+		var colour_ok: bool = slab != null and (slab.material_override as StandardMaterial3D).albedo_color.is_equal_approx(Color.from_string(str(cfg.placeholder[state]), Color.BLACK))
+		var mound_ok: bool = (g.get_node_or_null("Mound") != null) == (state == "fresh")
+		var body := g.get_node_or_null("Body/CollisionShape3D") as CollisionShape3D
+		var solid_ok: bool = body != null and body.shape is BoxShape3D and (body.shape as BoxShape3D).size.is_equal_approx(Vector3(cfg.stone_size[0], cfg.stone_size[1], cfg.stone_size[2]))
+		var zone := g.get_node_or_null("ReadZone/CollisionShape3D") as CollisionShape3D
+		var zone_ok: bool = zone != null and zone.shape is SphereShape3D and is_equal_approx((zone.shape as SphereShape3D).radius, float(cfg.zone_radius)) \
+			and is_equal_approx((g.get_node("Anchor") as Node3D).position.z, float(cfg.zone_offset)) and g.get_node_or_null("Mound/Body") == null
+		looks_ok = looks_ok and colour_ok and mound_ok and solid_ok and zone_ok and (g.get_node("Stone/Label") as Label3D).text == "Age%d\nFighter" % i
+	check(states == ["ancient", "old", "settled", "fresh"] and looks_ok,
+		"four ages: each stone in its state's colour, solid, named, with its zone in front; only the fresh one has a mound of earth (no collider) %s" % [states])
+	var lore: Array = _t52_lore()
+	var lore_ok: bool = lore.size() == 3
+	for stone in lore:
+		var g: Node3D = cem.get_node_or_null("Graves/Lore_%s" % str(stone.id))
+		lore_ok = lore_ok and g != null and str(g.get_meta("weathering", "")) == "ancient" and g.get_node_or_null("Mound") == null \
+			and is_equal_approx((g.get_node("Stone") as Node3D).rotation.z, deg_to_rad(float(stone.tilt_deg))) and (g.get_node("Stone/Label") as Label3D).text == str(stone.face) \
+			and is_equal_approx(g.position.z, float(cfg.lore_row_z))
+	check(lore_ok and cem.graves.size() == 7 and cem.hidden == 0, "the three lore stones: ancient, leaning by their tilt, their face on them, in the back row")
+	var walls: Array = cem.get_node("Border").get_children()
+	check(walls.size() == 5 and walls.all(func(w): return w.get_node_or_null("Body/CollisionShape3D") != null), "the wall's five pieces each have a collider")
+	cem.queue_free()
+	await process_frame
+	# a full plot and over: 25 fallen -> the newest 18
+	var many = _t52_make(_t51_codex(25), dm, [])
+	root.add_child(many)
+	await process_frame
+	var first: Dictionary = many.grave(0)
+	check(many.graves.size() == 18 and many.hidden == 7 and not first.is_empty() and str(first.entry.name) == "Hero7" and str(many.grave(17).entry.name) == "Hero24",
+		"25 fallen: 18 stones, the newest 18 (Hero7 … Hero24), 7 not shown")
+	many.queue_free()
+	await process_frame
+	# swap paths that don't load: the placeholder, one warning each
+	var swapped: Dictionary = (C.DEFAULTS as Dictionary).duplicate(true)
+	swapped.cemetery.stone_scenes.fresh = "res://nope/stone.tscn"
+	swapped.cemetery.border_scene = "res://nope/border.tscn"
+	C.set_config(swapped)
+	var before: int = S.warnings
+	var fall = _t52_make(_t52_ages(), dm)
+	root.add_child(fall)
+	await process_frame
+	check(S.warnings == before + 2 and fall.get_node_or_null("Graves/Grave_3/Stone/Slab") != null and fall.get_node("Border").get_child_count() == 5,
+		"a stone scene and a border scene that don't load: the placeholders, one warning each (%d)" % (S.warnings - before))
+	fall.queue_free()
+	C.set_config(null)
+	await process_frame
+
+
+## AC 5: Raphael's five records and the three lore stones.
+func _check_t52_his(dm) -> void:
+	var cem = _t52_make(_t52_his(), dm)
+	root.add_child(cem)
+	await process_frame
+	var faces: Array = range(5).map(func(i): return (cem.get_node("Graves/Grave_%d/Stone/Label" % i) as Label3D).text)
+	var ages: Array = range(5).map(func(i): return str(cem.get_node("Graves/Grave_%d" % i).get_meta("weathering")))
+	check(cem.graves.size() == 8 and faces == ["Nina\nHealer", "Dain\nBarbarian", "Nina\nHealer", "Gareth\nRanger", "Lysa\nHealer"] and ages.all(func(a): return a == "old"),
+		"his five old records and the three lore stones: 8 stones, named, the old ones weathered 'old' %s" % [faces])
+	cem.queue_free()
+	await process_frame
+
+
+## A small world for E: a scene WITHOUT set_world_frozen (as the exterior), a ZonePromptUI, a player, the cemetery.
+func _t52_world(codex: Dictionary, dm) -> Dictionary:
+	root.get_node("SaveSystem").codex_data = codex
+	var world := Node3D.new()
+	world.name = "T52World"
+	root.add_child(world)
+	current_scene = world
+	var ui = load("res://scripts/game/ZonePromptUI.gd").new()
+	world.add_child(ui)
+	var cem = _t52_make(codex, dm)
+	world.add_child(cem)
+	var player := CharacterBody3D.new()
+	player.name = "Player"
+	player.add_to_group("player")
+	var cap := CollisionShape3D.new()
+	cap.shape = CapsuleShape3D.new()
+	(cap.shape as CapsuleShape3D).radius = PLAYER_RADIUS
+	(cap.shape as CapsuleShape3D).height = 1.5
+	cap.position = Vector3(0, 0.75, 0)
+	player.add_child(cap)
+	world.add_child(player)
+	player.position = Vector3(0, 0, 20)
+	return {"world": world, "ui": ui, "cem": cem, "player": player}
+
+
+## AC 4: the prompt names the dead; E opens the book at that hero, the tree paused; a lore stone's card; what stops E.
+func _check_t52_flow(dm, gm) -> void:
+	var w := _t52_world(_t52_his(), dm)
+	var cem = w.cem
+	await _t48_settle(40)
+	var at := func(i: int) -> Vector3: return (cem.grave(i).anchor as Node3D).global_position
+	var claimed: bool = cem.graves.all(func(g): return w.ui.connected_zones.has(g.zone))
+	var far: bool = not cem.can_read(cem.grave(3)) and not w.ui.prompt_label.visible
+	w.player.position = at.call(3)
+	await _t48_settle(8)
+	check(claimed and far and w.ui.prompt_label.visible and w.ui.prompt_label.text == "Press E - Gareth, Ranger" and cem.can_read(cem.grave(3)) and not cem.can_read(cem.grave(2)),
+		"every grave's zone is claimed; away from them nothing; at Gareth's stone the prompt names him '%s'" % w.ui.prompt_label.text)
+	await _press("interact")
+	await process_frame
+	var books: Array = get_nodes_in_group("codex_open")
+	var book = books[0] if books.size() == 1 else null
+	check(book != null and book.get_parent() == w.world and book.pause_world and book.opened_from == "grave" and book.start_chapter == "fallen"
+		and book.start_focus == {"id": 7.0, "name": "Gareth", "hire_day": 2.0} and paused and cem.is_book_open() and not cem.can_read(cem.grave(3)),
+		"E: the book opens on his record, and the tree is paused (the exterior has no frozen world)")
+	cem.read(cem.grave(2))
+	await process_frame
+	var one: bool = get_nodes_in_group("codex_open").size() == 1
+	if book != null:
+		book.close()
+	await process_frame
+	await process_frame
+	check(one and not paused and not cem.is_book_open() and cem._cooldown > 0.0 and not cem.can_read(cem.grave(3)),
+		"one book at a time; closing it unpauses the tree and E waits out its cooldown")
+	paused = false
+	# the two Ninas, each her own record
+	var ninas: Array = []
+	for i in [0, 2]:
+		cem._cooldown = 0.0
+		cem.read(cem.grave(i))
+		await process_frame
+		var open: Array = get_nodes_in_group("codex_open")
+		ninas.append(open[0].start_focus if open.size() == 1 else null)
+		for b in open:
+			b.close()
+		await process_frame
+		await process_frame
+		paused = false
+	check(ninas == [{"id": 2.0, "name": "Nina", "hire_day": 3.0}, {"id": 8.0, "name": "Nina", "hire_day": 1.0}], "the two Ninas each open their own record %s" % [ninas])
+	# two neighbours: one E, the nearer
+	cem._cooldown = 0.0
+	w.player.position = at.call(1) + Vector3(-0.5, 0, 0)
+	await _t48_settle(8)
+	var both: bool = (cem.grave(0).zone as Area3D).overlaps_body(w.player) and (cem.grave(1).zone as Area3D).overlaps_body(w.player)
+	await _press("interact")
+	await process_frame
+	var near: Array = get_nodes_in_group("codex_open")
+	check(both and near.size() == 1 and near[0].start_focus == {"id": 4.0, "name": "Dain", "hire_day": -1.0},
+		"standing in two graves' zones, nearer Dain's: one E opens one book, his")
+	for b in near:
+		b.close()
+	await process_frame
+	await process_frame
+	paused = false
+	# a lore stone: its card, time running on
+	cem._cooldown = 0.0
+	var lore_i := 5   # the first lore stone, after the five heroes
+	var stone: Dictionary = cem.grave(lore_i).entry
+	w.player.position = at.call(lore_i)
+	await _t48_settle(8)
+	var lore_prompt: String = w.ui.prompt_label.text
+	await _press("interact")
+	await process_frame
+	var cards: Array = get_nodes_in_group("stone_card_open")
+	var card = cards[0] if cards.size() == 1 else null
+	var texts: Array = []
+	if card != null:
+		for part in ["Face", "Age", "Epitaph"]:
+			var l := card.find_child(part, true, false) as Label
+			texts.append(l.text if l else "")
+	var close_btn: Button = card.find_child("Close", true, false) as Button if card else null
+	check(cem.grave(lore_i).kind == "lore" and lore_prompt == "Press E - Read the stone" and card != null and texts == [str(stone.face), str(stone.age), str(stone.epitaph)]
+		and close_btn != null and close_btn.text == "Close" and card.is_in_group("blocks_player") and card.find_child("placeholder_stone_card", true, false) != null
+		and not paused and get_nodes_in_group("codex_open").is_empty() and cem.is_card_open() and not cem.can_read(cem.grave(lore_i)) and not w.ui.prompt_label.visible,
+		"E at a lore stone: its card with its face, age and epitaph, modal, the tree not paused %s" % [texts])
+	cem.read(cem.grave(lore_i))
+	await process_frame
+	var one_card: bool = get_nodes_in_group("stone_card_open").size() == 1
+	await _press("ui_cancel")
+	await process_frame
+	var shut: bool = get_nodes_in_group("stone_card_open").filter(func(c): return not c.is_queued_for_deletion()).is_empty() and not cem.is_card_open()
+	var cooling: bool = cem._cooldown > 0.0
+	await _press("interact")
+	await process_frame
+	var none_after: bool = get_nodes_in_group("stone_card_open").filter(func(c): return not c.is_queued_for_deletion()).is_empty()
+	check(one_card and shut and cooling and none_after,
+		"one card at a time; Esc shuts it; E right after does nothing (the cooldown)")
+	for c in get_nodes_in_group("stone_card_open"):
+		c.close()
+	await process_frame
+	# E shuts a card too, and the Close button
+	var shut_by: Array = []
+	for how in ["interact", "button"]:
+		cem._cooldown = 0.0
+		cem.read(cem.grave(lore_i))
+		await process_frame
+		await process_frame
+		var open: Array = get_nodes_in_group("stone_card_open").filter(func(c): return not c.is_queued_for_deletion())
+		if open.size() == 1 and how == "interact":
+			await _press("interact")
+		elif open.size() == 1:
+			(open[0].find_child("Close", true, false) as Button).pressed.emit()
+		await process_frame
+		shut_by.append(open.size() == 1 and not cem.is_card_open())
+	check(shut_by == [true, true], "E shuts the card, and so does Close %s" % [shut_by])
+	await process_frame
+	# what stops E
+	cem._cooldown = 0.0
+	w.player.position = at.call(3)
+	await _t48_settle(8)
+	var table := {}
+	table["ready"] = cem.can_read(cem.grave(3))
+	cem._cooldown = 0.3
+	table["cooldown"] = cem.can_read(cem.grave(3))
+	cem._cooldown = 0.0
+	paused = true
+	table["paused"] = cem.can_read(cem.grave(3))
+	paused = false
+	await _t48_settle(2)
+	var blocker := Control.new()
+	blocker.add_to_group("blocks_player")
+	w.world.add_child(blocker)
+	await _t48_settle(2)
+	table["blocks_player"] = cem.can_read(cem.grave(3))
+	blocker.free()
+	var talk := Node.new()
+	talk.add_to_group("dialogue_open")
+	w.world.add_child(talk)
+	await _t48_settle(2)
+	table["dialogue_open"] = cem.can_read(cem.grave(3))
+	talk.free()
+	await _t48_settle(2)
+	gm.game_over_active = true
+	await _t48_settle(2)
+	table["game_over"] = cem.can_read(cem.grave(3))
+	gm.game_over_active = false
+	await _t48_settle(2)
+	table["again"] = cem.can_read(cem.grave(3))
+	w.player.position = Vector3(0, 0, 20)
+	await _t48_settle(8)
+	table["outside"] = cem.can_read(cem.grave(3))
+	check(table == {"ready": true, "cooldown": false, "paused": false, "blocks_player": false, "dialogue_open": false, "game_over": false, "again": true, "outside": false},
+		"E reads only when nothing holds the player %s" % [table])
+	w.world.queue_free()
+	await process_frame
+	current_scene = null
+
+
+## AC 1: the cemetery and the card never write.
+func _check_t52_sources() -> void:
+	var bad: Array = []
+	for path in [CEMETERY_SCRIPT, STONE_CARD_SCRIPT]:
+		var text := FileAccess.get_file_as_string(path)
+		for word in ["save_codex", "set_codex", "record_", "FileAccess.open", "store_"]:
+			if text.contains(word):
+				bad.append("%s: %s" % [path.get_file(), word])
+	check(bad.is_empty(), "cemetery.gd and stone_card.gd write nothing (no save_codex, set_codex, record_, file writes) %s" % [bad])
