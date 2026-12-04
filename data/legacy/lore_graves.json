@@ -1,0 +1,32 @@
+{
+	"_comment": "DRAFT (Story 19.2, DM-18; invented at recon, Raphael rewrites). The cemetery's lore stones: graves that were here before the first campaign and outlast every run. Names are NEVER generated here: every face is written by hand and carries no generated proper noun. The Kickstarter's Major Patron (backer) graves join this file later, as more entries. graves[]: id; column = its place in the back row (0 = left, seen from the gate; memorial.json cemetery.columns wide, no two on one column); face = the words on the stone; age = the muted line on its card; epitaph = the card's text; tilt_deg = how far the old slab leans; body = a scene path that replaces the placeholder slab (\"\" = the placeholder; Story 25.18's E3).",
+	"graves": [
+		{
+			"id": "prior_keeper",
+			"column": 1,
+			"face": "(the name has worn away)",
+			"age": "Older than the village",
+			"epitaph": "We kept the light under the floor. Keep it after us.",
+			"tilt_deg": 6,
+			"body": ""
+		},
+		{
+			"id": "keeper_before",
+			"column": 3,
+			"face": "The Keeper of this Hearth",
+			"age": "Long before your time",
+			"epitaph": "A tall friend paid for this stone. He did not stay for the service.",
+			"tilt_deg": -3,
+			"body": ""
+		},
+		{
+			"id": "past_the_map",
+			"column": 4,
+			"face": "One who went past the map",
+			"age": "Of a guild no one remembers",
+			"epitaph": "She went to see what lay beyond the Chasm. Only her boots came back.",
+			"tilt_deg": 4,
+			"body": ""
+		}
+	]
+}
