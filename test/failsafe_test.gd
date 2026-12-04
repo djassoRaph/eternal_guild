@@ -415,6 +415,9 @@ func _initialize() -> void:
 	await test_fallen_chapter()   # Story 19.4: the book's list of the fallen, and their record
 	await test_memorial_wall()   # Story 19.3: the wall of the fallen in the hall
 	await test_cemetery()   # Story 19.2: the cemetery outside
+	await test_tarot_unlock_state()   # Story 17.1: the cards' unlock state in codex.dat, one unlock path
+	test_tarot_triggers()   # Story 17.2: the two cards that unlock in play
+	await test_card_reveal()   # Story 17.3: the reveal overlay and NotificationManager's queue
 
 	_finish()
 
@@ -16580,9 +16583,11 @@ func _check_t53_hall(gm, dm, nm, ss, events: Array) -> void:
 	var held := {}
 	for g in ["morning_briefing", "disturbance_npc", "card_reveal"]:
 		gate.add_to_group(g)
+		_t56_pending_reveal(g == "card_reveal")   # Story 17.3: NotificationManager's queue answers for a reveal now (the group was its stand-in)
 		c.check()
 		held[g] = [c.npc == null, c.blocker()]
 		gate.remove_from_group(g)
+		_t56_pending_reveal(false)
 	svc.process_mode = Node.PROCESS_MODE_DISABLED
 	c.check()
 	held["frozen"] = [c.npc == null, c.blocker()]
@@ -19968,9 +19973,11 @@ func _check_t39_hall(gm, dm, nm, events: Array) -> void:
 	var held := {}
 	for g in ["morning_briefing", "disturbance_npc", "royal_messenger", "card_reveal"]:
 		gate.add_to_group(g)
+		_t56_pending_reveal(g == "card_reveal")   # Story 17.3: NotificationManager's queue answers for a reveal now (the group was its stand-in)
 		c.check()
 		held[g] = [c.npc == null, c.blocker()]
 		gate.remove_from_group(g)
+		_t56_pending_reveal(false)
 	gm.game_over_active = true
 	c.check()
 	held["fall"] = [c.npc == null, ""]
@@ -25839,3 +25846,1150 @@ func _check_t52_sources() -> void:
 			if text.contains(word):
 				bad.append("%s: %s" % [path.get_file(), word])
 	check(bad.is_empty(), "cemetery.gd and stone_card.gd write nothing (no save_codex, set_codex, record_, file writes) %s" % [bad])
+
+
+# --- Test 54: Tarot unlock state (Story 17.1) ---
+const T54_DIR := "user://failsafe_t54"
+const T54_RULES := "res://scripts/tarot/tarot_unlocks.gd"
+const T54_SAVE_SYSTEM := "res://systems/SaveSystem.gd"
+const T54_OPTIONAL := ["unlock_trigger", "unlock_event", "codex_lore", "class_gate", "archetype", "codex_secret", "silhouette_class"]
+const T54_AUTOLOADS := ["GameManager", "SaveSystem", "DataManager", "LegacyBus", "GameBus", "PlayerManager", "WorldManager", "NotificationManager"]
+
+
+## AC 1-6 (Story 17.1): the deck's schema, the unlock state in codex.dat, the one rule for "unlocked", the one unlock
+## path, and F12's Tarot tab. The codex is redirected to user://failsafe_t54/ and restored; the real save and codex are
+## hashed before and after.
+func test_tarot_unlock_state() -> void:
+	print("[Test 54] Tarot unlock state (Story 17.1)")
+	var gm = root.get_node_or_null("GameManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var lb = root.get_node_or_null("LegacyBus")
+	var R = load(T54_RULES) if ResourceLoader.exists(T54_RULES) else null
+	if gm == null or dm == null or ss == null or lb == null or R == null:
+		check(false, "tarot_unlocks.gd, and the GameManager, DataManager, SaveSystem, LegacyBus autoloads")
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data, ss.get("tarot_codex_warnings")]
+	var gm_warned = gm.get("_tarot_warned")
+	ss.run_active = false
+	ss.save_path = T54_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T54_DIR + "/codex.dat"
+	DirAccess.make_dir_recursive_absolute(T54_DIR)
+	var UI = load(CODEX_UI_PATH)
+	UI.reset_warnings()
+
+	_check_t54_deck(R, dm)
+	_check_t54_card_text(R)
+	_check_t54_record(ss)
+	_check_t54_rule(R, UI, gm, dm, ss)
+	_check_t54_path(gm, ss, lb)
+	_check_t54_never_reset()
+	await _check_t54_debug_tab(dm, ss)
+
+	UI.reset_warnings()
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	if ss_saved[4] != null:
+		ss.set("tarot_codex_warnings", ss_saved[4])
+	if gm_warned is Dictionary:
+		gm.set("_tarot_warned", gm_warned)
+	var queue = root.get_node_or_null("NotificationManager")
+	if queue != null and queue.has_method("clear_card_reveals"):
+		queue.clear_card_reveals()   # Story 17.3: this test's unlocks leave nothing queued
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 54 never touched the real save or codex")
+	print("")
+
+
+## A fresh default codex in memory and no codex file in the test folder.
+func _t54_fresh(ss) -> void:
+	ss.codex_data = ss._default_codex()
+	for suffix in ["", ".tmp", ".prev"]:
+		if FileAccess.file_exists(str(ss.codex_path) + suffix):
+			DirAccess.remove_absolute(str(ss.codex_path) + suffix)
+
+
+## Whether a trigger text is one the demo's grammar knows (17.2's parse_trigger once it exists, else the value set).
+static func _t54_trigger_ok(R, text: String) -> bool:
+	var names: Array = (R as Script).get_script_method_list().map(func(m): return str(m.name))
+	if names.has("parse_trigger"):
+		return ["start", "first_death", "missions"].has(str(R.parse_trigger(text).get("type", "")))
+	var re := RegEx.new()
+	re.compile("^missions:[1-9][0-9]*$")
+	return text == "start" or text == "first_death" or re.search(text) != null
+
+
+## AC 1: the shipped deck and its documented schema.
+func _check_t54_deck(R, dm) -> void:
+	var deck: Array = dm.get_tarot_deck()
+	var ids := {}
+	var majors: Array = []
+	var minors := {}
+	var bad: Array = []
+	for c in deck:
+		if not (c is Dictionary) or not (c.get("id") is String) or str(c.get("id", "")) == "" or ids.has(c.get("id")):
+			bad.append(["id", c.get("id") if c is Dictionary else c])
+			continue
+		ids[c.id] = true
+		var n = c.get("number")
+		var arcana := str(c.get("arcana", ""))
+		if arcana == "major":
+			if c.get("suit") != null or not (n is int or n is float):
+				bad.append(["major", c.id])
+			else:
+				majors.append(int(n))
+		elif arcana == "minor":
+			minors["%s_%d" % [str(c.get("suit", "")), int(n) if (n is int or n is float) else -1]] = true
+		else:
+			bad.append(["arcana", c.id])
+		for k in T54_OPTIONAL:
+			if c.has(k) and not (c[k] is String):
+				bad.append([k, c.id])
+		var trig: String = R.card_text(c, "unlock_trigger")
+		if trig != "" and not _t54_trigger_ok(R, trig):
+			bad.append(["trigger", c.id, trig])
+		if R.card_text(c, "class_gate") != "":
+			bad.append(["class_gate", c.id])
+	majors.sort()
+	var all_minors := minors.size() == 56
+	for s in ["wands", "cups", "swords", "pentacles"]:
+		for n in range(1, 15):
+			all_minors = all_minors and minors.has("%s_%d" % [s, n])
+	check(deck.size() == 78 and ids.size() == 78 and majors == Array(range(22)) and all_minors and bad.is_empty(),
+		"the deck: 78 cards, unique ids, 22 Majors numbered 0-21 with a null suit, 56 Minors (4 suits x 1-14); every optional key present is a String; every unlock_trigger is start, first_death or missions:N; no class_gate yet %s" % [bad])
+	var raw = _read_json(TAROT_DECK_PATH)
+	var note := str(raw.get("_comment", "")) if raw is Dictionary else ""
+	var unnamed: Array = T54_OPTIONAL.filter(func(k): return not note.contains(k))
+	check(raw is Dictionary and raw.get("cards") is Array and (raw.cards as Array).size() == 78 and unnamed.is_empty()
+		and ["Story 17.1", "Story 18.2", "DRAFT", "first_death", "missions:N", "class_hired:<Class>", "absent"].all(func(w): return note.contains(w)),
+		"tarot_deck.json loads in Godot's parser; its _comment documents the optional keys and the trigger grammar (Story 17.1), after 18.2's text %s" % [unnamed])
+
+
+## AC 1: card_text reads an optional key as a String, else "".
+func _check_t54_card_text(R) -> void:
+	var rows := [[{}, ""], [{"k": 5}, ""], [{"k": null}, ""], [{"k": ["v"]}, ""], [{"k": ""}, ""], [{"k": "v"}, "v"], ["junk", ""], [null, ""]]
+	var bad: Array = rows.filter(func(r): return R.card_text(r[0], "k") != r[1])
+	check(bad.is_empty(), "card_text: a missing key, a number, null, a list, a card that isn't a Dictionary are ''; a String is itself %s" % [bad])
+	var src := _code_lines(FileAccess.get_file_as_string(T54_RULES))   # its comments name the callers; its code names no autoload
+	check(src.contains("static func card_text(") and not src.contains("class_name ") and T54_AUTOLOADS.all(func(a): return not src.contains(a + ".")),
+		"tarot_unlocks.gd: no class_name, no autoload")
+	var files: Array[String] = []
+	for d in ["res://scripts", "res://systems", "res://scenes"]:
+		_collect_files(d, ["gd"], files)
+	var direct: Array = []
+	for f in files:
+		var text := FileAccess.get_file_as_string(f)
+		for k in T54_OPTIONAL:
+			if text.contains(".get(\"%s\"" % k) or text.contains("[\"%s\"]" % k):
+				direct.append("%s: %s" % [f.get_file(), k])
+	check(files.size() > 50 and direct.is_empty(), "every reader of an optional card key goes through card_text (no .get(\"codex_lore\" ...) in the game's scripts) %s" % [direct])
+
+
+## AC 2: the two codex keys and SaveSystem.record_tarot_unlock.
+func _check_t54_record(ss) -> void:
+	var d: Dictionary = ss._default_codex()
+	check(d.get("tarot_unlocked") is Array and (d.tarot_unlocked as Array).is_empty() and d.get("tarot_unlock_context") is Dictionary
+		and (d.tarot_unlock_context as Dictionary).is_empty(), "_default_codex(): tarot_unlocked [] and tarot_unlock_context {}")
+	_t54_fresh(ss)
+	ss.set("tarot_codex_warnings", 0)
+	var ctx := {"adventurer": "Thara", "event": "completed 2 contracts for the guild", "trigger": "missions:2", "day": 4, "run": 1}
+	var first: bool = ss.record_tarot_unlock("major_14_temperance", ctx)
+	ctx["adventurer"] = "changed after the call"
+	var disk := _d1_read_json(ss.codex_path)
+	var all_ctx = disk.get("tarot_unlock_context")
+	var dctx = all_ctx.get("major_14_temperance") if all_ctx is Dictionary else null
+	check(first and disk.get("tarot_unlocked") == ["major_14_temperance"] and dctx is Dictionary and dctx.get("adventurer") == "Thara"
+		and dctx.get("event") == "completed 2 contracts for the guild" and dctx.get("trigger") == "missions:2" and int(dctx.get("day", 0)) == 4
+		and int(dctx.get("run", 0)) == 1,
+		"record_tarot_unlock: a new id is true, and the codex FILE holds the id and its own copy of the context %s" % [dctx])
+	var sha := _d1_sha(ss.codex_path)
+	var again: bool = ss.record_tarot_unlock("major_14_temperance", {"adventurer": "Other"})
+	var empty: bool = ss.record_tarot_unlock("")
+	check(not again and not empty and sha != "" and _d1_sha(ss.codex_path) == sha and ss.codex_data.tarot_unlock_context.major_14_temperance.adventurer == "Thara",
+		"the same id again, or '': false, the file and its context untouched")
+	var bare: bool = ss.record_tarot_unlock("major_19_the_sun")
+	check(bare and ss.codex_data.tarot_unlocked == ["major_14_temperance", "major_19_the_sun"] and not ss.codex_data.tarot_unlock_context.has("major_19_the_sun"),
+		"an unlock with no context: the id is appended, no context entry")
+	ss.codex_data = {"fallen_heroes": [], "total_runs": 1}
+	var old_ok: bool = ss.record_tarot_unlock("major_13_death", {"adventurer": "Vera", "event": "did not come back"})
+	disk = _d1_read_json(ss.codex_path)
+	all_ctx = disk.get("tarot_unlock_context")
+	check(old_ok and disk.get("tarot_unlocked") == ["major_13_death"] and all_ctx is Dictionary and all_ctx.has("major_13_death") and disk.get("fallen_heroes") == []
+		and int(disk.get("total_runs", 0)) == 1 and ss.get("tarot_codex_warnings") == 0,
+		"an old codex.dat without the keys: they are created on the first unlock, the rest kept, no warning")
+	var bad: Array = []
+	for junk in ["x", 3, {"a": 1}]:
+		ss.codex_data = {"tarot_unlocked": junk}
+		if not ss.record_tarot_unlock("major_13_death") or ss.codex_data.get("tarot_unlocked") != ["major_13_death"]:
+			bad.append(junk)
+	ss.codex_data = {"tarot_unlocked": ["cups_04_four", 3, {"a": 1}, "wands_02_two"]}
+	var mixed: bool = ss.record_tarot_unlock("major_13_death")
+	var kept: Array = ss.codex_data.get("tarot_unlocked", [])
+	ss.codex_data = {"tarot_unlocked": [], "tarot_unlock_context": "junk"}
+	var junk_ctx: bool = ss.record_tarot_unlock("major_13_death", {"adventurer": "Vera", "event": "did not come back"})
+	var fixed = ss.codex_data.get("tarot_unlock_context")
+	check(bad.is_empty() and mixed and kept == ["cups_04_four", "wands_02_two", "major_13_death"] and junk_ctx and fixed is Dictionary
+		and (fixed as Dictionary).keys() == ["major_13_death"] and ss.get("tarot_codex_warnings") == 1,
+		"junk in codex.dat: a tarot_unlocked that isn't a list is replaced, a list keeps its Strings, a context that isn't a Dictionary is replaced; one warning a session %s %s %s" % [bad, kept, ss.get("tarot_codex_warnings")])
+	_t54_fresh(ss)
+
+
+## AC 3: one rule. 18.2's table on the moved function; the Codex chapter and GameManager both ask it.
+func _check_t54_rule(R, UI, gm, dm, ss) -> void:
+	var deck: Array = dm.get_tarot_deck()
+	var start: Array = R.unlocked_ids(deck, {})
+	start.sort()
+	var more: Array = R.unlocked_ids(deck, {"tarot_unlocked": ["cups_04_four", "t45_nope", 7, "major_07_the_chariot", "cups_04_four"]})
+	var warn: Array = []
+	var junk: Array = R.unlocked_ids(deck, {"tarot_unlocked": "junk"}, warn)
+	var quiet: Array = []
+	R.unlocked_ids(deck, {"tarot_unlocked": ["cups_04_four"]}, quiet)
+	check(start == T45_START and more.size() == 5 and more.has("cups_04_four") and more.slice(0, 4) == R.unlocked_ids(deck, {}) and junk.size() == 4
+		and warn.size() == 1 and warn[0] is String and quiet.is_empty(),
+		"unlocked_ids: the deck's start cards, then the codex's ids the deck knows (strings, once each); not a list: the four, and a reason handed back %s %s" % [more, warn])
+	check(R.is_unlocked("major_08_strength", deck, {}) and not R.is_unlocked("major_14_temperance", deck, {})
+		and R.is_unlocked("major_14_temperance", deck, {"tarot_unlocked": ["major_14_temperance"]})
+		and not R.is_unlocked("t54_nope", deck, {"tarot_unlocked": ["t54_nope"]}) and not R.is_unlocked("", deck, {}),
+		"is_unlocked: a start card; a card in the codex; never a card the deck doesn't know, never ''")
+	var T = load(CODEX_TAROT_PATH)
+	var rows := [{}, {"tarot_unlocked": ["cups_04_four", "t45_nope", 7, "major_07_the_chariot", "cups_04_four"]}, {"tarot_unlocked": "junk"},
+		{"tarot_unlocked": ["major_14_temperance"]}, {"tarot_unlocked": "junk"}]
+	UI.reset_warnings()
+	var differ: Array = rows.filter(func(c): return T.unlocked_ids(deck, c) != R.unlocked_ids(deck, c))
+	var tsrc := FileAccess.get_file_as_string(CODEX_TAROT_PATH)
+	check(differ.is_empty() and UI.warnings == 1 and tsrc.contains(T54_RULES) and _static_body(tsrc, "unlocked_ids").contains(".unlocked_ids(")
+		and not _static_body(tsrc, "unlocked_ids").contains("unlock_trigger"),
+		"the Codex's tarot_chapter.unlocked_ids is a call to the same rule (every row the same), and still raises its own [Codex] warning once %s" % [differ])
+	UI.reset_warnings()
+	_t54_fresh(ss)
+	var before: bool = gm.is_tarot_unlocked("major_14_temperance")
+	ss.codex_data = {"tarot_unlocked": ["major_14_temperance"]}
+	check(not before and gm.is_tarot_unlocked("major_14_temperance") and gm.is_tarot_unlocked("major_08_strength") and not gm.is_tarot_unlocked("")
+		and not gm.is_tarot_unlocked("t54_nope"),
+		"GameManager.is_tarot_unlocked reads the deck and SaveSystem's codex: a start card, a card in the codex, never an unknown id")
+	gm.set("_tarot_warned", {})
+	ss.codex_data = {"tarot_unlocked": "junk"}
+	var junk_start: bool = gm.is_tarot_unlocked("major_08_strength")
+	var junk_locked: bool = gm.is_tarot_unlocked("major_14_temperance")
+	var warned = gm.get("_tarot_warned")
+	check(junk_start and not junk_locked and warned is Dictionary and (warned as Dictionary).size() == 1,
+		"a codex whose tarot_unlocked isn't a list: the start cards only, and GameManager warns once a session")
+	gm.set("_tarot_warned", {})
+	_t54_fresh(ss)
+
+
+## A static function's text in a source (up to the next top-level function, static or not).
+static func _static_body(src: String, fname: String) -> String:
+	var a := src.find("\nstatic func %s(" % fname)
+	if a < 0:
+		return ""
+	var b := src.find("\nfunc ", a + 1)
+	var c := src.find("\nstatic func ", a + 1)
+	var ends: Array = [b, c].filter(func(i): return i > 0)
+	return src.substr(a, (int(ends.min()) - a) if not ends.is_empty() else -1)
+
+
+## AC 4: GameManager.unlock_tarot_card, the one path: the deck, the rule, the write, then the signal.
+func _check_t54_path(gm, ss, lb) -> void:
+	_t54_fresh(ss)
+	gm.set("_tarot_warned", {})
+	var heard: Array = []
+	var path: String = ss.codex_path
+	var spy := func(id: String): heard.append([id, (_d1_read_json(path).get("tarot_unlocked", []) as Array).has(id)])
+	lb.tarot_card_unlocked.connect(spy)
+	var ctx := {"adventurer": "Thara", "event": "completed 2 contracts for the guild", "trigger": "missions:2", "day": 4, "run": 1}
+	var ok: bool = gm.unlock_tarot_card("major_14_temperance", ctx)
+	check(ok and heard == [["major_14_temperance", true]] and ss.codex_data.tarot_unlock_context.get("major_14_temperance", {}).get("adventurer") == "Thara",
+		"unlock_tarot_card on a locked Major: true, LegacyBus.tarot_card_unlocked once, and codex.dat on disk already held the id when it fired %s" % [heard])
+	var sha := _d1_sha(path)
+	var again: bool = gm.unlock_tarot_card("major_14_temperance", {"adventurer": "Nobody"})
+	var start_card: bool = gm.unlock_tarot_card("major_08_strength")
+	check(not again and not start_card and _d1_sha(path) == sha and heard.size() == 1 and ss.codex_data.tarot_unlocked == ["major_14_temperance"]
+		and (gm.get("_tarot_warned") as Dictionary).is_empty(),
+		"the same card again, or a start card: false, silent, no signal, nothing written")
+	var nonsense: bool = gm.unlock_tarot_card("nonsense")
+	var w1: int = (gm.get("_tarot_warned") as Dictionary).size()
+	var nonsense2: bool = gm.unlock_tarot_card("nonsense")
+	check(not nonsense and not nonsense2 and w1 == 1 and (gm.get("_tarot_warned") as Dictionary).size() == 1 and heard.size() == 1 and _d1_sha(path) == sha,
+		"a card the deck doesn't know: false, one warning for that id (a second call: no new one), nothing written")
+	var debug_ok: bool = gm.unlock_tarot_card("major_19_the_sun")
+	check(debug_ok and heard.size() == 2 and heard[1] == ["major_19_the_sun", true] and not ss.codex_data.tarot_unlock_context.has("major_19_the_sun"),
+		"an unlock with no context (the debug action): unlocked, the signal, no story line written")
+	ss.codex_path = T54_DIR + "/no_such_folder/codex.dat"
+	var failed: bool = gm.unlock_tarot_card("major_10_wheel_of_fortune")
+	ss.codex_path = path
+	check(not failed and heard.size() == 2, "a write that fails: false and no signal (the reveal never runs ahead of codex.dat)")
+	lb.tarot_card_unlocked.disconnect(spy)
+	var lsrc := FileAccess.get_file_as_string("res://scripts/buses/LegacyBus.gd")
+	check(lsrc.contains("signal tarot_card_unlocked(card_id: String)") and lsrc.contains("Story 17.1"), "LegacyBus declares tarot_card_unlocked(card_id), commented")
+	_t54_fresh(ss)
+
+
+## AC 2: never reset. Only SaveSystem.record_tarot_unlock writes the two keys; New Game and a run's end don't name them.
+func _check_t54_never_reset() -> void:
+	var ssrc := FileAccess.get_file_as_string(T54_SAVE_SYSTEM)
+	var gsrc := FileAccess.get_file_as_string(GAME_MANAGER_SCRIPT_PATH)
+	var files: Array[String] = []
+	for d in ["res://scripts", "res://systems", "res://scenes"]:
+		_collect_files(d, ["gd"], files)
+	var needles := ["tarot_unlocked\"] =", "tarot_unlock_context\"] =", "set_codex(\"tarot_", "tarot_unlocked\"].", "tarot_unlock_context\"]."]
+	var writers: Array = files.filter(func(f): return needles.any(func(n): return FileAccess.get_file_as_string(f).contains(n)))
+	var rec := _func_body(ssrc, "record_tarot_unlock")
+	var rest := ssrc.replace(rec, "") if rec != "" else ssrc
+	check(files.size() > 50 and writers == [T54_SAVE_SYSTEM] and rec != "" and not needles.any(func(n): return rest.contains(n))
+		and _func_body(ssrc, "_default_codex").contains("\"tarot_unlocked\": []") and _func_body(ssrc, "_default_codex").contains("\"tarot_unlock_context\": {}"),
+		"only SaveSystem.record_tarot_unlock assigns tarot_unlocked / tarot_unlock_context (and _default_codex starts them empty) %s" % [writers])
+	var named: Array = []
+	for pair in [[gsrc, "reset_game_state"], [gsrc, "begin_new_run"], [ssrc, "end_run"], [ssrc, "record_run_end"]]:
+		var body := _func_body(pair[0], pair[1])
+		# reset_game_state clears hired_tarot_cards (this run's dealt cards): that is not an unlock
+		if body == "" or body.contains("tarot_unlock") or body.contains("unlock_tarot"):
+			named.append(pair[1])
+	check(named.is_empty(), "never reset: reset_game_state, begin_new_run, end_run and record_run_end don't name the unlock keys or functions %s" % [named])
+
+
+## AC 5: F12's Tarot tab, on the real panel script.
+func _check_t54_debug_tab(dm, ss) -> void:
+	_t54_fresh(ss)
+	var panel = load(DEBUG_PANEL_SCRIPT_PATH).new()
+	root.add_child(panel)
+	await process_frame
+	var names: Array = panel.get("_tab_names")
+	var tab := names.find("Tarot")
+	var pick = panel.get("_tarot_pick")
+	var readout = panel.get("_tarot_readout")
+	var button = panel.get("_tarot_unlock_btn")
+	if tab < 0 or not (pick is OptionButton) or not (readout is Label) or not (button is Button):
+		check(false, "the F12 panel has a Tarot tab with a readout, a list of the locked cards and an Unlock button")
+		panel.free()
+		return
+	panel._switch_tab(tab)
+	var stack: Array = panel.get("_content_stack")
+	var labels: Array = range(pick.item_count).map(func(i): return pick.get_item_text(i))
+	check(tab == 5 and names.size() == 6 and stack.size() == 6 and (stack[5] as Control).visible and (stack[5] as Control).is_ancestor_of(pick)
+		and (panel.get("_tab_buttons") as Array).size() == 6,
+		"the F12 panel has a sixth tab, Tarot, built in the panel's own pattern %s" % [names])
+	check(pick.item_count == 74 and labels[0] == "0 The Fool" and labels.has("XIV Temperance") and labels.has("XIII Death") and labels.has("Ace of Cups")
+		and not labels.has("VIII Strength") and labels.find("XXI The World") < labels.find("Ace of Cups") and readout.text == "Revealed: 4 / 78"
+		and not button.disabled and button.text == "Unlock (writes codex.dat)",
+		"an empty codex: 74 locked cards listed in deck order (Majors first: 'XIV Temperance'; then 'Ace of Cups'), no start card; 'Revealed: 4 / 78' %s" % [pick.item_count])
+	pick.select(labels.find("XIV Temperance"))
+	button.pressed.emit()
+	var after: Array = range(pick.item_count).map(func(i): return pick.get_item_text(i))
+	var disk := _d1_read_json(ss.codex_path)
+	check(ss.codex_data.get("tarot_unlocked") == ["major_14_temperance"] and disk.get("tarot_unlocked") == ["major_14_temperance"]
+		and (disk.get("tarot_unlock_context", {}) as Dictionary).is_empty() and pick.item_count == 73 and not after.has("XIV Temperance")
+		and readout.text == "Revealed: 5 / 78",
+		"Temperance picked, Unlock pressed: codex.dat has it (no story line), the list has 73, 'Revealed: 5 / 78' %s" % [readout.text])
+	ss.codex_data = {"tarot_unlocked": dm.get_all_tarot_ids()}
+	panel._switch_tab(1)
+	panel._switch_tab(tab)
+	check(pick.item_count == 0 and button.disabled and readout.text == "Revealed: 78 / 78", "opening the tab reads the codex again; nothing locked: the button is disabled")
+	await process_frame   # the panel's deferred _fit_height calls run before it goes
+	panel.free()
+	_t54_fresh(ss)
+	if FileAccess.file_exists(str(ss.codex_path)):
+		DirAccess.remove_absolute(str(ss.codex_path))
+
+
+# --- Test 55: Unlock triggers (Story 17.2) ---
+const T55_DIR := "user://failsafe_t55"
+const T55_TEMPERANCE := "major_14_temperance"
+const T55_DEATH := "major_13_death"
+const T55_SECOND := "completed 2 contracts for the guild"
+const T55_DRILL := {"name": "T55 Drill", "category": "combat"}
+
+
+## AC 1-5 (Story 17.2): the trigger grammar, the demo's two cards, the pure matcher, and GameManager's two listeners
+## through the real resolvers and the real death path, down to the line 18.2's page shows. The codex is redirected to
+## user://failsafe_t55/; GameManager, the deck and the world map are restored; the real save and codex are hashed.
+func test_tarot_triggers() -> void:
+	print("[Test 55] Unlock triggers (Story 17.2)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	var lb = root.get_node_or_null("LegacyBus")
+	var R = load(T54_RULES) if ResourceLoader.exists(T54_RULES) else null
+	var built: bool = R != null and gm != null and gm.has_method("_connect_tarot_triggers") \
+		and ["parse_trigger", "cards_for_event"].all(func(f): return _t55_has_static(R, f))
+	if not built or wm == null or dm == null or ss == null or nm == null or lb == null:
+		check(false, "tarot_unlocks.gd's parse_trigger and cards_for_event, GameManager's trigger listeners, and the autoloads")
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	var kept := [dm.tarot_deck, gm.get("_tarot_warned"), gm.quest_hooks]
+	ss.run_active = false
+	ss.save_path = T55_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T55_DIR + "/codex.dat"
+	DirAccess.make_dir_recursive_absolute(T55_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	gm.game_over_active = false
+	gm.active_missions = []
+	gm.adventurers = []
+	gm.current_day = 4
+	gm.quest_hooks = []
+	wm.world_map = []   # a listener's return finds no hex for a lead
+	dm.artifacts = {}   # no artefact find writes the codex in between
+	seed(20261204)
+
+	_check_t55_parse(R)
+	_check_t55_deck(R, dm)
+	_check_t55_matcher(R)
+	_check_t55_solo(gm, ss, lb)
+	_check_t55_party(gm, ss, lb)
+	_check_t55_not_a_contract(gm, ss, lb)
+	_check_t55_death(gm, ss, lb)
+	_check_t55_order_and_warnings(gm, dm, ss, lb)
+	_check_t55_page_line(gm, dm, ss)
+
+	dm.tarot_deck = kept[0]
+	gm.set("_tarot_warned", kept[1])
+	gm.quest_hooks = kept[2]
+	_t54_fresh(ss)
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	nm.clear_banners()
+	nm.clear_card_reveals()   # Story 17.3: this test's unlocks leave nothing queued
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 55 never touched the real save or codex")
+	print("")
+
+
+static func _t55_has_static(script, fname: String) -> bool:
+	return (script as Script).get_script_method_list().any(func(m): return str(m.name) == fname)
+
+
+## A roster member with `missions` contracts done.
+static func _t55_adv(id: int, adv_name: String, missions: int) -> Dictionary:
+	var a := _t49_adv(id, adv_name, 1)
+	a["missions_completed"] = missions
+	return a
+
+
+## A contract back from the road for _resolve_mission: solo for one adventurer, a party for a list. Chance 100 always
+## succeeds, 0 always fails; danger -3 kills nobody (Test 14's fixture).
+static func _t55_entry(who, chance: int) -> Dictionary:
+	var entry := {"mission": {"name": "T55 Drill", "reward_range": [10, 10], "danger": -3, "category": "delivery"},
+		"total_duration": 1, "days_remaining": 0, "success_chance": chance}
+	if who is Array:
+		entry["is_party_mission"] = true
+		entry["party"] = who
+	else:
+		entry["adventurer"] = who
+	return entry
+
+
+## A spy on LegacyBus.tarot_card_unlocked: [heard, the callable]. heard gets [id, whether codex.dat ON DISK already
+## held the id when the signal fired].
+func _t55_spy(lb, path: String) -> Array:
+	var heard: Array = []
+	var spy := func(id: String): heard.append([id, (_d1_read_json(path).get("tarot_unlocked", []) as Array).has(id)])
+	lb.tarot_card_unlocked.connect(spy)
+	return [heard, spy]
+
+
+static func _t55_unlocked(ss) -> Array:
+	var ids = ss.codex_data.get("tarot_unlocked", [])
+	return (ids as Array).duplicate() if ids is Array else ["?"]
+
+
+static func _t55_context(ss, id: String) -> Dictionary:
+	var all = ss.codex_data.get("tarot_unlock_context", {})
+	var c = all.get(id) if all is Dictionary else null
+	return c if c is Dictionary else {}
+
+
+## AC 1: the grammar, every row.
+func _check_t55_parse(R) -> void:
+	var rows := [
+		["start", {"type": "start"}], ["first_death", {"type": "first_death"}], ["", {"type": "none"}],
+		["missions:2", {"type": "missions", "n": 2}], ["missions:1", {"type": "missions", "n": 1}], ["missions:12", {"type": "missions", "n": 12}],
+		["patrons:10", {"type": "deferred"}], ["run_end", {"type": "deferred"}], ["class_hired:Ranger", {"type": "deferred"}],
+		["missions:0", {"type": "invalid"}], ["missions:x", {"type": "invalid"}], ["missions:", {"type": "invalid"}],
+		["missions:-1", {"type": "invalid"}], ["missions:2.5", {"type": "invalid"}], ["missions:2:3", {"type": "invalid"}],
+		["missions:+2", {"type": "invalid"}], ["missions", {"type": "invalid"}], ["First_Death", {"type": "invalid"}],
+		[" start", {"type": "invalid"}], ["class_hired:", {"type": "invalid"}], ["patrons:x", {"type": "invalid"}],
+		["nonsense", {"type": "invalid"}], [5, {"type": "invalid"}], [null, {"type": "invalid"}],
+	]
+	var bad: Array = rows.filter(func(r): return R.parse_trigger(r[0]) != r[1]).map(func(r): return [r[0], R.parse_trigger(r[0])])
+	check(bad.is_empty(), "parse_trigger: start, first_death, missions:N (N >= 1), '' is none; patrons:N, run_end, class_hired:<Class> are deferred; anything else is invalid %s" % [bad])
+
+
+## AC 2: the shipped deck's two cards that unlock in play.
+func _check_t55_deck(R, dm) -> void:
+	var deck: Array = dm.get_tarot_deck()
+	var classes: Array = dm.get_config("adventurer_classes", [])
+	var triggered: Array = []
+	var starts: Array = []
+	var shown := {}
+	var bad: Array = []
+	for c in deck:
+		var t: String = R.card_text(c, "unlock_trigger")
+		var type := str(R.parse_trigger(t).type)
+		if type == "start":
+			starts.append(str(c.id))
+		elif type != "none":
+			triggered.append([str(c.id), t])
+			var sentences: int = Array(R.card_text(c, "codex_lore").split(".", false)).filter(func(s): return s.strip_edges() != "").size()
+			if str(c.get("arcana", "")) != "major" or R.card_text(c, "unlock_event") == "" or R.card_text(c, "archetype") == "" or sentences < 2 \
+					or sentences > 4 or R.card_text(c, "codex_secret") == "" or not classes.has(R.card_text(c, "silhouette_class")):
+				bad.append(str(c.id))
+		if R.card_text(c, "silhouette_class") != "":
+			shown[R.card_text(c, "silhouette_class")] = true
+	starts.sort()
+	check(triggered == [[T55_DEATH, "first_death"], [T55_TEMPERANCE, "missions:2"]] and bad.is_empty(),
+		"the deck: exactly two cards unlock in play, XIII Death on first_death and XIV Temperance on missions:2, each with its event phrase, an archetype, a 2-4 sentence note, a secret and a demo class %s %s" % [triggered, bad])
+	var reserved_clean: bool = T45_RESERVED.all(func(id): return T54_OPTIONAL.all(func(k): return not (dm.get_tarot_card(id) as Dictionary).has(k)))
+	var raw = _read_json(TAROT_DECK_PATH)
+	var note := str(raw.get("_comment", "")) if raw is Dictionary else ""
+	check(starts == T45_START and reserved_clean and classes.size() == 6 and shown.size() == 6 and classes.all(func(k): return shown.has(k))
+		and note.contains("Story 17.2") and note.contains("DRAFT"),
+		"still 18.2's four start cards; nothing on The Hermit or The World; the six cards with a silhouette show all six classes; the _comment names Story 17.2 %s %s" % [starts, shown.keys()])
+
+
+## AC 3: the matcher (pure), on a fixture deck.
+func _check_t55_matcher(R) -> void:
+	var deck := [
+		{"id": "s1", "name": "S", "arcana": "major", "number": 1, "unlock_trigger": "start"},
+		{"id": "d1", "name": "D", "arcana": "major", "number": 13, "unlock_trigger": "first_death"},
+		{"id": "m5", "name": "M5", "arcana": "major", "number": 5, "unlock_trigger": "missions:5", "unlock_event": "came home {n} times"},
+		{"id": "m2", "name": "M2", "arcana": "major", "number": 14, "unlock_trigger": "missions:2"},
+		{"id": "p1", "name": "P", "arcana": "major", "number": 3, "unlock_trigger": "patrons:10"},
+		{"id": "x1", "name": "X", "arcana": "major", "number": 4, "unlock_trigger": "missions:0"},
+		{"id": "n1", "name": "N", "arcana": "minor", "suit": "cups", "number": 1},
+		"junk",
+	]
+	var death := {"kind": "death", "adventurer": "Vera", "day": 3, "run": 2}
+	var got: Array = R.cards_for_event(deck, {}, death)
+	var custom: Array = deck.duplicate(true)
+	custom[1]["unlock_event"] = "fell on the road"
+	var got_custom: Array = R.cards_for_event(custom, {}, death)
+	check(got == [{"id": "d1", "context": {"adventurer": "Vera", "event": "did not come back", "trigger": "first_death", "day": 3, "run": 2}}]
+		and got_custom.size() == 1 and got_custom[0].context.event == "fell on the road",
+		"cards_for_event: a death matches the first_death card: its context names the adventurer, the default phrase (or the card's own), the trigger, the day and the run %s" % [got])
+	var at := func(n: int, codex: Dictionary) -> Array:
+		return R.cards_for_event(deck, codex, {"kind": "mission_success", "adventurer": "Thara", "missions_completed": n, "day": 4, "run": 1})
+	var ids := func(hits: Array) -> Array: return hits.map(func(h): return h.id)
+	var two: Array = at.call(2, {})
+	var five: Array = at.call(5, {})
+	check(at.call(1, {}).is_empty() and ids.call(two) == ["m2"] and two[0].context == {"adventurer": "Thara", "event": T55_SECOND, "trigger": "missions:2", "day": 4, "run": 1}
+		and ids.call(at.call(3, {})) == ["m2"] and ids.call(five) == ["m5", "m2"] and five[0].context.event == "came home 5 times" and five[1].context.event == T55_SECOND,
+		"a contract done: missions:2 at 1 / 2 / 3 contracts is none / match / match; at 5 the missions:5 card too, in deck order; {n} is the card's number %s" % [ids.call(five)])
+	check(at.call(3, {"tarot_unlocked": ["m2"]}).is_empty() and ids.call(at.call(9, {"tarot_unlocked": ["m5"]})) == ["m2"]
+		and R.cards_for_event(deck, {"tarot_unlocked": ["d1"]}, death).is_empty(),
+		"a card already in the codex never matches again")
+	var nameless: Array = R.cards_for_event(deck, {}, {"kind": "death", "adventurer": "", "day": 1, "run": 1})
+	var no_name: Array = R.cards_for_event(deck, {}, {"kind": "death", "adventurer": 7})
+	check(nameless.size() == 1 and nameless[0].context.adventurer == "someone" and no_name.size() == 1 and no_name[0].context.adventurer == "someone"
+		and no_name[0].context.day == 0 and no_name[0].context.run == 0 and no_name[0].context.event != "",
+		"no name: 'someone' (the page's line needs a name and an event, never empty)")
+	check(R.cards_for_event(deck, {}, {"kind": "hired", "adventurer": "Vera", "missions_completed": 99}).is_empty()
+		and R.cards_for_event(deck, {}, {}).is_empty() and R.cards_for_event([], {}, death).is_empty()
+		and ids.call(R.cards_for_event(deck, {}, {"kind": "death", "adventurer": "Vera", "missions_completed": 99})) == ["d1"]
+		and ids.call(at.call(99, {})) == ["m5", "m2"],
+		"nothing else matches: another kind of event, a start card, a card without a trigger, a deferred or an invalid trigger")
+
+
+## AC 4, live, solo: GameBus.mission_resolved through the real resolver.
+func _check_t55_solo(gm, ss, lb) -> void:
+	_t54_fresh(ss)
+	var s := _t55_spy(lb, ss.codex_path)
+	var heard: Array = s[0]
+	var thara := _t55_adv(9551, "Thara", 1)
+	gm.adventurers = [thara]
+	var failed: Dictionary = gm._resolve_mission(_t55_entry(thara, 0))
+	var after_fail := [failed.get("success"), int(thara.missions_completed), _t55_unlocked(ss), heard.size(), gm.adventurers.has(thara)]
+	check(gm.calculate_death_chance(1, -3) <= 0.0 and after_fail == [false, 1, [], 0, true],
+		"a failed contract unlocks nothing: the count doesn't rise %s" % [after_fail])
+	var rep: Dictionary = gm._resolve_mission(_t55_entry(thara, 100))
+	var ctx := _t55_context(ss, T55_TEMPERANCE)
+	check(rep.get("type") == "solo" and rep.get("success") == true and int(thara.missions_completed) == 2 and _t55_unlocked(ss) == [T55_TEMPERANCE]
+		and ctx == {"adventurer": "Thara", "event": T55_SECOND, "trigger": "missions:2", "day": 4, "run": 1} and heard == [[T55_TEMPERANCE, true]],
+		"a roster member's 2nd contract comes home: Temperance is unlocked with its story (who, what, the trigger, the day, the run), one signal, codex.dat written first %s %s" % [ctx, heard])
+	gm._resolve_mission(_t55_entry(thara, 100))
+	check(int(thara.missions_completed) == 3 and heard.size() == 1 and _t55_unlocked(ss) == [T55_TEMPERANCE] and _t55_context(ss, T55_TEMPERANCE) == ctx,
+		"their 3rd contract: nothing new (no second unlock, no second signal)")
+	_t54_fresh(ss)
+	gm.adventurers = []
+	var stray := _t55_adv(9552, "Stray", 1)
+	var stray_rep: Dictionary = gm._resolve_mission(_t55_entry(stray, 100))
+	check(stray_rep.get("success") == true and int(stray.missions_completed) == 2 and heard.size() == 1 and _t55_unlocked(ss).is_empty(),
+		"a success for someone not on the roster (a test's stand-in, someone dismissed since): no unlock")
+	lb.tarot_card_unlocked.disconnect(s[1])
+
+
+## AC 4, live, party: each survivor is checked, the card unlocks once.
+func _check_t55_party(gm, ss, lb) -> void:
+	_t54_fresh(ss)
+	var ada := _t55_adv(9553, "Ada", 1)
+	var bram := _t55_adv(9554, "Bram", 1)
+	gm.adventurers = [ada, bram]
+	gm.unlock_tarot_card(T55_TEMPERANCE)
+	var s := _t55_spy(lb, ss.codex_path)
+	var heard: Array = s[0]
+	var rep1: Dictionary = gm._resolve_mission(_t55_entry([ada, bram], 100))
+	check(rep1.get("type") == "party" and rep1.get("success") == true and heard.is_empty() and _t55_unlocked(ss) == [T55_TEMPERANCE],
+		"a party success with the card already unlocked: no second unlock, no signal")
+	_t54_fresh(ss)
+	ada.missions_completed = 1
+	bram.missions_completed = 1
+	var rep2: Dictionary = gm._resolve_mission(_t55_entry([ada, bram], 100))
+	var ctx := _t55_context(ss, T55_TEMPERANCE)
+	check(rep2.get("success") == true and [int(ada.missions_completed), int(bram.missions_completed)] == [2, 2] and heard == [[T55_TEMPERANCE, true]]
+		and _t55_unlocked(ss) == [T55_TEMPERANCE] and ctx.get("adventurer") == "Ada" and ctx.get("event") == T55_SECOND,
+		"a party success, both members at their 2nd contract: one unlock, one signal, naming the first member in report order %s" % [ctx])
+	lb.tarot_card_unlocked.disconnect(s[1])
+
+
+## AC 4: a listener's return is a success report with no contract done.
+func _check_t55_not_a_contract(gm, ss, lb) -> void:
+	_t54_fresh(ss)
+	var s := _t55_spy(lb, ss.codex_path)
+	var heard: Array = s[0]
+	var L = load("res://scripts/game/listen_rules.gd")
+	var lio := _t55_adv(9555, "Lio", 2)
+	gm.adventurers = [lio]
+	var rep: Dictionary = gm._resolve_mission({"mission": L.errand("Barst", "t55_town"), "adventurer": lio, "total_duration": 1, "days_remaining": 0})
+	var after := [rep.get("type"), rep.get("success"), int(lio.missions_completed), heard.size(), _t55_unlocked(ss)]
+	check(after == ["listen", true, 2, 0, []], "a listener's return (a success report, no contract done) unlocks nothing, even with 2 contracts behind them %s" % [after])
+	gm._resolve_mission(_t55_entry(lio, 100))
+	var ctx := _t55_context(ss, T55_TEMPERANCE)
+	check(int(lio.missions_completed) == 3 and heard == [[T55_TEMPERANCE, true]] and ctx.get("adventurer") == "Lio" and ctx.get("event") == T55_SECOND
+		and ctx.get("trigger") == "missions:2",
+		"their next contract's success unlocks it (N or more: a missed event catches up), in the card's own words %s" % [ctx])
+	lb.tarot_card_unlocked.disconnect(s[1])
+
+
+## AC 4, live: LegacyBus.adventurer_died through the real death path.
+func _check_t55_death(gm, ss, lb) -> void:
+	_t54_fresh(ss)
+	var s := _t55_spy(lb, ss.codex_path)
+	var heard: Array = s[0]
+	var vera := _t55_adv(9556, "Vera", 3)
+	var bo := _t55_adv(9557, "Bo", 0)
+	gm.adventurers = [vera, bo, _t55_adv(9558, "Cy", 0)]
+	gm.handle_adventurer_death(vera, T55_DRILL)
+	var ctx := _t55_context(ss, T55_DEATH)
+	var disk := _d1_read_json(ss.codex_path)
+	check(_t55_unlocked(ss) == [T55_DEATH] and ctx == {"adventurer": "Vera", "event": "did not come back", "trigger": "first_death", "day": 4, "run": 1}
+		and heard == [[T55_DEATH, true]] and (disk.get("fallen_heroes", []) as Array).size() == 1 and disk.get("tarot_unlocked") == [T55_DEATH]
+		and not gm.adventurers.has(vera),
+		"the first death: Death is unlocked with its story, one signal, and codex.dat holds the fallen and the card %s %s" % [ctx, heard])
+	gm.handle_adventurer_death(bo, T55_DRILL)
+	check(heard.size() == 1 and _t55_unlocked(ss) == [T55_DEATH] and _t55_context(ss, T55_DEATH).get("adventurer") == "Vera"
+		and (ss.codex_data.get("fallen_heroes", []) as Array).size() == 2,
+		"a second death: no new unlock, no signal; the card keeps the first name")
+	lb.tarot_card_unlocked.disconnect(s[1])
+
+
+## AC 1, 4: two cards on one event unlock in deck order; a deferred and an invalid trigger warn once per card and never fire.
+func _check_t55_order_and_warnings(gm, dm, ss, lb) -> void:
+	var real_deck = dm.tarot_deck
+	dm.tarot_deck = [
+		{"id": "t55_a", "name": "A", "arcana": "major", "number": 1, "suit": null, "unlock_trigger": "first_death"},
+		{"id": "t55_p", "name": "P", "arcana": "major", "number": 2, "suit": null, "unlock_trigger": "patrons:10"},
+		{"id": "t55_b", "name": "B", "arcana": "major", "number": 3, "suit": null, "unlock_trigger": "first_death", "unlock_event": "fell on the road"},
+		{"id": "t55_x", "name": "X", "arcana": "major", "number": 4, "suit": null, "unlock_trigger": "missions:0"},
+		{"id": "t55_s", "name": "S", "arcana": "major", "number": 5, "suit": null, "unlock_trigger": "start"},
+	]
+	_t54_fresh(ss)
+	gm.set("_tarot_warned", {})
+	var s := _t55_spy(lb, ss.codex_path)
+	var heard: Array = s[0]
+	var cy := _t55_adv(9559, "Cy", 0)
+	var di := _t55_adv(9560, "Di", 0)
+	gm.adventurers = [cy, di, _t55_adv(9561, "Ed", 0)]
+	gm.handle_adventurer_death(cy, T55_DRILL)
+	var warned1: Array = (gm.get("_tarot_warned") as Dictionary).keys()
+	gm.handle_adventurer_death(di, T55_DRILL)
+	var warned2: Array = (gm.get("_tarot_warned") as Dictionary).keys()
+	var ctx_b := _t55_context(ss, "t55_b")
+	lb.tarot_card_unlocked.disconnect(s[1])
+	dm.tarot_deck = real_deck
+	gm.set("_tarot_warned", {})
+	check(heard == [["t55_a", true], ["t55_b", true]] and _t55_unlocked(ss) == ["t55_a", "t55_b"] and ctx_b.get("event") == "fell on the road"
+		and ctx_b.get("adventurer") == "Cy",
+		"one event, two matching cards: both unlocked, their signals in deck order %s" % [heard])
+	check(warned1.size() == 2 and warned1.any(func(w): return str(w).contains("t55_p") and str(w).contains("'patrons:10' is not built yet"))
+		and warned1.any(func(w): return str(w).contains("t55_x") and str(w).contains("'missions:0' is not a trigger")) and warned2 == warned1,
+		"a deferred trigger and an invalid one: one [GameManager] fallback warning each per card a session, and they never fire %s" % [warned1])
+
+
+## AC 5 (Story 17.4, folded): the line 18.2's page shows after a live unlock.
+func _check_t55_page_line(gm, dm, ss) -> void:
+	_t54_fresh(ss)
+	var T = load(CODEX_TAROT_PATH)
+	var UI = load(CODEX_UI_PATH)
+	UI.set_config(null)
+	var thara := _t55_adv(9562, "Thara", 1)
+	var vera := _t55_adv(9563, "Vera", 0)
+	gm.adventurers = [thara, vera, _t55_adv(9564, "Cy", 0)]
+	var nm = root.get_node_or_null("NotificationManager")
+	nm.clear_card_reveals()
+	gm._resolve_mission(_t55_entry(thara, 100))
+	gm.handle_adventurer_death(vera, T55_DRILL)
+	var queued: Array = nm.pending_card_reveals()
+	check(queued == [T55_TEMPERANCE, T55_DEATH] and not nm.card_reveals_enabled and get_nodes_in_group("card_reveal").is_empty(),
+		"NotificationManager's queue (Story 17.3; the reveals are off suite-wide) holds the unlocked ids in unlock order, and nothing shows %s" % [queued])
+	var cfg: Dictionary = UI.config()
+	var pages: Array = [T55_TEMPERANCE, T55_DEATH].map(func(id): return T.page_view(dm.get_tarot_card(id), ss.codex_data, cfg))
+	var lines: Array = pages.map(func(v): return v.unlock_line)
+	check(lines == ["First revealed when Thara completed 2 contracts for the guild.", "First revealed when Vera did not come back."],
+		"the Codex page's line after a live unlock (Story 17.4, folded) %s" % [lines])
+	check(_t55_unlocked(ss) == [T55_TEMPERANCE, T55_DEATH] and T.unlocked_ids(dm.get_tarot_deck(), ss.codex_data).size() == 6
+		and pages.all(func(v): return v.archetype != "" and v.lore != "" and v.secret.begins_with("Secret meaning: ") and v.arcana_line.begins_with("Major Arcana")),
+		"the book counts 6 revealed (18.2's four and the two), and both pages have their archetype, note and secret")
+
+
+# --- Test 56: The card reveal (Story 17.3) ---
+const T56_DIR := "user://failsafe_t56"
+const T56_REVEAL := "res://scripts/ui/tarot_reveal.gd"
+const T56_FILE := "res://data/reveal/tarot_reveal.json"
+const T56_NM := "res://scripts/autoload/notification_manager.gd"
+const T56_CLOCK := "res://scripts/game/day_clock.gd"
+const T56_MESSENGER := "res://scripts/game/royal_messenger.gd"
+const T56_SUN := "major_19_the_sun"
+const T56_WHEEL := "major_10_wheel_of_fortune"
+const T56_FIRST_LINE := "Waters the beer for the ones who have had enough and never tells them."
+
+
+## AC 1-8 (Story 17.3): the reveal's data, the overlay (the back, the flip, the face, the Codex page's own lines), its
+## input (every key is its own; nothing before the minimum time), "Open the Codex", and NotificationManager's queue (one
+## at a time, after a briefing / a story panel / a conversation / the Codex / the nod-off black, over a fall screen).
+## The suite runs with the reveals off: this test turns them on for its queue checks and back off.
+func test_card_reveal() -> void:
+	print("[Test 56] The card reveal (Story 17.3)")
+	var gm = root.get_node_or_null("GameManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	var lb = root.get_node_or_null("LegacyBus")
+	var R = load(T54_RULES) if ResourceLoader.exists(T54_RULES) else null
+	var V = load(T56_REVEAL) if ResourceLoader.exists(T56_REVEAL) else null
+	if gm == null or dm == null or ss == null or nm == null or lb == null or R == null or V == null \
+			or not nm.has_method("card_reveal_pending") or not _t55_has_static(R, "first_sentence"):
+		check(false, "tarot_reveal.gd, tarot_unlocks.first_sentence, NotificationManager's reveal queue, and the autoloads")
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	var kept := {"enabled": nm.card_reveals_enabled, "config": dm.game_config.duplicate(true), "warned": gm.get("_tarot_warned"), "over": gm.game_over_active,
+		"ending": gm.demo_ending}
+	gm.demo_ending = {}   # an ended demo would hold the clock by itself
+	ss.run_active = false
+	ss.save_path = T56_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T56_DIR + "/codex.dat"
+	DirAccess.make_dir_recursive_absolute(T56_DIR)
+	_t54_fresh(ss)
+	gm.game_over_active = false
+	nm.card_reveals_enabled = false
+	nm.clear_card_reveals()
+	var UI = load(CODEX_UI_PATH)
+	UI.set_config(null)
+	UI.reset_warnings()
+	PortraitSocket.set_card_config(null)
+	V.reset_config()
+	V.warnings = 0
+
+	_check_t56_data(V)
+	_check_t56_first_sentence(R, dm)
+	await _check_t56_overlay(V, dm)
+	await _check_t56_input(V, dm)
+	await _check_t56_open_codex(V, dm)
+	await _check_t56_queue(gm, dm, ss, nm, lb)
+	_check_t56_sources()
+
+	nm.clear_card_reveals()
+	nm.card_reveals_enabled = kept.enabled
+	dm.game_config = kept.config
+	gm.set("_tarot_warned", kept.warned)
+	gm.game_over_active = kept.over
+	gm.demo_ending = kept.ending
+	V.reset_config()
+	V.warnings = 0
+	V.book_warnings = 0
+	UI.reset_warnings()
+	PortraitSocket.set_card_config(null)
+	_t54_fresh(ss)
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	await _t57_frames(2)
+	check(get_nodes_in_group("card_reveal").is_empty() and get_nodes_in_group("codex_open").is_empty() and not nm.card_reveal_pending()
+		and nm.card_reveals_enabled == kept.enabled and not paused,
+		"Test 56 leaves no reveal on screen or queued, the suite's switch as it found it, the tree running")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 56 never touched the real save or codex")
+	print("")
+
+
+## A codex that holds Temperance with its story.
+static func _t56_codex() -> Dictionary:
+	return {"tarot_unlocked": [T55_TEMPERANCE], "tarot_unlock_context": {T55_TEMPERANCE: {"adventurer": "Thara", "event": T55_SECOND,
+		"trigger": "missions:2", "day": 4, "run": 1}}}
+
+
+## A reveal on screen, with a quick flip.
+func _t56_open(V, card: Dictionary, codex: Dictionary, min_s: float) -> CanvasLayer:
+	var o = V.new()
+	o.card = card
+	o.codex = codex
+	o.book_cfg = load(CODEX_UI_PATH).config()
+	o.flip_delay = 0.02
+	o.flip_seconds = 0.04
+	o.min_seconds = min_s
+	root.add_child(o)
+	return o
+
+
+## Tests 53 and the Bard's (their "a pending card reveal holds the hall" gate): `on` puts one card in
+## NotificationManager's queue with the reveals on (pending at once; nothing shows before the next frame, and the caller
+## checks in this one); off: the queue emptied, the suite's switch off again. Before Story 17.3: nothing to do.
+func _t56_pending_reveal(on: bool) -> void:
+	var nm = root.get_node_or_null("NotificationManager")
+	var lb = root.get_node_or_null("LegacyBus")
+	if nm == null or lb == null or not nm.has_method("clear_card_reveals"):
+		return
+	nm.clear_card_reveals()
+	nm.card_reveals_enabled = on
+	if on:
+		lb.tarot_card_unlocked.emit("major_19_the_sun")
+
+
+## tarot_reveal.gd, noting every entry_read of the book it opens (connected before the book enters the tree, so the
+## page it opens on is counted).
+func _t56_spy_reveal() -> GDScript:
+	var s := GDScript.new()
+	s.source_code = "extends \"%s\"\nvar reads: Array = []\nfunc make_book() -> Node:\n\tvar b: Node = super()\n\tif b != null:\n\t\tb.entry_read.connect(func(c, e): reads.append(str(c) + \"/\" + str(e)))\n\treturn b\n" % T56_REVEAL
+	s.reload()
+	return s
+
+
+## A node that counts the key events that reach its _input (none do while a reveal takes them).
+func _t56_probe() -> Node:
+	var s := GDScript.new()
+	s.source_code = "extends Node\nvar keys := 0\nfunc _input(e: InputEvent) -> void:\n\tif e is InputEventKey or e is InputEventAction:\n\t\tkeys += 1\n"
+	s.reload()
+	var n := Node.new()
+	n.name = "T56KeyProbe"
+	n.set_script(s)
+	n.process_mode = Node.PROCESS_MODE_ALWAYS
+	root.add_child(n)
+	return n
+
+
+func _t56_key(key: Key, pressed := true, echo := false) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = key
+	ev.physical_keycode = key
+	ev.pressed = pressed
+	ev.echo = echo
+	Input.parse_input_event(ev)
+	await _t57_frames(2)
+
+
+func _t56_tap(key: Key) -> void:
+	await _t56_key(key, true)
+	await _t56_key(key, false)
+
+
+## The reveals on screen (not on their way out).
+func _t56_showing() -> Array:
+	return get_nodes_in_group("card_reveal").filter(func(n): return not n.is_queued_for_deletion())
+
+
+## The id of the one card on show, else "(how many)".
+func _t56_shown_id() -> String:
+	var s := _t56_showing()
+	return str(s[0].card.get("id", "")) if s.size() == 1 else "(%d)" % s.size()
+
+
+func _t56_finish_all() -> void:
+	for r in _t56_showing():
+		r.finish()
+	await _t57_frames(2)
+
+
+## AC 1: the two times in game_config.json, tarot_reveal.json, and the fallback.
+func _check_t56_data(V) -> void:
+	var gc = _read_json("res://data/config/game_config.json")
+	check(gc is Dictionary and gc.get("tarot_reveal_min_seconds") == 1.5 and gc.get("tarot_reveal_flip_seconds") == 0.6
+		and str(gc.get("_tarot_reveal_comment", "")).contains("Story 17.3"),
+		"game_config.json: tarot_reveal_min_seconds 1.5 and tarot_reveal_flip_seconds 0.6, commented (Story 17.3)")
+	var raw = _read_json(T56_FILE)
+	var warn: Array = []
+	var cfg: Dictionary = V.checked(raw, warn)
+	var note := str(raw.get("_comment", "")) if raw is Dictionary else ""
+	check(raw is Dictionary and warn.is_empty() and cfg == V.DEFAULTS and note.contains("Story 17.3") and note.contains("DRAFT") and note.contains("PLACEHOLDER")
+		and cfg.title == "New entry unlocked: {name}" and cfg["continue"] == "Continue" and cfg.open_codex == "Open the Codex" and cfg.hint == "Press any key"
+		and cfg.look == {"backdrop": "#000000c8", "ink": "#e8d8b0", "muted": "#b8a684", "card_size": [240, 400]} and V.config() == cfg and V.warnings == 0,
+		"tarot_reveal.json: every key, the DRAFT words, the placeholder look; the built-in values are the shipped ones; no warning %s" % [warn])
+	V.set_config(null)
+	var none: Dictionary = V.config()
+	var w1: int = V.warnings
+	V.set_config({"title": "Found: {name}", "look": {"backdrop": 5, "ink": "not a colour", "card_size": [0, "x"]}})
+	var part: Dictionary = V.config()
+	check(none == V.DEFAULTS and w1 == 1 and part.title == "Found: {name}" and part.hint == "Press any key" and part.look == V.DEFAULTS.look and V.warnings == 1,
+		"no file, or keys missing or bad: the built-in values for those, what is good kept, and one [TarotReveal] warning a session")
+	V.reset_config()
+	V.warnings = 0
+
+
+## AC 2: the first sentence of a card's note.
+func _check_t56_first_sentence(R, dm) -> void:
+	var rows := [["A. B.", "A."], ["A! B", "A!"], ["A? B. C", "A?"], ["No stop", "No stop"], ["", ""], ["Ends here.", "Ends here."],
+		["One. Two! Three?", "One."], ["Wait... then go. Now", "Wait..."]]
+	var bad: Array = rows.filter(func(r): return R.first_sentence(r[0]) != r[1]).map(func(r): return [r[0], R.first_sentence(r[0])])
+	check(bad.is_empty() and R.first_sentence(R.card_text(dm.get_tarot_card(T55_TEMPERANCE), "codex_lore")) == T56_FIRST_LINE,
+		"first_sentence: up to the first '. ', '! ' or '? ' (kept), else the whole text %s" % [bad])
+
+
+## AC 2: the overlay, from the back to the face and its lines.
+func _check_t56_overlay(V, dm) -> void:
+	var card: Dictionary = dm.get_tarot_card(T55_TEMPERANCE)
+	var o := _t56_open(V, card, _t56_codex(), 5.0)
+	var look: Dictionary = V.config().look
+	var size := Vector2(float(look.card_size[0]), float(look.card_size[1]))
+	check(o.layer == 120 and o.process_mode == Node.PROCESS_MODE_ALWAYS and o.is_in_group("card_reveal") and o.is_in_group("blocks_player")
+		and o.backdrop.mouse_filter == Control.MOUSE_FILTER_STOP and o.backdrop.color == Color.from_string(str(look.backdrop), Color.RED)
+		and _t56_showing() == [o],
+		"the overlay: layer 120, process ALWAYS, in card_reveal and blocks_player, a backdrop (tarot_reveal.json look.backdrop) that stops the mouse")
+	check(o.card_face.shown().back == true and not o.face_up and o.title_label.text == "New entry unlocked: Temperance" and o.card_face.size == size
+		and o.card_face.pivot_offset == size * 0.5 and size == Vector2(240, 400) and not o.hint_label.visible and not o.continue_button.visible
+		and not o.codex_button.visible and is_zero_approx(o.lines.modulate.a),
+		"it opens on the card's back (18.2's) under 'New entry unlocked: Temperance'; the card 240 x 400, its pivot at its centre; no lines and no buttons yet")
+	var up: bool = await _t57_until(func(): return o.face_up, 3.0)
+	await _t57_wait(0.5)   # the lines fade in
+	var art: Dictionary = load(CODEX_TAROT_PATH).art_for(card)
+	var shown: Dictionary = o.card_face.shown()
+	check(up and shown.back == false and shown.name == "Temperance" and shown.header == "XIV" and art.get("texture") is Texture2D and shown.art == art.texture
+		and is_equal_approx(o.card_face.scale.x, 1.0),
+		"after the flip, the face: XIV, Temperance, the art the Codex draws for it (the Ranger silhouette until its painting)")
+	var texts := [o.name_label.text, o.arcana_label.text, o.unlock_label.text, o.lore_label.text]
+	check(texts == ["Temperance", "Major Arcana · XIV", "First revealed when Thara completed 2 contracts for the guild.", T56_FIRST_LINE]
+		and [o.name_label, o.arcana_label, o.unlock_label, o.lore_label].all(func(l): return l.visible) and is_equal_approx(o.lines.modulate.a, 1.0),
+		"then the lines: the name, the arcana line and the unlock line of its Codex page (the same words), the first sentence of its note %s" % [texts])
+	o.finish()
+	await _t57_frames(2)
+	var bare := _t56_open(V, dm.get_tarot_card(T56_SUN), {}, 5.0)
+	await _t57_until(func(): return bare.face_up, 3.0)
+	check(bare.title_label.text == "New entry unlocked: The Sun" and bare.name_label.text == "The Sun" and bare.name_label.visible
+		and bare.arcana_label.text == "Major Arcana · XIX" and bare.arcana_label.visible and not bare.unlock_label.visible and not bare.lore_label.visible,
+		"a card with no story and no note (a debug unlock): those two lines are hidden, not blank")
+	bare.finish()
+	await _t57_frames(2)
+	check(not is_instance_valid(o) and not is_instance_valid(bare) and get_nodes_in_group("card_reveal").is_empty(), "finished: gone, and out of its groups")
+
+
+## AC 3: every key is the reveal's; nothing before the minimum time; then any key, Esc or Continue finishes, once.
+func _check_t56_input(V, dm) -> void:
+	var probe := _t56_probe()
+	await _t56_tap(KEY_F8)
+	var probe_works: bool = probe.keys == 2
+	var fin := [0]
+	var o := _t56_open(V, dm.get_tarot_card(T55_TEMPERANCE), _t56_codex(), 0.8)
+	o.finished.connect(func(): fin[0] += 1)
+	await _t57_until(func(): return o.face_up, 3.0)
+	await _t56_tap(KEY_ENTER)
+	await _t56_tap(KEY_ESCAPE)
+	var early := [fin[0], is_instance_valid(o) and not o.is_queued_for_deletion(), o.input_open, o.continue_button.visible, o.codex_button.visible, probe.keys]
+	check(probe_works and early == [0, true, false, false, false, 2],
+		"a key before the minimum time (Enter, Esc): still open, no buttons, and the key reached nothing else (every key is the reveal's) %s" % [early])
+	var opened: bool = await _t57_until(func(): return o.input_open, 3.0)
+	check(opened and o.hint_label.visible and o.hint_label.text == "Press any key" and o.continue_button.visible and o.continue_button.text == "Continue"
+		and o.codex_button.visible and o.codex_button.text == "Open the Codex",
+		"after the minimum time: the hint and the two buttons")
+	await _t56_key(KEY_SPACE, true, true)
+	var after_echo := [fin[0], is_instance_valid(o) and not o.is_queued_for_deletion()]
+	await _t56_key(KEY_SPACE, false)
+	await _t56_key(KEY_E, true)
+	var after_key := [fin[0], is_instance_valid(o), probe.keys]
+	await _t56_key(KEY_E, false)
+	check(after_echo == [0, true] and after_key == [1, false, 2],
+		"an echo does nothing; a key press finishes it: `finished` once, the overlay gone, and that press still nobody else's %s %s" % [after_echo, after_key])
+	var fin2 := [0]
+	var o2 := _t56_open(V, dm.get_tarot_card(T55_TEMPERANCE), _t56_codex(), 0.05)
+	o2.finished.connect(func(): fin2[0] += 1)
+	await _t57_until(func(): return o2.input_open, 3.0)
+	var before_esc: int = probe.keys
+	await _t56_key(KEY_ESCAPE, true)
+	var esc := [fin2[0], is_instance_valid(o2), probe.keys - before_esc]
+	await _t56_key(KEY_ESCAPE, false)
+	var fin3 := [0]
+	var o3 := _t56_open(V, dm.get_tarot_card(T55_TEMPERANCE), _t56_codex(), 0.05)
+	o3.finished.connect(func(): fin3[0] += 1)
+	await _t57_until(func(): return o3.input_open, 3.0)
+	o3.continue_button.pressed.emit()
+	o3.finish()
+	await _t57_frames(2)
+	check(esc == [1, false, 0] and fin3[0] == 1 and not is_instance_valid(o3) and get_nodes_in_group("card_reveal").is_empty(),
+		"Esc finishes it too (it never reaches the pause menu); so does Continue; finishing twice is one `finished` %s" % [esc])
+	probe.free()
+
+
+## AC 3: "Open the Codex" opens the book on the card's page; the reveal ends when the book closes.
+func _check_t56_open_codex(V, dm) -> void:
+	var fin := [0]
+	var codex := _t56_codex()
+	var deck: Array = dm.get_tarot_deck()
+	var o := _t56_open(_t56_spy_reveal(), dm.get_tarot_card(T55_TEMPERANCE), codex, 0.05)
+	o.deck = deck
+	o.finished.connect(func(): fin[0] += 1)
+	await _t57_until(func(): return o.input_open, 3.0)
+	o.codex_button.pressed.emit()
+	await process_frame
+	var book = o.book()
+	if book == null or not is_instance_valid(book):
+		check(false, "Open the Codex makes the book")
+		o.finish()
+		await _t57_frames(2)
+		return
+	var ch = book.get("_chapter")
+	var page_id := str(ch.slots[ch.selected].card.id) if ch != null and int(ch.selected) >= 0 else ""
+	var opened := [book.current_chapter, page_id, book.pause_world, book.opened_from, is_same(book.codex, codex), is_same(book.deck, deck),
+		book.is_in_group("codex_open"), o.reads, fin[0], o.visible]
+	check(opened == ["tarot", T55_TEMPERANCE, true, "reveal", true, true, true, ["tarot/" + T55_TEMPERANCE], 0, false],
+		"Open the Codex: the book (the reveal's codex and deck) opens on the card's page (chapter tarot, 18.2's selected card), the world held, opened_from 'reveal'; ONE entry_read, the card's (none for the book's first page); the reveal hidden, not finished %s" % [opened])
+	await _t56_tap(KEY_E)
+	check(fin[0] == 0 and is_instance_valid(o) and o.is_in_group("card_reveal") and is_instance_valid(book) and not book.is_closing(),
+		"while the book is open the reveal waits behind it: a key is the book's, and the next reveal can't come up")
+	book.close()
+	await _t57_frames(3)
+	check(fin[0] == 1 and not is_instance_valid(o) and get_nodes_in_group("codex_open").is_empty() and get_nodes_in_group("card_reveal").is_empty() and not paused,
+		"the book closes (Esc or Close): `finished` once, the reveal gone, nothing left in codex_open or card_reveal, the tree running")
+	var fin2 := [0]
+	var o2 := _t56_open(V, dm.get_tarot_card(T55_TEMPERANCE), codex, 0.05)
+	o2.finished.connect(func(): fin2[0] += 1)
+	o2.book_script = "res://scripts/menus/t56_no_such_book.gd"
+	V.book_warnings = 0
+	await _t57_until(func(): return o2.input_open, 3.0)
+	o2.codex_button.pressed.emit()
+	var no_book := [fin2[0], o2.book() == null, V.book_warnings]
+	await _t57_frames(2)
+	check(no_book == [1, true, 1] and get_nodes_in_group("card_reveal").is_empty(), "the book can't be made: the reveal finishes at once, with one warning %s" % [no_book])
+
+
+## AC 4, 6: NotificationManager's queue, with the reveals on.
+func _check_t56_queue(gm, dm, ss, nm, lb) -> void:
+	_t54_fresh(ss)
+	nm.clear_card_reveals()
+	dm.game_config["tarot_reveal_min_seconds"] = 0.05
+	dm.game_config["tarot_reveal_flip_seconds"] = 0.04
+	var clock_script = load(T56_CLOCK)
+	var messenger = load(T56_MESSENGER)
+	var free_before := [str(clock_script.hold_reason(self)), messenger.card_reveal_pending(self)]
+	nm.card_reveals_enabled = true
+	gm.unlock_tarot_card(T56_SUN)
+	gm.unlock_tarot_card(T56_WHEEL)
+	var same_frame := [nm.pending_card_reveals(), nm.card_reveal_pending(), _t56_showing().size()]
+	await _t57_frames(3)
+	var first := [_t56_shown_id(), nm.pending_card_reveals(), nm.card_reveal_pending()]
+	var reveal = _t56_showing()[0] if first[0] == T56_SUN else null
+	var built := [reveal.min_seconds, reveal.flip_seconds, reveal.codex == ss.codex_data, reveal.get_parent() == root] if reveal != null else []
+	var held := [str(clock_script.hold_reason(self)), messenger.card_reveal_pending(self)]
+	check(same_frame == [[T56_SUN, T56_WHEEL], true, 0] and first == [T56_SUN, [T56_WHEEL], true] and built == [0.05, 0.04, true, true],
+		"two unlocks in one frame: both queued, nothing shown that frame; then ONE reveal, the first card's, built from the deck, SaveSystem's codex and game_config's two times %s %s %s" % [same_frame, first, built])
+	check(free_before == ["", false] and ["a screen", "a card reveal"].has(held[0]) and held[1] == true,
+		"before: the clock runs and the messenger is free %s; while it shows: the day clock stands still and the King's messenger waits (royal_messenger.card_reveal_pending) %s" % [free_before, held])
+	await _t56_finish_all()
+	await process_frame
+	var second := [_t56_shown_id(), nm.pending_card_reveals(), nm.card_reveal_pending()]
+	await _t56_finish_all()
+	await process_frame
+	var after := [_t56_showing().size(), nm.card_reveal_pending(), messenger.card_reveal_pending(self), str(clock_script.hold_reason(self))]
+	check(second == [T56_WHEEL, [], true] and after == [0, false, false, ""],
+		"the first one finished: the second shows, in unlock order; after it nothing is pending and the messenger and the clock are free %s %s" % [second, after])
+
+	var majors := ["major_00_the_fool", "major_02_the_high_priestess", "major_03_the_empress", "major_04_the_emperor"]
+	var groups := ["morning_briefing", "story_panel_open", "dialogue_open", "codex_open"]
+	var wrong: Array = []
+	for i in groups.size():
+		var block := Node.new()
+		block.add_to_group(groups[i])
+		root.add_child(block)
+		gm.unlock_tarot_card(majors[i])
+		await _t57_frames(4)
+		var waiting := [_t56_showing().size(), nm.pending_card_reveals(), nm.card_reveal_pending()]
+		block.free()
+		await _t57_frames(3)
+		var then := _t56_shown_id()
+		await _t56_finish_all()
+		if waiting != [0, [majors[i]], true] or then != majors[i]:
+			wrong.append([groups[i], waiting, then])
+	check(wrong.is_empty(), "the queue waits while a morning briefing, a story panel, a conversation or the Codex is open, and shows the card once it is gone %s" % [wrong])
+
+	var fall := CanvasLayer.new()
+	fall.layer = 110
+	fall.add_to_group("blocks_player")
+	root.add_child(fall)
+	gm.unlock_tarot_card("major_05_the_hierophant")
+	await _t57_frames(3)
+	var over_fall := _t56_shown_id()
+	var above: bool = _t56_showing().size() == 1 and int(_t56_showing()[0].layer) > fall.layer
+	await _t56_finish_all()
+	fall.free()
+	check(over_fall == "major_05_the_hierophant" and above, "a fall screen (layer 110, in blocks_player) doesn't hold it back: the card shows first, above it")
+
+	var clock = gm.day_clock_node()
+	if clock == null or not clock.has_method("overlay_up"):
+		check(false, "the DayClock node and its nod-off overlay")
+	else:
+		clock._show_overlay("t56")
+		gm.unlock_tarot_card("major_06_the_lovers")
+		await _t57_frames(4)
+		var under_black := [clock.overlay_up(), _t56_showing().size(), nm.card_reveal_pending()]
+		clock._lift_overlay(true)
+		await _t57_frames(3)
+		var then_black := _t56_shown_id()
+		await _t56_finish_all()
+		check(under_black == [true, 0, true] and then_black == "major_06_the_lovers", "the nod-off black (layer 125) is up: the reveal waits for it to lift %s" % [under_black])
+
+	nm.set("_card_warned", {})
+	lb.tarot_card_unlocked.emit("t56_nope")
+	lb.tarot_card_unlocked.emit("t56_nope")
+	var queued_once: Array = nm.pending_card_reveals()
+	await _t57_frames(3)
+	var warned = nm.get("_card_warned")
+	check(queued_once == ["t56_nope"] and _t56_showing().is_empty() and not nm.card_reveal_pending() and warned is Dictionary and (warned as Dictionary).size() == 1,
+		"an id signalled twice is queued once; an id the deck doesn't know is skipped, with one warning")
+	nm.card_reveals_enabled = false
+	gm.unlock_tarot_card("major_11_justice")
+	gm.unlock_tarot_card("major_12_the_hanged_man")
+	await _t57_frames(4)
+	var off := [_t56_showing().size(), nm.pending_card_reveals(), nm.card_reveal_pending()]
+	nm.card_reveals_enabled = true
+	await _t57_frames(3)
+	var on := [_t56_shown_id(), nm.pending_card_reveals()]
+	nm.clear_card_reveals()
+	var cleared := [nm.pending_card_reveals(), nm.card_reveal_pending(), _t56_showing().size()]
+	await _t57_frames(2)
+	nm.card_reveals_enabled = false
+	check(off == [0, ["major_11_justice", "major_12_the_hanged_man"], false] and on == ["major_11_justice", ["major_12_the_hanged_man"]],
+		"card_reveals_enabled false (the suite's switch): unlocks still queue, nothing shows and nothing counts as pending (the messenger isn't held by a reveal that won't come); true again: they show %s %s" % [off, on])
+	check(cleared == [[], false, 0] and get_nodes_in_group("card_reveal").is_empty(), "clear_card_reveals(): the queue emptied, the reveal on show freed %s" % [cleared])
+
+
+## AC 7 and the scripts' rules, from the sources.
+func _check_t56_sources() -> void:
+	var body := _func_body(FileAccess.get_file_as_string("res://test/failsafe_test.gd"), "_initialize")
+	var a := body.find("await process_frame")
+	var b := body.find("card_reveals_enabled = false")
+	var c := body.find("test_mission_payout_report()")
+	check(a >= 0 and a < b and b < c, "the suite's switch: _initialize turns the reveals off right after its first frame, before Test 14")
+	var rsrc := _code_lines(FileAccess.get_file_as_string(T56_REVEAL))
+	check(rsrc.contains("extends CanvasLayer") and not rsrc.contains("class_name ") and T54_AUTOLOADS.all(func(n): return not rsrc.contains(n + ".")),
+		"tarot_reveal.gd: a CanvasLayer, no class_name, no autoload (the caller hands it the card, the codex and the times)")
+	var nsrc := FileAccess.get_file_as_string(T56_NM)
+	check(nsrc.contains("LegacyBus.tarot_card_unlocked.connect(") and ["morning_briefing", "story_panel_open", "dialogue_open", "codex_open", "overlay_up"].all(func(w): return nsrc.contains(w)),
+		"NotificationManager hears LegacyBus.tarot_card_unlocked, and its queue names what it waits for")
