@@ -98,6 +98,7 @@ func _ready():
 	print("GameManager singleton initialized")
 	DataManager.data_ready.connect(_on_data_ready)
 	_bridge_signals_to_buses()
+	_connect_tarot_triggers()   # Story 17.2: a death and a contract done can unlock a Tarot card
 	call_deferred("_add_day_clock")   # Story 3.7: the one persistent day clock (a child, so it lives across scenes)
 	call_deferred("_ensure_mailbox")   # 2026-11-30: the guild's mail (a child, so letters wait across scenes)
 
@@ -3156,6 +3157,99 @@ func tarot_card_of(adventurer: Dictionary) -> Dictionary:
 		return card
 	var shown := str(adventurer.get("tarot_name", ""))
 	return {"name": shown} if shown != "" else {}
+
+# === TAROT UNLOCKS (Story 17.1) ===
+# A Tarot card is unlocked when the deck starts it unlocked (unlock_trigger "start") or codex.dat holds its id
+# (tarot_unlocked): one rule, scripts/tarot/tarot_unlocks.gd, which the Codex's Tarot chapter asks too. A card is
+# unlocked through unlock_tarot_card only (Story 17.2's triggers, F12's Tarot tab): codex.dat is written first, then
+# LegacyBus.tarot_card_unlocked says so (write before reveal). An unlock is for every run: nothing here is saved with
+# a run or reset by a New Game.
+const TAROT_UNLOCKS := preload("res://scripts/tarot/tarot_unlocks.gd")
+var _tarot_warned := {}   # warning text -> true: each Tarot fallback is warned about once a session
+
+func _tarot_warn(text: String) -> void:
+	if not _tarot_warned.has(text):
+		_tarot_warned[text] = true
+		push_warning(text)
+
+## Whether a Tarot card is unlocked (a start card, or one codex.dat holds): the query every game system uses.
+func is_tarot_unlocked(card_id: String) -> bool:
+	var warn: Array = []
+	var unlocked: bool = TAROT_UNLOCKS.is_unlocked(card_id, DataManager.get_tarot_deck(), SaveSystem.codex_data, warn)
+	if not warn.is_empty():
+		_tarot_warn("[GameManager] fallback: " + str(warn[0]))
+	return unlocked
+
+## Unlocks a Tarot card for every run: the one way a card is unlocked. `context` is its story for the Codex page
+## ({adventurer, event, trigger, day, run}); none for a debug unlock. True when the card was locked and codex.dat now
+## holds it: LegacyBus.tarot_card_unlocked is emitted then, after the write. False, with nothing written or emitted,
+## for an id the deck doesn't know (one warning per id a session), a card already unlocked (silent), or a write that
+## failed (an error).
+func unlock_tarot_card(card_id: String, context: Dictionary = {}) -> bool:
+	if DataManager.get_tarot_card(card_id).is_empty():
+		_tarot_warn("[GameManager] fallback: no tarot card '%s'" % card_id)
+		return false
+	if is_tarot_unlocked(card_id):
+		return false
+	if not SaveSystem.record_tarot_unlock(card_id, context):
+		push_error("[GameManager] error: tarot %s not unlocked, codex.dat could not be written" % card_id)
+		return false
+	var trigger = context.get("trigger")
+	print("[GameManager] unlock: tarot %s (%s)" % [card_id, trigger if trigger is String and trigger != "" else "debug"])
+	LegacyBus.tarot_card_unlocked.emit(card_id)
+	return true
+
+# Story 17.2: the cards' triggers. A death (LegacyBus.adventurer_died) and a contract done (GameBus.mission_resolved)
+# are put to the deck: every locked card whose unlock_trigger matches (tarot_unlocks.gd cards_for_event) is unlocked
+# through unlock_tarot_card, with who did what as its story for the Codex page. Synchronous: an overnight unlock is in
+# codex.dat before process_mission_returns saves and the morning briefing shows (write before reveal).
+func _connect_tarot_triggers() -> void:
+	LegacyBus.adventurer_died.connect(_on_tarot_death)
+	GameBus.mission_resolved.connect(_on_tarot_mission_resolved)
+
+func _on_tarot_death(adventurer: Dictionary) -> void:
+	_tarot_event({"kind": "death", "adventurer": adventurer.get("name", "")})
+
+## A contract that went well, for each of its people who came back and is on the roster (someone dismissed since, or a
+## test's stand-in, has no card to their name). A night spent listening is a success report with no contract done: it
+## counts for nothing here.
+func _on_tarot_mission_resolved(report: Dictionary) -> void:
+	if not report.get("success", false) or str(report.get("type", "")) == "listen":
+		return
+	var ids: Array = []
+	if str(report.get("type", "")) == "party":
+		var members = report.get("members", [])
+		for m in (members if members is Array else []):
+			if m is Dictionary and str(m.get("fate", "")) != "dead":
+				ids.append(m.get("id"))
+	else:
+		ids.append(report.get("adventurer_id"))
+	for id in ids:
+		var adv := find_adventurer(id)
+		if not adv.is_empty():
+			_tarot_event({"kind": "mission_success", "adventurer": adv.get("name", ""), "missions_completed": adv.get("missions_completed", 0)})
+
+## Puts one event to the deck and unlocks every card it matches, in deck order (a card unlocks once: the second event
+## of a night finds it already unlocked).
+func _tarot_event(event: Dictionary) -> void:
+	event["day"] = current_day
+	event["run"] = SaveSystem.current_run_number(SaveSystem.codex_data)
+	var deck: Array = DataManager.get_tarot_deck()
+	_tarot_warn_triggers(deck)
+	for hit in TAROT_UNLOCKS.cards_for_event(deck, SaveSystem.codex_data, event):
+		unlock_tarot_card(hit.id, hit.context)
+
+## One warning per card a session for a trigger the game can't fire: one that isn't built yet, or isn't a trigger.
+func _tarot_warn_triggers(deck: Array) -> void:
+	for card in deck:
+		if not (card is Dictionary):
+			continue
+		var text: String = TAROT_UNLOCKS.card_text(card, "unlock_trigger")
+		var type := str(TAROT_UNLOCKS.parse_trigger(text).type)
+		if type == "deferred":
+			_tarot_warn("[GameManager] fallback: tarot %s trigger '%s' is not built yet" % [str(card.get("id", "?")), text])
+		elif type == "invalid":
+			_tarot_warn("[GameManager] fallback: tarot %s trigger '%s' is not a trigger" % [str(card.get("id", "?")), text])
 
 ## Story 4.2 review P8: every card of the deck has been dealt this run (on the roster or hired before), so no
 ## applicant can ever come again. False with no deck loaded (the generator then makes card-less applicants).
