@@ -17418,7 +17418,8 @@ func _check_t45_deck(dm) -> void:
 		if str(c.get("arcana", "")) != "major" or str(c.get("archetype", "")) == "" or sentences < 2 or sentences > 4 \
 				or str(c.get("codex_secret", "")) == "" or not classes.has(str(c.get("silhouette_class", ""))):
 			bad.append(id)
-	var others_clean: bool = deck.all(func(c): return T45_START.has(str(c.get("id", ""))) or not (c as Dictionary).has("codex_lore"))
+	# Story 17.2: a card that unlocks in play (an unlock_trigger other than "start") has its page text too (Test 55 checks it)
+	var others_clean: bool = deck.all(func(c): return T45_START.has(str(c.get("id", ""))) or not (c as Dictionary).has("codex_lore") or not ["", "start"].has(str(c.get("unlock_trigger", ""))))
 	var raw = _read_json(TAROT_DECK_PATH)
 	var note := str(raw.get("_comment", "")) if raw is Dictionary else ""
 	check(deck.size() == 78 and deck.filter(func(c): return str(c.get("arcana", "")) == "major").size() == 22 and starts == T45_START
