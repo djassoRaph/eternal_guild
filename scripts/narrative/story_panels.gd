@@ -326,6 +326,7 @@ static func parse_panels(data) -> Dictionary:
 			"repeatable": _flag(p, "repeatable", false, id, warnings),
 			"enabled": _flag(p, "enabled", true, id, warnings),
 			"button": str(p.button) if p.get("button") is String and str(p.button) != "" else "Continue",
+			"skip_button": str(p.skip_button) if p.get("skip_button") is String and str(p.skip_button) != "" else "Skip ›",
 			"min_seconds": float(min_s), "trigger": trigger, "conditions": conditions,
 			"look": parse_look(p.get("look"), {}, warnings, id + ".look"),
 		}

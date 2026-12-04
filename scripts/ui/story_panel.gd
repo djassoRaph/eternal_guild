@@ -17,6 +17,8 @@
 #   each page, then fades the button in (7.3's death pause pattern).
 # - pages (2026-11-07, the opening's three pictures): [{illustration, text}] shown in turn under the one title; a panel
 #   without pages is one page of its own illustration and text.
+# - Skip (2026-12-04, Raphael: "have a button that skips"): a skippable panel with pages left shows a quiet Skip button
+#   beside Continue; it does what Esc does (closes, the pages left unread). Gone on the last page and on a hard gate.
 # - `finished` is emitted exactly once: dismissed, close(reason), the fall (GameBus.game_over_triggered), or freed
 #   while open (a scene change): an awaiting caller never hangs. Then it frees itself.
 # No class_name and no autoload names (loaded by path; the fall's signal is found through the tree).
@@ -52,6 +54,8 @@ var title_label: Label
 var text_label: Label
 var counter_label: Label
 var button: Button
+var skip_button: Button
+var _skip_spacer: Control
 
 ## The page shown (0-based) and the pages ([{illustration, text}]).
 var page := 0
@@ -142,6 +146,12 @@ func _on_button() -> void:
 	_advance()
 
 
+func _on_skip() -> void:
+	if _closed or gated or not bool(panel.get("skippable", true)):
+		return
+	close("skip")
+
+
 func _on_game_over(_reason: String = "") -> void:
 	close("game over")
 
@@ -163,6 +173,8 @@ func _show_page(i: int) -> void:
 	counter_label.visible = pages.size() > 1
 	_page_opened_ms = Time.get_ticks_msec()
 	_set_gate(not bool(panel.get("skippable", true)), _page_token)
+	skip_button.visible = bool(panel.get("skippable", true)) and page + 1 < pages.size()
+	_skip_spacer.visible = skip_button.visible
 	frame.modulate.a = 0.0
 	create_tween().tween_property(frame, "modulate:a", 1.0, PAGE_FADE_SECONDS)
 
@@ -281,10 +293,28 @@ func _build() -> void:
 	button = Button.new()
 	button.text = str(panel.get("button", "Continue"))
 	button.custom_minimum_size = Vector2(200, 40)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.focus_mode = Control.FOCUS_NONE   # the keys are read in _input; a focused button would take Space twice
 	button.pressed.connect(_on_button)
-	vbox.add_child(button)
+	# Continue stays in the middle: a spacer as wide as Skip sits on its other side
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	vbox.add_child(row)
+	skip_button = Button.new()
+	skip_button.text = str(panel.get("skip_button", "Skip ›"))   # DRAFT
+	skip_button.flat = true
+	skip_button.custom_minimum_size = Vector2(90, 40)
+	skip_button.focus_mode = Control.FOCUS_NONE
+	skip_button.add_theme_font_size_override("font_size", 15)
+	skip_button.add_theme_color_override("font_color", (_look("ink") as Color).darkened(0.25))
+	skip_button.add_theme_color_override("font_hover_color", _look("title"))
+	skip_button.pressed.connect(_on_skip)
+	_skip_spacer = Control.new()
+	_skip_spacer.custom_minimum_size = skip_button.custom_minimum_size
+	_skip_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_skip_spacer)
+	row.add_child(button)
+	row.add_child(skip_button)
 	_fit()
 
 
