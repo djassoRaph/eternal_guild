@@ -181,7 +181,7 @@ IDs from the BMAD asset catalogue; new ones from E23. Route: **Py** = a Python s
 |---|---|---|---|
 | A6 v2 | Terrain v2 (plateau, valley, Ruin Ridge, Church Hill, airship bluff, waterfall cliff, river bed) + road ribbons (cobble, dirt, track) | Py | `planned` |
 | A6b | Stone arch bridge on the tavern road | Kit + Prim | `planned` |
-| E1 | Cemetery walls + gate (the gravestones are Epic 19's) | Kit | `planned` |
+| E1 | Cemetery walls + gate (the gravestones are Epic 19's) | Kit | `concept` + placeholder in game (2026-12-04: `picked/E1_cemetery_rough.png`; Story 19.2 builds a box wall with a gate gap, box gravestones (E2) and earth mounds (E3); swap at `data/legacy/memorial.json` `cemetery.border_scene` / `stone_scenes` / `mound_scene` and `lore_graves.json` `body`) |
 | E5 | Church + bell tower | Kit (concept first) | `planned` |
 | E10 | Notice board on the square | Prim | `planned` |
 | E13 | The hop yard's four growth states: bare, shoots, half, ripe (`12_FARM_AND_BREWING.md` §4) | Prim (`qfarm.hopyard(stage=n)`, the plants layer) | `planned` |

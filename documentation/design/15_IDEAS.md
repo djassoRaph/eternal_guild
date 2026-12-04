@@ -56,6 +56,7 @@ messenger, get better because of it? **Epic** is a proposal everywhere except wh
 | T3 | **How modules are built inside the hall** | Draft plan | 14 §2c | 27 | **full** |
 | T4 | **Second floor of beds** that fades into view as you climb, with a railing looking down on the hall | Draft plan (works 1 and 2); **grey boxes built 2026-12-03** (the stair, the fade, the walk, the railing; nobody lives there yet) | 14 §2c | 27 | **full**, its first step early: Raphael, *"There's time. Let's build it."* |
 | T5 | **Concept art of the modules** | 6 pictures made, nothing locked; study not made, cellar to redo | 14 §12 | 25 | **parked** |
+| T6 | **A kitchen** in the wing the tavern has outside: *"need to implement a kitchen part here. because on the outside it's not there. Maybe we can do that post demo but we leave a 'door' there"* (2026-12-04) | **The locked door is built** (2026-12-04, `kitchen_door.gd`: south wall, south-west corner; E says it is locked). The kitchen itself: nothing planned yet | — | 27 | **full** (after the demo) |
 
 ## 4. The town and the farm
 
