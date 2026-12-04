@@ -341,6 +341,7 @@ func _initialize() -> void:
 	test_desk_and_board()
 
 	await process_frame  # autoloads enter the tree after _initialize() yields
+	root.get_node("NotificationManager").card_reveals_enabled = false   # Story 17.3: the suite runs with the card reveals off (Test 56 turns them on for its own checks)
 	test_mission_payout_report()
 	test_class_roster()
 	test_townsfolk_kit()

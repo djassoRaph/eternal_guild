@@ -60,6 +60,9 @@ func _ready() -> void:
 		GuildBus.reputation_tier_reached.connect(_on_reputation_tier_reached)   # Story 14.6 (DP-6; review P9)
 	if GameBus:
 		GameBus.game_over_triggered.connect(func(_cause: String): clear_banners())   # Story 13.4 review P8
+	if LegacyBus:
+		LegacyBus.tarot_card_unlocked.connect(_on_tarot_card_unlocked)   # Story 17.3: the card reveals' queue
+	get_tree().process_frame.connect(_card_tick)   # it runs while the tree is paused too (a fall screen pauses it)
 
 
 ## Story 14.6 (DP-6): a tier reached shows a banner, once a run (review P9: GuildBus.reputation_tier_reached, sent only for
@@ -157,6 +160,103 @@ func queued_texts() -> Array:
 func drop_queued() -> void:
 	_queue.clear()
 	_newest = ""
+
+
+# --- The Tarot card reveals (Story 17.3; DA-10) ---
+# A card that unlocks (LegacyBus.tarot_card_unlocked, sent after codex.dat holds it) gets its reveal
+# (scripts/ui/tarot_reveal.gd), one at a time, in unlock order. A reveal is not a letter and not a banner: it shows by
+# itself, at least one frame after the unlock (the bedroom adds the morning briefing right after the night that
+# unlocked it), and never under a morning briefing, a story panel, a conversation, the Codex or the nod-off black. A
+# fall screen doesn't hold it back: the card shows first, above it.
+
+const TAROT_REVEAL_SCRIPT := "res://scripts/ui/tarot_reveal.gd"
+const CODEX_UI_SCRIPT := "res://scripts/menus/codex/codex_ui.gd"
+## A reveal waits while a member of one of these groups is in the tree.
+const REVEAL_WAIT_GROUPS := ["morning_briefing", "story_panel_open", "dialogue_open", "codex_open"]
+
+## false: unlocks still queue, but no reveal shows and none counts as pending (the test suite turns it off, so a test's
+## unlock never leaves an overlay up; Test 56 turns it on for its own checks).
+var card_reveals_enabled := true
+var _card_queue: Array = []       # card ids waiting, in unlock order
+var _card_reveal: Node = null     # the reveal on screen
+var _card_queued_frame := -1      # the frame of the last unlock: nothing shows in that frame
+var _card_warned := {}            # card id -> true: a reveal that couldn't be made is warned about once
+
+
+## A reveal is on screen or on its way (the King's messenger waits for it: royal_messenger.gd card_reveal_pending).
+func card_reveal_pending() -> bool:
+	return _card_showing() or (card_reveals_enabled and not _card_queue.is_empty())
+
+
+## The ids of the cards waiting for their reveal, in unlock order (not the one on screen).
+func pending_card_reveals() -> Array:
+	return _card_queue.duplicate()
+
+
+## Empty the queue and free the reveal on screen.
+func clear_card_reveals() -> void:
+	_card_queue.clear()
+	if _card_showing():
+		_card_reveal.queue_free()
+	_card_reveal = null
+
+
+func _on_tarot_card_unlocked(card_id: String) -> void:
+	if card_id == "" or _card_queue.has(card_id):
+		return
+	_card_queue.append(card_id)
+	_card_queued_frame = Engine.get_process_frames()
+
+
+func _card_showing() -> bool:
+	return _card_reveal != null and is_instance_valid(_card_reveal) and not _card_reveal.is_queued_for_deletion()
+
+
+## Every frame (SceneTree.process_frame, so a paused tree doesn't stop it): once the reveal on screen is gone and
+## nothing holds the next one back, it shows.
+func _card_tick() -> void:
+	if _card_queue.is_empty() or _card_showing():
+		return
+	_card_reveal = null
+	if not card_reveals_enabled or Engine.get_process_frames() <= _card_queued_frame or _card_reveal_blocked():
+		return
+	_show_card_reveal(str(_card_queue.pop_front()))
+
+
+## Something the reveal mustn't come up under is on screen.
+func _card_reveal_blocked() -> bool:
+	for g in REVEAL_WAIT_GROUPS:
+		for n in get_tree().get_nodes_in_group(g):
+			if not n.is_queued_for_deletion():
+				return true
+	var clock = GameManager.day_clock_node() if GameManager.has_method("day_clock_node") else null
+	return clock != null and clock.has_method("overlay_up") and clock.overlay_up()   # the nod-off black would cover it
+
+
+func _show_card_reveal(card_id: String) -> void:
+	var card: Dictionary = DataManager.get_tarot_card(card_id)
+	var script = load(TAROT_REVEAL_SCRIPT) if ResourceLoader.exists(TAROT_REVEAL_SCRIPT) else null
+	if card.is_empty() or not (script is GDScript):
+		if not _card_warned.has(card_id):
+			_card_warned[card_id] = true
+			push_warning("[NotificationManager] fallback: no reveal for tarot card '%s' (%s)" % [card_id,
+				"the deck doesn't know it" if card.is_empty() else "tarot_reveal.gd doesn't load"])
+		return
+	var reveal = (script as GDScript).new()
+	reveal.card = card
+	reveal.codex = SaveSystem.codex_data
+	reveal.book_cfg = load(CODEX_UI_SCRIPT).config()
+	reveal.min_seconds = _card_seconds("tarot_reveal_min_seconds", 1.5)
+	reveal.flip_seconds = _card_seconds("tarot_reveal_flip_seconds", 0.6)
+	_card_reveal = reveal
+	get_tree().root.add_child(reveal)
+	print("[NotificationManager] reveal: tarot %s" % card_id)
+
+
+## One of the reveal's two times from game_config.json: a number, 0 or more, else `fallback`.
+func _card_seconds(key: String, fallback: float) -> float:
+	var v = DataManager.get_config(key, fallback)
+	return float(v) if (v is int or v is float) and float(v) >= 0.0 else fallback
 
 
 ## Story 13.1 (DT-6): the tax banners' text. DRAFT (Raphael rewrites).
