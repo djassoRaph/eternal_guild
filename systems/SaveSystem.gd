@@ -400,6 +400,8 @@ func _default_codex() -> Dictionary:
 		"best_day_reached": 0,
 		"total_gold_earned": 0,
 		"total_missions_completed": 0,
+		"tarot_unlocked": [],   # Story 17.1: the Tarot cards unlocked in play, every run (card ids, append-only)
+		"tarot_unlock_context": {},   # Story 17.1: card id -> {adventurer, event, trigger, day, run}: the Codex page's line
 	}
 
 ## Story 18.3 review P5: every new run counts itself in codex.dat (`runs_started`, one codex write at its first save), so
@@ -516,6 +518,45 @@ func record_artifact_found(artifact_id: String, finder: Dictionary = {}) -> void
 		codex_data["artifacts_found"] = []
 	codex_data["artifacts_found"].append(entry)
 	_save_codex()
+
+var tarot_codex_warnings := 0   # Story 17.1: warnings raised this session about junk Tarot keys in codex.dat (one at most)
+
+## Story 17.1 (DA-5): a Tarot card unlocked in play, kept for every run. Its id is appended to `tarot_unlocked` and,
+## when there is one, its story (`context`: {adventurer, event, trigger, day, run}, the line the Codex page shows) is
+## kept in `tarot_unlock_context`, in ONE codex write; returns whether that write went through. False, and nothing
+## written, for "" or a card already there. This is the only writer of the two keys (its one caller is
+## GameManager.unlock_tarot_card), and nothing resets them: a New Game and a run's end leave them, only the debug
+## delete_codex_file wipes the codex. An older codex.dat has neither key (they are made here); a key that holds
+## something else is replaced, the ids that are text kept, with one warning a session.
+func record_tarot_unlock(card_id: String, context: Dictionary = {}) -> bool:
+	if card_id == "":
+		return false
+	var junk := false
+	var ids: Array = []
+	var saved = codex_data.get("tarot_unlocked")
+	if saved is Array:
+		for id in saved:
+			if id is String:
+				ids.append(id)
+			else:
+				junk = true
+	elif saved != null:
+		junk = true
+	if ids.has(card_id):
+		return false
+	var stories = codex_data.get("tarot_unlock_context")
+	if not (stories is Dictionary):
+		junk = junk or stories != null
+		stories = {}
+	if junk and tarot_codex_warnings == 0:
+		tarot_codex_warnings = 1
+		push_warning("[SaveSystem] fallback: codex.dat's Tarot keys held something else; the card ids that are text are kept")
+	ids.append(card_id)
+	if not context.is_empty():
+		stories[card_id] = context.duplicate(true)
+	codex_data["tarot_unlocked"] = ids
+	codex_data["tarot_unlock_context"] = stories
+	return _save_codex()
 
 ## A run's end in codex.dat (Story 13.4): the totals, and `entry` (GameManager.run_summary(): the guild history entry
 ## the fall screen shows) appended to guild_history with its run number. Epic 21 adds Fame and the heir to the same
