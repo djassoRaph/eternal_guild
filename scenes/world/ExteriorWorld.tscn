@@ -1,4 +1,4 @@
-[gd_scene load_steps=122 format=4 uid="uid://c8yad3n2k4p7q"]
+[gd_scene load_steps=123 format=4 uid="uid://c8yad3n2k4p7q"]
 
 [ext_resource type="Script" uid="uid://m1w8a7v1jx7e" path="res://scripts/world/exteriorworld.gd" id="1_gqbs3"]
 [ext_resource type="Script" uid="uid://noiotjjcccpn" path="res://scripts/world/entrance_zone_exterior.gd" id="2_hxdmn"]
@@ -63,6 +63,7 @@
 [ext_resource type="PackedScene" uid="uid://bpg5efd3d7p0g" path="res://assets/environment/village_kit/P_wagon.gltf" id="tv2_18"]
 [ext_resource type="PackedScene" uid="uid://dt8jcymvhfm7f" path="res://assets/environment/custom/d1_prior_ruins.gltf" id="tv2_19"]
 [ext_resource type="PackedScene" uid="uid://d267gxqv6dahn" path="res://assets/environment/custom/d21_standing_stones.gltf" id="tv2_20"]
+[ext_resource type="PackedScene" path="res://scenes/world/Cemetery.tscn" id="s192_cemetery"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_horizon_color = Color(0.646, 0.656, 0.67, 1)
@@ -8108,5 +8109,8 @@ transform = Transform3D(1.1912, 0, -0.32591, 0, 1.235, 0, 0.32591, 0, 1.1912, 79
 
 [node name="Tree_977" parent="Backdrop" groups=["nature_kit"] instance=ExtResource("s2535_12")]
 transform = Transform3D(0.94916, 0, 0.17411, 0, 0.965, 0, -0.17411, 0, 0.94916, 110.64, 0.063, 120.102)
+
+[node name="Cemetery" parent="." instance=ExtResource("s192_cemetery")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -18)
 
 [editable path="CatStroll/TheCat"]
