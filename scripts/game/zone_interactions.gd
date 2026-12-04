@@ -232,6 +232,7 @@ func open_mission_board() -> void:
 	if adventurer_count == 0:
 		send_log_message("You need to hire adventurers before checking the mission board!")
 		send_log_message("Visit the recruitment desk first.")
+		_show_map_refusal()
 		current_mission_board_instance.queue_free()
 		current_mission_board_instance = null
 		mission_board_open = false
@@ -252,6 +253,23 @@ func open_mission_board() -> void:
 		current_mission_board_instance = null
 		print("Mission board instance destroyed")
 	)
+
+
+## 2026-12-03 (Raphael: "it only displays in the log ledger ... not visual enough if the ledger is closed"): the map's
+## refusal with nobody hired is also a banner on screen. Once per MAP_REFUSAL_GAP_MS, so repeated presses don't stack it.
+const MAP_REFUSAL_TEXT := "Nobody to send yet. Hire an adventurer at the recruitment desk first."
+const MAP_REFUSAL_GAP_MS := 4000
+var _map_refusal_at := -MAP_REFUSAL_GAP_MS
+
+
+func _show_map_refusal() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _map_refusal_at < MAP_REFUSAL_GAP_MS:
+		return
+	_map_refusal_at = now
+	var nm = get_node_or_null("/root/NotificationManager")
+	if nm and nm.has_method("show_banner"):
+		nm.show_banner(MAP_REFUSAL_TEXT, true)
 
 
 func open_recruitment_desk() -> void:
