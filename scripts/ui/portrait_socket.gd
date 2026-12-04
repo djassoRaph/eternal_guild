@@ -3,8 +3,9 @@ extends TextureRect
 ## Shared portrait component (Story 7.5). One implementation, used by the Roster panel (Epic 4)
 ## and the End-of-Day Reveal (Epic 7). Always renders SOMETHING valid — never a broken image.
 ##
-## Resolution priority: emotional-state variant → neutral portrait (Tarot card) → legacy class
-## portrait → class-colored silhouette fallback. Class colours are data-driven (class_colors.json).
+## Resolution priority: emotional-state variant → the adventurer's drawn face (face_for) → neutral portrait
+## (Tarot card) → legacy class portrait → class-colored silhouette fallback. Class colours are data-driven
+## (class_colors.json).
 
 const CLASS_COLORS_PATH := "res://data/config/class_colors.json"
 const CARD_CONFIG_PATH := "res://data/config/tarot_card.json"   # Story 4.2: the Tarot card's look
@@ -13,6 +14,10 @@ static var _silhouette_cache: Dictionary = {}
 static var _card_config: Dictionary = {}
 static var _card_config_loaded := false
 static var _plate_warned: Dictionary = {}   # class -> true: a card drawn on the plate is warned about once a session
+## The hires' drawn faces (idea A12, locked 2026-12-02): <class>_<n>.png, n from 1 with no gap, 256 px. A new class or a
+## fourth face is a file dropped here, no code change.
+const FACE_DIR := "res://assets/characters/portraits/talk/"
+static var _faces_cache: Dictionary = {}    # class (lower case) -> Array[String] of paths
 
 ## Apply the resolved portrait to THIS node (when the socket is used as an instanced TextureRect).
 func set_adventurer(adv: Dictionary, emotional_state: String = "") -> void:
@@ -28,20 +33,62 @@ static func resolve_texture(adv: Dictionary, emotional_state: String = "") -> Te
 		if ResourceLoader.exists(variant):
 			return load(variant)
 
-	# 2. Neutral portrait (the Tarot card path from Epic 4.1)
+	# 2. The adventurer's own drawn face (one of their class's, kept in `face`)
+	var face := face_for(adv)
+	if face != "":
+		return load(face)
+
+	# 3. Neutral portrait (the Tarot card path from Epic 4.1)
 	if base != "" and ResourceLoader.exists(base):
 		return load(base)
 
-	# 3. Legacy class portrait (existing art for the base classes)
+	# 4. Legacy class portrait (existing art for the base classes)
 	var cls: String = str(adv.get("class", ""))
 	if cls != "":
 		var class_path := "res://assets/portraits/" + cls.to_lower() + ".png"
 		if ResourceLoader.exists(class_path):
 			return load(class_path)
 
-	# 4. Class-colored silhouette fallback — never crashes
+	# 5. Class-colored silhouette fallback — never crashes
 	push_warning("[PortraitSocket] portrait missing for adventurer %s, rendering fallback" % str(adv.get("id", "?")))
 	return _silhouette_for(cls)
+
+## Every drawn face of a class: FACE_DIR/<class>_1.png, _2, ... up to the first missing number. [] for a class with none.
+static func class_faces(cls: String) -> Array:
+	var key := cls.to_lower()
+	if key == "":
+		return []
+	if not _faces_cache.has(key):
+		var found: Array = []
+		var n := 1
+		while ResourceLoader.exists("%s%s_%d.png" % [FACE_DIR, key, n]):
+			found.append("%s%s_%d.png" % [FACE_DIR, key, n])
+			n += 1
+		_faces_cache[key] = found
+	return _faces_cache[key]
+
+## A face for a new applicant of `cls`: at random among the class's faces not in `used` (paths), any of them once all
+## are taken. "" for a class with no face. `roll` (tests): 0..1 in place of randf().
+static func pick_face(cls: String, used: Array = [], roll: float = -1.0) -> String:
+	var all := class_faces(cls)
+	if all.is_empty():
+		return ""
+	var free := all.filter(func(p): return not used.has(p))
+	var pool: Array = free if not free.is_empty() else all
+	var r := roll if roll >= 0.0 else randf()
+	return str(pool[mini(int(r * pool.size()), pool.size() - 1)])
+
+## The drawn face of an adventurer, applicant or report record: its `face` when that file exists, else (a save from
+## before faces, a record without one) one of its class's faces chosen by its id, the same one every time. "" when the
+## class has no face.
+static func face_for(adv: Dictionary) -> String:
+	var kept := str(adv.get("face", ""))
+	if kept != "" and ResourceLoader.exists(kept):
+		return kept
+	var all := class_faces(str(adv.get("class", "")))
+	if all.is_empty():
+		return ""
+	return str(all[absi(hash(str(adv.get("id", adv.get("name", ""))))) % all.size()])
 
 ## The art on an adventurer's or applicant's Tarot card (Story 4.2, decision D-1: class silhouettes in the card frame
 ## until the paintings are funded): {texture, tint, painting}. The card's own painting at the record's `portrait` path

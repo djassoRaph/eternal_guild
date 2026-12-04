@@ -422,6 +422,7 @@ func _apply_fate(report: Dictionary, fate: String) -> void:
 	var state := "" if fate == "returned" else fate
 	portrait_socket.texture = PortraitSocket.resolve_texture({
 		"portrait": report.get("portrait", ""),
+		"face": report.get("face", ""),
 		"class": cls,
 		"id": report.get("adventurer_id", "")
 	}, state)

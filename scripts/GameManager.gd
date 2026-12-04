@@ -1595,6 +1595,7 @@ func _resolve_solo_mission(entry: Dictionary) -> Dictionary:
 		"adventurer_name": adventurer.get("name", "Unknown"),
 		"adventurer_class": adventurer.get("class", "Unknown"),
 		"portrait": adventurer.get("portrait", ""),
+		"face": adventurer.get("face", ""),
 		"adventurer_id": adventurer.get("id", ""),
 		"success": success,
 		"roll": roll,
@@ -1658,6 +1659,7 @@ func _resolve_party_mission(entry: Dictionary) -> Dictionary:
 			"name": a.get("name", "?"),
 			"class": a.get("class", ""),
 			"portrait": a.get("portrait", ""),
+			"face": a.get("face", ""),
 			"id": a.get("id", ""),
 			"tarot_card": a.get("tarot_card", ""),
 			"fate": m_fate
@@ -2729,6 +2731,7 @@ func _resolve_listen(entry: Dictionary, rolls: Array = []) -> Dictionary:
 		"adventurer_name": who,
 		"adventurer_class": adv.get("class", "Unknown"),
 		"portrait": adv.get("portrait", ""),
+		"face": adv.get("face", ""),
 		"adventurer_id": adv.get("id", ""),
 		"success": true,
 		"roll": 0,
@@ -2891,6 +2894,12 @@ func generate_fallback_recruits(count: int) -> Array:
 	var used_names := {}
 	for adv in adventurers:
 		used_names[adv.get("name", "")] = true
+	# The drawn face (idea A12): one of the class's, not one a guild member or an earlier applicant of this batch wears
+	# while the class still has a free one. Kept in `face`, saved with the record.
+	var used_faces: Array = []
+	for adv in adventurers:
+		if adv is Dictionary:
+			used_faces.append(PortraitSocket.face_for(adv))
 
 	for i in count:
 		var card_id = ""
@@ -2920,6 +2929,8 @@ func generate_fallback_recruits(count: int) -> Array:
 			"portrait": card.get("portrait", ""),
 			"drink_preference": drink,
 		}
+		recruit["face"] = PortraitSocket.pick_face(str(recruit["class"]), used_faces)
+		used_faces.append(recruit["face"])
 		
 		# Generate random stats — reputation_stat_bonus rewards a well-regarded guild with
 		# slightly better recruits (Epic 14 / T3-2)

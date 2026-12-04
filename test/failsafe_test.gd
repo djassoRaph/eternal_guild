@@ -10796,16 +10796,30 @@ func _check_t29_traits(gm, dm) -> void:
 		"trait_ids: nothing, a bad group, null, and only named object entries count")
 	var seen := {}
 	var bad: Array = []
+	var bad_faces: Array = []
 	for b in 4:   # 4 x 50: the deck holds 78 cards and every applicant takes one
 		gm.adventurers = []
 		gm.hired_tarot_cards = []
+		var first_faces := {}   # class -> the faces of the batch's first applicants of that class
 		for r in gm.generate_fallback_recruits(50):
 			var p := str(r.get("personality", "<none>"))
 			seen[p] = true
 			if not keys.has(p):
 				bad.append(p)
+			var r_cls := str(r.get("class", ""))
+			var r_face := str(r.get("face", ""))
+			var r_all: Array = PortraitSocket.class_faces(r_cls)
+			if not r_all.has(r_face) or PortraitSocket.face_for(r) != r_face:
+				bad_faces.append("%s: '%s'" % [r_cls, r_face])
+			var mine: Array = first_faces.get(r_cls, [])
+			if mine.size() < r_all.size():
+				if mine.has(r_face):
+					bad_faces.append("%s: '%s' twice while another was free" % [r_cls, r_face])
+				mine.append(r_face)
+				first_faces[r_cls] = mine
 	check(bad.is_empty() and T29_TRAITS.all(func(k): return seen.has(k)),
 		"200 applicants: every trait is a traits.json key and all five turn up (not keys: %s)" % [bad])
+	check(bad_faces.is_empty(), "200 applicants: each keeps a drawn face of its own class in `face`, and a class's faces are all dealt before one repeats (wrong: %s)" % [bad_faces.slice(0, 5)])
 	var greedy: Dictionary = gm.get_trait_data("greedy")
 	check([gm.trait_stat_bonus({}), gm.trait_stat_bonus(gm.get_trait_data("experienced")), gm.trait_stat_bonus({"all_stats": "x"})] == [0, 1, 0],
 		"trait_stat_bonus: none 0, Experienced +1, junk 0")
@@ -11285,7 +11299,45 @@ func _check_t29_card_art() -> void:
 	PortraitSocket.set_card_config(null)
 	check((inked.tint as Color).is_equal_approx(Color("#101010")) and bare.get("texture") is Texture2D and (bare.texture as Texture2D).resource_path == "",
 		"silhouette_tint as a colour inks every silhouette; a config without the class's silhouette draws the plate")
-	check(PortraitSocket.resolve_texture({"class": "Mage"}) is Texture2D, "resolve_texture (the Reveal's, the Codex's) is unchanged and still resolves")
+	check(PortraitSocket.resolve_texture({"class": "Mage"}) is Texture2D, "resolve_texture (the Reveal's, the Codex's) still resolves")
+	_check_t29_faces()
+
+
+## The hires' drawn faces (idea A12; in the game 2026-12-04): three a class, 256 px; the dispatch tokens and the morning
+## report show the adventurer's own (resolve_texture); the Tarot card's art (resolve_card_art) stays the card's.
+func _check_t29_faces() -> void:
+	var short: Array = []
+	for c in DEMO_CLASSES:
+		var faces: Array = PortraitSocket.class_faces(str(c))
+		var ok := faces.size() >= 3
+		for f in faces:
+			var tex = load(str(f))
+			if not (tex is Texture2D) or (tex as Texture2D).get_size() != Vector2(256, 256):
+				ok = false
+		if not ok:
+			short.append(c)
+	check(short.is_empty(), "every class has at least three drawn faces, each 256 x 256 (short: %s)" % [short])
+	var mage: Array = PortraitSocket.class_faces("Mage")
+	if mage.size() < 3:
+		check(false, "the Mage's faces are there for the face checks")
+		return
+	check(PortraitSocket.class_faces("Juggler").is_empty() and PortraitSocket.pick_face("Juggler") == "" and PortraitSocket.face_for({"class": "Juggler", "id": 1}) == "",
+		"a class with no drawn face: no faces, no pick, face_for \"\"")
+	check(PortraitSocket.pick_face("Mage", [], 0.0) == mage[0] and PortraitSocket.pick_face("Mage", [], 0.999) == mage[mage.size() - 1]
+		and PortraitSocket.pick_face("Mage", [mage[0], mage[2]], 0.0) == mage[1] and PortraitSocket.pick_face("Mage", [mage[0], mage[2]], 0.999) == mage[1]
+		and mage.has(PortraitSocket.pick_face("Mage", mage)),
+		"pick_face: any of the class's by the roll, only a free one while one is free, any once all are worn")
+	var old := {"class": "Mage", "id": 4711}
+	var by_id := PortraitSocket.face_for(old)
+	check(PortraitSocket.face_for({"class": "Mage", "id": 1, "face": mage[2]}) == mage[2] and mage.has(by_id) and PortraitSocket.face_for(old) == by_id
+		and PortraitSocket.face_for({"class": "Mage", "id": 4711, "face": "res://no/such.png"}) == by_id,
+		"face_for: the kept face; a record without one (an older save) or with a lost file gets one of its class's by its id, the same every time")
+	var shown := PortraitSocket.resolve_texture({"class": "Mage", "id": 1, "face": mage[1]})
+	var dead := PortraitSocket.resolve_texture({"class": "Mage", "id": 1, "face": mage[1]}, "dead")
+	check(shown is Texture2D and shown.resource_path == mage[1] and dead is Texture2D and dead.resource_path == mage[1],
+		"resolve_texture (the dispatch token, the morning report) shows the adventurer's own face, in any state without a variant")
+	var card: Dictionary = PortraitSocket.resolve_card_art({"class": "Mage", "id": 1, "face": mage[1]})
+	check(card.get("painting") == false and (card.texture as Texture2D).resource_path != mage[1], "the Tarot card's art is still the card's (the silhouette), not the face")
 
 
 ## The card view: numeral or suit, the name, compact, the frame and its fallback.
