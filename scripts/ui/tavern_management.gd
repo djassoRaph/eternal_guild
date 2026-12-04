@@ -1,46 +1,59 @@
 extends PopupPanel
-# tavern_management.gd - PINT-BASED SYSTEM UPDATE
+# tavern_management.gd: the bar's menu (E at the Bar). Beer by the pint and the staff (Story 16.2's staff_panel.gd).
+# 2026-12-04 (Raphael: "they're still in the old style they need a better ux ui"): a paper sheet like the pause menu's
+# (paper_style.gd): what you have at the top, the four beer offers side by side with their price and why one is off,
+# the staff rows, a Done button. A purchase or a staff action rebuilds the sheet in place (it used to close and reopen).
+# Player-facing text is DRAFT.
+
+const PAPER_STYLE := preload("res://scripts/ui/paper_style.gd")
+const STAFF_PANEL_SCRIPT := "res://scripts/ui/staff_panel.gd"
+const TITLE_TEXT := "The Bar"
+const SHEET_WIDTH := 520
+const GUEST_PAYS := 6     # what a guest pays for a pint (the note under the offers)
+## The offers: [pints, gold]. Gold 0: game_config beer_pint_price (Story 13.4 review P2: the soft-lock rule reads it too).
+const OFFERS := [[1, 0], [5, 5], [10, 9], [20, 17]]
 
 @onready var main_container = $MainContainer
 
 func _ready():
 	add_to_group("blocks_player")
+	PAPER_STYLE.style_popup(self)
 	print("Tavern Management Popup ready")
 
 func open_tavern_management():
 	populate_popup_content()
+	size = Vector2i(get_contents_minimum_size())   # the sheet fits its content (a hidden popup keeps its old size)
 	popup_centered()
 
+## Rebuild the sheet from GameManager's numbers, in place.
 func populate_popup_content():
-	# Clear existing content
 	for child in main_container.get_children():
+		main_container.remove_child(child)
 		child.queue_free()
-	
-	await get_tree().process_frame
-	
-	# Create the beer management interface
+	main_container.add_theme_constant_override("separation", 10)
+	main_container.custom_minimum_size = Vector2(SHEET_WIDTH, 0)
 	create_beer_ui()
+	if visible:
+		reset_size.call_deferred()   # a row came or went: the sheet fits its content again
 
-func create_beer_ui():	
-	send_log_message("\"Welcome, Guildmaster! Fresh pints available!\"")
-	
-	# Purchase section title
-	var purchase_title = Label.new()
-	purchase_title.text = "Tavern Management Options"
-	purchase_title.add_theme_font_size_override("font_size", 16)
-	purchase_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	main_container.add_child(purchase_title)
-	
-	# Current status display
+func create_beer_ui():
+	var title: Label = PAPER_STYLE.title_label(TITLE_TEXT, PAPER_STYLE.POPUP_TITLE_SIZE, PAPER_STYLE.INK)
+	title.name = "Title"
+	main_container.add_child(title)
 	create_status_display()
-	
-	# Purchase buttons
+	main_container.add_child(PAPER_STYLE.rule())
 	create_purchase_buttons()
-
 	# Story 16.2: the staff (the placeholder hire UX: hire, dismiss, pay a striker's back wage)
 	create_staff_section()
-
-const STAFF_PANEL_SCRIPT := "res://scripts/ui/staff_panel.gd"
+	main_container.add_child(PAPER_STYLE.rule())
+	var done := Button.new()
+	done.name = "Close"
+	done.text = "Done"
+	PAPER_STYLE.style_button(done)
+	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	done.custom_minimum_size = Vector2(160, 0)
+	done.pressed.connect(hide)
+	main_container.add_child(done)
 
 func create_staff_section():
 	var section = load(STAFF_PANEL_SCRIPT).new()
@@ -49,115 +62,71 @@ func create_staff_section():
 	section.refresh()
 	section.acted.connect(_on_staff_acted)
 
-## A staff action ran (Story 16.2): the gold line and the rows change, so the popup is rebuilt the way a beer purchase
-## rebuilds it. A refusal stays shown in its row instead.
+## A staff action ran (Story 16.2): the gold line and the rows change, so the sheet is rebuilt. A refusal stays shown in
+## its row instead.
 func _on_staff_acted(_role: String, _action: String, why: String) -> void:
 	if why != "":
 		return
-	hide()
-	await get_tree().create_timer(0.1).timeout
-	open_tavern_management()
+	populate_popup_content.call_deferred()
 
+## What you have: the gold and the beer, one line under the title.
 func create_status_display():
-	"""Show current gold and beer status in pints"""
-	var status_container = VBoxContainer.new()
-	main_container.add_child(status_container)
-	
-	var gold_status = Label.new()
-	gold_status.text = "Current Gold: " + str(GameManager.get_gold())
-	gold_status.add_theme_font_size_override("font_size", 14)
-	gold_status.add_theme_color_override("font_color", Color.YELLOW)
-	gold_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_container.add_child(gold_status)
-	
-	var beer_status = Label.new()
-	beer_status.text = "Current Beer Stock: " + str(GameManager.get_beer()) + " pints"
-	beer_status.add_theme_font_size_override("font_size", 14)
-	beer_status.add_theme_color_override("font_color", Color.CYAN)
-	beer_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_container.add_child(beer_status)
-	
-	# Economic explanation
-	var profit_info = Label.new()
-	profit_info.text = "Customers pay 6 gold per pint (5 gold profit each)"
-	profit_info.add_theme_font_size_override("font_size", 12)
-	profit_info.add_theme_color_override("font_color", Color.GREEN)
-	profit_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_container.add_child(profit_info)
+	var status: Label = PAPER_STYLE.body_label(status_text(GameManager.get_gold(), GameManager.get_beer()), 20)
+	status.name = "Status"
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	main_container.add_child(status)
+
+static func status_text(gold: int, pints: int) -> String:
+	return "%d gold  ·  %s in the cellar" % [gold, pints_text(pints)]
+
+static func pints_text(pints: int) -> String:
+	return "1 pint" if pints == 1 else "%d pints" % pints
+
+## The offers as views: [{pints, cost, text, enabled}], from OFFERS, a pint's price and the gold. Pure.
+static func beer_offers(pint_price: int, gold: int) -> Array:
+	var out: Array = []
+	for o in OFFERS:
+		var cost: int = int(o[1]) if int(o[1]) > 0 else maxi(1, pint_price) * int(o[0])
+		out.append({"pints": int(o[0]), "cost": cost, "text": "%s\n%d gold" % [pints_text(int(o[0])), cost], "enabled": gold >= cost})
+	return out
+
+## The line under the offers: what a guest pays, or (in red) that the gold doesn't reach the cheapest one.
+static func offers_note(offers: Array) -> Dictionary:
+	if not offers.is_empty() and not offers.any(func(o): return o.enabled):
+		return {"text": "Not enough gold: the cheapest is %d gold." % int(offers[0].cost), "short": true}
+	return {"text": "A guest pays %d gold a pint. Ten or more come cheaper." % GUEST_PAYS, "short": false}
 
 func create_purchase_buttons():
-	var button_container = VBoxContainer.new()
-	button_container.add_theme_constant_override("separation", 5)
-	main_container.add_child(button_container)
-	
-	# Buy 1 pint button
-	var buy_1_button = Button.new()
-	var pint_price := int(DataManager.get_config("beer_pint_price", 1))   # Story 13.4 review P2: the soft-lock rule reads it too
-	buy_1_button.text = "Buy 1 Pint of Beer (%d gold)" % pint_price
-	buy_1_button.custom_minimum_size = Vector2(300, 35)
-	buy_1_button.pressed.connect(func(): buy_beer_pints(1, pint_price))
-	button_container.add_child(buy_1_button)
-	
-	# Buy 5 pints button (no discount for clarity)
-	var buy_5_button = Button.new()
-	buy_5_button.text = "Buy 5 Pints of Beer (5 gold)"
-	buy_5_button.custom_minimum_size = Vector2(300, 35)
-	buy_5_button.pressed.connect(func(): buy_beer_pints(5, 5))
-	button_container.add_child(buy_5_button)
-	
-	# Buy 10 pints button (small bulk discount)
-	var buy_10_button = Button.new()
-	buy_10_button.text = "Buy 10 Pints of Beer (9 gold) - Save 1g!"
-	buy_10_button.custom_minimum_size = Vector2(300, 35)
-	buy_10_button.pressed.connect(func(): buy_beer_pints(10, 9))
-	button_container.add_child(buy_10_button)
-	
-	# Buy 20 pints button (better bulk discount)
-	var buy_20_button = Button.new()
-	buy_20_button.text = "Buy 20 Pints of Beer (17 gold) - Save 3g!"
-	buy_20_button.custom_minimum_size = Vector2(300, 35)
-	buy_20_button.pressed.connect(func(): buy_beer_pints(20, 17))
-	button_container.add_child(buy_20_button)
-	
-	# Enable/disable buttons based on current gold
-	var current_gold = GameManager.get_gold()
-	buy_1_button.disabled = current_gold < 1
-	buy_5_button.disabled = current_gold < 5
-	buy_10_button.disabled = current_gold < 9
-	buy_20_button.disabled = current_gold < 17
+	main_container.add_child(PAPER_STYLE.caption_label("Buy beer"))
+	var row := HBoxContainer.new()
+	row.name = "BeerOffers"
+	row.add_theme_constant_override("separation", 10)
+	main_container.add_child(row)
+	var offers := beer_offers(int(DataManager.get_config("beer_pint_price", 1)), GameManager.get_gold())
+	for o in offers:
+		var b := Button.new()
+		b.name = "Buy%d" % o.pints
+		b.text = o.text
+		b.disabled = not o.enabled
+		b.custom_minimum_size = Vector2(0, 62)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		PAPER_STYLE.style_offer(b)
+		b.pressed.connect(buy_beer_pints.bind(o.pints, o.cost))
+		row.add_child(b)
+	var note := offers_note(offers)
+	var note_label: Label = PAPER_STYLE.body_label(note.text, PAPER_STYLE.NOTE_SIZE, PAPER_STYLE.WAX if note.short else PAPER_STYLE.INK_SOFT)
+	note_label.name = "BeerNote"
+	main_container.add_child(note_label)
 
 func buy_beer_pints(pints: int, cost: int):
 	"""Purchase beer using GameManager - PINT-BASED SYSTEM"""
-	
-	# Attempt purchase through GameManager
 	if GameManager.spend_gold(cost):
-		# Purchase successful
 		GameManager.add_beer(pints)
-		
-		# Send success messages with clear economics
-		send_log_message("Purchased " + str(pints) + " pint(s) for " + str(cost) + " gold!")
-		
-		# Calculate profit potential
-		var potential_profit = pints * 5  # 5 gold profit per pint
-		send_log_message("Potential profit: " + str(potential_profit) + " gold (6g sale - 1g cost per pint)")
-		
-		var responses = [
-			"\"Fresh from the barrel, perfect for thirsty adventurers!\"",
-			"\"Each pint will keep your customers happy!\"",
-			"\"Quality ale that sells itself!\"",
-			"\"Your guild's reputation grows with good drink!\""
-		]
-		send_log_message(responses[randi() % responses.size()])
-		
-		# Close and reopen popup to refresh display
-		hide()
-		await get_tree().create_timer(0.1).timeout
-		open_tavern_management()
-		
+		send_log_message("Bought %s of beer for %d gold." % [pints_text(pints), cost])
+		populate_popup_content()
 	else:
-		# Purchase failed - insufficient funds
-		send_log_message("\"Sorry, you need " + str(cost) + " gold for that purchase.\"")
-		send_log_message("\"Come back when you have more coin, friend.\"")
+		send_log_message("Not enough gold: %s cost %d gold." % [pints_text(pints), cost])
+		populate_popup_content()
 
 func send_log_message(message: String):
 	"""Send message to GameManager logging system"""

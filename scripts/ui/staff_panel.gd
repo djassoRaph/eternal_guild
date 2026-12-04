@@ -14,6 +14,7 @@ signal acted(role: String, action: String, why: String)
 
 const GAME_MANAGER_SCRIPT := "res://scripts/GameManager.gd"
 const CONFIRM_GAP_MS := 400   # review P9: a second Dismiss press sooner than this after the first is a double-click
+const PAPER_STYLE := preload("res://scripts/ui/paper_style.gd")   # 2026-12-04: the bar's sheet is paper; the rows are ink on it
 
 var _armed := ""          # the role whose Dismiss was pressed once ("Sure? Dismiss")
 var _armed_at_ms := 0     # when it was
@@ -73,13 +74,9 @@ func refresh() -> void:
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
-	add_theme_constant_override("separation", 6)
-	add_child(HSeparator.new())
-	var title := Label.new()
-	title.text = "Staff"
-	title.add_theme_font_size_override("font_size", 16)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(title)
+	add_theme_constant_override("separation", 8)
+	add_child(PAPER_STYLE.rule())
+	add_child(PAPER_STYLE.caption_label("Staff"))
 	for v in staff_rows(GameManager.staff, GameManager.staff_roles(), GameManager.staff_ctx(), _armed):
 		add_child(_row(v))
 
@@ -90,16 +87,13 @@ func _row(v: Dictionary) -> Control:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
 	box.add_child(line)
-	var who := Label.new()
+	var who: Label = PAPER_STYLE.body_label("%s · %d gold a day" % [v.name, v.wage])
 	who.name = "%s_name" % v.role
-	who.text = "%s · %d gold a day" % [v.name, v.wage]
-	who.custom_minimum_size = Vector2(230, 0)
+	who.custom_minimum_size = Vector2(240, 0)
 	line.add_child(who)
-	var state := Label.new()
+	var state: Label = PAPER_STYLE.body_label(v.line, PAPER_STYLE.NOTE_SIZE + 1, PAPER_STYLE.WAX if v.state == "on_strike" else PAPER_STYLE.INK_SOFT)
 	state.name = "%s_state" % v.role
-	state.text = v.line
-	state.custom_minimum_size = Vector2(170, 0)
-	state.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45) if v.state == "on_strike" else Color(0.85, 0.85, 0.8))
+	state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(state)
 	var reason := ""
 	for a in v.actions:
@@ -107,7 +101,7 @@ func _row(v: Dictionary) -> Control:
 		b.name = "%s_%s" % [v.role, a.id]
 		b.text = a.text
 		b.disabled = not a.enabled
-		b.custom_minimum_size = Vector2(120, 30)
+		PAPER_STYLE.style_offer(b, a.id == "dismiss" and a.text != "Dismiss")   # the armed "Sure? Dismiss" is red wax
 		b.pressed.connect(_act.bind(v.role, a.id))
 		line.add_child(b)
 		if a.reason != "" and reason == "":
@@ -115,11 +109,8 @@ func _row(v: Dictionary) -> Control:
 	if _said.get(v.role, "") != "":
 		reason = str(_said[v.role]).trim_suffix(".")
 	if reason != "":
-		var r := Label.new()
+		var r: Label = PAPER_STYLE.body_label(reason, PAPER_STYLE.NOTE_SIZE, PAPER_STYLE.WAX)
 		r.name = "%s_reason" % v.role
-		r.text = reason
-		r.add_theme_font_size_override("font_size", 12)
-		r.add_theme_color_override("font_color", Color(1.0, 0.7, 0.5))
 		box.add_child(r)
 	return box
 

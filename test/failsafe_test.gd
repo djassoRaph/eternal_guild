@@ -19176,7 +19176,7 @@ func _check_t70_bedroom(gm, dm, gb, nm, pc) -> void:
 	gm.day_clock_minutes = 1200.0
 	pc.reset_session()
 	popup.update_button_availability()
-	var free_ok: bool = not popup.sleep_button.disabled and popup.sleep_button.text == "Sleep"
+	var free_ok: bool = not popup.sleep_button.disabled and popup.sleep_button.text == "Sleep until morning"
 	popup.start_sleep_sequence()
 	var night_ok: bool = sent == ["late_night"] and gm.day_clock_minutes == 1560.0 and pc.held_reason() == "the night"
 	await create_timer(0.45).timeout

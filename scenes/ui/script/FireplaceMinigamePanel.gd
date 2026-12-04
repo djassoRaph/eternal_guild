@@ -78,80 +78,235 @@ func _ready():
 	_apply_hearth_theme()
 	_setup_draggable_logs()
 	_create_target_marker()
-	_update_status("Drag logs onto the glowing spot in the pit (at least 2).")
+	_update_status("Drag two logs or more onto the glowing ring.")
 
 	await get_tree().process_frame  # let layout settle so the pit has a real size
 	_generate_new_optimal_spot()
 
-func _apply_hearth_theme():
-	"""Warm hearth restyle — applied in code so the .tscn stays structural."""
-	var amber := Color(0.90, 0.58, 0.24)
-	var cream := Color(0.94, 0.88, 0.72)
-	var ember := Color(0.72, 0.28, 0.12)
+# 2026-12-04 (Raphael: "this interface needs proper ux ui"): the panel on paper like the hall's other sheets
+# (paper_style.gd), dressed in code so the .tscn stays structural and every path above holds. What changed for the
+# player: the two steps are named under the title and the one in hand is inked; what to do next is one line under them
+# (it was at the foot); the part that isn't in play yet is faded; the bellows gauge is plain paper with a green band
+# ("hold in the green") and a red end ("too hard"), named under it; the logs are drawn here (the old sprite had a
+# white box and no known source); "PUMPING..." is gone (the button leaves once the bellows are in hand). Text is DRAFT.
+const PAPER_STYLE := preload("res://scripts/ui/paper_style.gd")
+const BASE := "CenterContainer/MinigameContainer/MarginContainer/MainVBox/"
+const MOSS := Color(0.36, 0.50, 0.24, 1.0)       # the gauge's sweet spot, a success
+const EMBER := Color(0.80, 0.36, 0.12, 1.0)      # the fire's bar
+const BREATH := Color(0.36, 0.47, 0.56, 1.0)     # the breath's bar
+const PIT := Color(0.09, 0.05, 0.03, 1.0)
+const STEP_TEXTS := ["1 · Lay the logs", "2 · Work the bellows"]
+const FADED := 0.38                               # the part of the sheet that isn't in play
+var _step_labels: Array = []
 
-	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color(0.14, 0.10, 0.08, 0.98)
-	frame.border_color = Color(0.55, 0.34, 0.16, 0.95)
-	frame.set_border_width_all(3)
-	frame.set_corner_radius_all(12)
-	frame.set_content_margin_all(6)
+func _apply_hearth_theme():
+	"""The paper restyle, applied in code so the .tscn stays structural."""
 	var mc := get_node_or_null("CenterContainer/MinigameContainer")
 	if mc:
-		mc.add_theme_stylebox_override("panel", frame)
+		var sheet: StyleBoxFlat = PAPER_STYLE.sheet_box()
+		sheet.set_content_margin_all(8)
+		mc.add_theme_stylebox_override("panel", sheet)
+	var vbox := get_node_or_null(BASE.trim_suffix("/")) as VBoxContainer
+	if vbox:
+		vbox.add_theme_constant_override("separation", 10)
 
-	var base := "CenterContainer/MinigameContainer/MarginContainer/MainVBox/"
-	var title := get_node_or_null(base + "TitleLabel")
+	var title := get_node_or_null(BASE + "TitleLabel") as Label
 	if title:
-		title.add_theme_color_override("font_color", amber)
+		title.text = "Tend the Fire"
+		PAPER_STYLE.style_title(title)
+	# the steps, then what to do now (the status line moves up from the foot)
+	if vbox and title:
+		var steps := HBoxContainer.new()
+		steps.name = "Steps"
+		steps.alignment = BoxContainer.ALIGNMENT_CENTER
+		steps.add_theme_constant_override("separation", 36)
+		for t in STEP_TEXTS:
+			var l: Label = PAPER_STYLE.title_label(t, PAPER_STYLE.CAPTION_SIZE, PAPER_STYLE.INK)
+			steps.add_child(l)
+			_step_labels.append(l)
+		vbox.add_child(steps)
+		vbox.move_child(steps, title.get_index() + 1)
+		if status_label:
+			vbox.move_child(status_label, steps.get_index() + 1)
 	if status_label:
-		status_label.add_theme_color_override("font_color", cream)
-	var pit_bg := get_node_or_null(base + "ContentHBox/FireplaceArea/MarginContainer/FireplaceBackground")
+		PAPER_STYLE.style_body(status_label, 22)
+		status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for n in ["HSeparator", "HSeparator2", "HSeparator3"]:
+		var sep := get_node_or_null(BASE + n) as HSeparator
+		if sep:
+			sep.add_theme_stylebox_override("separator", PAPER_STYLE.rule().get_theme_stylebox("separator"))
+	var foot := get_node_or_null(BASE + "HSeparator3") as Control
+	if foot:
+		foot.visible = false   # the status line it stood over has moved up
+
+	# the firewood and the pit
+	var stack_title := get_node_or_null(BASE + "ContentHBox/LogStackArea/StackTitle") as Label
+	if stack_title:
+		stack_title.text = "Firewood"
+		PAPER_STYLE.style_title(stack_title, PAPER_STYLE.CAPTION_SIZE, PAPER_STYLE.INK_SOFT)
+	var log_tex := log_texture()
+	for log in log_container.get_children():
+		if log is TextureRect:
+			log.texture = log_tex
+			log.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			log.stretch_mode = TextureRect.STRETCH_SCALE
+			log.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var pit := get_node_or_null(BASE + "ContentHBox/FireplaceArea") as PanelContainer
+	if pit:
+		var stone := StyleBoxFlat.new()
+		stone.bg_color = PIT
+		stone.border_color = PAPER_STYLE.EDGE
+		stone.set_border_width_all(3)
+		stone.set_corner_radius_all(4)
+		pit.add_theme_stylebox_override("panel", stone)
+	var pit_bg := get_node_or_null(BASE + "ContentHBox/FireplaceArea/MarginContainer/FireplaceBackground") as ColorRect
 	if pit_bg:
-		pit_bg.color = Color(0.09, 0.05, 0.03, 1.0)
+		pit_bg.color = PIT
 
-	# Section labels + the pump-zone explanation (clarity)
-	var pump_label := get_node_or_null(base + "WindPumpSection/PumpLabel")
+	# the bellows gauge: paper, a green band, a red end, an ink needle, an ink frame; named underneath
+	var pump_label := get_node_or_null(BASE + "WindPumpSection/PumpLabel") as Label
 	if pump_label:
-		pump_label.text = "💨 Wind Pump — hold to fill the green, ease off the yellow"
-		pump_label.add_theme_color_override("font_color", cream)
-	for lbl_path in ["LungCapacitySection/LungsLabel", "IgnitionProgressSection/IgnitionLabel", "ContentHBox/LogStackArea/StackTitle"]:
-		var lbl := get_node_or_null(base + lbl_path)
-		if lbl:
-			lbl.add_theme_color_override("font_color", cream)
-
-	_style_bar(ignition_bar, Color(0.88, 0.38, 0.14), Color(0.18, 0.10, 0.07))
-	_style_bar(lungs_bar, Color(0.38, 0.62, 0.85), Color(0.10, 0.14, 0.18))
-	_style_button(start_button, ember, cream)
-	_style_button(close_button, Color(0.28, 0.24, 0.20), cream)
+		pump_label.text = "Bellows"
+		PAPER_STYLE.style_title(pump_label, PAPER_STYLE.CAPTION_SIZE, PAPER_STYLE.INK_SOFT)
+	var gauge_bg := pump_gauge_container.get_node_or_null("GaugeBackground") as ColorRect
+	if gauge_bg:
+		gauge_bg.color = PAPER_STYLE.SLOT
+	var weak := pump_gauge_container.get_node_or_null("RedZone") as ColorRect
+	if weak:
+		weak.visible = false   # it was only paint: too little air does nothing anywhere left of the green
+	var strong := pump_gauge_container.get_node_or_null("YellowZone") as ColorRect
+	if strong:
+		strong.color = PAPER_STYLE.WAX
+	if green_zone:
+		green_zone.color = MOSS
 	if pump_indicator:
-		pump_indicator.color = cream
+		pump_indicator.color = PAPER_STYLE.INK
+	var frame := Panel.new()
+	frame.name = "GaugeFrame"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame_box := StyleBoxFlat.new()
+	frame_box.draw_center = false
+	frame_box.border_color = PAPER_STYLE.EDGE
+	frame_box.set_border_width_all(3)
+	frame.add_theme_stylebox_override("panel", frame_box)
+	pump_gauge_container.add_child(frame)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var pump_section := get_node_or_null(BASE + "WindPumpSection") as VBoxContainer
+	if pump_section:
+		pump_section.add_theme_constant_override("separation", 4)
+		var legend := HBoxContainer.new()
+		legend.name = "GaugeLegend"
+		for pair in [["too soft", HORIZONTAL_ALIGNMENT_LEFT, PAPER_STYLE.INK_SOFT], ["hold in the green", HORIZONTAL_ALIGNMENT_CENTER, MOSS.darkened(0.25)],
+				["too hard: it blows out", HORIZONTAL_ALIGNMENT_RIGHT, PAPER_STYLE.WAX]]:
+			var l: Label = PAPER_STYLE.body_label(pair[0], PAPER_STYLE.NOTE_SIZE, pair[2])
+			l.horizontal_alignment = pair[1]
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			legend.add_child(l)
+		pump_section.add_child(legend)
+
+	# the two bars, side by side
+	var lungs_label := get_node_or_null(BASE + "LungCapacitySection/LungsLabel") as Label
+	if lungs_label:
+		lungs_label.text = "Breath"
+		PAPER_STYLE.style_title(lungs_label, PAPER_STYLE.CAPTION_SIZE, PAPER_STYLE.INK_SOFT)
+	var fire_label := get_node_or_null(BASE + "IgnitionProgressSection/IgnitionLabel") as Label
+	if fire_label:
+		fire_label.text = "Fire"
+		PAPER_STYLE.style_title(fire_label, PAPER_STYLE.CAPTION_SIZE, PAPER_STYLE.INK_SOFT)
+	_style_bar(ignition_bar, EMBER, PAPER_STYLE.SLOT)
+	_style_bar(lungs_bar, BREATH, PAPER_STYLE.SLOT)
+	var lungs_section := get_node_or_null(BASE + "LungCapacitySection") as Control
+	var fire_section := get_node_or_null(BASE + "IgnitionProgressSection") as Control
+	if vbox and lungs_section and fire_section:
+		var bars := HBoxContainer.new()
+		bars.name = "Bars"
+		bars.add_theme_constant_override("separation", 24)
+		vbox.add_child(bars)
+		vbox.move_child(bars, lungs_section.get_index())
+		for sec in [lungs_section, fire_section]:
+			vbox.remove_child(sec)
+			bars.add_child(sec)
+			sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	if close_button:
+		close_button.text = "Leave it"
+		PAPER_STYLE.style_button(close_button)
+	if start_button:
+		start_button.text = "Work the bellows"
+		PAPER_STYLE.style_button(start_button, true)
+	var buttons := get_node_or_null(BASE + "ButtonContainer") as HBoxContainer
+	if buttons:
+		buttons.add_theme_constant_override("separation", 16)
+	_show_step()
+
+## The step in hand is inked, the other soft; the half of the sheet that isn't in play is faded.
+func _show_step() -> void:
+	var blowing := current_state == MinigameState.PUMPING or current_state == MinigameState.SUCCESS or current_state == MinigameState.FAILURE
+	for i in _step_labels.size():
+		_step_labels[i].add_theme_color_override("font_color", PAPER_STYLE.INK if (i == 1) == blowing else Color(PAPER_STYLE.INK_SOFT, 0.6))
+	for path in ["WindPumpSection", "Bars"]:
+		var n := get_node_or_null(BASE + path) as Control
+		if n:
+			n.modulate.a = 1.0 if blowing else FADED
+	var stack := get_node_or_null(BASE + "ContentHBox/LogStackArea") as Control
+	if stack:
+		stack.modulate.a = FADED if blowing else 1.0
+	if start_button:
+		start_button.visible = not blowing
+
+## A log, drawn here: bark with darker grain, a pale cut end with rings. 75 x 25 px, shown twice the size, unfiltered.
+static var _log_tex: Texture2D = null
+static func log_texture() -> Texture2D:
+	if _log_tex != null:
+		return _log_tex
+	var w := 75
+	var h := 25
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var bark := Color(0.42, 0.25, 0.13)
+	var bark_dark := Color(0.27, 0.15, 0.08)
+	var bark_light := Color(0.55, 0.35, 0.19)
+	var cut := Color(0.83, 0.66, 0.42)
+	var ring := Color(0.62, 0.44, 0.25)
+	var cy := (h - 1) / 2.0
+	var end_cx := w - 9.0          # the cut end: an ellipse at the right
+	for y in h:
+		for x in w:
+			var dy := (y - cy) / (h / 2.0)
+			if absf(dy) > 1.0:
+				continue
+			var half := sqrt(1.0 - dy * dy)          # the rounded ends
+			if x < 6.0 - 6.0 * half or x > end_cx + 8.0 * half:
+				continue
+			var c := bark
+			if dy < -0.55:
+				c = bark_light
+			elif dy > 0.55:
+				c = bark_dark
+			if (x * 7 + y * 13) % 11 == 0 or (y % 6 == 2 and (x / 5) % 3 != 0):
+				c = c.darkened(0.22)                 # the grain
+			var ex := (x - end_cx) / 8.0
+			var d := sqrt(ex * ex + dy * dy)
+			if d <= 1.0:
+				c = ring if (d > 0.82 or (d > 0.42 and d < 0.56) or d < 0.14) else cut
+			img.set_pixel(x, y, c)
+	_log_tex = ImageTexture.create_from_image(img)
+	return _log_tex
 
 func _style_bar(bar, fill: Color, bg: Color):
 	if not bar:
 		return
 	var fs := StyleBoxFlat.new()
 	fs.bg_color = fill
-	fs.set_corner_radius_all(4)
+	fs.set_corner_radius_all(2)
 	var bs := StyleBoxFlat.new()
 	bs.bg_color = bg
-	bs.set_corner_radius_all(4)
+	bs.border_color = PAPER_STYLE.EDGE
+	bs.set_border_width_all(2)
+	bs.set_corner_radius_all(2)
 	bar.add_theme_stylebox_override("fill", fs)
 	bar.add_theme_stylebox_override("background", bs)
-
-func _style_button(btn, bg: Color, fg: Color):
-	if not btn:
-		return
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.set_corner_radius_all(6)
-	s.set_content_margin_all(8)
-	btn.add_theme_stylebox_override("normal", s)
-	var h := StyleBoxFlat.new()
-	h.bg_color = bg.lightened(0.18)
-	h.set_corner_radius_all(6)
-	h.set_content_margin_all(8)
-	btn.add_theme_stylebox_override("hover", h)
-	btn.add_theme_color_override("font_color", fg)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 22)
 
 func _create_target_marker():
 	"""A glowing ring showing where to drop the next log — fixes the invisible-target flaw."""
@@ -336,9 +491,10 @@ func _place_log_in_fireplace(log: TextureRect, drop_position: Vector2):
 	if logs_placed >= 2:
 		current_state = MinigameState.READY_TO_PUMP
 		start_button.disabled = false
-		_update_status(quality_text + " placement! Ready to pump — or add up to " + str(max_logs - logs_placed) + " more (" + str(logs_placed) + "/5).")
+		var room: int = mini(max_logs, available_firewood) - logs_placed
+		_update_status(quality_text + ". Work the bellows now" + (", or lay %d more." % room if room > 0 else "."))
 	else:
-		_update_status(quality_text + " placement! Place at least " + str(2 - logs_placed) + " more log.")
+		_update_status(quality_text + ". One more log at least.")
 
 func _return_log_to_stack(log: TextureRect):
 	"""Return log to original position in stack"""
@@ -371,13 +527,13 @@ func _calculate_placement_quality(distance: float) -> float:
 func _get_quality_feedback(quality: float) -> String:
 	"""Get text feedback for placement quality"""
 	if quality >= 0.9:
-		return "PERFECT!"
+		return "A perfect lay"
 	elif quality >= 0.7:
-		return "Good"
+		return "A good lay"
 	elif quality >= 0.5:
-		return "Okay"
+		return "A fair lay"
 	else:
-		return "Poor"
+		return "A poor lay"
 
 func _generate_new_optimal_spot():
 	"""Generate a new random optimal log placement position"""
@@ -403,10 +559,10 @@ func _on_start_pumping_pressed():
 
 	current_state = MinigameState.PUMPING
 	start_button.disabled = true
-	start_button.text = "PUMPING..."
 	if target_marker:
 		target_marker.visible = false  # placing done — hide the target
-	_update_status("Hold the gauge to pump — catch the green sweet spot, avoid the yellow!")
+	_show_step()
+	_update_status("Hold the mouse on the gauge to blow. Keep the needle in the green.")
 
 func _on_pump_button_down():
 	"""Player started holding pump button"""
@@ -493,7 +649,7 @@ func _process_pumping(delta: float):
 		
 		# Check for blowout (too much yellow zone)
 		if zone == "yellow" and ignition_progress <= 0:
-			_fail_minigame("You blew the fire out with too much air!")
+			_fail_minigame("Too much air: you blew it out.")
 			return
 	
 	else:
@@ -517,7 +673,7 @@ func _process_pumping(delta: float):
 	
 	# Check fail condition
 	if lung_capacity <= 0:
-		_fail_minigame("You ran out of breath!")
+		_fail_minigame("You ran out of breath.")
 		return
 
 func _get_zone_at_pressure(pressure: float) -> String:
@@ -565,8 +721,8 @@ func _win_minigame(quality: float):
 	"""Fire successfully lit!"""
 	current_state = MinigameState.SUCCESS
 	
-	var quality_text = "Perfect!" if quality >= 80.0 else "Good!"
-	_update_status("SUCCESS! " + quality_text + " The fire roars to life!")
+	_update_status("The fire roars to life." if quality >= 80.0 else "The fire catches.")
+	status_label.add_theme_color_override("font_color", MOSS.darkened(0.3))
 	
 	print("Minigame won! Quality: ", quality)
 	
@@ -579,7 +735,8 @@ func _fail_minigame(reason: String):
 	"""Failed to light fire"""
 	current_state = MinigameState.FAILURE
 	
-	_update_status("FAILED: " + reason)
+	_update_status(reason)
+	status_label.add_theme_color_override("font_color", PAPER_STYLE.WAX)
 	
 	print("Minigame failed: ", reason)
 	

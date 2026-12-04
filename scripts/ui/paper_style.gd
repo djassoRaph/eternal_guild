@@ -156,3 +156,68 @@ static func dialog_theme() -> Theme:
 	t.set_font("font", "Button", TITLE_FONT)
 	t.set_font_size("font_size", "Button", 18)
 	return t
+
+
+## The hall's paper popups (2026-12-04, Raphael: the tavern menu and the sleep menu "need a better ux ui"): the bar's
+## Tavern Management (tavern_management.gd, staff_panel.gd) and the bedroom (bedroom_popup.gd) are sheets like the pause
+## menu's: a Mate SC title and captions, Simonetta words in ink, small scroll buttons, the one that matters in red wax.
+const POPUP_TITLE_SIZE := 30
+const CAPTION_SIZE := 17
+const BODY_SIZE := 18
+const NOTE_SIZE := 15
+const OFFER_FONT_SIZE := 16
+
+
+## A PopupPanel as a paper sheet. No shadow: a popup is a window and would cut it off at its edge.
+static func style_popup(p: PopupPanel) -> void:
+	var s := sheet_box()
+	s.shadow_size = 0
+	s.content_margin_left = 26.0
+	s.content_margin_right = 26.0
+	s.content_margin_top = 18.0
+	s.content_margin_bottom = 20.0
+	p.add_theme_stylebox_override("panel", s)
+
+
+## Simonetta words in ink on an existing label.
+static func style_body(l: Label, size := BODY_SIZE, color := INK) -> void:
+	l.add_theme_font_override("font", BODY_FONT)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+
+
+## Mate SC on an existing label: a title or a section's caption.
+static func style_title(l: Label, size := POPUP_TITLE_SIZE, color := INK) -> void:
+	l.add_theme_font_override("font", TITLE_FONT)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+
+
+## A line of Simonetta.
+static func body_label(text: String, size := BODY_SIZE, color := INK) -> Label:
+	var l := Label.new()
+	l.text = text
+	style_body(l, size, color)
+	return l
+
+
+## A section's caption: Mate SC in soft ink, left.
+static func caption_label(text: String) -> Label:
+	var l := title_label(text, CAPTION_SIZE, INK_SOFT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return l
+
+
+## A small scroll for an offer or a row's action: style_button with smaller letters and tighter sides.
+static func style_offer(b: Button, wax := false) -> void:
+	style_button(b, wax)
+	b.add_theme_font_size_override("font_size", OFFER_FONT_SIZE)
+	for k in ["normal", "hover", "pressed", "disabled"]:
+		var box := b.get_theme_stylebox(k) as StyleBoxFlat
+		if box != null:
+			box.content_margin_left = 10.0
+			box.content_margin_right = 10.0
+			box.content_margin_top = 5.0
+			box.content_margin_bottom = 5.0
+			box.shadow_size = 2
+
