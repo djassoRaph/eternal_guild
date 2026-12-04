@@ -5215,17 +5215,29 @@ func test_staff_runtime() -> void:
 	print("  [Test 19] %.1f s of real time (AC 8: ≤ 10 s)" % ((Time.get_ticks_msec() - _t19_ms) / 1000.0))
 
 
-## The hall's fallback table spots (PatronSpawner.table_positions): MainTavern's own when the scene sets them (the
-## tavern rebuild set none, 2026-11-29: every table has chairs with seat markers), else the script's.
+## The hall's fallback table spots: MainTavern's own when the scene sets them, else what the spawner falls back on
+## (PatronSpawner.fallback_tables: none, since the hall has seat markers; 2026-12-04, an editor re-save had dropped the
+## scene's own empty list and the script's five old tables came back).
+var _hall_tables_cache = null
 func _hall_table_positions() -> Array:
+	if _hall_tables_cache != null:
+		return (_hall_tables_cache as Array).duplicate()
 	var nodes := _scene_nodes(TAVERN_SCENE_PATH)
 	for k in nodes:
 		if str(k).ends_with("TavernNavigation/PatronSpawner") and (nodes[k].props as Dictionary).has("table_positions"):
-			return (nodes[k].props.table_positions as Array).duplicate()
-	var ps = load("res://scripts/npcs/PatronSpawner.gd").new()
-	var out: Array = (ps.table_positions as Array).duplicate()
+			_hall_tables_cache = (nodes[k].props.table_positions as Array).duplicate()
+			return (_hall_tables_cache as Array).duplicate()
+	var htp_scene: Node = (load(TAVERN_SCENE_PATH) as PackedScene).instantiate()
+	var htp_marks := 0
+	for n in htp_scene.find_children("*", "Node3D", true, false):
+		if n.is_in_group("patron_seat"):
+			htp_marks += 1
+	htp_scene.free()
+	var ps_script = load("res://scripts/npcs/PatronSpawner.gd")
+	var ps = ps_script.new()
+	_hall_tables_cache = (ps_script.fallback_tables(htp_marks, ps.table_positions) as Array).duplicate()
 	ps.free()
-	return out
+	return (_hall_tables_cache as Array).duplicate()
 
 
 ## The hall's floor height under a point: the guild dais' top behind its front edge, the hall floor elsewhere (Test 19).
@@ -11311,6 +11323,10 @@ func _check_t29_card_art() -> void:
 		"silhouette_tint as a colour inks every silhouette; a config without the class's silhouette draws the plate")
 	check(PortraitSocket.resolve_texture({"class": "Mage"}) is Texture2D, "resolve_texture (the Reveal's, the Codex's) still resolves")
 	_check_t29_faces()
+	var ft_script = load("res://scripts/npcs/PatronSpawner.gd")
+	check((ft_script.fallback_tables(3, [Vector3.ONE]) as Array).is_empty() and (ft_script.fallback_tables(0, [Vector3.ONE]) as Array).size() == 1,
+		"a hall with seat markers gets no fallback table spots; one without keeps them")
+	check(_hall_table_positions().is_empty(), "the guild hall has no fallback table spots, whatever its scene file says")
 
 
 ## The hires' drawn faces (idea A12; in the game 2026-12-04): three a class, 256 px; the dispatch tokens and the morning

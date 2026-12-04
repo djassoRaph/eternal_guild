@@ -12,9 +12,11 @@ const PATRON_SCENE = preload("res://scenes/npcs/RealisticPatron.tscn")
 var entrance_position = Vector3(13.8, 0.0, 1.2)   # inside the front door, in the east wall (it was in the south wall until 2026-12-03)
 
 
-# The fallback table spots, for a scene without seat markers (the tests' stand-in halls). MainTavern sets its own to
-# none since the tavern rebuild (2026-11-29, layout C2): every table there has chairs, each a seat marker, and these
-# five old west-table spots (x -4.2..-1.5, z -3.5..-0.9) lie where the bard's stage and its tables are now.
+# The fallback table spots, for a scene without seat markers (the tests' stand-in halls): a scene with seat markers
+# doesn't get them (fallback_tables). MainTavern used to set its own to none (the tavern rebuild, 2026-11-29, layout
+# C2: every table there has chairs, each a seat marker, and these five old west-table spots, x -4.2..-1.5,
+# z -3.5..-0.9, lie where the bard's stage and its tables are now), but this isn't an exported property, so an editor
+# re-save of the scene dropped that line and the old tables came back (2026-12-04).
 var table_positions = [
 	Vector3(-3.847, 0.0, -0.915),   # Table 1 - adjust these!
 	Vector3(-2.1, 0.0, -2.5),   # Table 2
@@ -188,6 +190,11 @@ const SEAT_APPROACH_BACK := 0.3
 ## Seats from scene markers first, then each fallback spot unless it is within 0.8 m of a scene seat.
 ## With no scene seats this is exactly the old table list. `seat_heights` (one per marker, the tavern rebuild's
 ## metadata seat_height) defaults each missing one to a bar stool's; every seat records it as "height".
+## The table spots a scene with `marks` seat markers falls back on: none once it has markers of its own (pure).
+static func fallback_tables(marks: int, tables: Array) -> Array:
+	return [] if marks > 0 else tables
+
+
 static func build_seats(seat_transforms: Array, fallback_positions: Array, seat_heights: Array = []) -> Array:
 	var out := []
 	for i in seat_transforms.size():
@@ -215,7 +222,7 @@ func _collect_seats() -> void:
 		if n is Node3D and (n as Node3D).is_inside_tree():
 			marks.append((n as Node3D).global_transform)
 			heights.append(float(n.get_meta("seat_height", RealisticPatron.BAR_STOOL_SEAT)))
-	seats = build_seats(marks, table_positions, heights)
+	seats = build_seats(marks, fallback_tables(marks.size(), table_positions), heights)
 	print("PatronSpawner: %d seats (%d from the scene, %d table spots)" % [seats.size(), marks.size(), seats.size() - marks.size()])
 
 # Story 25.31 (AC 12; re-measured in the code review, P3): the widest seated half-width (Sit_Chair_Idle, every frame,
