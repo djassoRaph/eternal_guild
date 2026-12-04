@@ -63,6 +63,18 @@
 	"max_backup_files": 3,
 
 	"adventurer_classes": ["Fighter", "Rogue", "Mage", "Healer", "Barbarian", "Ranger"],
+	"_beastkin_faces_comment": "Beast-kin faces among the hires (idea A13; Raphael 2026-12-04: \"add the random furry ones too\"). chance: how often an applicant draws a beast-kin face of their class (0 = never); the rest draw one of the class's human faces (assets/characters/portraits/talk/). by_class: which beast-kin a class may be, by the gear in the picture (Claude's sorting, DRAFT). A beast-kin face is worn by one guild member or applicant at a time. The face only: the body in the hall is still the class's human body. PortraitSocket.pick_face.",
+	"beastkin_faces": {
+		"chance": 0.2,
+		"by_class": {
+			"Fighter": ["res://assets/characters/portraits/beastkin/badger.png"],
+			"Rogue": ["res://assets/characters/portraits/beastkin/crow.png", "res://assets/characters/portraits/beastkin/cat.png"],
+			"Mage": ["res://assets/characters/portraits/beastkin/raven.png"],
+			"Healer": ["res://assets/characters/portraits/beastkin/fox.png"],
+			"Barbarian": ["res://assets/characters/portraits/beastkin/bear.png"],
+			"Ranger": ["res://assets/characters/portraits/beastkin/wolf.png", "res://assets/characters/portraits/beastkin/red_panda.png"]
+		}
+	},
 	"adventurer_names": ["Thara", "Bronn", "Lysa", "Gareth", "Mira", "Dain", "Vera", "Kael", "Nina", "Rex"],
 
 	"hire_pool_min": 3,

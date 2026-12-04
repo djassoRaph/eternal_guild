@@ -18,6 +18,10 @@ static var _plate_warned: Dictionary = {}   # class -> true: a card drawn on the
 ## fourth face is a file dropped here, no code change.
 const FACE_DIR := "res://assets/characters/portraits/talk/"
 static var _faces_cache: Dictionary = {}    # class (lower case) -> Array[String] of paths
+## The beast-kin faces (idea A13): game_config.json › beastkin_faces {chance, by_class: {class: [paths]}}, read once.
+const GAME_CONFIG_PATH := "res://data/config/game_config.json"
+static var _beast_config: Dictionary = {}
+static var _beast_config_loaded := false
 
 ## Apply the resolved portrait to THIS node (when the socket is used as an instanced TextureRect).
 func set_adventurer(adv: Dictionary, emotional_state: String = "") -> void:
@@ -67,15 +71,51 @@ static func class_faces(cls: String) -> Array:
 		_faces_cache[key] = found
 	return _faces_cache[key]
 
-## A face for a new applicant of `cls`: at random among the class's faces not in `used` (paths), any of them once all
-## are taken. "" for a class with no face. `roll` (tests): 0..1 in place of randf().
-static func pick_face(cls: String, used: Array = [], roll: float = -1.0) -> String:
+## game_config.json › beastkin_faces, read once a session (FileAccess: this class names no autoload). {} without it.
+static func beast_config() -> Dictionary:
+	if not _beast_config_loaded:
+		_beast_config_loaded = true
+		_beast_config = {}
+		if FileAccess.file_exists(GAME_CONFIG_PATH):
+			var data = JSON.parse_string(FileAccess.get_file_as_string(GAME_CONFIG_PATH))
+			if data is Dictionary and data.get("beastkin_faces") is Dictionary:
+				_beast_config = data["beastkin_faces"]
+	return _beast_config
+
+## Tests: use `cfg` as the beast-kin config (null: read the file again next time).
+static func set_beast_config(cfg) -> void:
+	_beast_config_loaded = cfg is Dictionary
+	_beast_config = cfg if cfg is Dictionary else {}
+
+## The beast-kin faces a class may wear (beastkin_faces.by_class), those whose file exists. [] for a class with none.
+static func beast_faces(cls: String) -> Array:
+	var by_class = beast_config().get("by_class", {})
+	var raw = by_class.get(cls, []) if by_class is Dictionary else []
+	var out: Array = []
+	if raw is Array:
+		for p in raw:
+			if p is String and ResourceLoader.exists(p):
+				out.append(p)
+	return out
+
+## How often an applicant draws a beast-kin face (beastkin_faces.chance, 0..1; 0 without one).
+static func beast_chance() -> float:
+	var c = beast_config().get("chance", 0.0)
+	return clampf(float(c), 0.0, 1.0) if (c is int or c is float) else 0.0
+
+## A face for a new applicant of `cls`. With beast_chance(), a beast-kin face of the class that nobody in `used` (paths)
+## wears: each beast-kin is one person. Else at random among the class's human faces not in `used`, any of them once
+## all are taken. "" for a class with no face. `roll`, `beast_roll` (tests): 0..1 in place of randf().
+static func pick_face(cls: String, used: Array = [], roll: float = -1.0, beast_roll: float = -1.0) -> String:
+	var r := roll if roll >= 0.0 else randf()
+	var beasts := beast_faces(cls).filter(func(p): return not used.has(p))
 	var all := class_faces(cls)
+	if not beasts.is_empty() and (all.is_empty() or (beast_roll if beast_roll >= 0.0 else randf()) < beast_chance()):
+		return str(beasts[mini(int(r * beasts.size()), beasts.size() - 1)])
 	if all.is_empty():
 		return ""
 	var free := all.filter(func(p): return not used.has(p))
 	var pool: Array = free if not free.is_empty() else all
-	var r := roll if roll >= 0.0 else randf()
 	return str(pool[mini(int(r * pool.size()), pool.size() - 1)])
 
 ## The drawn face of an adventurer, applicant or report record: its `face` when that file exists, else (a save from

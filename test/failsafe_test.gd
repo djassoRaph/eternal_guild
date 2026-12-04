@@ -10797,10 +10797,12 @@ func _check_t29_traits(gm, dm) -> void:
 	var seen := {}
 	var bad: Array = []
 	var bad_faces: Array = []
+	var beasts_seen := {}
 	for b in 4:   # 4 x 50: the deck holds 78 cards and every applicant takes one
 		gm.adventurers = []
 		gm.hired_tarot_cards = []
 		var first_faces := {}   # class -> the faces of the batch's first applicants of that class
+		var batch_beasts := {}
 		for r in gm.generate_fallback_recruits(50):
 			var p := str(r.get("personality", "<none>"))
 			seen[p] = true
@@ -10809,8 +10811,15 @@ func _check_t29_traits(gm, dm) -> void:
 			var r_cls := str(r.get("class", ""))
 			var r_face := str(r.get("face", ""))
 			var r_all: Array = PortraitSocket.class_faces(r_cls)
-			if not r_all.has(r_face) or PortraitSocket.face_for(r) != r_face:
+			var r_beasts: Array = PortraitSocket.beast_faces(r_cls)
+			if not (r_all.has(r_face) or r_beasts.has(r_face)) or PortraitSocket.face_for(r) != r_face:
 				bad_faces.append("%s: '%s'" % [r_cls, r_face])
+			if r_beasts.has(r_face):
+				beasts_seen[r_face] = true
+				if batch_beasts.has(r_face):
+					bad_faces.append("%s: beast-kin '%s' twice in a batch" % [r_cls, r_face])
+				batch_beasts[r_face] = true
+				continue
 			var mine: Array = first_faces.get(r_cls, [])
 			if mine.size() < r_all.size():
 				if mine.has(r_face):
@@ -10819,7 +10828,8 @@ func _check_t29_traits(gm, dm) -> void:
 				first_faces[r_cls] = mine
 	check(bad.is_empty() and T29_TRAITS.all(func(k): return seen.has(k)),
 		"200 applicants: every trait is a traits.json key and all five turn up (not keys: %s)" % [bad])
-	check(bad_faces.is_empty(), "200 applicants: each keeps a drawn face of its own class in `face`, and a class's faces are all dealt before one repeats (wrong: %s)" % [bad_faces.slice(0, 5)])
+	check(bad_faces.is_empty(), "200 applicants: each keeps a drawn face of its own class in `face` (human or beast-kin), a class's human faces are all dealt before one repeats, a beast-kin is one applicant a batch (wrong: %s)" % [bad_faces.slice(0, 5)])
+	check(beasts_seen.size() >= 6, "200 applicants: beast-kin turn up among them (%d of 8 seen)" % beasts_seen.size())
 	var greedy: Dictionary = gm.get_trait_data("greedy")
 	check([gm.trait_stat_bonus({}), gm.trait_stat_bonus(gm.get_trait_data("experienced")), gm.trait_stat_bonus({"all_stats": "x"})] == [0, 1, 0],
 		"trait_stat_bonus: none 0, Experienced +1, junk 0")
@@ -11323,10 +11333,32 @@ func _check_t29_faces() -> void:
 		return
 	check(PortraitSocket.class_faces("Juggler").is_empty() and PortraitSocket.pick_face("Juggler") == "" and PortraitSocket.face_for({"class": "Juggler", "id": 1}) == "",
 		"a class with no drawn face: no faces, no pick, face_for \"\"")
-	check(PortraitSocket.pick_face("Mage", [], 0.0) == mage[0] and PortraitSocket.pick_face("Mage", [], 0.999) == mage[mage.size() - 1]
-		and PortraitSocket.pick_face("Mage", [mage[0], mage[2]], 0.0) == mage[1] and PortraitSocket.pick_face("Mage", [mage[0], mage[2]], 0.999) == mage[1]
-		and mage.has(PortraitSocket.pick_face("Mage", mage)),
+	check(PortraitSocket.pick_face("Mage", [], 0.0, 1.0) == mage[0] and PortraitSocket.pick_face("Mage", [], 0.999, 1.0) == mage[mage.size() - 1]
+		and PortraitSocket.pick_face("Mage", [mage[0], mage[2]], 0.0, 1.0) == mage[1] and PortraitSocket.pick_face("Mage", [mage[0], mage[2]], 0.999, 1.0) == mage[1]
+		and mage.has(PortraitSocket.pick_face("Mage", mage, -1.0, 1.0)),
 		"pick_face: any of the class's by the roll, only a free one while one is free, any once all are worn")
+	# Beast-kin (idea A13; 2026-12-04): eight faces, each sorted under a class in game_config beastkin_faces.
+	PortraitSocket.set_beast_config(null)
+	var beast_all: Array = []
+	var beast_bad: Array = []
+	for c in DEMO_CLASSES:
+		for f in PortraitSocket.beast_faces(str(c)):
+			var btex = load(str(f))
+			if beast_all.has(f) or not (btex is Texture2D) or (btex as Texture2D).get_size() != Vector2(256, 256):
+				beast_bad.append(f)
+			beast_all.append(f)
+	check(beast_all.size() == 8 and beast_bad.is_empty() and DEMO_CLASSES.all(func(c): return not PortraitSocket.beast_faces(str(c)).is_empty())
+		and PortraitSocket.beast_chance() > 0.0 and PortraitSocket.beast_chance() <= 0.5,
+		"beastkin_faces: eight 256 px faces, each under one class, every class has one, and the chance is above 0 and at most a half (%d, wrong: %s)" % [beast_all.size(), beast_bad])
+	var raven: Array = PortraitSocket.beast_faces("Mage")
+	var chance := PortraitSocket.beast_chance()
+	if not raven.is_empty():
+		check(PortraitSocket.pick_face("Mage", [], 0.0, 0.0) == raven[0] and PortraitSocket.pick_face("Mage", [], 0.0, chance + 0.01) == mage[0]
+			and PortraitSocket.pick_face("Mage", raven, 0.0, 0.0) == mage[0] and PortraitSocket.face_for({"class": "Mage", "id": 2, "face": raven[0]}) == raven[0],
+			"pick_face: a beast-kin face of the class under the chance, a human face over it or once the beast-kin is worn; face_for keeps it")
+	PortraitSocket.set_beast_config({"chance": 0, "by_class": {}})
+	check(PortraitSocket.beast_faces("Mage").is_empty() and PortraitSocket.pick_face("Mage", [], 0.0, 0.0) == mage[0], "chance 0 and no list: human faces only")
+	PortraitSocket.set_beast_config(null)
 	var old := {"class": "Mage", "id": 4711}
 	var by_id := PortraitSocket.face_for(old)
 	check(PortraitSocket.face_for({"class": "Mage", "id": 1, "face": mage[2]}) == mage[2] and mage.has(by_id) and PortraitSocket.face_for(old) == by_id
