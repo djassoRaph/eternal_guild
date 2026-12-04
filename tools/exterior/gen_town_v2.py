@@ -2,7 +2,7 @@
 
 Input: the scene as it was before (git BASE_REV, or --from REV), so a re-run never stacks on its own output. Kept from
 it: the environment, sun, camera, spawn point, tavern, its entrance zone, Scatter, Yard, the candles, the cat's stroll
-(its parent moved to the new square), a Cemetery node if there is one. Dropped and rebuilt: Terrain, Village, Forest, Bounds,
+(its parent moved to the new square). Added here: the Cemetery (Story 19.2), in its clearing. Dropped and rebuilt: Terrain, Village, Forest, Bounds,
 Villagers, Props (the two brown boxes that were the farm plots). New: Farms, Landmarks, Backdrop.
 Run terrain_v2.py first: pieces are seated by the fixture it writes (the same heights Test 9 checks).
 Hand edits made to the rebuilt nodes after BASE_REV are lost on a re-run unless they are made here.
@@ -508,6 +508,11 @@ while z < ez1 - 3:
         x += 6.0
     z += 6.0
 
+# 7) the cemetery (Story 19.2): its scene in the clearing kept for it (T.CEMETERY); it builds its own stones and wall.
+# The base scene (BASE_REV) is older than the cemetery, so it is added here: a re-run keeps it.
+if not any(block_key(b) == "Cemetery" for b in kept if b.startswith("[node")):
+    inst("Cemetery", ".", "res://scenes/world/Cemetery.tscn", T.CEMETERY[0], 0.0, T.CEMETERY[1])
+
 # ================================================================ resources nothing uses any more, then write
 body_txt = "".join(b for b in kept if not b.startswith(("[ext_resource", "[sub_resource"))) + "".join(nodes)
 subs_kept = [b for b in kept if b.startswith("[sub_resource")]
@@ -546,6 +551,7 @@ head2 = re.sub(r"load_steps=\d+", "load_steps=%d" % steps, head)
 out = (head2 + "".join(exts) + "\n" + "".join(subs_kept) + "".join(new_subs) + "".join(node_blocks).rstrip("\n") + "\n\n"
        + "".join(nodes).rstrip("\n") + "\n" + ("\n" + "".join(editable).rstrip("\n") + "\n" if editable else ""))
 print("dropped %d nodes; %d buildings; forest %d in the play area, %d outside; %s" % (dropped, len(placed), in_play, len(trees) - in_play, counts))
+print("the cemetery:", re.search(r'\[node name="Cemetery"[^\n]*\ntransform = [^\n]*', out).group(0).replace("\n", "  "))
 if not DRY:
     with open(SCENE, "w", encoding="utf-8", newline="\n") as f:
         f.write(out)
