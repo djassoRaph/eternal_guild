@@ -15,6 +15,7 @@ const ZONE_PROMPT_UI := preload("res://scripts/game/ZonePromptUI.gd")
 const DISTURBANCE_DIRECTOR := "res://scripts/game/disturbance_director.gd"   # Story 14.4 (loaded by path)
 const ROYAL_MESSENGER := "res://scripts/game/royal_messenger.gd"   # Story 10.7: the demo's ending (loaded by path)
 const BARD := "res://scripts/game/bard.gd"   # Epic 9: the travelling Bard (loaded by path)
+const KITCHEN_DOOR := "res://scripts/game/kitchen_door.gd"
 const STORY_PANELS := "res://scripts/narrative/story_panels.gd"   # Story 10.1: the story panel director (loaded by path)
 const DAY_CLOCK_RULES := preload("res://scripts/game/day_clock_rules.gd")   # Story 3.7: the HUD clock's words
 
@@ -59,6 +60,9 @@ func _ready():
 	var bard = load(BARD).new()   # Epic 9: the travelling Bard on his day, in the open hours
 	bard.name = "Bard"
 	add_child(bard)
+	var arch := get_node_or_null("SubViewportContainer/SubViewport/TavernNavigation/Architecture")
+	if arch:   # 2026-12-04: the locked door to the unused kitchen (south wall, west corner)
+		arch.add_child(load(KITCHEN_DOOR).new())
 	log_message("Game started successfully!")
 	add_to_group("main_tavern")
 	# Epic 16 (Stories 16.3, 16.4): the hall's staff work by themselves (their brains); elsewhere they stay cosmetic

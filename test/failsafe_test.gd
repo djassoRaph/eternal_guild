@@ -11323,6 +11323,7 @@ func _check_t29_card_art() -> void:
 		"silhouette_tint as a colour inks every silhouette; a config without the class's silhouette draws the plate")
 	check(PortraitSocket.resolve_texture({"class": "Mage"}) is Texture2D, "resolve_texture (the Reveal's, the Codex's) still resolves")
 	_check_t29_faces()
+	_check_kitchen_door()
 	var ft_script = load("res://scripts/npcs/PatronSpawner.gd")
 	check((ft_script.fallback_tables(3, [Vector3.ONE]) as Array).is_empty() and (ft_script.fallback_tables(0, [Vector3.ONE]) as Array).size() == 1,
 		"a hall with seat markers gets no fallback table spots; one without keeps them")
@@ -11331,6 +11332,33 @@ func _check_t29_card_art() -> void:
 
 ## The hires' drawn faces (idea A12; in the game 2026-12-04): three a class, 256 px; the dispatch tokens and the morning
 ## report show the adventurer's own (resolve_texture); the Tarot card's art (resolve_card_art) stays the card's.
+## The locked door to the unused kitchen (2026-12-04): built in code, one E zone in front of it, a try rattles it and
+## the banner is held to one per REFUSAL_GAP_MS.
+func _check_kitchen_door() -> void:
+	var kd_script := load("res://scripts/game/kitchen_door.gd") as GDScript
+	check(kd_script != null and kd_script.can_instantiate(), "kitchen_door.gd loads")
+	if kd_script == null:
+		return
+	var kd_door := kd_script.new() as Node3D
+	get_root().add_child(kd_door)
+	var kd_zone := kd_door.get("zone") as Area3D
+	var kd_shape := kd_zone.get_child(0) as CollisionShape3D if kd_zone and kd_zone.get_child_count() > 0 else null
+	check(kd_zone != null and kd_shape != null and kd_shape.shape is BoxShape3D and kd_shape.position.z > 0.5,
+		"the kitchen door has one E zone, in front of it (hall side)")
+	check(kd_door.position.z > 4.3 and kd_door.position.x < -3.0 and kd_door.get_node_or_null("Leaf") != null and kd_door.get_node_or_null("Padlock") != null,
+		"the kitchen door stands in the south wall at the west corner with its leaf and its padlock")
+	check(kd_zone != null and kd_shape != null and (kd_door.to_global(kd_shape.position)).z < 4.3,
+		"its E zone is on the hall side of the south wall")
+	check(str(kd_script.get("PROMPT")).begins_with("Press E") and str(kd_script.get("LOCKED_TEXT")).to_lower().contains("kitchen"),
+		"its prompt asks for E and its answer names the kitchen")
+	var kd_gap: int = kd_script.get("REFUSAL_GAP_MS")
+	check(kd_script.call("refusal_due", kd_gap, 0) and not kd_script.call("refusal_due", kd_gap - 1, 0),
+		"a second try inside the gap gets no second banner")
+	kd_door.call("try_door")
+	check(int(kd_door.get("tries")) == 1, "trying the door counts the try and doesn't open it")
+	kd_door.queue_free()
+
+
 func _check_t29_faces() -> void:
 	var short: Array = []
 	for c in DEMO_CLASSES:
