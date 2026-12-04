@@ -1,0 +1,8 @@
+{
+	"_comment": "Story 17.3: the Tarot card reveal (scripts/ui/tarot_reveal.gd, shown by NotificationManager when a card unlocks). EVERY WORD IS DRAFT: Raphael rewrites them. title: {name} = the card's name. The two lines under the card's name are the Codex page's own (data/config/codex_book.json text: tarot_arcana_major / tarot_arcana_minor, tarot_revealed_line), and the last line is the first sentence of the card's codex_lore (data/config/tarot_deck.json). look is a PLACEHOLDER, tuned or swapped here: backdrop = the dim over the game (#rrggbbaa), ink = the title, the name and the lore line, muted = the arcana line, the unlock line and the hint, card_size = the card in pixels [width, height]. The card itself is the TarotCard: its frame and its back are swapped in data/config/tarot_card.json, a card's painting at its portrait path in tarot_deck.json. The times are in data/config/game_config.json (tarot_reveal_flip_seconds, tarot_reveal_min_seconds).",
+	"title": "New entry unlocked: {name}",
+	"continue": "Continue",
+	"open_codex": "Open the Codex",
+	"hint": "Press any key",
+	"look": { "backdrop": "#000000c8", "ink": "#e8d8b0", "muted": "#b8a684", "card_size": [240, 400] }
+}
