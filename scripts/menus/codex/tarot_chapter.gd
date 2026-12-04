@@ -9,12 +9,14 @@
 # The chapter opens on the first unlocked card (DC-6), so a reader sees an entry at once; each page shown is a read
 # (the book's note_read: the playtest's "read a Codex entry").
 # Unlocked (DC-4) = the deck's `unlock_trigger: "start"` cards (the four Major Arcana of the first run, FR-73) plus the
-# codex's `tarot_unlocked` (Epic 17 writes it; Story 17.1 moves this rule into scripts/tarot/tarot_unlocks.gd). Epic 17's
+# codex's `tarot_unlocked` (Epic 17 writes it; since Story 17.1 the rule is scripts/tarot/tarot_unlocks.gd's, which
+# unlocked_ids() calls, and a card's optional keys are read through its card_text). Epic 17's
 # evolved and reversed cards add their fields in tarot_slots() / page_view(), the only models this chapter draws.
 # Loaded by path; no class_name, no autoload names (the book passes the codex and the deck).
 extends RefCounted
 
 const UI := preload("res://scripts/menus/codex/codex_ui.gd")
+const TAROT := preload("res://scripts/tarot/tarot_unlocks.gd")   # Story 17.1: the one rule for "unlocked"
 const CARD_SCENE := "res://scenes/ui/TarotCard.tscn"
 const CARD_SCRIPT := preload("res://scripts/ui/tarot_card.gd")
 const SUIT_ORDER := ["wands", "cups", "swords", "pentacles"]
@@ -31,22 +33,13 @@ var _right: VBoxContainer
 
 ## The ids of the unlocked cards (DC-4): the deck's "start" cards, then the codex's `tarot_unlocked` ids the deck knows
 ## (strings only, each once). A `tarot_unlocked` that isn't a list counts as none, with one warning. Pure but its warning.
+## Story 17.1: the rule itself is tarot_unlocks.gd's (the game's own "is this card unlocked" asks the same one); the
+## book keeps its own once-a-session warning.
 static func unlocked_ids(deck: Array, codex: Dictionary) -> Array:
-	var known := {}
-	var out: Array = []
-	for c in deck:
-		if c is Dictionary:
-			var id := str(c.get("id", ""))
-			known[id] = true
-			if str(c.get("unlock_trigger", "")) == "start" and not out.has(id):
-				out.append(id)
-	var extra = codex.get("tarot_unlocked", [])
-	if not (extra is Array):
-		UI.warn_once("tarot_unlocked", "[Codex] fallback: codex.dat tarot_unlocked is not a list; only the starting cards are revealed")
-		extra = []
-	for id in extra:
-		if id is String and known.has(id) and not out.has(id):
-			out.append(id)
+	var warn: Array = []
+	var out: Array = TAROT.unlocked_ids(deck, codex, warn)
+	if not warn.is_empty():
+		UI.warn_once("tarot_unlocked", "[Codex] fallback: " + str(warn[0]))
 	return out
 
 
@@ -106,7 +99,7 @@ static func suit_label(suit) -> String:
 
 ## A card's art in the book: its painting, else the silhouette of its `silhouette_class` (DC-4), else the plate.
 static func art_for(card: Dictionary) -> Dictionary:
-	return PortraitSocket.resolve_card_art({"portrait": card.get("portrait", ""), "class": str(card.get("silhouette_class", ""))})
+	return PortraitSocket.resolve_card_art({"portrait": card.get("portrait", ""), "class": TAROT.card_text(card, "silhouette_class")})
 
 
 ## A card's page (pure): {id, name, arcana_line, archetype, lore, secret, unlock_line}. Never blank: a card without its
@@ -120,17 +113,17 @@ static func page_view(card: Dictionary, codex: Dictionary, cfg: Dictionary) -> D
 		arcana = UI.text(cfg, "tarot_arcana_major", {"numeral": CARD_SCRIPT.roman(int(n)) if (n is int or n is float) else "?"})
 	else:
 		arcana = UI.text(cfg, "tarot_arcana_minor", {"suit": suit_label(card.get("suit"))})
-	var lore := str(card.get("codex_lore", ""))
-	var secret := str(card.get("codex_secret", ""))
+	var lore := TAROT.card_text(card, "codex_lore")
+	var secret := TAROT.card_text(card, "codex_secret")
 	var unlock := ""
-	if str(card.get("unlock_trigger", "")) == "start":
+	if TAROT.card_text(card, "unlock_trigger") == "start":
 		unlock = UI.text(cfg, "tarot_start_line")
 	else:
 		var all = codex.get("tarot_unlock_context", {})
 		var u = all.get(id) if all is Dictionary else null
 		if u is Dictionary and str(u.get("adventurer", "")) != "" and str(u.get("event", "")) != "":
 			unlock = UI.text(cfg, "tarot_revealed_line", {"adventurer": str(u.adventurer), "event": str(u.event)})
-	return {"id": id, "name": str(card.get("name", "")), "arcana_line": arcana, "archetype": str(card.get("archetype", "")),
+	return {"id": id, "name": str(card.get("name", "")), "arcana_line": arcana, "archetype": TAROT.card_text(card, "archetype"),
 		"lore": lore if lore != "" else UI.text(cfg, "tarot_no_lore"),
 		"secret": (UI.text(cfg, "tarot_secret_label") + secret) if secret != "" else "", "unlock_line": unlock}
 
