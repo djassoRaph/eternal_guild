@@ -418,6 +418,7 @@ func _initialize() -> void:
 	await test_tarot_unlock_state()   # Story 17.1: the cards' unlock state in codex.dat, one unlock path
 	test_tarot_triggers()   # Story 17.2: the two cards that unlock in play
 	await test_card_reveal()   # Story 17.3: the reveal overlay and NotificationManager's queue
+	await test_hall_presence()   # Story 28.1: the hired sit in the hall
 
 	_finish()
 
@@ -26993,3 +26994,776 @@ func _check_t56_sources() -> void:
 	var nsrc := FileAccess.get_file_as_string(T56_NM)
 	check(nsrc.contains("LegacyBus.tarot_card_unlocked.connect(") and ["morning_briefing", "story_panel_open", "dialogue_open", "codex_open", "overlay_up"].all(func(w): return nsrc.contains(w)),
 		"NotificationManager hears LegacyBus.tarot_card_unlocked, and its queue names what it waits for")
+
+
+# --- Test 79 (Story 28.1): the hired sit in the hall ---
+const T79_RULES := "res://scripts/game/hall_presence_rules.gd"
+const T79_HALL := "res://scripts/game/hall_presence.gd"
+const T79_BODY := "res://scripts/npcs/hall_adventurer.gd"
+const T79_DATA := "res://data/characters/hall_presence.json"
+const T79_SPAWNER := "res://scripts/npcs/PatronSpawner.gd"
+const T79_GM := "res://scripts/GameManager.gd"
+## The night's ration and the patrons' two seat functions as they were before this story (their text's sha256).
+const T79_RATION_SHA := "3fc12cb07dcc914d19b693b770725d6b11ab814b7fba29b8f311fc3eb1045b9b"
+const T79_PICK_SHA := "fd24e8260c57f6267a8693cd09e565aff641cf1949d4500be6c9eac701b89e9b"
+const T79_BUILD_SHA := "e895633ecd035e3259f40b1a24388be403bc436446a0c0918e23a962a118f237"
+const T79_AUTOLOADS := 18
+const T79_VISITOR_GROUPS := ["patrons", "disturbance_npc", "royal_messenger", "bard"]
+const T79_LISTS := {"brave": ["StageTable7"], "greedy": ["Stool"], "lucky": ["StageTable3"]}
+const T79_SEATS := ["StageTable7Chair1", "StageTable7Chair2", "Stool07", "Stool08", "FiresideArmchairWest", "StageTable3Chair1",
+	"StageTable3Chair2", "FiresideBenchNorth"]
+const T79_PORCH := Vector3(0.0, -0.33, 4.0)
+const T79_DOOR := Vector3(0.0, 0.0, 2.5)
+
+
+func test_hall_presence() -> void:
+	print("[Test 79] The hired sit in the hall (Story 28.1)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var missing := [T79_RULES, T79_HALL, T79_BODY].filter(func(p): return not ResourceLoader.exists(p))
+	if gm == null or wm == null or dm == null or not missing.is_empty() or not gm.has_method("set_hall_place") or not gm.has_method("evening_pints"):
+		check(false, "the hall's scripts %s, GameManager.set_hall_place and evening_pints, and the autoloads" % [missing])
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var kept := {"evening": (gm.hall_evening as Dictionary).duplicate(), "minutes": gm.day_clock_minutes}
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	gm.restored_patrons = []
+	var R = load(T79_RULES)
+	var PS = load(T79_SPAWNER)
+
+	_check_t79_data(R)
+	_check_t79_present(R)
+	_check_t79_seats(R, PS)
+	_check_t79_tints(R)
+	_check_t79_drinks(R)
+	_check_t79_spawner(PS)
+	await _check_t79_real_hall(R, PS)
+	_check_t79_manager(gm)
+	_check_t79_config()
+	await _check_t79_hall(gm, R, PS)
+	_check_t79_sources()
+
+	gm.hall_evening = kept.evening
+	gm.day_clock_minutes = kept.minutes
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	await _t57_frames(2)
+	check(get_nodes_in_group("hall_adventurer").is_empty() and get_nodes_in_group("patron_seat").is_empty(),
+		"Test 79 leaves no hired body and no seat marker behind")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 79 never touched the real save or codex")
+	print("")
+
+
+## A roster record (status: 0 READY, 1 ON_MISSION, 2 RESTING, 3 WOUNDED, 4 DEAD).
+static func _t79_rec(id: int, cls: String, trait_key: String, status = 0, extra: Dictionary = {}) -> Dictionary:
+	var r := {"id": id, "name": "T79 %d" % id, "class": cls, "personality": trait_key, "status": status, "drink_preference": "beer"}
+	r.merge(extra, true)
+	return r
+
+
+## Seats as the spawner keeps them, in a row `spacing` apart, named "<name>/SeatPoint".
+static func _t79_seat_list(PS, names: Array, spacing: float) -> Array:
+	var marks := []
+	var heights := []
+	for i in names.size():
+		marks.append(Transform3D(Basis(), Vector3(i * spacing, 0.45, 0.0)))
+		heights.append(0.45)
+	var seats: Array = PS.build_seats(marks, [], heights)
+	for i in names.size():
+		seats[i]["id"] = "%s/SeatPoint" % names[i]
+	return seats
+
+
+## The text of `path` from `from` up to `to` (a function and what follows it, up to the next one).
+static func _t79_between(path: String, from: String, to: String) -> String:
+	var src := FileAccess.get_file_as_string(path)
+	var a := src.find(from)
+	var b := src.find(to)
+	return src.substr(a, b - a) if a >= 0 and b > a else ""
+
+
+## AC 12: hall_presence.json and the rules' checked().
+func _check_t79_data(R) -> void:
+	var raw = _read_json(T79_DATA)
+	var w_file: Array = []
+	var from_file: Dictionary = R.checked(raw, w_file)
+	var w_none: Array = []
+	var built_in: Dictionary = R.checked({}, w_none)
+	var w_junk: Array = []
+	var from_junk: Dictionary = R.checked("x", w_junk)
+	check(raw is Dictionary and w_file.is_empty() and (from_file.tints as Array).size() == 8 and (from_file.seats_by_trait as Dictionary).size() == 5,
+		"hall_presence.json reads clean: five traits' seats, eight tints, no warning (%s)" % [w_file])
+	check(w_none.is_empty() and from_file == built_in and w_junk.size() == 1 and from_junk == built_in,
+		"checked: nothing given is the built-in copy, silently, and the file says what it says; a file that isn't an object: the built-in copy, one warning")
+	var w_bad: Array = []
+	var bad: Dictionary = R.checked({"seats_by_trait": {"brave": "StageTable7", "Greedy": ["Stool"], "lucky": []}, "tints": [[1, 1, 1]],
+		"mark": {"colour": "red", "bone": 3, "offset": [0, 1]}, "drink_from_phase": 5, "empty_from_hour": "late", "empty_spread_minutes": 0,
+		"leave_gap_seconds": -1, "walk_in_timeout_seconds": 0, "leave_timeout_seconds": NAN, "unknown_key": 1}, w_bad)
+	check(bad.seats_by_trait.brave == built_in.seats_by_trait.brave and bad.seats_by_trait.greedy == ["Stool"]
+		and bad.seats_by_trait.lucky == built_in.seats_by_trait.lucky and bad.tints == built_in.tints and bad.mark == built_in.mark
+		and bad.drink_from_phase == "dusk" and bad.empty_from_hour == 20.0 and bad.empty_spread_minutes == 90.0 and bad.leave_gap_seconds == 0.6
+		and bad.walk_in_timeout_seconds == 30.0 and bad.leave_timeout_seconds == 12.0 and not bad.has("unknown_key") and w_bad.size() == 12,
+		"checked: each bad value takes the built-in one with one warning; a trait's name is read without case; an unknown key is dropped (%d warnings: %s)" % [w_bad.size(), w_bad])
+
+
+## AC 1, 12: who is in the hall.
+func _check_t79_present(R) -> void:
+	var roster := [_t79_rec(1, "Fighter", "brave", 0), _t79_rec(2, "Mage", "lucky", 1), _t79_rec(3, "Rogue", "greedy", 2),
+		_t79_rec(4, "Healer", "experienced", 3), _t79_rec(5, "Ranger", "reckless", 4), _t79_rec(6, "Fighter", "brave", "Resting"),
+		_t79_rec(7, "Fighter", "brave", "On Mission"), _t79_rec(8, "Fighter", "brave", 2.0), "junk"]
+	var ids: Array = (R.present(roster) as Array).map(func(r): return int(r.id))
+	check(ids == [1, 3, 4, 6, 8],
+		"present: READY, RESTING and WOUNDED are in the hall, in hire order; ON_MISSION and DEAD are not; a save's label or float is its status (%s)" % [ids])
+	check((R.present([]) as Array).is_empty() and (R.present([{"id": 9}]) as Array).size() == 1,
+		"present: an empty roster: nobody; a record with no status is READY")
+
+
+## AC 4, 12: a seat by trait, never a taken one, with elbow room when there is some; the names.
+func _check_t79_seats(R, PS) -> void:
+	var seats := _t79_seat_list(PS, T79_SEATS, 2.0)
+	var brave := {}
+	var greedy := {}
+	var second := {}
+	var elsewhere := {}
+	var anywhere := {}
+	for i in 60:
+		var roll := (i + 0.5) / 60.0
+		brave[R.choose_seat("brave", seats, [], T79_LISTS, roll)] = true
+		greedy[R.choose_seat(" Greedy", seats, [], T79_LISTS, roll)] = true
+		second[R.choose_seat("brave", seats, [0], T79_LISTS, roll)] = true
+		elsewhere[R.choose_seat("brave", seats, [0, 1], T79_LISTS, roll)] = true
+		anywhere[R.choose_seat("moody", seats, [3], T79_LISTS, roll)] = true
+		anywhere[R.choose_seat("", seats, [3], T79_LISTS, roll)] = true
+	check(brave.size() == 2 and brave.keys().all(func(k): return str(k).begins_with("StageTable7"))
+		and greedy.size() == 2 and greedy.keys().all(func(k): return str(k).begins_with("Stool")),
+		"choose_seat: a seat from the trait's list, whichever case the record holds (brave %s, greedy %s)" % [brave.keys(), greedy.keys()])
+	check(second.keys() == ["StageTable7Chair2/SeatPoint"] and elsewhere.size() == 6
+		and not elsewhere.has("StageTable7Chair1/SeatPoint") and not elsewhere.has("StageTable7Chair2/SeatPoint") and not elsewhere.has(""),
+		"choose_seat: never a taken seat; the trait's seats all taken: anywhere else (%s)" % [elsewhere.keys()])
+	check(anywhere.size() == 7 and not anywhere.has("Stool08/SeatPoint") and not anywhere.has(""),
+		"choose_seat: an unknown trait, or none: any free seat")
+	var spots: Array = PS.build_seats([], [Vector3(9, 0, 9)])
+	check(R.choose_seat("brave", seats, range(seats.size()), T79_LISTS, 0.5) == "" and R.choose_seat("brave", spots, [], T79_LISTS, 0.5) == "",
+		"choose_seat: a full hall: no seat; a table spot with no marker has no name, so it is nobody's own")
+	var near := _t79_seat_list(PS, ["TableAChair1", "TableAChair2", "TableAChair3"], 0.85)
+	near[2].sit = Transform3D(Basis(), Vector3(6.0, 0.45, 0.0))
+	var roomy := {}
+	var crowded := {}
+	for i in 30:
+		roomy[R.choose_seat("x", near, [0], {"x": ["TableA"]}, (i + 0.5) / 30.0)] = true
+		crowded[R.choose_seat("x", near, [0, 2], {"x": ["TableA"]}, (i + 0.5) / 30.0)] = true
+	check(roomy.keys() == ["TableAChair3/SeatPoint"] and crowded.keys() == ["TableAChair2/SeatPoint"],
+		"choose_seat: with elbow room when there is some (the far chair), beside someone only when there is none")
+	var par := Node3D.new()
+	par.name = "Stool07"
+	var mark := Marker3D.new()
+	mark.name = "SeatPoint"
+	par.add_child(mark)
+	var lone := Marker3D.new()
+	lone.name = "Lone"
+	check(R.seat_name(mark) == "Stool07/SeatPoint" and R.seat_name(lone) == "Lone", "seat_name: <parent>/<node>")
+	par.free()
+	lone.free()
+	var roster := [_t79_rec(1, "Fighter", "brave", 0, {"seat": "A/SeatPoint"}), _t79_rec(2, "Mage", "lucky", 1, {"seat": "B/SeatPoint"}),
+		_t79_rec(3, "Rogue", "greedy", 4, {"seat": "C/SeatPoint"}), _t79_rec(4, "Healer", "lucky", 0), _t79_rec(5, "Healer", "lucky", 0, {"seat": 7}), "junk"]
+	check(R.reserved(roster) == ["A/SeatPoint", "B/SeatPoint"],
+		"reserved: the seats of the living, also of those who are out; the dead's is free; no seat or junk: none (%s)" % [R.reserved(roster)])
+
+
+## AC 5, 12: the tint's number.
+func _check_t79_tints(R) -> void:
+	var roster := []
+	var given := []
+	for i in 8:
+		var t: int = R.choose_tint("Fighter", roster)
+		given.append(t)
+		roster.append(_t79_rec(i + 1, "Fighter", "brave", i % 2, {"hall_tint": t}))
+	check(given == [0, 1, 2, 3, 4, 5, 6, 7] and R.choose_tint("Mage", roster) == 0 and R.choose_tint("fighter", roster) == 0,
+		"choose_tint: eight of one class take 0 to 7, in the hall or out; another class starts at 0; a ninth takes the least used (%s)" % [given])
+	roster.remove_at(2)
+	var freed: int = R.choose_tint("Fighter", roster)
+	var loaded := [_t79_rec(1, "Fighter", "brave", 0, {"hall_tint": 0.0}), _t79_rec(2, "Fighter", "brave", 0, {"hall_tint": 1.0}),
+		_t79_rec(3, "Fighter", "brave", 4, {"hall_tint": 2}), _t79_rec(4, "Fighter", "brave", 0, {"hall_tint": "x"}), _t79_rec(5, "Fighter", "brave", 0, {"hall_tint": 9}),
+		_t79_rec(6, "Fighter", "brave", 0)]
+	check(freed == 2 and R.choose_tint("Fighter", loaded) == 2 and R.valid_tint(loaded[0]) and not R.valid_tint(loaded[3]) and not R.valid_tint(loaded[4])
+		and not R.valid_tint(loaded[5]),
+		"choose_tint: the lowest number no living person of the class has (a freed one, a dead one's); a save's float counts; junk and no tint don't")
+
+
+## AC 6, 7, 8, 12: who has a drink, when it is full and when empty, and the vessel.
+func _check_t79_drinks(R) -> void:
+	var present := [_t79_rec(1, "Fighter", "brave"), _t79_rec(2, "Mage", "lucky", 0, {"drink_preference": "none"}),
+		_t79_rec(3, "Rogue", "greedy", 0, {"drink_preference": "mead"}), _t79_rec(4, "Healer", "lucky", 0, {"drink_preference": "cider"}), {"id": 5}]
+	check(R.drinks_out(present, 10, 0, 5) == [1, 3, 4, 5] and R.drinks_out(present, 2, 0, 5) == [1, 3] and R.drinks_out(present, 0, 0, 5) == []
+		and R.drinks_out(present, -3, 0, 5) == [],
+		"drinks_out: every drinker in the hall when there is beer for them; the first short evening: as many as pints, in hire order; none at 0")
+	check(R.drinks_out(present, 3, 1, 5) == [] and R.drinks_out(present, 4, 2, 5) == [] and R.drinks_out(present, 5, 2, 5) == [1, 3, 4, 5]
+		and R.drink_of(present[1]) == "" and R.drink_of(present[2]) == "mead" and R.drink_of(present[4]) == "beer",
+		"drinks_out: a running shortage the stock doesn't end: nobody; resupplied for the whole roster: everybody. Who doesn't drink has none")
+	var cfg: Dictionary = R.checked({}, [])
+	cfg["drink_from_minutes"] = 1020.0
+	var m1: float = R.empty_minute(1, cfg)
+	check(R.drink_state(1019.0, 1, cfg) == "" and R.drink_state(400.0, 1, cfg) == "" and R.drink_state(1020.0, 1, cfg) == "full"
+		and R.drink_state(m1 - 1.0, 1, cfg) == "full" and R.drink_state(m1, 1, cfg) == "empty" and R.drink_state(1559.0, 1, cfg) == "empty",
+		"drink_state: hands free before dusk; full from dusk; empty from their own minute until bed (%s)" % [m1])
+	var minutes := range(1, 9).map(func(i): return R.empty_minute(i, cfg))
+	var distinct := {}
+	for m in minutes:
+		distinct[m] = true
+	check(minutes.all(func(m): return m >= 1200.0 and m < 1290.0 and m == floorf(m)) and distinct.size() >= 6 and R.empty_minute(3, cfg) == minutes[2],
+		"the minute: 20:00 plus 0 to 89 by id, the same each time, spread over the eight (%s)" % [minutes])
+	var clock := {"phases": [[360.0, "morning"], [540.0, "day"], [1020.0, "dusk"]]}
+	check(R.phase_start("dusk", clock, 999.0) == 1020.0 and R.phase_start("noon", clock, 999.0) == 999.0 and R.phase_start("dusk", {}, 999.0) == 999.0,
+		"phase_start: the clock's minute for a phase; an unknown phase or no clock: the fallback")
+	var rows := {"beer": {"full": "res://a_full.gltf", "empty": "res://a_empty.gltf"}, "mead": {"full": "res://gone.gltf", "empty": "res://a_empty.gltf"},
+		"cider": "x"}
+	var there := func(p) -> bool: return str(p).begins_with("res://a_")
+	var tank := {"full": "T_FULL", "empty": "T_EMPTY"}
+	var vw: Array = []
+	var beer_row: Dictionary = R.vessel_row("beer", rows, tank, there, vw)
+	var clean: bool = vw.is_empty()
+	check(beer_row == rows.beer and clean and R.vessel_row("mead", rows, tank, there, vw) == tank and R.vessel_row("cider", rows, tank, there, vw) == tank
+		and R.vessel_row("perry", rows, tank, there, vw) == tank and vw.size() == 3,
+		"vessel_row: the drink's own vessel; a file that isn't there, a broken row, no row: the tankard, one warning each (%s)" % [vw])
+
+
+## AC 4, 12: the spawner keeps the reserved seats from the patrons, and changes nothing else.
+func _check_t79_spawner(PS) -> void:
+	var sp = PS.new()
+	if not sp.has_method("reserved_indices") or not sp.has_method("restore_seat") or not sp.has_method("seats_ready"):
+		check(false, "PatronSpawner.reserved_indices, restore_seat and seats_ready")
+		sp.free()
+		return
+	sp.seats = _t79_seat_list(PS, T79_SEATS, 2.0)
+	sp.reserved_provider = func(): return ["Stool07/SeatPoint", "StageTable7Chair1/SeatPoint", "Gone/SeatPoint"]
+	var picked := {}
+	for i in 200:
+		picked[sp.get_available_table()] = true
+	var res: Array = sp.reserved_indices()
+	res.sort()
+	check(res == [0, 2] and not picked.has(0) and not picked.has(2) and not picked.has(-1) and picked.size() == 6 and not sp.seats_ready(),
+		"the spawner: 200 picks never take a reserved seat, and take every other (%s)" % [picked.keys()])
+	var kept_idx: int = sp.restore_seat(3)
+	var moved: int = sp.restore_seat(2)
+	sp.occupied_tables[3] = sp
+	var taken_idx: int = sp.restore_seat(3)
+	var junk_idx: int = sp.restore_seat(99)
+	check(kept_idx == 3 and not moved in [-1, 0, 2] and not taken_idx in [-1, 0, 2, 3] and not junk_idx in [-1, 0, 2, 3],
+		"the spawner: a saved patron keeps its index, unless that seat is reserved or taken (another free seat)")
+	sp.free()
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var marks := []
+	for nm in ["BenchB", "StoolA", "ChairC"]:
+		var par := Node3D.new()
+		par.name = nm
+		holder.add_child(par)
+		par.position = Vector3(marks.size() * 3.0, 0.0, 1.0)
+		var m := Marker3D.new()
+		m.name = "SeatPoint"
+		par.add_child(m)
+		if nm == "ChairC":
+			m.set_meta("seat_height", 0.45)
+		marks.append(m)
+	var named: Array = PS.seats_from_markers(marks, [])
+	var with_spot: Array = PS.seats_from_markers(marks, [Vector3(40, 0, 40)])
+	check(named.map(func(s): return s.get("id", "")) == ["BenchB/SeatPoint", "StoolA/SeatPoint", "ChairC/SeatPoint"] and named[2].height == 0.45
+		and named[0].height == 0.72 and named[1].sit == (marks[1] as Node3D).global_transform and with_spot.size() == 4 and not with_spot[3].has("id"),
+		"the spawner: the seats take their names in the group's own order, after build_seats; a table spot has none")
+	holder.free()
+	check(_t79_between(T79_SPAWNER, "static func pick_seat(", "func get_available_table() -> int:").sha256_text() == T79_PICK_SHA
+		and _t79_between(T79_SPAWNER, "static func build_seats(", "func _collect_seats() -> void:").sha256_text() == T79_BUILD_SHA
+		and (PS.fallback_tables(3, [Vector3.ZERO]) as Array).is_empty(),
+		"the spawner: pick_seat and build_seats are as they were, to the letter; a hall with markers has no table spots")
+
+
+## AC 4: the real hall's seats: 44, each with its own name, none on the dais, and the data's words find them.
+func _check_t79_real_hall(R, PS) -> void:
+	var scene: Node = (load(TAVERN_SCENE_PATH) as PackedScene).instantiate()
+	_strip_scripts(scene)
+	root.add_child(scene)
+	await process_frame
+	var marks := get_nodes_in_group("patron_seat").filter(func(n): return n is Node3D and scene.is_ancestor_of(n))
+	var seats: Array = PS.seats_from_markers(marks, PS.fallback_tables(marks.size(), _hall_table_positions())) if PS.has_method("seats_from_markers") else []
+	var ids := {}
+	for s in seats:
+		ids[str(s.get("id", ""))] = true
+	check(marks.size() == 44 and seats.size() == 44 and ids.size() == 44 and not ids.has(""),
+		"the hall: 44 seats, each a marker with its own name, and no table spot (%d markers, %d seats, %d names)" % [marks.size(), seats.size(), ids.size()])
+	var dais := scene.find_child("Dais", true, false)
+	var on_dais := []
+	if dais is VisualInstance3D:
+		var box: AABB = (dais as VisualInstance3D).global_transform * (dais as VisualInstance3D).get_aabb()
+		var foot := Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(0.2)
+		for s in seats:
+			var at: Vector3 = load(PATRON_SCRIPT_PATH).seat_root(s.sit, s.height)
+			if foot.has_point(Vector2(at.x, at.z)):
+				on_dais.append(s.get("id", "?"))
+	check(dais is VisualInstance3D and on_dais.is_empty(), "the hall: no seat stands on the dais (%s)" % [on_dais])
+	var lists: Dictionary = R.checked(_read_json(T79_DATA), []).seats_by_trait
+	var lost := []
+	for t in lists:
+		for word in lists[t]:
+			if not ids.keys().any(func(k): return str(k).begins_with(str(word))):
+				lost.append("%s: %s" % [t, word])
+	check(lost.is_empty(), "hall_presence.json: every word of the five seat lists names a seat of the hall (%s)" % [lost])
+	scene.free()
+	await process_frame
+
+
+## AC 4, 7, 12: the record's two fields and the evening's pints.
+func _check_t79_manager(gm) -> void:
+	var rec := _t79_rec(1, "Fighter", "brave", 0, {"hall_tint": 3.0})
+	gm._normalize_adventurer_ints(rec)
+	var tint_int: bool = rec.hall_tint is int and rec.hall_tint == 3
+	gm.set_hall_place(rec, "Stool07/SeatPoint", 2)
+	check(tint_int and rec.seat == "Stool07/SeatPoint" and rec.hall_tint == 2,
+		"set_hall_place writes the seat's name and the tint on the record; a loaded tint is a whole number again")
+	gm.current_day = 5
+	gm.hall_evening = {}
+	gm.beer_stock = 6
+	var first: int = gm.evening_pints()
+	gm.beer_stock = 2
+	var sold: int = gm.evening_pints()
+	gm.beer_stock = 9
+	var more: int = gm.evening_pints()
+	gm.beer_stock = 0
+	var out: int = gm.evening_pints()
+	check(first == 6 and sold == 6 and more == 9 and out == 9 and gm.hall_evening == {"day": 5, "pints": 9} and gm.beer_stock == 0,
+		"evening_pints: the most the stock held since it was first asked: the bar selling on takes nothing back, a delivery adds; nothing is charged")
+	var saved: Dictionary = gm._hall_save_data()
+	gm.hall_evening = {}
+	gm._load_hall_data(JSON.parse_string(JSON.stringify(saved)))
+	var round_trip: bool = gm.hall_evening == {"day": 5, "pints": 9} and gm.hall_evening.day is int and gm.hall_evening.pints is int
+	gm.current_day = 6
+	gm.beer_stock = 4
+	var next_day: int = gm.evening_pints()
+	check(round_trip and next_day == 4 and gm.hall_evening == {"day": 6, "pints": 4},
+		"evening_pints: kept by a save and a load; another day counts afresh")
+	var junk_clean := true
+	for j in [null, "x", [], {"day": "x"}, {"day": 6}, {"day": 6, "pints": -3}, {"day": 6.5, "pints": 2}, {"pints": 4}]:
+		gm.hall_evening = {"day": 6, "pints": 4}
+		gm._load_hall_data({"hall_evening": j})
+		if not (gm.hall_evening as Dictionary).is_empty():
+			junk_clean = false
+	gm.hall_evening = {"day": 6, "pints": 4}
+	gm._load_hall_data({})
+	var older: bool = (gm.hall_evening as Dictionary).is_empty()
+	gm.hall_evening = {"day": 6, "pints": 9}
+	gm._reset_hall_state()
+	check(junk_clean and older and (gm.hall_evening as Dictionary).is_empty(), "evening_pints: junk in a save, an older save and a new run all count afresh")
+	var src := FileAccess.get_file_as_string(T79_GM)
+	check(_t79_between(T79_GM, "func process_adventurer_beer_consumption() -> bool:", "func apply_beer_shortage_consequences():").sha256_text() == T79_RATION_SHA
+		and src.contains("data.merge(_hall_save_data())") and src.contains("_load_hall_data(data)") and src.contains("_reset_hall_state()")
+		and src.contains("\"hall_tint\""),
+		"GameManager: the night's ration is as it was, to the letter; the save, the load and the reset know the evening; hall_tint is kept whole")
+
+
+## AC 6: the config's three drink rows agree.
+func _check_t79_config() -> void:
+	var cfg = _read_json(GAME_CONFIG_PATH)
+	var prefs: Array = cfg.get("drink_preferences", []) if cfg is Dictionary else []
+	var labels: Dictionary = cfg.get("drink_labels", {}) if cfg is Dictionary else {}
+	var raw_vessels = cfg.get("drink_vessels", {}) if cfg is Dictionary else {}
+	var vessels: Dictionary = raw_vessels if raw_vessels is Dictionary else {}
+	var rows := vessels.keys().filter(func(k): return not str(k).begins_with("_"))
+	var drinks := prefs.filter(func(p): return str(p) != "none")
+	var broken := []
+	for d in drinks:
+		var row = vessels.get(d)
+		if not (row is Dictionary) or not ResourceLoader.exists(str(row.get("full", ""))) or not ResourceLoader.exists(str(row.get("empty", ""))):
+			broken.append(d)
+	rows.sort()
+	var sorted_drinks := drinks.duplicate()
+	sorted_drinks.sort()
+	check(prefs.has("beer") and prefs.has("mead") and prefs.has("cider") and prefs.has("none") and prefs.all(func(p): return labels.has(p))
+		and labels.get("cider") == "Drinks cider",
+		"game_config: cider joins the drinks, and every drink has its label (%s)" % [prefs])
+	check(broken.is_empty() and rows == sorted_drinks and not vessels.has("none"),
+		"game_config: drink_vessels has one row for each drink, a full and an empty vessel that load; none has no row (rows %s, broken %s)" % [rows, broken])
+
+
+## A stand-in hall: a floor, eight named seats in a row, a door and a porch.
+func _t79_world() -> Dictionary:
+	var world := Node3D.new()
+	world.name = "T79Hall"
+	root.add_child(world)
+	_d1_set_scene(world)
+	var ground := StaticBody3D.new()
+	var gs := CollisionShape3D.new()
+	gs.shape = BoxShape3D.new()
+	(gs.shape as BoxShape3D).size = Vector3(200.0, 0.2, 200.0)
+	gs.position = Vector3(0.0, -0.1, 0.0)
+	ground.add_child(gs)
+	world.add_child(ground)
+	var marks := {}
+	var order := []
+	for i in T79_SEATS.size():
+		var par := Node3D.new()
+		par.name = T79_SEATS[i]
+		world.add_child(par)
+		par.position = Vector3(-5.25 + i * 1.5, 0.0, 0.0)
+		var m := Marker3D.new()
+		m.name = "SeatPoint"
+		m.add_to_group("patron_seat")
+		m.set_meta("seat_height", 0.45)
+		par.add_child(m)
+		m.position = Vector3(0.0, 0.45, 0.0)
+		marks["%s/SeatPoint" % T79_SEATS[i]] = m
+		order.append(m)
+	return {"world": world, "marks": marks, "order": order}
+
+
+## A spawner's stand-in: the seats, who is on them, and whether they are ready.
+static func _t79_spawner_script() -> GDScript:
+	var gs := GDScript.new()
+	gs.source_code = "extends Node\nvar seats: Array = []\nvar occupied_tables := {}\nvar ready_now := true\nfunc seats_ready() -> bool:\n\treturn ready_now\n"
+	gs.reload()
+	return gs
+
+
+## Whether `body` stands on the root spot of the seat named `seat`, facing the way it faces, in the stand-in hall.
+func _t79_at(body, seat, marks: Dictionary) -> bool:
+	if body == null or not is_instance_valid(body) or not marks.has(seat):
+		return false
+	var t: Transform3D = (marks[seat] as Node3D).global_transform
+	var want: Vector3 = load(PATRON_SCRIPT_PATH).seat_root(t, 0.45)
+	return Vector2(body.global_position.x - want.x, body.global_position.z - want.z).length() < 0.06 \
+		and absf(wrapf(body.rotation.y - atan2(t.basis.z.x, t.basis.z.z), -PI, PI)) < 0.06
+
+
+## What a body's cloth and face draw: {"body": Material, "head": Material} (the surfaces RT_<Class>_Body and _Head).
+static func _t79_surfaces(model: Node) -> Dictionary:
+	var out := {"body": null, "head": null}
+	if model == null:
+		return out
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(s)
+			var nm := str(src.resource_name) if src != null else ""
+			var drawn: Material = mi.get_surface_override_material(s)
+			if nm.ends_with("_Body"):
+				out.body = drawn
+			elif nm.ends_with("_Head"):
+				out.head = drawn
+	return out
+
+
+static func _t79_albedo(m) -> Color:
+	if m is BaseMaterial3D:
+		return (m as BaseMaterial3D).albedo_color
+	if m is ShaderMaterial:
+		var c = (m as ShaderMaterial).get_shader_parameter("albedo_color")
+		return c if c is Color else Color(-1, -1, -1)
+	return Color(-1, -1, -1)
+
+
+## AC 1, 2, 3, 4, 5, 6, 7, 9, 11: the coordinator and the bodies in a stand-in hall.
+func _check_t79_hall(gm, R, PS) -> void:
+	var w := _t79_world()
+	var world: Node3D = w.world
+	var marks: Dictionary = w.marks
+	var sp := Node.new()
+	sp.set_script(_t79_spawner_script())
+	world.add_child(sp)
+	sp.seats = PS.seats_from_markers(w.order, [])
+	var st := {"running": true, "minutes": 600.0}
+	var B = load(T79_BODY)
+	B.reset_warnings()
+	var h = load(T79_HALL).new()
+	h.world_parent = world
+	h.spawner = sp
+	h.running_provider = func(): return st.running
+	h.minutes_provider = func(): return st.minutes
+	h.porch = T79_PORCH
+	h.door_inside = T79_DOOR
+	h.data_override = {"seats_by_trait": T79_LISTS}
+	world.add_child(h)
+	h.set_process(false)   # the test compares by hand
+	gm.current_day = 5
+	gm.beer_stock = 20
+	gm.beer_shortage_days = 0
+	gm.hall_evening = {}
+	var r1 := _t79_rec(1, "Fighter", "brave", 0)
+	var r2 := _t79_rec(2, "Fighter", "greedy", 2)
+	var r3 := _t79_rec(3, "Mage", "lucky", 1)
+	var r4 := _t79_rec(4, "Rogue", "reckless", 4)
+	var r5 := _t79_rec(5, "Tinker", "experienced", 3)
+	gm.adventurers = [r1, r2, r3, r4, r5]
+	await process_frame
+
+	# place: the first compare of a hall just loaded
+	var ran: bool = h.compare()
+	var b1 = h.bodies.get(1)
+	var b2 = h.bodies.get(2)
+	var b5 = h.bodies.get(5)
+	var first_three := [b1, b2, b5]
+	var just_sits := func(b) -> bool: return b != null and b.mode == "seated" and b.is_in_group("hall_adventurer") and b.get_parent() == world and b.talk_zone == null and not b.can_talk()
+	check(ran and h.bodies.size() == 3 and first_three.all(just_sits),
+		"a hall just loaded: READY, RESTING and WOUNDED are seated at once, each one body; ON_MISSION and DEAD have none; no talk zone and no E (%s)" % [h.bodies.keys()])
+	var own := {}
+	for r in [r1, r2, r5]:
+		own[str(r.get("seat", ""))] = true
+	check(str(r1.get("seat", "")).begins_with("StageTable7") and str(r2.get("seat", "")).begins_with("Stool") and own.size() == 3 and not own.has("")
+		and not r3.has("seat") and _t79_at(b1, r1.get("seat"), marks) and _t79_at(b2, r2.get("seat"), marks) and _t79_at(b5, r5.get("seat"), marks),
+		"their own seat, by trait, kept on the record by its name; each sits on theirs, facing the way it faces (%s)" % [own.keys()])
+	check(r1.get("hall_tint") == 0 and r2.get("hall_tint") == 1 and r5.get("hall_tint") == 0 and b1 != null and b1.adventurer_id == 1,
+		"two of one class never have the same tint: the Fighters take 0 and 1")
+	check(b1 != null and not b1.using_fallback and str(b1.body_path).ends_with("g2_fighter_real.glb") and b5 != null and b5.using_fallback
+		and (B.fallback_warned as Dictionary).size() == 1,
+		"each wears their class's body; an unknown class takes the patrons' fallback body, with one warning")
+
+	# told apart: the guild mark, and the tint on a copy of the cloth's material only
+	var patron_script = load(PATRON_SCRIPT_PATH)
+	var plain: Dictionary = patron_script.instance_body(b1.body_variant) if b1 != null else {"node": null}
+	if plain.node != null:
+		world.add_child(plain.node)
+		patron_script.dress_body(plain.node, b1.body_variant, false)
+	var pm := _t79_surfaces(plain.node)
+	var m1 := _t79_surfaces(b1.model if b1 != null else null)
+	var m2 := _t79_surfaces(b2.model if b2 != null else null)
+	var t0: Array = h.data.tints[0]
+	var t1: Array = h.data.tints[1]
+	var base := _t79_albedo(pm.body)
+	var want0 := Color(base.r * float(t0[0]), base.g * float(t0[1]), base.b * float(t0[2]))
+	var want1 := Color(base.r * float(t1[0]), base.g * float(t1[1]), base.b * float(t1[2]))
+	check(pm.body is Material and pm.head is Material and m1.body is Material and m1.body != pm.body and m2.body is Material and m2.body != pm.body
+		and m1.body != m2.body and m1.head == pm.head and m2.head == pm.head and _t79_albedo(m1.body).is_equal_approx(want0)
+		and _t79_albedo(m2.body).is_equal_approx(want1) and _t79_albedo(pm.body).is_equal_approx(base),
+		"the tint is on a copy of the cloth's toon material, one per body; the face keeps the shared one, and the shared one is never edited (%s, %s, plain %s)" % [
+			_t79_albedo(m1.body), _t79_albedo(m2.body), base])
+	var has_mark := func(b) -> bool: return b != null and b.mark is Node3D and b.mark.get_parent() is BoneAttachment3D and (b.mark.get_parent() as BoneAttachment3D).bone_name == "chest"
+	var marked: bool = first_three.all(has_mark)
+	var plain_marks: int = plain.node.find_children("GuildMark*", "", true, false).size() if plain.node != null else -1
+	check(marked and plain_marks == 0, "every hired body wears the guild mark on its chest; a stranger in the same body does not")
+	if plain.node != null:
+		plain.node.free()
+
+	# the record wins: three changes behind the hall's back, one compare
+	var used := [r1.get("seat"), r2.get("seat"), r5.get("seat")]
+	var spare: String = ""
+	for nm in T79_SEATS:
+		if spare == "" and not used.has("%s/SeatPoint" % nm):
+			spare = "%s/SeatPoint" % nm
+	r1["status"] = 1
+	gm.adventurers.erase(r5)
+	r2["seat"] = spare
+	var ran_again: bool = h.compare()
+	check(ran_again and not h.bodies.has(1) and not h.bodies.has(5) and is_instance_valid(b1) and b1.mode != "seated" and b5.mode != "seated"
+		and is_equal_approx(b1.leave_wait, 0.0) and is_equal_approx(b5.leave_wait, 0.6) and h.bodies.get(2) == b2 and b2.mode == "seated"
+		and _t79_at(b2, spare, marks),
+		"the record wins: one sent out and one erased get up, one after the other 0.6 s apart; a changed seat moves its body (%s, %s)" % [b1.mode, b5.mode])
+	var trail := {"door": false, "porch": false}
+	var two := {"a": b1, "b": b5}   # held in a Dictionary: a lambda that captured a freed body logs an error at each call
+	var out_both := func() -> bool:
+		if is_instance_valid(two.a):
+			if Vector2(two.a.global_position.x - T79_DOOR.x, two.a.global_position.z - T79_DOOR.z).length() < 0.5:
+				trail.door = true
+			if two.a.mode == "to_porch":
+				trail.porch = true
+		return not is_instance_valid(two.a) and not is_instance_valid(two.b)
+	var gone: bool = await _t57_until(out_both, 16.0)
+	check(gone and trail.door and trail.porch, "sent out: they stand, walk to the door, go out to the porch and are freed (%s)" % [trail])
+
+	# while the clock is held: nobody comes, goes or moves
+	st.running = false
+	var r6 := _t79_rec(6, "Rogue", "lucky", 0)
+	gm.adventurers.append(r6)
+	gm.adventurers.erase(r2)
+	var held: bool = h.compare()
+	check(not held and h.bodies.size() == 1 and h.bodies.get(2) == b2 and b2.mode == "seated" and not r6.has("seat"),
+		"while the clock is held (the night, the report, a screen): nobody comes, goes or moves, and no record changes")
+
+	# the first compare of a new day places
+	gm.current_day = 6
+	st.running = true
+	h.compare()
+	var b6 = h.bodies.get(6)
+	check(b2.is_queued_for_deletion() and h.bodies.size() == 1 and b6 != null and b6.mode == "seated" and str(r6.get("seat", "")).begins_with("StageTable3")
+		and _t79_at(b6, r6.get("seat"), marks),
+		"the morning after: who left in the night is simply gone, who came is in their seat, with no walk")
+
+	# a hire walks in
+	var r7 := _t79_rec(7, "Fighter", "lucky", 0)
+	gm.adventurers.append(r7)
+	h.compare()
+	var b7 = h.bodies.get(7)
+	var at_porch: bool = b7 != null and b7.mode == "walking_in" and (b7.global_position as Vector3).distance_to(T79_PORCH) < 0.3
+	var sat := false
+	if b7 != null:
+		sat = await _t57_until(func(): return b7.mode == "seated", 16.0)
+	check(at_porch and sat and _t79_at(b7, r7.get("seat"), marks) and r7.get("hall_tint") == 1 and str(r7.get("seat", "")).begins_with("StageTable3")
+		and absf(b7.model.position.y) < 0.01,
+		"a new hire comes in by the door, walks to their seat and sits down; the second living Fighter takes tint 1")
+
+	# a dismissal walks out; the seat is free again
+	var seat7: String = str(r7.get("seat", ""))
+	gm.adventurers.erase(r7)
+	h.compare()
+	var left7 := false
+	if b7 != null:
+		var seven := {"b": b7}
+		left7 = await _t57_until(func(): return not is_instance_valid(seven.b), 16.0)
+	check(left7 and not h.bodies.has(7) and seat7 != "" and not (R.reserved(gm.adventurers) as Array).has(seat7),
+		"dismissed: they stand and go out by the door; their seat is free again")
+
+	# an older save: a record with no seat waits for the spawner, then is placed
+	sp.ready_now = false
+	gm.current_day = 7
+	var r8 := _t79_rec(8, "Mage", "greedy", 0)
+	gm.adventurers.append(r8)
+	h.compare()
+	var waits: bool = not h.bodies.has(8) and not r8.has("seat") and h.bodies.get(6) == b6 and b6.mode == "seated"
+	sp.ready_now = true
+	sp.occupied_tables[2] = sp   # a saved patron sat down on Stool07 meanwhile
+	h.compare()
+	var b8 = h.bodies.get(8)
+	check(waits and b8 != null and b8.mode == "seated" and r8.get("seat") == "Stool08/SeatPoint" and _t79_at(b8, "Stool08/SeatPoint", marks),
+		"a record with no seat (an older save) waits until the saved patrons sat down, takes a seat none of them is on, and is placed there")
+
+	# a hand-edited record
+	var warned_before: int = (h.warned as Dictionary).size()
+	r8["seat"] = "Nowhere/SeatPoint"
+	h.compare()
+	var one_warning: bool = (h.warned as Dictionary).size() == warned_before + 1
+	h.compare()
+	var still_one: bool = (h.warned as Dictionary).size() == warned_before + 1
+	var back: bool = r8.get("seat") == "Stool08/SeatPoint" and h.bodies.get(8) == b8 and _t79_at(b8, "Stool08/SeatPoint", marks)
+	r8["seat"] = r6.get("seat")
+	h.compare()
+	check(one_warning and still_one and back and r8.get("seat") == "Stool08/SeatPoint" and _t79_at(b8, "Stool08/SeatPoint", marks) and _t79_at(b6, r6.get("seat"), marks),
+		"a seat name the scene no longer has: one warning and a new seat; two records with one seat: the later hire moves")
+
+	# walks that can't finish
+	h.data["walk_in_timeout_seconds"] = 0.3
+	h.porch = Vector3(80.0, -0.33, 80.0)
+	var r9 := _t79_rec(9, "Rogue", "lucky", 0)
+	gm.adventurers.append(r9)
+	h.compare()
+	var b9 = h.bodies.get(9)
+	var placed9 := false
+	if b9 != null:
+		placed9 = await _t57_until(func(): return b9.mode == "seated", 4.0)
+	check(placed9 and _t79_at(b9, r9.get("seat"), marks), "a walk in that can't finish in time: they are placed on their seat")
+	h.data["leave_timeout_seconds"] = 0.3
+	h.door_inside = Vector3(80.0, 0.0, 80.0)
+	gm.adventurers.erase(r9)
+	h.compare()
+	var faded := {"seen": false}
+	var nine := {"b": b9}
+	var out9 := func() -> bool:
+		if is_instance_valid(nine.b) and nine.b.fading:
+			faded.seen = true
+		return not is_instance_valid(nine.b)
+	var gone9 := false
+	if b9 != null:
+		gone9 = await _t57_until(out9, 8.0)
+	check(gone9 and faded.seen, "a walk out that can't finish in time: they fade as the visitors do, then go")
+	h.porch = T79_PORCH
+	h.door_inside = T79_DOOR
+	h.data["walk_in_timeout_seconds"] = 30.0
+	h.data["leave_timeout_seconds"] = 12.0
+
+	# not a patron, not a visitor, not in the save
+	var live: Array = h.bodies.values()
+	var apart: bool = live.all(func(b): return T79_VISITOR_GROUPS.all(func(g): return not b.is_in_group(g)) and not b.has_method("to_save"))
+	check(live.size() == 2 and apart and (gm._gather_patrons_save() as Array).is_empty(),
+		"a hired body is in none of the patrons' and visitors' groups and has no to_save: the save's patrons are the same with them in the hall")
+
+	# the evening drink
+	gm.current_day = 8
+	gm.hall_evening = {}
+	gm.beer_stock = 20
+	r8["drink_preference"] = "none"
+	var r10 := _t79_rec(10, "Healer", "lucky", 0, {"drink_preference": "mead"})
+	gm.adventurers.append(r10)
+	st.minutes = 1000.0
+	h.compare()
+	var b10 = h.bodies.get(10)
+	var shown := func() -> Array: return [b6.drink_shown, b8.drink_shown, b10.drink_shown if b10 != null else "?"]
+	var before_dusk: Array = shown.call()
+	var asked_early: bool = (gm.hall_evening as Dictionary).is_empty()
+	st.minutes = 1020.0
+	h.compare()
+	var at_dusk: Array = shown.call()
+	var in_hand: bool = b6.drink_node is Node3D and b6.drink_node.get_parent() is BoneAttachment3D \
+		and (b6.drink_node.get_parent() as BoneAttachment3D).bone_name == "handslot.r" and b8.drink_node == null
+	check(before_dusk == ["", "", ""] and asked_early and at_dusk == ["beer:full", "", "mead:full"] and in_hand and gm.beer_stock == 20
+		and gm.hall_evening == {"day": 8, "pints": 20},
+		"from dusk each drinker who is seated holds their own drink, full, in the right hand; who doesn't drink holds nothing; no pint is charged (%s)" % [at_dusk])
+	st.minutes = R.empty_minute(6, h.data)
+	h.compare()
+	var own_minute: String = b6.drink_shown
+	st.minutes = 1559.0
+	h.compare()
+	check(own_minute == "beer:empty" and shown.call() == ["beer:empty", "", "mead:empty"], "from their own minute the vessel is the empty one, until bed (%s)" % [shown.call()])
+	gm.current_day = 9
+	gm.beer_stock = 1
+	st.minutes = 1030.0
+	h.compare()
+	var short: Array = shown.call()
+	gm.beer_stock = 12
+	h.compare()
+	var resupplied: Array = shown.call()
+	check(short == ["beer:full", "", ""] and resupplied == ["beer:full", "", "mead:full"],
+		"a short evening: as many drinks as pints, the first hired first; beer that arrives in the evening pours the rest (%s, %s)" % [short, resupplied])
+	gm.current_day = 10
+	gm.beer_shortage_days = 1
+	gm.beer_stock = 2
+	h.compare()
+	var shortage: Array = shown.call()
+	gm.current_day = 11
+	gm.beer_shortage_days = 0
+	gm.beer_stock = 20
+	st.minutes = 400.0
+	h.compare()
+	check(shortage == ["", "", ""] and shown.call() == ["", "", ""] and gm.beer_stock == 20,
+		"a running shortage the stock doesn't end: nobody has a drink; in the morning every hand is free")
+	st.minutes = 1100.0
+	var r11 := _t79_rec(11, "Fighter", "lucky", 0)
+	gm.adventurers.append(r11)
+	h.compare()
+	var b11 = h.bodies.get(11)
+	var none_walking: bool = b11 != null and b11.mode != "seated" and b11.drink_shown == ""
+	var sat11 := false
+	if b11 != null:
+		sat11 = await _t57_until(func(): return b11.mode == "seated", 16.0)
+	h.compare()
+	check(none_walking and sat11 and b11.drink_shown == "beer:full", "someone who comes in after dusk gets theirs once they have sat down")
+
+	_d1_set_scene(null)
+	world.free()
+	await process_frame
+
+
+## AC 9, 12: the sources.
+func _check_t79_sources() -> void:
+	var srcs := {}
+	for p in [T79_RULES, T79_HALL, T79_BODY]:
+		srcs[p] = FileAccess.get_file_as_string(p)
+	check(srcs.values().all(func(s): return not str(s).contains("class_name")), "the three new scripts have no class_name: they are loaded by path")
+	var project := FileAccess.get_file_as_string("res://project.godot")
+	var in_autoload := false
+	var autoloads := 0
+	for line in project.split("\n"):
+		if line.begins_with("["):
+			in_autoload = line.strip_edges() == "[autoload]"
+		elif in_autoload and line.contains("=\""):
+			autoloads += 1
+	check(autoloads == T79_AUTOLOADS and not project.contains("hall_presence") and not project.contains("hall_adventurer"),
+		"no autoload was added (%d)" % autoloads)
+	var names := ["GameManager", "DataManager", "PlayerManager", "SaveSystem", "WorldManager", "NotificationManager", "GameBus", "AdventurerBus"]
+	check(names.all(func(n): return not str(srcs[T79_RULES]).contains(n)), "the rules name no autoload: they load alone")
+	var body: String = srcs[T79_BODY]
+	check(not body.contains("GameManager") and not body.contains("set_hall_place") and not body.contains("func to_save")
+		and T79_VISITOR_GROUPS.all(func(g): return not body.contains("add_to_group(\"%s\")" % g)),
+		"the body holds the record's id and nothing else of it: it reads no roster, writes to no record, joins none of the visitors' groups")
+	var tavern := FileAccess.get_file_as_string(MAIN_TAVERN_SCRIPT_PATH)
+	check(tavern.contains("res://scripts/game/hall_presence.gd") and tavern.contains("HallPresence"), "main_tavern.gd adds the hall's presence, beside the Bard")
