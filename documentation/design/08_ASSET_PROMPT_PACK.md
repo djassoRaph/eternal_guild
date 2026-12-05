@@ -425,9 +425,15 @@ re-point is the rollback.
     together), **8 SHADOW draws** (4 for each of the two in the hearth's range), about 0.02 ms of
     GPU and 0.04 to 0.07 ms of CPU.
   - **The two draw-count budgets above no longer describe the hall.** Without any hired body it
-    draws 272 to 306 VISIBLE (budget 200) and 140 SHADOW with the fire lit (budget 100): the hall
-    was rebuilt and dressed after 2026-10-04 (layout C2, the look pass, the dressing). **Open,
-    Raphael's call:** re-base the two budgets on today's hall, or cut something. Nothing was cut.
+    draws 272 to 306 VISIBLE (the old budget: 200) and 140 SHADOW with the fire lit (the old
+    budget: 100): the hall was rebuilt and dressed after 2026-10-04 (layout C2, the look pass,
+    the dressing).
+  - **The hall's budgets, re-based 2026-12-05 on Raphael's word ("Yes, re-base"): VISIBLE 350
+    and SHADOW 150**, on this full evening (19 bodies, the fire lit: 328 and 148, rounded up to
+    the next 50, the hall's rule). Nothing was cut. They are draw-count guards: crossing one
+    means measure again; the pass is the time line. The margins are 22 VISIBLE and 2 SHADOW, and
+    a hired body within the hearth light's 6 m adds 4 SHADOW, so the next person seated by the
+    fire crosses the SHADOW guard.
   - **The time line passes about ten times over:** 0.87 ms at worst against 8.3 ms.
 - **The town (measured 2026-10-04, Story 25.31 T-end; the first town budget):** ExteriorWorld (the
   root viewport, the camera at size 25), the sun shadowed in its default 4-split PSSM (max distance
@@ -818,7 +824,9 @@ Frames: Blender armature space is front −Y, left +X, up +Z. Godot (x, y, z) = 
   `anime_merge.py`). The outline draws each surface again, so a body is ≤ 6 render elements, and each
   prop adds its surfaces × 2 (the dealer seated with her quill may have ≤ 8). The dealer: 2 body
   surfaces + the quill's 1 = 6 elements.
-- **The hall: 200 VISIBLE draw calls at 24 bodies.** 24 is the GDD's full hall at the avatar cap
+- **The hall: 200 VISIBLE draw calls at 24 bodies** (the first budget; re-based 2026-12-05 to
+  VISIBLE 350 and SHADOW 150: the RL spec's "Budgets", "The real hall, a full evening"). 24 is
+  the GDD's full hall at the avatar cap
   (5 patrons + 12 avatars + 4 staff), plus the player, Den Fa and the Cat. Measured in MainTavern on
   2026-09-27 with the crowd check (§6.5), on an **RTX 3080 with V-Sync off**, with render times
   summed over both viewports and averaged over ≥ 2,900 frames per sample:
@@ -864,7 +872,8 @@ Frames: Blender armature space is front −Y, left +X, up +Z. Godot (x, y, z) = 
     is picked). It passes: 0.49 ms at 24 bodies against 8.3 ms; no mitigation step was needed.
     Full table: `<art>/shots/25-23/25-23_budget.md`.
   - Re-measured with the full realistic cast in Story 25.31 (T-end): the RL spec's "Budgets" holds
-    the current hall and town numbers.
+    the current hall and town numbers. The hall's two were re-based there on 2026-12-05 (Story
+    28.1): VISIBLE 350, SHADOW 150.
 
 #### Export
 
