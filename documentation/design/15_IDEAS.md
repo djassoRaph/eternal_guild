@@ -24,12 +24,12 @@ messenger, get better because of it? **Epic** is a proposal everywhere except wh
 
 | # | Idea | State | Home | Epic | Sort |
 |---|---|---|---|---|---|
-| H1 | **You see your adventurers living in the hall.** *"Seeing them is important."* | Planned, all decisions taken; story files 28.1 and 28.2 ready to build, not built (2026-12-02) | 13 | 28.1, 28.2 | **demo** |
+| H1 | **You see your adventurers living in the hall.** *"Seeing them is important."* | Step 1 built 2026-12-05 (Story 28.1, in review: they sit in the hall, each on their own seat, with the guild's kerchief and a tint; Raphael on the look: "Yes, they read"). 28.2 ready to build | 13 | 28.1, 28.2 | **demo** |
 | H2 | **They talk, in a window like Den Fa's**, and their traits make it *"not mechanical"* | Planned; story file 28.3 ready to build, its lines drafted and waiting for his rewrite (BMAD `28-3-lines-draft.md`); not built (2026-12-02) | 13 §2 to §7 | 28.3 | **demo** (four concerns first; no class asides, no card secret) |
 | H3 | **Attachment.** *"Its having a player write a story about their experience and their adventurers... attachement"*. Not a feature: the test every row in §1 to §3 has to pass | Goal | 13 §0 | — | **demo** |
 | H4 | **How emotions work**, so trials bring attachment to people | Draft plan | 14 §6c (to become its own document, on his word) | 28 | **full** |
 | H5 | **Adventurers passing through.** *"Maybe we have to rewrite the rule of 6 adventurers everyday and have a more dynamic random sometimes adventurers are in town in passing to make some coin before leaving. Some will stay others have or want more that staying here. Pay more to keep ? Etc depending on personality."* | **No design.** Two letters mocked up, not built. Open: does reputation move the price, or traits alone | memory only; 13 §10 step 5 names it | 4 | **full** |
-| H6 | **They drink in the hall:** *"they drink beer too! or cider or other drinks etc"* | Story file 28.1 ready to build, not built (2026-12-02). A preference (beer, mead, none) and an overnight pint exist; nothing shows | 13 §11 no. 6; 12 for the real mead and cider | 28.1 | **demo** |
+| H6 | **They drink in the hall:** *"they drink beer too! or cider or other drinks etc"* | Built 2026-12-05 (Story 28.1): from dusk each holds their own vessel (the tankard, a horn cup for mead, a stoneware mug for cider; DRAFT shapes), full then empty; a short evening pours as many as there are pints, a running shortage none. Small at the hall's zoom: most seats turn their back to the camera | 13 §11 no. 6; 12 for the real mead and cider | 28.1 | **demo** |
 
 ## 2. Quests and events
 

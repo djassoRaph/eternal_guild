@@ -468,7 +468,7 @@ illustrations are ruled out (05_REVEAL_REWORK_PLAN:110).
 
 | Asset | Status | Source |
 |---|---|---|
-| Drinks: beer, mead; later cider and wine (mugs, bottles, barrels) | beer/mead in data; cider/wine ⚑. H1: the beer tankard (full/empty) is in game (Story 25.6, held while drinking); mead/cider/wine vessels wait for those drinks to be served | game_config.json:34, 03_STORY_BIBLE:105-108 |
+| Drinks: beer, mead; later cider and wine (mugs, bottles, barrels) | beer/mead in data; cider/wine ⚑. H1: the beer tankard (full/empty) is in game (Story 25.6, held while drinking). Story 28.1 (2026-12-05) added a horn cup for mead and a stoneware mug for cider, each full and empty (`assets/environment/custom/h1_mead_horn_*.gltf`, `h1_cider_mug_*.gltf`: one surface, 120 to 156 triangles, DRAFT shapes made by `tools/props/gen_drink_vessels.py`); the hired hold them in the hall from dusk, all of it poured from the one beer stock. The wine vessel waits | game_config.json:34, 03_STORY_BIBLE:105-108 |
 | Firewood bundles, gold coins | firewood: H3 `custom/h3_firewood_log.gltf` in game (logs on the andirons and in the hearth's wood store, Story 25.5); `h3_firewood_bundle.gltf` built, not yet placed (carrying comes later). Gold coins: stock or VFX | EPIC_PROGRESS:131,139 |
 | Equipment (10) and Prior artifacts (6) | built on `shiningsun` as text; the spec says **no icon assets** | LOOT_AND_EQUIPMENT_SYSTEM:112-165,253 |
 

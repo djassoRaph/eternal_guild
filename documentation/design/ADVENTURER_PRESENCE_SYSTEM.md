@@ -1,5 +1,7 @@
 # Adventurer Presence System — Build Spec (Planning Doc)
 
+> **2026-12-05: replaced by `13_ADVENTURERS_IN_THE_HALL.md` and Story 28.1 (the hired now sit in the hall), except its main rule, which holds: the body is a view of the data; it never owns a fact, and it is corrected whenever the data says otherwise.**
+
 ### **Status: PLANNING — not yet implemented. Code at a later date.**
 ### **Project: Chronicles of the Eternal Guild**
 ### **Engine: Godot 4.4**

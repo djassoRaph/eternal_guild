@@ -404,6 +404,31 @@ re-point is the rollback.
     **8.3 ms**. No mitigation was needed.
   - 25.23's S1-cast numbers (VISIBLE 179, SHADOW 97) were taken with the KayKit patrons and three RL
     bodies; the full RL cast raises VISIBLE (more clones carry visible props) and lowers SHADOW.
+- **The real hall, a full evening (measured 2026-12-05, Story 28.1):** not the crowd check's clones but the
+  game itself. MainTavern at full resolution (the half-resolution pass and the ink hulls are gone since
+  2026-11-29), the camera at a wide spot (the player at 2.0, -7.5, zoom 12): 8 hired adventurers (the
+  guild's kerchief, a tint, a drink), 7 guests (6 with a tankard), one visitor, the player, Den Fa
+  and the Cat (day 1 of a demo run: no Bartender, no Quest Dealer); two hired and two guests within
+  the hearth light's 6 m; RTX 3080, V-Sync off, 2,400 to 3,300 frames per sample, render times summed
+  over the SubViewport and the root viewport:
+
+  | Bodies | Mood | VISIBLE | SHADOW | GPU (ms) | CPU (ms) | fps |
+  |---|---|---|---|---|---|---|
+  | 19 (with the 8 hired) | history, evening, the fire out | 324 | 0 | 0.722 | 0.509 | 623 |
+  | 11 (without them) | history, evening, the fire out | 302 | 0 | 0.710 | 0.465 | 759 |
+  | 19 | today, evening | 294 | 0 | 0.587 | 0.451 | 725 |
+  | 11 | today, evening | 272 | 0 | 0.568 | 0.410 | 815 |
+  | 19 | history, evening, the fire lit | 328 | 148 | 0.867 | 0.645 | 601 |
+  | 11 | history, evening, the fire lit | 306 | 140 | 0.844 | 0.577 | 677 |
+
+  - **The eight hired cost 22 VISIBLE draws** (under 3 each; their eight kerchiefs are one draw
+    together), **8 SHADOW draws** (4 for each of the two in the hearth's range), about 0.02 ms of
+    GPU and 0.04 to 0.07 ms of CPU.
+  - **The two draw-count budgets above no longer describe the hall.** Without any hired body it
+    draws 272 to 306 VISIBLE (budget 200) and 140 SHADOW with the fire lit (budget 100): the hall
+    was rebuilt and dressed after 2026-10-04 (layout C2, the look pass, the dressing). **Open,
+    Raphael's call:** re-base the two budgets on today's hall, or cut something. Nothing was cut.
+  - **The time line passes about ten times over:** 0.87 ms at worst against 8.3 ms.
 - **The town (measured 2026-10-04, Story 25.31 T-end; the first town budget):** ExteriorWorld (the
   root viewport, the camera at size 25), the sun shadowed in its default 4-split PSSM (max distance
   100 m), the six realistic villagers, the player (parked in the square), the Cat, then clones of the

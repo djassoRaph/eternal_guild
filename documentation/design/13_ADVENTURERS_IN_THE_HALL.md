@@ -225,6 +225,11 @@ New files: `data/characters/quirks.json`, `data/characters/concerns.json` (weigh
 
 1. **They are there.** The hired sit in the hall by class body, keep their own seat, leave by the door when sent, are back the
    morning after. Twins told apart. **They drink**, each their own (decision 6). No talk.
+   **Built 2026-12-05 (Story 28.1, in review; Raphael on the mark and the tint: "Yes, they read").** What differs from this
+   plan: the guild mark is a kerchief over the shoulders with a pale trim (a small neckerchief could not be seen); the
+   brave sit on the stools by the east door (the hall was rebuilt and the door moved); mead and cider have small vessels
+   of their own, made by script, DRAFT. Worth knowing before step 4: a drink in the hand is small at the hall's zoom,
+   and most seats turn their back to the camera.
 2. **They are somebody.** Background kept, quirk, memories, one concern; seat, company and gesture follow. The empty seat.
    Still no talk: if step 2 can't be read without words, the words won't save it.
 3. **They talk.** The window, four concerns first (new here, good day, someone died, kept waiting), then the rest.
