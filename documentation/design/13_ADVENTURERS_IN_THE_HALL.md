@@ -232,6 +232,13 @@ New files: `data/characters/quirks.json`, `data/characters/concerns.json` (weigh
    and most seats turn their back to the camera.
 2. **They are somebody.** Background kept, quirk, memories, one concern; seat, company and gesture follow. The empty seat.
    Still no talk: if step 2 can't be read without words, the words won't save it.
+   **Built 2026-12-05 (Story 28.2, in review). Its gate was not passed:** Raphael watched the prepared hall of five himself
+   and could not read what was on their minds without words. His decision: shelved, no emote or gesture added for it;
+   step 3 carries the reading in words (E, an opener from the concern) and doesn't wait on it. So this step's own warning
+   above is set aside, by him. What differs from this plan: the only gesture is the good day's `Cheer`; the places are a
+   table (the door, the board on the dais, the floor by the fire, a borrowed chair); the twelve quirks are eight things on
+   the table or the floor and four habits of place (kept as drafted: "Keep all"); a thing is small at the hall's zoom,
+   and at the fireside armchairs it can be hidden.
 3. **They talk.** The window, four concerns first (new here, good day, someone died, kept waiting), then the rest.
 4. **They have an evening.** Pouring one, sitting together, short overheard exchanges in speech bubbles between
    two of them.
