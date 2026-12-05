@@ -3530,10 +3530,57 @@ func _normalize_adventurer_ints(adv: Dictionary) -> void:
 			adv["status"] = int(s)
 		else:
 			adv["status"] = AStatus.READY   # junk / null (Story 11.2: int(null) aborted the load)
-	for k in ["recovery", "hiring_cost", "daily_wage", "id", "strength", "dexterity", "intelligence", "endurance", "missions_completed", "missions_failed", "gold_earned", "injuries_sustained"]:
+	for k in ["recovery", "hiring_cost", "daily_wage", "id", "strength", "dexterity", "intelligence", "endurance", "missions_completed", "missions_failed", "gold_earned", "injuries_sustained", "hall_tint"]:
 		if adv.has(k) and adv[k] is float:
 			adv[k] = int(adv[k])
 	adv.erase("injured")   # Story 4.2 review P2: Reckless's old no-op flag never outlives a load or a hire
+
+# === THE HIRED IN THE HALL (Story 28.1) ===
+# The hall's coordinator (scripts/game/hall_presence.gd, added by main_tavern.gd) shows the roster: it reads these
+# records and never keeps a copy. Two things it has to remember live here, so a save keeps them: each person's own
+# seat and cloth tint (on their record), and how much beer the stock held this evening (hall_evening).
+
+## The most beer the stock held this evening (PT-7): {day, pints}, counted from the first time evening_pints() is asked
+## on a day (the hall asks from dusk on). {} until then. Saved; a new run, another day or junk in a save: counted afresh.
+var hall_evening: Dictionary = {}
+
+## An adventurer's own seat in the hall (the seat's name, <parent>/<node>: PatronSpawner.seats_from_markers) and their
+## cloth tint (0 to 7), kept on the record for good (PT-4, PT-6). The hall's coordinator chooses both, once; nothing
+## else writes them. The seat is a patron's no longer (PatronSpawner.reserved_indices reads the roster).
+func set_hall_place(adventurer: Dictionary, seat: String, tint: int) -> void:
+	adventurer["seat"] = seat
+	adventurer["hall_tint"] = clampi(tint, 0, 7)
+
+## How many pints this evening's drinks are poured from: the most the stock held since this was first asked today. The
+## bar selling on takes no drink back; beer that arrives in the evening pours the rest. Nothing is charged here: the
+## night's ration (process_adventurer_beer_consumption) is the only thing that takes the hired's beer.
+func evening_pints() -> int:
+	if not hall_evening.has("day") or int(hall_evening["day"]) != current_day:
+		hall_evening = {"day": current_day, "pints": maxi(0, beer_stock)}
+	elif beer_stock > int(hall_evening.get("pints", 0)):
+		hall_evening["pints"] = beer_stock
+	return int(hall_evening["pints"])
+
+func _hall_save_data() -> Dictionary:
+	return {"hall_evening": hall_evening.duplicate()}
+
+## The saved evening, read defensively: a day and a count of pints, both whole numbers; anything else (junk, an older
+## save) is no evening, and the hall counts afresh.
+func _load_hall_data(data: Dictionary) -> void:
+	hall_evening = {}
+	var e = data.get("hall_evening")
+	if not (e is Dictionary):
+		return
+	var day = e.get("day")
+	var pints = e.get("pints")
+	for v in [day, pints]:
+		if not (v is int or v is float) or not is_finite(float(v)) or float(v) != floorf(float(v)):
+			return
+	if int(day) >= 1 and int(pints) >= 0:
+		hall_evening = {"day": int(day), "pints": int(pints)}
+
+func _reset_hall_state() -> void:
+	hall_evening = {}
 
 # === SAVE/LOAD SYSTEM ===
 
@@ -3658,6 +3705,7 @@ func get_save_data() -> Dictionary:
 	data.merge(_demo_ending_save_data())   # the demo's ending (Story 10.7; "ended" saved as "waiting")
 	data.merge(_bard_save_data())   # the Bard's visit (Epic 9)
 	data.merge(_mail_save_data())   # the guild's unread mail (2026-11-30)
+	data.merge(_hall_save_data())   # this evening's pints (Story 28.1; the seats and tints are on the roster's records)
 
 	print("   Saved: ", data.keys().size(), " fields")
 	print("   Day: ", data.current_day, ", Gold: ", data.gold)
@@ -3734,6 +3782,7 @@ func load_save_data(data: Dictionary):
 	_load_demo_ending_data(data)   # Story 10.7 (an older save: none, then re-evaluated silently)
 	_load_bard_data(data)   # Epic 9 (an older save: no visit)
 	_load_mail_data(data)   # 2026-11-30 (an older save: no mail)
+	_load_hall_data(data)   # Story 28.1 (an older save: no evening; records without a seat get one in the hall)
 
 	# World map (restore hex grid so mission board works after load) + the Latest News rumours (Story 11.2)
 	var world_data = data.get("world_data", {})
@@ -4167,6 +4216,7 @@ func reset_game_state():
 	_reset_demo_ending_state()   # Story 10.7
 	_reset_bard_state()   # Epic 9
 	_reset_mail_state()   # 2026-11-30: no mail
+	_reset_hall_state()   # Story 28.1
 	_reset_day_clock()   # Story 3.7: 6:00
 
 	# Game state
