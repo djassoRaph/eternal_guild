@@ -500,6 +500,13 @@ prompt forbade** (the last two in stronger words still): right for shape and ide
 - **7 Old hands** (right): two chairs, a game half played, boots in a row. *Wrong:* over 4 m, so too tall for that spot (§8).
 - **15 / 17 Cellar** (half): gate, bell, slate and watcher's stool work. *Wrong:* **the tunnel climbs**; the pillar stands loose instead of going up
   through the ceiling. Redo. **11 Study:** not made (the service hung twice); its job is still pending.
+- **The whole house cut open, in the portraits' pixel style** (2026-12-05, n8n `K6_tavern_cutaway`, four tries). **Picked by Raphael:**
+  *"I LOVE IT! It's perfect ! [...] It's exactly the concept"* (`<art>/picked/K6_tavern_cutaway.png`; the copy below is a smaller JPEG).
+  Cellar and tunnel mouth, hall, rooms above, kitchen, brewhouse, sickroom wing, tower. *Right:* the pillar comes down through the cellar;
+  gate, bell, watcher and barrow at the tunnel; every addition by other hands. *Wrong:* no study shown; the kitchen a step below the hall;
+  a modern cook's hat. A picture of the idea, not a plan. His ideas on it are rows T6, T7, T8, H7 and H8 of `15_IDEAS.md`.
+
+![the tavern cut open, 2026-12-05](14_tavern/14_tavern_cutaway_concept.jpg)
 
 ## 13. From this plan to the epics
 Raphael, 2026-12-02: one file lists every idea he has had: **`15_IDEAS.md`**, written by another session on his go. Only this plan's
