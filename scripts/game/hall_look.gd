@@ -1,4 +1,4 @@
-# hall_look.gd — the guild hall's look, pass 1 (brainstorm 2026-11-03, BMAD _bmad-output/brainstorming-session-2026-11-03.md:
+# hall_look.gd — the guild hall's look, pass 1 (brainstorm 2026-11-03, BMAD _bmad-output/brainstorming/brainstorming-session-2026-11-03.md:
 # "this place has history"). The b9 shell kit gets world-space materials (hall_floor.gdshader: since the tavern rebuild
 # of 2026-11-29, the inked planks (planks_ink_2m.png) laid north to south, a ring of Prior stones round the bar, the
 # hearth's flagstones and the compass rose; hall_wall.gdshader: ruin stone to waist height, plaster in a timber

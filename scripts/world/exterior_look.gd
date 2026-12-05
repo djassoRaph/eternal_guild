@@ -1,4 +1,4 @@
-# exterior_look.gd — the exterior's look (brainstorm 2026-11-03, BMAD _bmad-output/brainstorming-session-2026-11-03.md,
+# exterior_look.gd — the exterior's look (brainstorm 2026-11-03, BMAD _bmad-output/brainstorming/brainstorming-session-2026-11-03.md,
 # idea #29: Raphael's Octopath shot is the OUTSIDE's reference: blue dusk, haze, warm windows, textured cobbles,
 # braziers). A node ExteriorWorld adds at _ready (game_config "exterior_look", true when absent):
 # - the ground in world space: ext_grass on the terrain, ext_cobble on the road and the square, ext_water on the stream;

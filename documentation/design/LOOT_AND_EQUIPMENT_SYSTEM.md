@@ -152,7 +152,7 @@ exactly like they do today.
   **No mechanical stat bonus at all.** These are Curiosity & Discovery
   payoff, not power — "Mystery is an asset," per the pillar. Flavor text
   should hint at the Priors / teal-rune ruins lore (check
-  `documentation/design/session.md` and `00_GDD_Master.md` for existing
+  `documentation/old/design-before-bmad/session.md` and `00_GDD_Master.md` for existing
   Prior lore fragments to stay consistent, if any exist by the time this is
   built).
 - **Natural tie-in already built tonight**: the Codex overlay

@@ -1,5 +1,5 @@
 # hall_dressing.gd — the hall look, pass 2: set dressing (brainstorm 2026-11-03, BMAD
-# _bmad-output/brainstorming-session-2026-11-03.md). Code-made placeholders, built by hall_look.gd under its props
+# _bmad-output/brainstorming/brainstorming-session-2026-11-03.md). Code-made placeholders, built by hall_look.gd under its props
 # node (so key 5 and "hall_look": false take them away too), swappable for real models later:
 # the crest of the wall of the fallen (#21: a shield with a crossed sword and axe; crest() is called by the wall itself,
 # scenes/game/MemorialWall.tscn, Story 19.3, and isn't part of the look), a horned beast skull over the hearth with two candles on the mantel (#24), a ring of hanging tankards over the back bar (#27), a living bar

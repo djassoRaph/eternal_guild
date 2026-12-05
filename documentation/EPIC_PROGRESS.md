@@ -782,7 +782,7 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 
 **The spread-out town, the mill bridge and the bar outside (2026-12-03; plan 11, idea V1; in review).**
 - Raphael: "the houses more spread out at least the smithy, the pottery, the mill etc., all that, the farms". Built to plan 11's layout: a 200 x 160 m play area, a winding river with a waterfall, cobbled, dirt and track roads, 24 houses, the smithy, pottery and mill at least 24 m apart, six farm fields, two orchards, a pasture, barn, cart shed, hop yards and garden. `tools/exterior/town_v2_plan.py`, `terrain_v2.py`, `gen_town_v2.py`; `tools/blender/village_kit/export_farm.py`.
-- The mill bridge ("a house on the bridge with the mill thing", "the space to let people walk past the house"): `S_millbridge` + `S_millhouse` (`export_bridge.py`, `qbridge.py`), 3.7 m of clear road past the door, the miller walks over it; art in the BMAD workspace's `docs/artwork/`.
+- The mill bridge ("a house on the bridge with the mill thing", "the space to let people walk past the house"): `S_millbridge` + `S_millhouse` (`export_bridge.py`, `qbridge.py`), 3.7 m of clear road past the door, the miller walks over it; art in `eternal_guild_art/refs/planning_artwork/` (the BMAD workspace's `docs/artwork/` until 2026-12-05).
 - The hall's stats bar is outside too and a third bigger (`scripts/ui/hud_stats.gd`, `hud_top_bar.gd`; `clock_label.gd` gone); a saved spot inside a new building or under the ground is refused (`PlayerManager.spawn_reject_reason`).
 - Every road walked both ways by a player-sized body; suite 2127 pass / 0 fail; 60 fps. Test 72 checks the spread, the farms and the mill bridge. Left: the town's landmarks (gate, town hall, church, sawmill, port, ruins).
 
