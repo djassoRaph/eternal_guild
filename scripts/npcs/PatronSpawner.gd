@@ -54,6 +54,15 @@ var _scene_rate := {}            # the scene's own spawn_interval / max_patrons 
 var _closing_banner_day := -1
 var _timer_started := false
 
+# --- The hired keep their seats (Story 28.1) ---
+# Each seat made from a scene marker also has a name ("id": <parent>/<node>, seats_from_markers); a hired person's
+# record keeps theirs by that name (GameManager.set_hall_place). Those seats are handed to pick_seat as occupied, so
+# no patron is given one, and a saved patron whose index is one of them takes another seat (restore_seat). The group's
+# order, build_seats and pick_seat are as they were: a save's table_index still counts in the same list.
+const HallRules := preload("res://scripts/game/hall_presence_rules.gd")
+## The reserved seats' names (tests); unset: the roster's (hall_presence_rules.reserved).
+var reserved_provider: Callable
+
 func _ready():
 	print("PatronSpawner initializing...")
 	seats = build_seats([], table_positions)  # until the scene's seats are collected below
@@ -217,13 +226,52 @@ static func build_seats(seat_transforms: Array, fallback_positions: Array, seat_
 
 func _collect_seats() -> void:
 	var marks := []
-	var heights := []
 	for n in get_tree().get_nodes_in_group("patron_seat"):
 		if n is Node3D and (n as Node3D).is_inside_tree():
-			marks.append((n as Node3D).global_transform)
-			heights.append(float(n.get_meta("seat_height", RealisticPatron.BAR_STOOL_SEAT)))
-	seats = build_seats(marks, fallback_tables(marks.size(), table_positions), heights)
+			marks.append(n)
+	seats = seats_from_markers(marks, fallback_tables(marks.size(), table_positions))
 	print("PatronSpawner: %d seats (%d from the scene, %d table spots)" % [seats.size(), marks.size(), seats.size() - marks.size()])
+
+
+## The seats of `markers` (the scene's seat markers, Node3D, in the order given: the group's own, which a save's
+## table_index counts in), then the fallback spots, as build_seats makes them. Each marker's seat also takes its name
+## ("id": <parent>/<node>, Story 28.1); a table spot has none.
+static func seats_from_markers(markers: Array, fallback_positions: Array) -> Array:
+	var marks := []
+	var heights := []
+	for n in markers:
+		marks.append((n as Node3D).global_transform)
+		heights.append(float(n.get_meta("seat_height", RealisticPatron.BAR_STOOL_SEAT)))
+	var out := build_seats(marks, fallback_positions, heights)
+	for i in markers.size():
+		out[i]["id"] = HallRules.seat_name(markers[i])
+	return out
+
+
+## Story 28.1: the scene's seats are collected and the saved patrons are back on theirs (2 s after _ready, in one go).
+func seats_ready() -> bool:
+	return _timer_started
+
+
+## Story 28.1: the hired's own seats, as indices into `seats` (a name the hall doesn't have is nobody's seat here).
+func reserved_indices() -> Array:
+	var names: Array = reserved_provider.call() if reserved_provider.is_valid() else HallRules.reserved(GameManager.adventurers)
+	var out := []
+	if names.is_empty():
+		return out
+	for i in seats.size():
+		if (seats[i] as Dictionary).has("id") and seats[i]["id"] in names:
+			out.append(i)
+	return out
+
+
+## The seat a saved patron takes: its own index, unless that is out of range, taken, or (Story 28.1) one of the
+## hired's: then another free seat (-1 when there is none).
+func restore_seat(idx: int) -> int:
+	if idx < 0 or idx >= seats.size() or occupied_tables.has(idx) or idx in reserved_indices():
+		return get_available_table()
+	return idx
+
 
 # Story 25.31 (AC 12; re-measured in the code review, P3): the widest seated half-width (Sit_Chair_Idle, every frame,
 # the skinned body plus the props the game shows) over the whole realistic patron pool (the six townsfolk and the six
@@ -258,8 +306,8 @@ static func pick_seat(seat_list: Array, occupied: Array, roll: float) -> int:
 	return pool[mini(int(roll * pool.size()), pool.size() - 1)]
 
 func get_available_table() -> int:
-	"""Pick a random free seat, keeping elbow room when the hall allows it"""
-	return pick_seat(seats, occupied_tables.keys(), randf())
+	"""Pick a random free seat, keeping elbow room when the hall allows it; never one of the hired's (Story 28.1)"""
+	return pick_seat(seats, occupied_tables.keys() + reserved_indices(), randf())
 
 func spawn_patron():
 	"""Spawn a patron with walking behavior"""
@@ -299,9 +347,7 @@ func spawn_patron():
 func restore_patrons(saved: Array) -> void:
 	"""Rebuild patrons from save data at their exact positions/state (exact restore on load)."""
 	for s in saved:
-		var idx: int = int(s.get("table_index", -1))
-		if idx < 0 or idx >= seats.size() or occupied_tables.has(idx):
-			idx = get_available_table()
+		var idx: int = restore_seat(int(s.get("table_index", -1)))
 		var patron = PATRON_SCENE.instantiate()
 		add_child(patron)  # _ready runs (random model); restore_from_save overrides it below
 		var table_pos = seats[idx].approach if idx >= 0 else entrance_position
