@@ -1,0 +1,142 @@
+{
+	"asset": {
+		"generator": "tools/props/gen_drink_vessels.py (Story 28.1)",
+		"version": "2.0"
+	},
+	"scene": 0,
+	"scenes": [
+		{
+			"name": "Scene",
+			"nodes": [
+				1
+			]
+		}
+	],
+	"nodes": [
+		{
+			"mesh": 0,
+			"name": "h1_mead_horn_empty_mesh"
+		},
+		{
+			"children": [
+				0
+			],
+			"name": "h1_mead_horn_empty"
+		}
+	],
+	"materials": [
+		{
+			"doubleSided": true,
+			"name": "kaykit_atlas_mat",
+			"pbrMetallicRoughness": {
+				"baseColorTexture": {
+					"index": 0
+				},
+				"metallicFactor": 0
+			}
+		}
+	],
+	"meshes": [
+		{
+			"name": "h1_mead_horn_empty_mesh",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 0
+				}
+			]
+		}
+	],
+	"textures": [
+		{
+			"sampler": 0,
+			"source": 0
+		}
+	],
+	"images": [
+		{
+			"mimeType": "image/png",
+			"name": "hexagons_medieval",
+			"uri": "hexagons_medieval.png"
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 146,
+			"type": "VEC3",
+			"min": [
+				-0.077,
+				-0.085,
+				-0.047
+			],
+			"max": [
+				0.017,
+				0.08,
+				0.047
+			]
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 146,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 146,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5123,
+			"count": 432,
+			"type": "SCALAR"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteLength": 1752,
+			"byteOffset": 0,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 1752,
+			"byteOffset": 1752,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 1168,
+			"byteOffset": 3504,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 864,
+			"byteOffset": 4672,
+			"target": 34963
+		}
+	],
+	"samplers": [
+		{
+			"magFilter": 9728,
+			"minFilter": 9984
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 5536,
+			"uri": "h1_mead_horn_empty.bin"
+		}
+	]
+}

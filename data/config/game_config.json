@@ -84,9 +84,15 @@
 	"hire_pool_max": 5,
 	"adventurer_wage_min": 1,
 	"adventurer_wage_max": 3,
-	"drink_preferences": ["beer", "mead", "none"],
+	"drink_preferences": ["beer", "mead", "cider", "none"],
 	"_drink_labels_comment": "Stories 4.2/4.3: how the hire panel and the roster say a drink preference (one label per id in drink_preferences; an id with no label reads 'Drinks <id>'). DRAFT text.",
-	"drink_labels": {"beer": "Drinks beer", "mead": "Drinks mead", "none": "Doesn't drink"},
+	"drink_labels": {"beer": "Drinks beer", "mead": "Drinks mead", "cider": "Drinks cider", "none": "Doesn't drink"},
+	"_drink_vessels_comment": "Story 28.1: what a hired adventurer holds in the hall from dusk, by drink: a full and an empty vessel (scene files). One row per id of drink_preferences except 'none' (nothing in the hand). A missing or broken row, or a file that isn't there: the beer tankard, with a warning. A new drink is one more entry in drink_preferences, drink_labels and here. All of it is poured from the one beer stock. The mead horn and the cider mug are made by tools/props/gen_drink_vessels.py (DRAFT shapes).",
+	"drink_vessels": {
+		"beer": {"full": "res://assets/environment/custom/h1_tankard_full.gltf", "empty": "res://assets/environment/custom/h1_tankard_empty.gltf"},
+		"mead": {"full": "res://assets/environment/custom/h1_mead_horn_full.gltf", "empty": "res://assets/environment/custom/h1_mead_horn_empty.gltf"},
+		"cider": {"full": "res://assets/environment/custom/h1_cider_mug_full.gltf", "empty": "res://assets/environment/custom/h1_cider_mug_empty.gltf"}
+	},
 	"experience_tiers": ["Novice", "Seasoned", "Veteran"],
 
 	"rumour_mission_chance": 0.2,
