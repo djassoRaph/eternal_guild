@@ -210,12 +210,21 @@ static func _pick(seats: Array, pool: Array, taken: Array, roll: float) -> int:
 	return from[k] if k >= 0 and k < from.size() else -1
 
 
-## The seats that are somebody's: every living record's, also of those who are out (kept for good, PT-4).
-static func reserved(roster: Array) -> Array:
+## The seats that are somebody's: every living record's, also of those who are out (kept for good, PT-4), each followed
+## by the chair they borrowed for what is on their mind (Story 28.2); then `extra` (the seats kept empty for the dead).
+## Each once, in that order.
+static func reserved(roster: Array, extra: Array = []) -> Array:
 	var out := []
 	for r in roster:
-		if r is Dictionary and living(r) and r.get("seat") is String and str(r["seat"]) != "":
-			out.append(str(r["seat"]))
+		if not (r is Dictionary) or not living(r):
+			continue
+		var c = (r as Dictionary).get("concern")
+		for s in [(r as Dictionary).get("seat"), (c as Dictionary).get("seat") if c is Dictionary else ""]:
+			if s is String and str(s) != "" and not out.has(str(s)):
+				out.append(str(s))
+	for s in extra:
+		if s is String and str(s) != "" and not out.has(str(s)):
+			out.append(str(s))
 	return out
 
 

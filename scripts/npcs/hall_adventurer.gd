@@ -5,10 +5,13 @@
 # talk zone, claims E and joins the visitors' groups: none of that here, so nobody can talk to it yet; that is 28.3's).
 # The body is the class's own (classes.json's model_path; its measured numbers are the same file's row in
 # townsfolk.json); an unknown class or a missing file takes the fallback body, with one warning per class.
-# How it moves: placed on its seat at once (place_seated: a hall just loaded, a new day), or in from the porch through
-# the front door, without physics over the porch's step, then along the navmesh to the seat's approach point, where it
-# sits down as the patrons do (walk_in). Sent away it waits its turn, stands up, walks to the door, goes out to the
-# porch and is freed (leave_hall). A walk in that takes too long ends on the seat; a walk out fades, as the visitors'.
+# How it moves: the hall gives it a place (set_place): a seat to sit on (its own, or a chair borrowed for what is on its
+# mind, Story 28.2), or a spot to stand on or to sit on the floor at, facing a way. It is put there at once (place_now:
+# a hall just loaded, a new day), or comes in from the porch through the front door, without physics over the porch's
+# step, then along the navmesh to the place, where it sits down as the patrons do, stands, or sits down on the floor
+# (walk_in). Given another place it gets up (after its turn) and walks there (move_on). Sent away it waits its turn,
+# stands up, walks to the door, goes out to the porch and is freed (leave_hall). A walk that takes too long ends on the
+# place; a walk out fades, as the visitors'. On a good day it may Cheer once, seated (cheer).
 # In the hall it wears the guild's mark (set_mark: a kerchief over the shoulders, hung from the chest bone, made in
 # code) and its own cloth tint (set_tint: a copy of the toon material on the cloth surface only), and from dusk it may
 # hold a drink (set_drink).
@@ -20,6 +23,7 @@ const SIT_LIFT_SECONDS := 0.6
 const SEAT_ARRIVE := 0.35     # this close to the seat's approach point counts as there
 const SEAT_NEAR := 1.5        # the navmesh ended this close to it (a stool's lies inside the counter's margin): there too
 const GLIDE_ARRIVE := 0.02
+const WAYPOINT_REACH := 0.6   # a path point this close counts as passed: off the dais the navmesh's slope floats 0.54 m over the floor
 const CLOTH_SUFFIX := "_Body" # the cloth surface's material (RT_<Class>_Body); RT_<Class>_Head is the face and hair
 const MARK_NAME := "GuildMark"
 const MARK_COLOUR := Color(0.80, 0.10, 0.10)   # the data's mark.colour and mark.trim when it has none
@@ -47,9 +51,19 @@ static var _mark_kits := {}   # "<colour><trim>" -> {mesh, material}: one of eac
 var adventurer_id := -1
 ## The record's class when the body was made (the body it wears).
 var class_id := ""
-## The seat's name (<parent>/<node>) and the seat itself: {approach: Vector3, sit: Transform3D, height: float}.
+## Its place: "sit" on a seat, or "stand" or "floor" on `spot`, facing `facing` (radians). `place_key` names the place,
+## so the hall knows when it changed.
+var pose := "sit"
+var spot := Vector3.ZERO
+var facing := 0.0
+var place_key := ""
+## The seat it sits on, when its pose is "sit": its name (<parent>/<node>) and the seat itself: {approach: Vector3,
+## sit: Transform3D, height: float}.
 var seat_id := ""
 var seat: Dictionary = {}
+## How many times it cheered (the suite counts them), and the day it last did (the hall's).
+var cheers := 0
+var cheered_day := -1
 var porch := Vector3.ZERO
 var door_inside := Vector3.ZERO
 ## Seconds it waits, seated, before it gets up to leave (a party leaves one after another).
@@ -62,11 +76,14 @@ var tint_index := -1
 var drink_node: Node3D = null
 var drink_shown := ""
 var tankard_scale := 1.8
-# The parents' `mode` here: "" (just made), "walking_in", "to_seat", "sitting", "seated", "leaving" (waiting its turn),
-# "standing", "to_door", "to_porch".
+# The parents' `mode` here: "" (just made), "walking_in", "to_place", "sitting", "seated", "floor_down", "on_floor",
+# "stood", "rising" (getting up for another place), "leaving" (waiting its turn), "standing", "to_door", "to_porch".
 var _wait_left := 0.0
 var _clip_left := 0.0
 var _was_seated := false
+var _was_floor := false
+var _move_left := -1.0        # seconds until it gets up for its new place (-1: no move waiting)
+var _cheer_left := 0.0
 var _cloth: Array = []        # [{mesh: MeshInstance3D, surface: int, shared: Material}], found at the first tint
 var _hidden_items: Array = []
 var _upright_in := 0          # frames until the vessel just put in the hand is stood upright
@@ -90,7 +107,7 @@ func _ready() -> void:
 	add_child(cap)
 	_spawn_body()
 	_agent = NavigationAgent3D.new()
-	_agent.path_desired_distance = 0.5
+	_agent.path_desired_distance = WAYPOINT_REACH
 	_agent.target_desired_distance = SEAT_ARRIVE
 	_agent.max_speed = WALK_SPEED
 	_agent.radius = 0.4
@@ -158,16 +175,37 @@ func _play_once(anim_name: String) -> bool:
 	return true
 
 
-# --- The seat ---
+# --- Its place ---
 
-## The seat it is to sit on. Seated already, it is put there at once; on its way, it turns to the new one.
-func take_seat(id: String, the_seat: Dictionary) -> void:
-	seat_id = id
+## Its place: on `seat_name` (`the_seat`) when `how` is "sit", else on `at`, standing ("stand") or on the floor
+## ("floor"), facing `face_deg` degrees (the way a body walking along +Z faces at 0). `key` names the place. Nothing
+## moves yet: place_now puts it there at once, move_on walks it there.
+func set_place(key: String, how: String, seat_name: String, the_seat: Dictionary, at: Vector3, face_deg: float) -> void:
+	place_key = key
+	pose = how if how in ["sit", "stand", "floor"] else "sit"
+	seat_id = seat_name
 	seat = the_seat
-	if mode in ["seated", "sitting"]:
-		place_seated()
-	elif mode == "to_seat":
-		_aim(_approach())
+	spot = at
+	facing = deg_to_rad(face_deg)
+
+
+## Walks to its place after `delay` seconds, getting up first. Still coming in: it goes there once through the door;
+## already walking or getting up: it heads for the new place.
+func move_on(delay: float) -> void:
+	match mode:
+		"to_place":
+			_aim(_target_point())
+		"seated", "sitting", "floor_down", "on_floor", "stood":
+			_move_left = maxf(delay, 0.0)
+
+
+## At its place and staying there: seated, standing still or on the floor, with no move waiting.
+func is_settled() -> bool:
+	return mode in ["seated", "stood", "on_floor"] and _move_left < 0.0
+
+
+func _target_point() -> Vector3:
+	return _approach() if pose == "sit" else spot
 
 
 func _has_seat() -> bool:
@@ -183,12 +221,28 @@ func _seat_height() -> float:
 	return float(seat.get("height", 0.72))
 
 
-## On the seat at once, in the sit pose (a hall just loaded, a new day, a walk in that took too long).
-func place_seated() -> void:
-	_settle(false)
-	mode = "seated"
+## At its place at once, in its pose (a hall just loaded, a new day, a walk that took too long): on the seat; or on its
+## spot, facing its way, standing or sitting on the floor. Only a seated body holds a drink.
+func place_now() -> void:
+	_move_left = -1.0
+	_cheer_left = 0.0
 	velocity = Vector3.ZERO
-	_play("Sit_Chair_Idle")
+	if pose == "sit":
+		_settle(false)
+		mode = "seated"
+		_play("Sit_Chair_Idle")
+		return
+	set_drink("", "", {})
+	global_position = spot
+	rotation.y = facing
+	if model:
+		model.position.y = 0.0
+	if pose == "floor":
+		mode = "on_floor"
+		_play("Sit_Floor_Idle")
+	else:
+		mode = "stood"
+		_play("Idle")
 
 
 ## Onto the seat's root spot, facing the way the seat faces; the body lifted onto a seat higher than the sit clips' (a
@@ -214,7 +268,7 @@ func _settle(animate: bool) -> void:
 
 # --- In and out ---
 
-## A new hire comes in: from the porch through the door, then to the seat. Not seated after walk_in_timeout: placed.
+## A new hire comes in: from the porch through the door, then to its place. Not there after walk_in_timeout: placed.
 func walk_in() -> void:
 	global_position = porch
 	var d := _flat(door_inside - porch)
@@ -236,20 +290,93 @@ func leave_hall(delay: float, door_at: Vector3, porch_at: Vector3, timeout: floa
 	leave_wait = maxf(delay, 0.0)
 	_wait_left = leave_wait
 	_was_seated = mode in ["seated", "sitting"]
+	_was_floor = mode in ["on_floor", "floor_down"]
+	_move_left = -1.0
+	_cheer_left = 0.0
 	leaving = true
 	mode = "leaving"
 
 
 func _stand_up() -> void:
 	set_drink("", "", {})
-	if _was_seated and _play_once("Sit_Chair_StandUp"):
-		if model and model.position.y > 0.0:   # down off the stool while standing up
-			create_tween().tween_property(model, "position:y", 0.0, SIT_LIFT_SECONDS) \
-				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_clip_left = SIT_SECONDS
+	var clip := _get_up(_was_seated, _was_floor)
+	if clip > 0.0:
+		_clip_left = clip
 		mode = "standing"
 	else:
 		_to_door()
+
+
+## Gets up from a seat (down off a stool too) or from the floor: the clip's seconds, or 0 when there is nothing to get
+## up from (or no clip).
+func _get_up(from_seat: bool, from_floor: bool) -> float:
+	if from_seat and _play_once("Sit_Chair_StandUp"):
+		if model and model.position.y > 0.0:   # down off the stool while standing up
+			create_tween().tween_property(model, "position:y", 0.0, SIT_LIFT_SECONDS) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		return SIT_SECONDS
+	if from_floor and _play_once("Sit_Floor_StandUp"):
+		return _clip_seconds("Sit_Floor_StandUp")
+	return 0.0
+
+
+## A clip's length at the speed it plays at (1), a little over; 0 when the body has no such clip. A timer, never
+## animation_finished (the patrons' rule).
+func _clip_seconds(anim_name: String) -> float:
+	if _anim == null or not _anim.has_animation(anim_name):
+		return 0.0
+	return _anim.get_animation(anim_name).length + 0.05
+
+
+## Up for its new place: off the seat or the floor (its clip), then the walk.
+func _rise() -> void:
+	_move_left = -1.0
+	_cheer_left = 0.0
+	set_drink("", "", {})
+	var clip := _get_up(mode in ["seated", "sitting"], mode in ["on_floor", "floor_down"])
+	if clip > 0.0:
+		_clip_left = clip
+		mode = "rising"
+	else:
+		_walk_to_place()
+
+
+func _walk_to_place() -> void:
+	if model:
+		model.position.y = 0.0
+	mode = "to_place"
+	_phase_left = walk_in_timeout
+	_aim(_target_point())
+
+
+## There: it sits down on the seat; or steps onto the spot, turns its way, and stands or sits down on the floor.
+func _arrive() -> void:
+	velocity = Vector3.ZERO
+	if pose == "sit":
+		_sit_down()
+		return
+	create_tween().tween_property(self, "global_position", Vector3(spot.x, global_position.y, spot.z), 0.25)
+	create_tween().tween_property(self, "rotation:y", rotation.y + wrapf(facing - rotation.y, -PI, PI), 0.25)
+	var clip := _clip_seconds("Sit_Floor_Down") if pose == "floor" else 0.0
+	if clip > 0.0 and _play_once("Sit_Floor_Down"):
+		_clip_left = clip
+		mode = "floor_down"
+	elif pose == "floor":
+		mode = "on_floor"
+		_play("Sit_Floor_Idle")
+	else:
+		mode = "stood"
+		_play("Idle")
+
+
+## The good day's Cheer, once, seated (as a served patron cheers), then back to sitting. False when it isn't seated or
+## has no such clip.
+func cheer() -> bool:
+	if mode != "seated" or _move_left >= 0.0 or not _play_once("Cheer"):
+		return false
+	cheers += 1
+	_cheer_left = _clip_seconds("Cheer")
+	return true
 
 
 func _to_door() -> void:
@@ -263,30 +390,48 @@ func _to_door() -> void:
 func _physics_process(delta: float) -> void:
 	if fading:
 		return
+	if _move_left >= 0.0:
+		_move_left -= delta
+		if _move_left < 0.0:
+			_rise()
+	if _cheer_left > 0.0:
+		_cheer_left -= delta
+		if _cheer_left <= 0.0 and mode == "seated":
+			_play("Sit_Chair_Idle")
 	match mode:
 		"walking_in":
 			_phase_left -= delta
 			if global_position.distance_to(door_inside) <= GLIDE_ARRIVE:
-				mode = "to_seat"
-				_aim(_approach())
+				mode = "to_place"
+				_aim(_target_point())
 			elif _phase_left <= 0.0:
 				_late_in()
 			else:
 				_glide_toward(door_inside, delta)
-		"to_seat":
+		"to_place":
 			_phase_left -= delta
-			var d := _flat(_approach() - global_position).length()
+			var goal := _target_point()
+			var d := _flat(goal - global_position).length()
 			if d <= SEAT_ARRIVE or (_agent.is_navigation_finished() and d <= SEAT_NEAR):
-				_sit_down()
+				_arrive()
 			elif _phase_left <= 0.0:
 				_late_in()
 			else:
-				_step_toward(_approach(), delta)
+				_step_toward(goal, delta)
 		"sitting":
 			_clip_left -= delta
 			if _clip_left <= 0.0:
 				mode = "seated"
 				_play("Sit_Chair_Idle")
+		"floor_down":
+			_clip_left -= delta
+			if _clip_left <= 0.0:
+				mode = "on_floor"
+				_play("Sit_Floor_Idle")
+		"rising":
+			_clip_left -= delta
+			if _clip_left <= 0.0:
+				_walk_to_place()
 		"leaving":
 			_wait_left -= delta
 			if _wait_left <= 0.0:
@@ -321,8 +466,8 @@ func _sit_down() -> void:
 
 
 func _late_in() -> void:
-	print("[Hall] %s isn't seated after %.0f s: placed on the seat" % [name, walk_in_timeout])
-	place_seated()
+	print("[Hall] %s isn't at its place after %.0f s: placed there" % [name, walk_in_timeout])
+	place_now()
 
 
 # --- Told apart: the mark and the tint ---

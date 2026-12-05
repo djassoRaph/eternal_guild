@@ -419,6 +419,7 @@ func _initialize() -> void:
 	test_tarot_triggers()   # Story 17.2: the two cards that unlock in play
 	await test_card_reveal()   # Story 17.3: the reveal overlay and NotificationManager's queue
 	await test_hall_presence()   # Story 28.1: the hired sit in the hall
+	await test_hall_minds()   # Story 28.2: they are somebody
 
 	_finish()
 
@@ -10961,7 +10962,8 @@ func _check_t29_hire(gm, ab, eb, capture: Node) -> void:
 	check(ok and gm.gold == 80 and gold_spy == [80], "hired: the gold drops by exactly the cost (100 -> 80) with one EconomyBus.gold_changed(80) %s" % [gold_spy])
 	check(gm.adventurers.size() == 1 and hired.get("status") == S.READY and hired.get("personality") == "brave" and int(hired.get("hire_day", -1)) == 6,
 		"on the roster READY, the trait kept (brave), hire day 6")
-	check(not ["hiring_cost", "background", "availability"].any(func(k): return hired.has(k)), "hiring_cost, background and availability are dropped")
+	check(not ["hiring_cost", "availability"].any(func(k): return hired.has(k)) and hired.get("background") == "Village hero",
+		"hiring_cost and availability are dropped; the background stays (Story 28.2)")
 	check(gm.daily_recruits.size() == 1 and int(gm.daily_recruits[0].id) == 7002 and gm.hired_tarot_cards == ["wands_01_ace"] and gm.adventurers_hired_this_run == 1,
 		"out of the pool, the card never offered again this run, the run's hire counted")
 	check(roster_spy[0] == 1 and hired_spy.size() == 1 and is_same(hired_spy[0], hired),
@@ -27767,3 +27769,1466 @@ func _check_t79_sources() -> void:
 		"the body holds the record's id and nothing else of it: it reads no roster, writes to no record, joins none of the visitors' groups")
 	var tavern := FileAccess.get_file_as_string(MAIN_TAVERN_SCRIPT_PATH)
 	check(tavern.contains("res://scripts/game/hall_presence.gd") and tavern.contains("HallPresence"), "main_tavern.gd adds the hall's presence, beside the Bard")
+
+
+# --- Test 80 (Story 28.2): they are somebody ---
+const T80_RULES := "res://scripts/game/hall_minds_rules.gd"
+const T80_MINDS := "res://scripts/game/hall_minds.gd"
+const T80_QUIRKS := "res://data/characters/quirks.json"
+const T80_CONCERNS := "res://data/characters/concerns.json"
+const T80_BUS := "res://scripts/buses/AdventurerBus.gd"
+const T80_DECK := "res://data/config/tarot_deck.json"
+const T80_DIR := "user://failsafe_t80"
+const T80_QUIRK_IDS := ["coins", "candle", "second_cup", "plate", "key", "bottle", "card", "log", "door_at_dusk", "board_first", "hourglass", "floor"]
+const T80_MAJORS := {"wands": [4, 8, 10, 14, 16, 19, 20], "cups": [2, 7, 12, 13, 18], "swords": [0, 1, 6, 11, 17], "pentacles": [3, 5, 9, 15, 21]}
+const T80_PHASES := ["morning", "day", "dusk", "evening", "late_night"]
+const T80_MISSION := {"name": "T80 Mill Road", "duration_days": 1, "reward_range": [5, 5], "danger": 1, "success_factors": ["strength"],
+	"category": "combat", "place": "Mill Road", "id": "t80_job"}
+
+
+func test_hall_minds() -> void:
+	print("[Test 80] They are somebody (Story 28.2)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ab = root.get_node_or_null("AdventurerBus")
+	var gb = root.get_node_or_null("GameBus")
+	var ss = root.get_node_or_null("SaveSystem")
+	if not ResourceLoader.exists(T80_RULES) or not FileAccess.file_exists(T80_QUIRKS) or not FileAccess.file_exists(T80_CONCERNS):
+		check(false, "the rules and their two files: %s, %s, %s" % [T80_RULES, T80_QUIRKS, T80_CONCERNS])
+		print("")
+		return
+	var R = load(T80_RULES)
+	var cfg: Dictionary = R.checked_concerns(_read_json(T80_CONCERNS), [])
+	var rows: Array = R.checked_quirks(_read_json(T80_QUIRKS), [])
+	_check_t80_data(R)
+	_check_t80_quirks(R, rows)
+	_check_t80_suits(R, cfg)
+	_check_t80_ties(R, cfg)
+	_check_t80_candidates(R, cfg)
+	_check_t80_settle(R, cfg)
+	_check_t80_places(R, cfg, rows)
+	_check_t80_borrow(R)
+	_check_t80_memories(R)
+	_check_t80_empty_and_cleaning(R, cfg)
+	if gm == null or wm == null or dm == null or ab == null or gb == null or ss == null or not ResourceLoader.exists(T80_MINDS) or not gm.has_method("hall_minds") \
+			or not ab.has_signal("adventurer_recovered") or not ab.has_signal("party_returned_well"):
+		check(false, "HallMinds (%s), GameManager.hall_minds and AdventurerBus's two signals" % T80_MINDS)
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T80_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T80_DIR + "/codex.dat"
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": []}
+	DirAccess.make_dir_recursive_absolute(T80_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	var minds = gm.hall_minds()
+	var kept: Dictionary = minds.get_save_data()
+	var kept_roll = minds.roll
+	var kept_gm := {"evening": (gm.hall_evening as Dictionary).duplicate(), "minutes": gm.day_clock_minutes}
+	seed(2802)
+
+	_check_t80_hire(gm, minds)
+	_check_t80_jobs(gm, minds, R)
+	_check_t80_signals(gm, ab, minds)
+	_check_t80_morning(gm, gb, minds)
+	_check_t80_saves(gm, gb, minds)
+	await _check_t80_hall(gm, minds)
+	await _check_t80_things(gm, minds)
+	_check_t80_sources()
+
+	minds.roll = kept_roll
+	gm.hall_evening = kept_gm.evening
+	gm.day_clock_minutes = kept_gm.minutes
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	minds.events = kept.get("events", [])
+	minds.next_event_id = int(kept.get("next_event_id", 1))
+	minds.spent_quirks = kept.get("spent_quirks", [])
+	minds.empty_seats = kept.get("empty_seats", [])
+	minds.settled_day = int(kept.get("settled_day", 0))
+	minds.know_roster()
+	capture.free()
+	check(not FileAccess.file_exists(T80_DIR + "/eternal_guild_save.json"), "Test 80 wrote no save")
+	for f in [T80_DIR + "/codex.dat", T80_DIR + "/codex.dat.tmp", T80_DIR + "/codex.dat.prev"]:   # the deaths' codex, a redirected copy
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	DirAccess.remove_absolute(T80_DIR)
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 80 never touched the real save or codex")
+	print("")
+
+
+## A roster record as the rules read one (status: 0 READY, 1 ON_MISSION, 2 RESTING, 3 WOUNDED). Hired on day 20, so no
+## fixture's death (days 3 to 12) ties to it by the day or the roof unless the fixture says so.
+static func _t80_rec(id: int, trait_key: String, card: String, extra: Dictionary = {}) -> Dictionary:
+	var r := {"id": id, "name": "T80 %d" % id, "class": "Fighter", "personality": trait_key, "status": 0, "tarot_card": card, "hire_day": 20,
+		"quirk": "", "memories": [], "concern": {}}
+	r.merge(extra, true)
+	return r
+
+
+static func _t80_event(id: int, day: int, kind: String, adv: int, extra: Dictionary = {}) -> Dictionary:
+	var e := {"id": id, "day": day, "kind": kind, "adv_id": adv, "name": "T80 %d" % adv, "class": "Fighter", "with": [], "job": "", "place": "", "seat": ""}
+	e.merge(extra, true)
+	return e
+
+
+static func _t80_concern(kind: String, about: int, since: int, until: int, seat: String = "") -> Dictionary:
+	return {"kind": kind, "about": about, "since": since, "until": until, "seat": seat}
+
+
+static func _t80_major_suit(n: int) -> String:
+	for s in T80_MAJORS:
+		if n in T80_MAJORS[s]:
+			return s
+	return ""
+
+
+## Whether everything `m` says is in one of `events`: its day, job and place, each name in `with`, and who it is about.
+static func _t80_true(m: Dictionary, events: Array, names: Dictionary) -> bool:
+	var from := {"hired": ["hired"], "well": ["well"], "failed": ["failed"], "hurt": ["well", "failed"], "listened": ["listened"], "lost": ["died"]}
+	if m.get("kind") == "recovered":
+		return str(m.get("job", "")) == "" and str(m.get("place", "")) == "" and (m.get("with", []) as Array).is_empty() and str(m.get("about", "")) == ""
+	for e in events:
+		if not (e.kind in from.get(m.get("kind"), [])) or int(e.day) != int(m.day) or str(e.job) != str(m.job) or str(e.place) != str(m.place):
+			continue
+		var people: Array = ([e.adv_id] + (e.with as Array)).map(func(i): return str(names.get(i, "?")))
+		if (m.with as Array).all(func(n): return people.has(n)) and (str(m.about) == "" or str(m.about) == str(e.name)):
+			return true
+	return false
+
+
+## Every script under `dir`.
+static func _t80_scripts(dir: String) -> Array:
+	var out := []
+	var d := DirAccess.open(dir)
+	if d == null:
+		return out
+	for sub in d.get_directories():
+		out.append_array(_t80_scripts(dir.path_join(sub)))
+	for f in d.get_files():
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	return out
+
+
+## AC 2, 5: the two files, and what a bad one becomes.
+func _check_t80_data(R) -> void:
+	var w_file: Array = []
+	var from_file: Dictionary = R.checked_concerns(_read_json(T80_CONCERNS), w_file)
+	var w_none: Array = []
+	var built_in: Dictionary = R.checked_concerns({}, w_none)
+	var w_junk: Array = []
+	var from_junk: Dictionary = R.checked_concerns("x", w_junk)
+	check(w_file.is_empty() and from_file == built_in and from_file.majors == T80_MAJORS and float(from_file.someone_died.weight) == 2.0
+		and int(from_file.per_event) == 2 and (from_file.places.board as Array).size() == 2 and (from_file.places.door as Array).size() == 2
+		and (from_file.places.fire as Array).size() == 1 and (from_file.places.pillar as Array).size() == 1,
+		"concerns.json reads clean and says what the built-in copy says: the weights, the 22 Majors' suits, the standing places (%s)" % [w_file])
+	check(w_none.size() == 1 and w_junk.size() == 1 and from_junk == built_in,
+		"checked_concerns: an empty or broken file takes the built-in numbers, with one warning a file (%s)" % [w_none + w_junk])
+	var w_bad: Array = []
+	var bad: Dictionary = R.checked_concerns({"nothing_below": "x", "beats_by": 0.5, "per_event": 0,
+		"new_here": {"weight": -1, "days": 0, "within_days": 2.5}, "good_day": 7,
+		"someone_died": {"weight": 2.0, "days": 4, "within_days": 4, "empty_days": 3, "ties": {"out_together": "a"}, "one_roof_days": 2},
+		"kept_waiting": {"weight": 3.0, "days": 5, "after_days": 6},
+		"traits": {"Brave": {"kept_waiting": 2.0, "someone_died": "x"}}, "majors": {"wands": [1]},
+		"places": {"board": [[1, 2]], "door": [[1.0, 0.0, 2.0, 90.0]]}}, w_bad)
+	check(bad.nothing_below == built_in.nothing_below and bad.beats_by == built_in.beats_by and bad.per_event == built_in.per_event
+		and bad.new_here == built_in.new_here and bad.good_day == built_in.good_day and bad.someone_died == built_in.someone_died
+		and bad.kept_waiting == {"weight": 3.0, "days": 5, "after_days": 6} and bad.traits == {"brave": {"kept_waiting": 2.0}}
+		and bad.majors == built_in.majors and bad.places.board == built_in.places.board and bad.places.door == [[1.0, 0.0, 2.0, 90.0]]
+		and bad.places.fire == built_in.places.fire and w_bad.size() == 1,
+		"checked_concerns: each bad or missing number takes the built-in one and a good one is kept; a trait's name is read without case; one warning for the file (%s)" % [w_bad])
+	var qw: Array = []
+	var rows: Array = R.checked_quirks(_read_json(T80_QUIRKS), qw)
+	var things: Array = rows.filter(func(r): return r.kind == "thing")
+	var habits: Array = rows.filter(func(r): return r.kind == "place")
+	check(qw.is_empty() and rows.map(func(r): return r.id) == T80_QUIRK_IDS and things.size() == 8 and habits.size() == 4,
+		"quirks.json reads clean: twelve quirks, eight things and four habits of place and hour (%s)" % [qw])
+	var lost: Array = things.filter(func(r): return (str(r.prop) != "card_back" and not ResourceLoader.exists(str(r.prop))) or (str(r.texture) != "" and not ResourceLoader.exists(str(r.texture)))).map(func(r): return r.id)
+	check(lost.is_empty() and things.any(func(r): return str(r.prop) == "card_back"),
+		"every quirk's thing is a prop the game has, and its texture too when it names one (the card's back is drawn by the hall) (%s)" % [lost])
+	var w_rows: Array = []
+	var some: Array = R.checked_quirks({"quirks": [{"id": "a", "kind": "thing", "prop": "res://x.obj"}, "junk", {"id": "", "kind": "thing", "prop": "p"},
+		{"id": "a", "kind": "thing", "prop": "p"}, {"id": "b", "kind": "song"}, {"id": "c", "kind": "thing"},
+		{"id": "d", "kind": "place", "place": "roof", "phases": ["dusk"]}, {"id": "e", "kind": "place", "place": "door"},
+		{"id": "f", "kind": "place", "place": "door", "phases": ["dusk"]}, {"id": "g", "kind": "thing", "prop": "p", "from": "noon"},
+		{"id": "h", "kind": "thing", "prop": "p", "texture": 5}]}, w_rows)
+	check(some.map(func(r): return r.id) == ["a", "f"] and w_rows.size() == 9,
+		"checked_quirks: a broken row is dropped with one warning, the good ones stay (%d warnings)" % w_rows.size())
+	var w_gone: Array = []
+	var w_odd: Array = []
+	check((R.checked_quirks(null, w_gone) as Array).is_empty() and w_gone.size() == 1 and (R.checked_quirks({"quirks": "x"}, w_odd) as Array).is_empty() and w_odd.size() == 1,
+		"checked_quirks: a missing or broken file gives nobody a quirk, with one warning")
+
+
+## AC 2: never two with one quirk, never a dead one's again, a dismissed one's is free, the thirteenth has none.
+func _check_t80_quirks(R, rows: Array) -> void:
+	var roster := []
+	var given := []
+	for i in 12:
+		var free: Array = R.free_quirks(rows, roster, [])
+		var q: String = str(free[(i * 5) % free.size()]) if not free.is_empty() else ""
+		given.append(q)
+		roster.append(_t80_rec(i + 1, "brave", "", {"quirk": q}))
+	var distinct := {}
+	for q in given:
+		distinct[q] = true
+	check(distinct.size() == 12 and not distinct.has("") and (R.free_quirks(rows, roster, []) as Array).is_empty(),
+		"free_quirks: twelve people, twelve quirks; none is left for a thirteenth (%s)" % [given])
+	var dead: Dictionary = roster.pop_at(0)
+	var gone: Dictionary = roster.pop_at(3)
+	roster.append("junk")
+	roster.append({"id": 99, "quirk": 7})
+	check(R.free_quirks(rows, roster, [str(dead.quirk)]) == [str(gone.quirk)] and (R.free_quirks(rows, roster, []) as Array).size() == 2,
+		"free_quirks: a dead one's quirk never comes back in the run; a dismissed one's is free again (%s)" % [R.free_quirks(rows, roster, [str(dead.quirk)])])
+
+
+## AC 7: a card's suit; the 22 Majors by their element.
+func _check_t80_suits(R, cfg: Dictionary) -> void:
+	var wrong := []
+	var seen := {}
+	for suit in T80_MAJORS:
+		for n in T80_MAJORS[suit]:
+			seen[n] = true
+			if R.suit_of("major_%02d_x" % n, cfg.majors) != suit:
+				wrong.append(n)
+	check(wrong.is_empty() and seen.size() == 22, "suit_of: each of the 22 Majors takes its element's suit (%s)" % [wrong])
+	check(R.suit_of("wands_01_ace", cfg.majors) == "wands" and R.suit_of("cups_14_king", cfg.majors) == "cups" and R.suit_of("swords_09_nine", cfg.majors) == "swords"
+		and R.suit_of("pentacles_03_three", cfg.majors) == "pentacles" and R.suit_of("", cfg.majors) == "swords" and R.suit_of(null, cfg.majors) == "swords"
+		and R.suit_of("major_99_x", cfg.majors) == "swords" and R.suit_of(7, cfg.majors) == "swords",
+		"suit_of: a Minor card's own suit; no card, or one nobody knows: Swords")
+	var deck = _read_json(T80_DECK)
+	var cards: Array = deck.get("cards", []) if deck is Dictionary else []
+	var off := []
+	for c in cards:
+		var s: String = R.suit_of(c.get("id"), cfg.majors)
+		if (c.get("arcana") == "minor" and s != str(c.get("suit"))) or (c.get("arcana") == "major" and s != _t80_major_suit(int(c.get("number", -1)))):
+			off.append(c.get("id"))
+	check(cards.size() == 78 and off.is_empty(), "suit_of: right for each of the deck's 78 cards, by its id (%s)" % [off])
+
+
+## AC 5 (SO-4): who feels a death, and how much.
+func _check_t80_ties(R, cfg: Dictionary) -> void:
+	var died := _t80_event(10, 5, "died", 9, {"class": "Mage", "with": [2], "seat": "A/SeatPoint", "seat_at": [0.0, 0.0], "hire_day": 3})
+	var stranger := _t80_rec(1, "brave", "", {"hire_day": 4})
+	var with_them := _t80_rec(2, "brave", "", {"hire_day": 4})
+	var once_out := _t80_rec(3, "brave", "", {"hire_day": 4, "memories": [{"day": 4, "kind": "well", "job": "x", "place": "", "with": ["T80 9"], "about": ""}]})
+	var next_seat := _t80_rec(4, "brave", "", {"hire_day": 4, "seat_at": [1.5, 1.0]})
+	var too_far := _t80_rec(5, "brave", "", {"hire_day": 4, "seat_at": [2.0, 0.5]})
+	var same_day := _t80_rec(6, "brave", "", {"hire_day": 3})
+	var same_class := _t80_rec(7, "brave", "", {"hire_day": 4, "class": "mage"})
+	var one_roof := _t80_rec(8, "brave", "", {"hire_day": 1})
+	var several := _t80_rec(11, "brave", "", {"hire_day": 1, "class": "Mage", "seat_at": [0.5, 0.0]})
+	var ties: Array = [stranger, with_them, once_out, next_seat, too_far, same_day, same_class, one_roof, several].map(func(r): return R.tie(r, died, cfg))
+	check(ties == [0.0, 1.0, 1.0, 0.7, 0.0, 0.6, 0.5, 0.4, 0.7],
+		"tie: out together 1.0 (that job, or one a memory holds), a seat within 2 m 0.7, hired the same day 0.6, the same class 0.5, two days under one roof 0.4; the strongest counts; none: 0 (%s)" % [ties])
+	var themself := _t80_rec(9, "brave", "")
+	var junk_seat := [_t80_rec(12, "brave", "", {"seat_at": "x"}), _t80_rec(13, "brave", "", {"seat_at": [1.0]}), _t80_rec(14, "brave", "", {"seat_at": [NAN, 0.0]})]
+	var no_spot := _t80_event(11, 5, "died", 9, {"class": "Mage", "hire_day": 3})
+	check(R.tie(themself, died, cfg) == 0.0 and R.tie(with_them, _t80_event(12, 5, "left", 9, {"with": [2]}), cfg) == 0.0
+		and junk_seat.all(func(r): return R.tie(r, died, cfg) == 0.0) and R.tie(next_seat, no_spot, cfg) == 0.0,
+		"tie: nobody is tied to their own death, nor to an event that is no death; a seat with no place on the floor is nobody's neighbour")
+
+
+## AC 5: each candidate, its edge days and the trait's number.
+func _check_t80_candidates(R, cfg: Dictionary) -> void:
+	var kinds := func(list: Array) -> Array: return list.map(func(c): return [c.kind, c.about, snappedf(float(c.weight), 0.001)])
+	var none := func(rec: Dictionary, events: Array, day: int, with_cfg: Dictionary = cfg) -> bool: return (R.candidates(rec, events, day, with_cfg) as Array).is_empty()
+	# new here
+	var hired := [_t80_event(1, 5, "hired", 1)]
+	var newcomer := _t80_rec(1, "brave", "", {"hire_day": 5})
+	var old_hand := _t80_rec(1, "experienced", "", {"hire_day": 5})
+	check(kinds.call(R.candidates(newcomer, hired, 5, cfg)) == [["new_here", 1, 1.0]] and kinds.call(R.candidates(newcomer, hired, 7, cfg)) == [["new_here", 1, 1.0]]
+		and none.call(newcomer, hired, 8) and none.call(newcomer, hired, 4) and kinds.call(R.candidates(old_hand, hired, 5, cfg)) == [["new_here", 1, 0.6]]
+		and none.call(_t80_rec(2, "brave", ""), hired, 5),
+		"new here: for three days from the hire, about one's own hire; an Experienced one feels it least (0.6, still something)")
+	# good day
+	var well := [_t80_event(2, 6, "well", 1, {"job": "x"})]
+	check(kinds.call(R.candidates(_t80_rec(1, "brave", "", {"status": 2}), well, 6, cfg)) == [["good_day", 2, 1.0]] and none.call(_t80_rec(1, "brave", "", {"status": 2}), well, 7)
+		and kinds.call(R.candidates(_t80_rec(1, "lucky", "", {"status": 2}), well, 6, cfg)) == [["good_day", 2, 1.3]]
+		and kinds.call(R.candidates(_t80_rec(1, "reckless", "", {"status": 2}), well, 6, cfg)) == [["good_day", 2, 0.8]]
+		and none.call(_t80_rec(1, "brave", "", {"status": 3}), well, 6) and none.call(_t80_rec(2, "brave", "", {"status": 2}), well, 6),
+		"good day: the morning one came back well, whole (a wound is no good day); Lucky 1.3, Reckless 0.8; nobody else's")
+	# someone died
+	var died := [_t80_event(3, 5, "died", 9, {"class": "Mage", "hire_day": 1})]
+	var kin := _t80_rec(1, "brave", "", {"class": "Mage"})   # the same class 0.5 x 2.0 x Brave 1.2
+	var mean := _t80_rec(2, "greedy", "", {"hire_day": 2})     # one roof 0.4 x 2.0 x Greedy 0.8
+	var days_felt: Array = range(4, 11).filter(func(d): return not none.call(kin, died, d))
+	var tight: Dictionary = cfg.duplicate(true)
+	tight["nothing_below"] = 0.7
+	check(days_felt == [5, 6, 7, 8] and kinds.call(R.candidates(kin, died, 5, cfg)) == [["someone_died", 3, 1.2]]
+		and kinds.call(R.candidates(mean, died, 5, cfg)) == [["someone_died", 3, 0.64]] and none.call(mean, died, 5, tight) and none.call(_t80_rec(4, "brave", ""), died, 5),
+		"someone died: for four days, its weight times the strongest tie times the trait; no tie, or a weight below 'nothing much': not a candidate (%s)" % [days_felt])
+	# kept waiting
+	var sent := [_t80_event(4, 4, "sent", 2)]
+	var waiting := _t80_rec(1, "experienced", "", {"ready_since": 2})
+	check(none.call(waiting, sent, 5) and kinds.call(R.candidates(waiting, sent, 6, cfg)) == [["kept_waiting", 2, 1.2]]
+		and kinds.call(R.candidates(_t80_rec(1, "reckless", "", {"ready_since": 2}), sent, 6, cfg)) == [["kept_waiting", 2, 2.04]]
+		and kinds.call(R.candidates(_t80_rec(1, "lucky", "", {"ready_since": 2}), sent, 6, cfg)) == [["kept_waiting", 2, 0.84]]
+		and none.call(waiting, [_t80_event(4, 4, "sent", 1)], 6) and none.call(waiting, [_t80_event(4, 1, "sent", 2)], 6)
+		and none.call(_t80_rec(1, "experienced", "", {"ready_since": 2, "status": 2}), sent, 6) and none.call(_t80_rec(1, "experienced", ""), sent, 6),
+		"kept waiting: READY for four days while somebody else was sent; Reckless 1.7, Lucky 0.7; not when only they went, nobody went since, they rest, or no day is known")
+	var waited := [{"kind": "kept_waiting", "about": 2}]
+	check(none.call(_t80_rec(1, "experienced", "", {"ready_since": 2, "concern_before": waited}), sent, 6)
+		and kinds.call(R.candidates(_t80_rec(1, "experienced", "", {"ready_since": 3, "concern_before": waited}), sent, 7, cfg)) == [["kept_waiting", 3, 1.2]],
+		"kept waiting is about the day the wait began: over once for that wait, there again for a later one")
+	# what one has, or had, doesn't come back; the strongest first
+	var had := _t80_rec(1, "brave", "", {"hire_day": 5, "concern_before": [{"kind": "new_here", "about": 1}]})
+	var has := _t80_rec(1, "brave", "", {"hire_day": 5, "concern": _t80_concern("new_here", 1, 5, 7)})
+	var all_three := [_t80_event(1, 5, "hired", 1), _t80_event(2, 6, "well", 1), _t80_event(3, 6, "died", 9, {"with": [1]})]
+	var busy: Array = R.candidates(_t80_rec(1, "experienced", "", {"status": 2}), all_three, 6, cfg)
+	check(none.call(had, hired, 6) and none.call(has, hired, 7) and kinds.call(busy) == [["someone_died", 3, 2.6], ["good_day", 2, 1.0], ["new_here", 1, 0.6]]
+		and busy.size() == 3 and int(busy[0].days) == 4 and int(busy[1].days) == 2 and int(busy[2].days) == 2,
+		"candidates: what one has, or just had, about the same thing isn't offered again; the strongest first, each with its days (%s)" % [kinds.call(busy)])
+
+
+## AC 5, 6: the morning's choice.
+func _check_t80_settle(R, cfg: Dictionary) -> void:
+	# one hire; who is out isn't asked
+	var hired := [_t80_event(1, 5, "hired", 1)]
+	var roster := [_t80_rec(1, "brave", "", {"hire_day": 5}), _t80_rec(2, "brave", ""), _t80_rec(3, "brave", "", {"status": 3}), _t80_rec(4, "brave", "", {"status": 1}), "junk"]
+	var first: Dictionary = R.settle(roster, hired, 5, cfg)
+	var was_new := _t80_rec(1, "brave", "", {"hire_day": 5, "concern": _t80_concern("new_here", 1, 5, 7)})
+	check(first == {1: _t80_concern("new_here", 1, 5, 7), 2: {}, 3: {}} and R.settle([was_new], hired, 6, cfg) == {1: was_new.concern} and R.settle([was_new], hired, 7, cfg) == {1: {}},
+		"settle: everybody in the hall gets a concern or nothing much; the strongest wins and lasts its days, then is over for good; who is out isn't asked (%s)" % [first])
+	# two a event, and who is third
+	var died := [_t80_event(10, 5, "died", 9, {"class": "Mage", "with": [2], "hire_day": 1})]
+	var a := _t80_rec(1, "lucky", "", {"class": "Mage"})   # the same class: 1.0
+	var b := _t80_rec(2, "lucky", "")                      # out together: 2.0
+	var c := _t80_rec(3, "lucky", "", {"class": "Mage"})   # the same class: 1.0
+	var d := _t80_rec(4, "brave", "", {"class": "Mage"})   # the same class, Brave: 1.2
+	var died_c := _t80_concern("someone_died", 10, 5, 9)
+	var three: Dictionary = R.settle([c, b, a], died, 5, cfg)
+	var four: Dictionary = R.settle([a, b, c, d], died, 5, cfg)
+	check(three == {1: died_c, 2: died_c, 3: {}} and four == {1: {}, 2: died_c, 3: {}, 4: died_c},
+		"settle: two people at most hold a concern about one event: the strongest two, a tie going to the lower id; the third has nothing much (%s)" % [four])
+	a["concern"] = died_c.duplicate()
+	b["status"] = 1
+	var later: Dictionary = R.settle([a, b, c], died, 6, cfg)
+	check(later == {1: died_c, 3: _t80_concern("someone_died", 10, 6, 10)},
+		"settle: when one of the two is sent out, the third may take it the next morning; the one who has it keeps it as it was (%s)" % [later])
+	var both := [_t80_event(10, 5, "died", 9, {"class": "Mage", "with": [1, 2], "hire_day": 1}), _t80_event(20, 5, "hired", 3)]
+	var falls: Dictionary = R.settle([_t80_rec(1, "lucky", ""), _t80_rec(2, "lucky", ""), _t80_rec(3, "lucky", "", {"class": "Mage", "hire_day": 5})], both, 5, cfg)
+	check(falls == {1: died_c, 2: died_c, 3: _t80_concern("new_here", 20, 5, 7)}, "settle: who finds an event taken has their next strongest instead (%s)" % [falls])
+	# a running one is kept, beaten by a fifth, and ends at its day
+	var well := [_t80_event(10, 5, "died", 9, {"class": "Mage", "hire_day": 1}), _t80_event(11, 6, "well", 1)]
+	var steady := _t80_rec(1, "brave", "", {"class": "Mage", "status": 2, "concern": died_c.duplicate()})   # running 1.2; a good day 1.0
+	var glad := _t80_rec(1, "lucky", "", {"class": "Mage", "status": 2, "concern": died_c.duplicate()})     # running 1.0; a good day 1.3
+	check(R.settle([steady], well, 6, cfg) == {1: died_c} and R.settle([glad], well, 6, cfg) == {1: _t80_concern("good_day", 11, 6, 8)}
+		and R.settle([steady], well, 8, cfg) == {1: died_c} and R.settle([steady], well, 9, cfg) == {1: {}},
+		"settle: a running concern stays unless a new one beats it by a fifth; at its day it is over (%s)" % [R.settle([glad], well, 6, cfg)])
+	# two new here and two kept waiting at a time
+	var hires := [_t80_event(1, 5, "hired", 1), _t80_event(2, 5, "hired", 2), _t80_event(3, 5, "hired", 3)]
+	var new_three: Dictionary = R.settle([_t80_rec(3, "brave", ""), _t80_rec(1, "brave", ""), _t80_rec(2, "brave", "")], hires, 5, cfg)
+	var sent := [_t80_event(4, 3, "sent", 9)]
+	var wait_three: Dictionary = R.settle([_t80_rec(1, "experienced", "", {"ready_since": 1}), _t80_rec(2, "experienced", "", {"ready_since": 1}),
+		_t80_rec(3, "reckless", "", {"ready_since": 1})], sent, 5, cfg)
+	check(new_three == {1: _t80_concern("new_here", 1, 5, 7), 2: _t80_concern("new_here", 2, 5, 7), 3: {}}
+		and wait_three == {1: _t80_concern("kept_waiting", 1, 5, 8), 2: {}, 3: _t80_concern("kept_waiting", 1, 5, 8)},
+		"settle: two new here and two kept waiting at a time (the strongest, then the lower id) (%s)" % [wait_three])
+	# a party's good day is one event; no dice: the same whatever the order; a second morning changes nothing
+	var party := [_t80_event(21, 6, "well", 1, {"with": [2, 3], "job": "j"}), _t80_event(22, 6, "well", 2, {"with": [1, 3], "job": "j"}),
+		_t80_event(23, 6, "well", 3, {"with": [1, 2], "job": "j"})]
+	var p := [_t80_rec(1, "brave", "", {"status": 2}), _t80_rec(2, "brave", "", {"status": 2}), _t80_rec(3, "brave", "", {"status": 2})]
+	var glad3: Dictionary = R.settle(p, party, 6, cfg)
+	var reversed: Dictionary = R.settle([p[2], p[1], p[0]], party, 6, cfg)
+	for r in p:
+		r["concern"] = glad3.get(int(r.id), {})
+	var second: Dictionary = R.settle(p, party, 6, cfg)
+	check(glad3 == {1: _t80_concern("good_day", 21, 6, 8), 2: _t80_concern("good_day", 22, 6, 8), 3: {}} and reversed == glad3 and second == glad3,
+		"settle: a party that came back well is one event (two of the three); no dice: the same whatever the roster's order, and a second morning changes nothing (%s)" % [glad3])
+
+
+## AC 7: where each one is, by concern, suit and hour.
+func _check_t80_places(R, cfg: Dictionary, rows: Array) -> void:
+	var by_id := {}
+	for r in rows:
+		by_id[r.id] = r
+	var at := func(rec: Dictionary, phase: String, minutes: float = 600.0) -> Array:
+		var p: Dictionary = R.place(rec, phase, minutes, cfg, by_id.get(str(rec.get("quirk", "")), {}))
+		return [p.at, p.pose]
+	var row := func(rec: Dictionary) -> Array: return T80_PHASES.map(func(ph): return at.call(rec, ph))
+	var seat := ["seat", "sit"]
+	var newcomer := _t80_rec(1, "brave", "wands_01_ace", {"concern": _t80_concern("new_here", 1, 5, 7)})
+	var glad := _t80_rec(1, "brave", "wands_01_ace", {"concern": _t80_concern("good_day", 4, 5, 7)})
+	var waiting := _t80_rec(1, "brave", "wands_01_ace", {"concern": _t80_concern("kept_waiting", 0, 5, 8)})
+	check(row.call(newcomer) == [["door", "stand"], ["door", "stand"], seat, seat, seat]
+		and row.call(glad) == [seat, seat, ["chair", "sit"], ["chair", "sit"], ["chair", "sit"]]
+		and row.call(waiting) == [["board", "stand"], ["board", "stand"], seat, seat, seat]
+		and row.call(_t80_rec(1, "brave", "wands_01_ace")) == [seat, seat, seat, seat, seat],
+		"place: new here stands inside the door by day and sits alone from dusk; a good day sits by somebody from dusk; kept waiting stands at the board by day; nothing much: their own seat")
+	var mourner := func(card: String) -> Dictionary: return _t80_rec(1, "brave", card, {"concern": _t80_concern("someone_died", 10, 5, 9)})
+	var all_day := func(card: String, want: Array) -> bool: return (row.call(mourner.call(card)) as Array).all(func(x): return x == want)
+	var wants := func(card: String) -> String: return str(R.place(mourner.call(card), "day", 600.0, cfg, {}).want)
+	check(all_day.call("wands_05_five", ["board", "stand"]) and all_day.call("major_08_strength", ["board", "stand"])
+		and all_day.call("cups_02_two", ["chair", "sit"]) and wants.call("cups_02_two") == "near_empty" and wants.call("major_13_death") == "near_empty"
+		and all_day.call("swords_03_three", ["chair", "sit"]) and wants.call("swords_03_three") == "far_empty" and wants.call("") == "far_empty"
+		and all_day.call("pentacles_01_ace", ["fire", "floor"]) and all_day.call("major_09_the_hermit", ["fire", "floor"]),
+		"place: a death, by suit, all day: Wands at the board, Cups a chair by the empty one, Swords a chair far from it, Pentacles on the floor by the fire; a Major by its element, no card as Swords")
+	var chosen: Dictionary = R.place(_t80_rec(1, "brave", "cups_02_two", {"concern": _t80_concern("someone_died", 10, 5, 9, "B/SeatPoint")}), "day", 600.0, cfg, {})
+	var cheer_at: Dictionary = R.place(glad, "dusk", 1030.0, cfg, {})
+	var minutes: Array = range(1, 9).map(func(i): return int(R.cheer_minute(i)))
+	var distinct := {}
+	for m in minutes:
+		distinct[m] = true
+	check(chosen.seat == "B/SeatPoint" and int(chosen.about) == 10 and int(cheer_at.cheer) == minutes[0] and int(R.place(glad, "day", 600.0, cfg, {}).cheer) == -1
+		and minutes.all(func(m): return m >= 1080 and m < 1260) and distinct.size() >= 6 and int(R.cheer_minute(3)) == minutes[2],
+		"place: a borrowed chair, once written, is the one; a good day cheers once at its own minute between 18:00 and 21:00, the same each time (%s)" % [minutes])
+	# the quirk: a thing whenever they sit in their own seat, from its hour; a habit of place at its hour, when nothing is on their mind
+	var thing := func(quirk: String, phase: String, concern: Dictionary = {}) -> String:
+		return str(R.place(_t80_rec(1, "brave", "", {"quirk": quirk, "concern": concern}), phase, 600.0, cfg, by_id.get(quirk, {})).thing)
+	var shown := func(quirk: String) -> Array: return T80_PHASES.map(func(ph): return thing.call(quirk, ph))
+	check(shown.call("coins") == ["coins", "coins", "coins", "coins", "coins"] and shown.call("candle") == ["", "", "candle", "candle", "candle"]
+		and shown.call("plate") == ["", "", "", "plate", "plate"] and shown.call("log") == ["", "", "", "log", "log"] and shown.call("second_cup")[0] == "second_cup"
+		and thing.call("coins", "dusk", _t80_concern("new_here", 1, 5, 7)) == "coins" and thing.call("coins", "day", _t80_concern("new_here", 1, 5, 7)) == ""
+		and thing.call("door_at_dusk", "day") == "" and thing.call("nope", "day") == "",
+		"place: a quirk's thing is out whenever they sit in their own seat, from its hour (the candle at dusk, the plate and the log in the evening); never when they are elsewhere")
+	var habit := func(quirk: String, phase: String, mins: float, concern: Dictionary = {}) -> Array:
+		var p: Dictionary = R.place(_t80_rec(1, "brave", "", {"quirk": quirk, "concern": concern}), phase, mins, cfg, by_id.get(quirk, {}))
+		return [p.at, p.pose]
+	check(habit.call("door_at_dusk", "dusk", 1030.0) == ["door", "stand"] and habit.call("door_at_dusk", "evening", 1150.0) == seat and habit.call("door_at_dusk", "day", 600.0) == seat
+		and habit.call("board_first", "morning", 370.0) == ["board", "stand"] and habit.call("board_first", "day", 600.0) == seat
+		and habit.call("hourglass", "evening", 1319.0) == seat and habit.call("hourglass", "evening", 1320.0) == ["pillar", "stand"]
+		and habit.call("hourglass", "evening", 1379.0) == ["pillar", "stand"] and habit.call("hourglass", "late_night", 1380.0) == seat
+		and habit.call("floor", "evening", 1200.0) == ["fire", "floor"] and habit.call("floor", "dusk", 1030.0) == seat
+		and habit.call("door_at_dusk", "dusk", 1030.0, _t80_concern("kept_waiting", 0, 5, 8)) == seat,
+		"place: the four habits at their hour (the door at dusk, the board first thing, the pillar in the evening's last hour, the floor by the fire in the evening); a concern comes first")
+	# the standing places, handed out: a concern first, then the earlier one, then the lower id; no room: their own seat
+	var p_wait := _t80_rec(5, "brave", "", {"concern": _t80_concern("kept_waiting", 0, 3, 6)})
+	var p_wands := _t80_rec(2, "brave", "wands_05_five", {"concern": _t80_concern("someone_died", 10, 4, 8)})
+	var p_habit := _t80_rec(1, "brave", "", {"quirk": "board_first"})
+	var p_new1 := _t80_rec(7, "brave", "", {"concern": _t80_concern("new_here", 1, 5, 7)})
+	var p_new2 := _t80_rec(6, "brave", "", {"concern": _t80_concern("new_here", 2, 5, 7)})
+	var morning: Dictionary = R.places([p_habit, p_wands, p_wait, p_new1, p_new2], "morning", 370.0, cfg, by_id)
+	check(morning.size() == 5 and morning[5].at == "board" and morning[5].spot == cfg.places.board[0] and morning[2].at == "board" and morning[2].spot == cfg.places.board[1]
+		and morning[1].at == "seat" and morning[1].pose == "sit" and morning[6].spot == cfg.places.door[0] and morning[7].spot == cfg.places.door[1],
+		"places: the standing places are handed out, a concern before a habit, then the earlier one, then the lower id; no room left: their own seat")
+	var p_earth := _t80_rec(3, "brave", "pentacles_01_ace", {"concern": _t80_concern("someone_died", 10, 4, 8)})
+	var p_floor := _t80_rec(1, "brave", "", {"quirk": "floor"})
+	var evening: Dictionary = R.places([p_floor, p_earth], "evening", 1200.0, cfg, by_id)
+	var alone: Dictionary = R.places([p_floor], "evening", 1200.0, cfg, by_id)
+	check(evening[3].at == "fire" and evening[3].pose == "floor" and evening[3].spot == cfg.places.fire[0] and evening[1].at == "seat"
+		and alone[1].at == "fire" and alone[1].pose == "floor" and alone[1].spot == cfg.places.fire[0],
+		"places: the one place on the floor by the fire goes to the mourner; whoever only has the habit keeps their seat that evening")
+	var kept: Dictionary = R.places([p_wands], "morning", 370.0, cfg, by_id, {2: "board:1"})
+	var kept_first: Dictionary = R.places([p_wands, p_wait], "morning", 370.0, cfg, by_id, {2: "board:1"})
+	var stale: Dictionary = R.places([p_wands], "morning", 370.0, cfg, by_id, {2: "door:0"})
+	check(kept[2].spot == cfg.places.board[1] and int(kept[2].spot_index) == 1 and kept_first[2].spot == cfg.places.board[1] and kept_first[5].spot == cfg.places.board[0]
+		and stale[2].spot == cfg.places.board[0] and int(morning[1].spot_index) == -1,
+		"places: who already stands at a spot of the place they still want keeps it (nobody shifts along when another leaves); the others take the first spot left")
+
+
+## AC 7: the chair somebody borrows.
+func _check_t80_borrow(R) -> void:
+	var spots := {"A": [0.0, 0.0], "B": [1.0, 0.0], "C": [3.0, 0.0], "D": [10.0, 0.0], "E": [-1.2, 0.0]}
+	check(R.borrow("near_empty", spots, ["A"], [0.0, 0.0]) == "B" and R.borrow("near_empty", spots, ["A", "B"], [0.0, 0.0]) == "E"
+		and R.borrow("far_empty", spots, ["A"], [0.0, 0.0]) == "D" and R.borrow("far_empty", spots, ["A", "D"], [0.0, 0.0]) == "C",
+		"borrow: the nearest free chair to the empty one, or the farthest; never one that is somebody's, empty for the dead or taken")
+	check(R.borrow("company", spots, ["C"], [3.0, 0.0], 2.5) == "B" and R.borrow("company", spots, ["C", "B"], [3.0, 0.0], 2.5) == ""
+		and R.borrow("near_empty", spots, spots.keys(), [0.0, 0.0]) == "" and R.borrow("near_empty", spots, [], "x") == ""
+		and R.borrow("near_empty", {"Y": [-1.0, 0.0], "X": [1.0, 0.0]}, [], [0.0, 0.0]) == "X",
+		"borrow: by somebody means within reach of their seat; none free: no chair (their own seat); two as near: by name")
+	check(R.company_order(1, [3, 9], [1, 2, 3, 4]) == [3, 2, 4] and R.company_order(1, [], [1, 4, 2]) == [2, 4] and R.company_order(1, [3], [1]) == [],
+		"company_order: whoever went too first, if they sit in their own seat; else one of the others, the lower id first; never oneself")
+	check(R.company_order(1, [3], [1, 2, 3, 4], [2]) == [3, 4] and R.company_order(1, [], [1, 2], [2]) == [],
+		"company_order: never by somebody new here (they sit alone, AC 7)")
+
+
+## AC 4: a memory holds only what happened.
+func _check_t80_memories(R) -> void:
+	var names := {1: "Ada", 2: "Bo", 3: "Cy"}
+	var ada := {"id": 1, "name": "Ada", "status": 2}
+	var hurt_ada := {"id": 1, "name": "Ada", "status": 3}
+	var bo := {"id": 2, "name": "Bo", "status": 3}
+	var cy := {"id": 3, "name": "Cy", "status": 2}
+	var dee := {"id": 4, "name": "Dee", "status": 0}
+	var e_hired := _t80_event(1, 2, "hired", 1, {"name": "Ada"})
+	var e_well := _t80_event(2, 4, "well", 1, {"name": "Ada", "job": "Clear Slimes", "place": "Mill Road"})
+	var e_failed := _t80_event(3, 5, "failed", 1, {"name": "Ada", "job": "Find the Cart"})
+	var e_listen := _t80_event(4, 6, "listened", 1, {"name": "Ada", "job": "Listening for work", "place": "Oakham"})
+	var e_died := _t80_event(5, 7, "died", 1, {"name": "Ada", "job": "The Old Mine", "place": "Greywater", "with": [2, 3]})
+	var e_bo := _t80_event(6, 7, "failed", 2, {"name": "Bo", "job": "The Old Mine", "place": "Greywater", "with": [1, 3]})
+	var e_cy := _t80_event(7, 7, "failed", 3, {"name": "Cy", "job": "The Old Mine", "place": "Greywater", "with": [1, 2, 77]})
+	var mem := func(kind: String, day: int, job: String = "", place: String = "", with: Array = [], about: String = "") -> Dictionary:
+		return {"day": day, "kind": kind, "job": job, "place": place, "with": with, "about": about}
+	check(R.memory_from(e_hired, ada, names) == mem.call("hired", 2) and R.memory_from(e_well, ada, names) == mem.call("well", 4, "Clear Slimes", "Mill Road")
+		and R.memory_from(e_well, hurt_ada, names) == mem.call("hurt", 4, "Clear Slimes", "Mill Road") and R.memory_from(e_failed, ada, names) == mem.call("failed", 5, "Find the Cart")
+		and R.memory_from(e_failed, hurt_ada, names) == mem.call("hurt", 5, "Find the Cart")
+		and R.memory_from(e_listen, ada, names) == mem.call("listened", 6, "Listening for work", "Oakham"),
+		"memory_from: hired, well, failed, listened, each with the job and the contract's own place; came back wounded: hurt")
+	check(R.memory_from(e_bo, bo, names) == mem.call("hurt", 7, "The Old Mine", "Greywater", ["Ada", "Cy"])
+		and R.memory_from(e_cy, cy, names) == mem.call("failed", 7, "The Old Mine", "Greywater", ["Ada", "Bo"])
+		and R.memory_from(e_died, bo, names) == mem.call("lost", 7, "The Old Mine", "Greywater", ["Cy"], "Ada")
+		and R.memory_from(e_died, dee, names) == mem.call("lost", 7, "The Old Mine", "Greywater", [], "Ada"),
+		"memory_from: a party with one dead: who was out with them remembers the others by name, and the loss; who stayed home remembers the loss; an id nobody knows gets no name")
+	check((R.memory_from(e_died, ada, names) as Dictionary).is_empty() and (R.memory_from(_t80_event(8, 3, "sent", 1), ada, names) as Dictionary).is_empty()
+		and (R.memory_from(_t80_event(9, 3, "left", 1), bo, names) as Dictionary).is_empty() and (R.memory_from(e_well, bo, names) as Dictionary).is_empty()
+		and R.memory_plain(9, "recovered") == mem.call("recovered", 9),
+		"memory_from: no memory of being sent, of one's own death, of somebody leaving or of another's job; a recovery is a memory with no name in it")
+	var events := [e_hired, e_well, e_failed, e_listen, e_died, e_bo, e_cy]
+	var made := [R.memory_from(e_hired, ada, names), R.memory_from(e_well, ada, names), R.memory_from(e_well, hurt_ada, names), R.memory_from(e_failed, ada, names),
+		R.memory_from(e_listen, ada, names), R.memory_from(e_bo, bo, names), R.memory_from(e_cy, cy, names), R.memory_from(e_died, bo, names),
+		R.memory_from(e_died, dee, names), R.memory_plain(9, "recovered")]
+	check(made.all(func(m): return _t80_true(m, events, names)) and not _t80_true(mem.call("well", 4, "Clear Slimes", "Nowhere"), events, names)
+		and not _t80_true(mem.call("lost", 7, "The Old Mine", "Greywater", ["Dee"], "Ada"), events, names) and not _t80_true(mem.call("well", 3, "Clear Slimes", "Mill Road"), events, names),
+		"every name, day and place in a memory is in the event that made it (and the check tells a made-up place, name or day)")
+	var list: Array = []
+	for i in 25:
+		list = R.remember(list, mem.call("lost" if i < 5 else "well", i + 1, "job %d" % i))
+	var days: Array = list.map(func(m): return int(m.day))
+	var all_lost: Array = []
+	for i in 21:
+		all_lost = R.remember(all_lost, mem.call("lost", i + 1, "", "", [], "N%d" % i))
+	check(list.size() == 20 and days == [1, 2, 3, 4, 5] + range(11, 26) and R.remember(list, {}) == list and all_lost.size() == 20 and int(all_lost[0].day) == 2,
+		"remember: twenty at most, the oldest dropped, never a death while anything else can go (%s)" % [days])
+
+
+## AC 9, 10: the empty seat's days; what a save's junk becomes.
+func _check_t80_empty_and_cleaning(R, cfg: Dictionary) -> void:
+	var empty := [{"seat": "A/SeatPoint", "until": 8}, {"seat": "B/SeatPoint", "until": 6}]
+	check(int(R.empty_until(5, cfg)) == 8 and R.empty_now(empty, 5) == ["A/SeatPoint", "B/SeatPoint"] and R.empty_now(empty, 7) == ["A/SeatPoint"] and R.empty_now(empty, 8) == []
+		and R.still_empty(empty, 6) == [empty[0]],
+		"the empty seat: the day of the news and the two after it, then free again")
+	var HR = load(T79_RULES)
+	var roster := [_t79_rec(1, "Fighter", "brave", 0, {"seat": "A/SeatPoint", "concern": _t80_concern("someone_died", 3, 5, 9, "C/SeatPoint")}),
+		_t79_rec(2, "Mage", "lucky", 1, {"seat": "B/SeatPoint", "concern": {}}),
+		_t79_rec(3, "Rogue", "greedy", 4, {"seat": "D/SeatPoint", "concern": _t80_concern("someone_died", 3, 5, 9, "F/SeatPoint")}),
+		_t79_rec(4, "Healer", "lucky", 0, {"concern": "junk"})]
+	check(HR.reserved(roster) == ["A/SeatPoint", "C/SeatPoint", "B/SeatPoint"]
+		and HR.reserved(roster, ["E/SeatPoint", "A/SeatPoint"]) == ["A/SeatPoint", "C/SeatPoint", "B/SeatPoint", "E/SeatPoint"],
+		"reserved (28.1's): the seats of the living, the chairs they borrowed, and the seats left empty for the dead (%s)" % [HR.reserved(roster, ["E/SeatPoint"])])
+	var c := _t80_concern("someone_died", 10, 5, 9, "B/SeatPoint")
+	var c_back: Dictionary = R.clean_concern(JSON.parse_string(JSON.stringify(c)))
+	var junk_c := [null, "x", [], {}, {"kind": "sad", "about": 1, "since": 1, "until": 2}, {"kind": "new_here"}, {"kind": "new_here", "about": 1.5, "since": 1, "until": 2}]
+	check(c_back == c and c_back.about is int and c_back.since is int and c_back.until is int and junk_c.all(func(j): return (R.clean_concern(j) as Dictionary).is_empty())
+		and R.clean_concern({"kind": "kept_waiting", "about": 0, "since": 2, "until": 5}) == _t80_concern("kept_waiting", 0, 2, 5),
+		"clean_concern: back from JSON as it was, its days whole numbers again; junk is nothing much; a missing chair is no chair")
+	var mems := [{"day": 4, "kind": "well", "job": "j", "place": "p", "with": ["Bo"], "about": ""}, {"day": 5, "kind": "lost", "job": "", "place": "", "with": [], "about": "Ada"}]
+	var mems_back: Array = R.clean_memories(JSON.parse_string(JSON.stringify(mems + ["junk", {"day": "x", "kind": "well"}, {"day": 3, "kind": "sang"}])))
+	var events := [_t80_event(1, 2, "hired", 1), _t80_event(2, 3, "died", 1, {"with": [2, 3], "seat": "A/SeatPoint", "seat_at": [1.5, -2.25], "hire_day": 2})]
+	var events_back: Array = R.clean_events(JSON.parse_string(JSON.stringify(events + ["junk", {"id": 3}, {"id": 4, "day": 2, "kind": "sang", "adv_id": 1}])))
+	var many: Array = range(1, 46).map(func(i): return _t80_event(i, 1, "sent", 1))
+	check(mems_back == mems and mems_back[0].day is int and (R.clean_memories("x") as Array).is_empty()
+		and events_back == events and events_back[1].id is int and events_back[1].adv_id is int and events_back[1].with[0] is int and events_back[1].hire_day is int
+		and (R.clean_events(many) as Array).size() == 40 and int(R.clean_events(many)[0].id) == 6 and (R.clean_events(null) as Array).is_empty(),
+		"clean_memories, clean_events: back from JSON unchanged, ids and days whole numbers again; junk is dropped; forty events at most, the oldest dropped")
+	check(R.clean_empty([{"seat": "A", "until": 9.0}, {"seat": "", "until": 9}, {"seat": "B"}, "x", {"seat": "C", "until": "y"}]) == [{"seat": "A", "until": 9}]
+		and R.clean_spent(["coins", "", 3, "coins", "key"]) == ["coins", "key"] and (R.clean_empty("x") as Array).is_empty() and (R.clean_spent(null) as Array).is_empty()
+		and R.clean_before([{"kind": "new_here", "about": 4.0}, "junk", {"kind": "x", "about": 1}, {"kind": "kept_waiting", "about": 2}])
+			== [{"kind": "new_here", "about": 4}, {"kind": "kept_waiting", "about": 2}]
+		and (R.clean_before({"kind": "new_here", "about": 4}) as Array).is_empty(),
+		"clean_empty, clean_spent, clean_before: junk in a save is dropped")
+	var past: Array = []
+	for i in 8:
+		past = R.past(past, _t80_concern("someone_died", i + 1, 1, 5))
+	check(R.past([], _t80_concern("new_here", 4, 5, 7)) == [{"kind": "new_here", "about": 4}] and R.past(past, {}) == past
+		and R.past(past, _t80_concern("someone_died", 8, 1, 5)) == past and past.size() == 6 and int(past[0].about) == 3 and int(past[5].about) == 8,
+		"past: what was on their mind and is over is kept, the last six, each once (%s)" % [past.map(func(p): return int(p.about))])
+
+
+static func _t80_mem(kind: String, day: int, job: String = "", place: String = "", with: Array = [], about: String = "") -> Dictionary:
+	return {"day": day, "kind": kind, "job": job, "place": place, "with": with, "about": about}
+
+
+## Whether `e` is an event as AC 3 writes one (its ten keys), holding `want`'s values, of the same types.
+static func _t80_is_event(e, want: Dictionary) -> bool:
+	if not (e is Dictionary):
+		return false
+	for k in ["id", "day", "kind", "adv_id", "name", "class", "with", "job", "place", "seat"]:
+		if not (e as Dictionary).has(k):
+			return false
+	for k in want:
+		if typeof(e.get(k)) != typeof(want[k]) or e.get(k) != want[k]:
+			return false
+	return true
+
+
+static func _t80_events(minds, kind: String, adv: int = -1) -> Array:
+	return (minds.events as Array).filter(func(e): return e is Dictionary and e.get("kind") == kind and (adv < 0 or int(e.get("adv_id", -1)) == adv))
+
+
+## The people the events name: id -> name.
+static func _t80_names(minds) -> Dictionary:
+	var names := {}
+	for e in minds.events:
+		names[int(e.adv_id)] = str(e.name)
+	return names
+
+
+## Everybody's concern, by id (copies).
+static func _t80_concerns(gm) -> Dictionary:
+	var out := {}
+	for a in gm.adventurers:
+		var c = a.get("concern")
+		out[int(a.id)] = (c as Dictionary).duplicate(true) if c is Dictionary else c
+	return out
+
+
+## What HallMinds keeps on a record (copies).
+static func _t80_mind_fields(a: Dictionary) -> Dictionary:
+	var out := {}
+	for k in ["quirk", "background", "memories", "concern", "concern_before", "ready_since", "seat_at"]:
+		var v = a.get(k, "<none>")
+		out[k] = v.duplicate(true) if v is Array or v is Dictionary else v
+	return out
+
+
+## Hire through GameManager itself: an applicant in today's pool, then hire_adventurer. The roster's record, or {}.
+func _t80_hire(gm, id: int, adv_name: String, cls: String, trait_key: String, card: String) -> Dictionary:
+	var a := _t29_applicant(id, adv_name, cls, 10, trait_key, card)
+	gm.recruit_refresh_day = gm.current_day
+	gm.daily_recruits = [a]
+	if not gm.hire_adventurer(a) or gm.adventurers.is_empty():
+		return {}
+	return gm.adventurers.back()
+
+
+## AC 1, 2, 3, 5 through GameManager itself: a hire.
+func _check_t80_hire(gm, minds) -> void:
+	gm.adventurers = []
+	gm.active_missions = []
+	gm.hired_tarot_cards = []
+	gm.max_adventurers = 20
+	gm.gold = 5000
+	gm.current_day = 5
+	# no quirks file: nobody has one, and it is said once
+	var real_path: String = minds.quirks_path
+	var warned_kept: Dictionary = (minds.warned as Dictionary).duplicate()
+	minds.reset()
+	minds.warned = {}
+	minds.quirks_path = "res://data/characters/t80_no_such_quirks.json"
+	minds.reload_data()
+	var bare := _t80_hire(gm, 8000, "Nul", "Fighter", "brave", "")
+	var bare_too := _t80_hire(gm, 7999, "Nil", "Fighter", "brave", "")
+	check((minds.quirks as Array).is_empty() and (minds.warned as Dictionary).size() == 1 and bare.get("quirk") == "" and bare_too.get("quirk") == "",
+		"no quirks file: nobody has a quirk, and it is said once %s" % [(minds.warned as Dictionary).keys()])
+	minds.quirks_path = real_path
+	minds.reload_data()
+	minds.warned = warned_kept
+	gm.adventurers = []
+	minds.reset()
+	check((minds.quirks as Array).size() == 12 and (minds.events as Array).is_empty() and (minds.quirk_row("coins") as Dictionary).get("kind") == "thing"
+		and (minds.quirk_row("nope") as Dictionary).is_empty(), "HallMinds reads the twelve quirks; reset() leaves no event")
+
+	var warned_before: int = (minds.warned as Dictionary).size()
+	var ada := _t80_hire(gm, 8001, "Ada", "Fighter", "brave", "cups_02_two")
+	var e1: Dictionary = minds.events[0] if (minds.events as Array).size() == 1 else {}
+	check(ada.get("background") == "Village hero" and not ada.has("hiring_cost") and not ada.has("availability"),
+		"a hire through GameManager: the background stays on the record (the cost and the availability still go)")
+	check(T80_QUIRK_IDS.has(ada.get("quirk")) and ada.get("memories") == [_t80_mem("hired", 5)] and ada.get("ready_since") is int and ada.get("ready_since") == 5,
+		"the hire gives a quirk, the first memory (hired, that day) and the day they are ready from (%s)" % [ada.get("quirk")])
+	check(_t80_is_event(e1, {"id": 1, "day": 5, "kind": "hired", "adv_id": 8001, "name": "Ada", "class": "Fighter", "with": [], "job": "", "place": "", "seat": ""})
+		and minds.next_event_id == 2,
+		"the hire is an event: {id, day, kind, adv_id, name, class, with, job, place, seat} %s" % [e1])
+	check(ada.get("concern") == _t80_concern("new_here", 1, 5, 7), "a hire sets new here at once, for its two days %s" % [ada.get("concern")])
+	var bo := _t80_hire(gm, 8002, "Bo", "Mage", "lucky", "swords_03_three")
+	var cy := _t80_hire(gm, 8003, "Cy", "Rogue", "greedy", "")
+	check(bo.get("concern") == _t80_concern("new_here", 2, 5, 7) and cy.get("concern") == {} and cy.get("memories") == [_t80_mem("hired", 5)],
+		"two are new here at a time: the day's third hire has nothing much on their mind %s" % [cy.get("concern")])
+
+	minds.roll = func(n: int) -> int: return n - 1
+	var others := ["Dee", "Eve", "Fay", "Gus", "Hal", "Ivy", "Jon", "Kit", "Lia"]
+	for i in others.size():
+		_t80_hire(gm, 8004 + i, others[i], "Fighter" if i % 2 == 0 else "Ranger", T29_TRAITS[i % 5], "")
+	var given: Array = gm.adventurers.map(func(a): return str(a.get("quirk", "?")))
+	var distinct := {}
+	for q in given:
+		distinct[q] = true
+	var last := _t80_hire(gm, 8013, "Max", "Fighter", "brave", "")
+	minds.roll = Callable()
+	check(gm.adventurers.size() == 13 and given.size() == 12 and distinct.size() == 12 and T80_QUIRK_IDS.all(func(q): return distinct.has(q))
+		and last.has("quirk") and last.get("quirk") == "" and (minds.warned as Dictionary).size() == warned_before and _t80_events(minds, "hired").size() == 13,
+		"twelve hires, twelve quirks, never two the same; the thirteenth comes without one, and that is no error %s" % [given])
+
+
+## AC 3, 4, 9 through GameManager itself: a dispatch, a contract resolved, a death, a desertion, a dismissal; and
+## results as the resolvers make them (fixtures), each memory checked against the event that made it.
+func _check_t80_jobs(gm, minds, R) -> void:
+	var S = AdventurerStatus.Status
+	var by := {}
+	for a in gm.adventurers:
+		by[str(a.name)] = a
+	if by.size() != 13:
+		check(false, "the thirteen hired of the hire check (%d)" % by.size())
+		return
+	var ada: Dictionary = by["Ada"]
+	var bo: Dictionary = by["Bo"]
+	var cy: Dictionary = by["Cy"]
+	var dee: Dictionary = by["Dee"]
+	var eve: Dictionary = by["Eve"]
+	var fay: Dictionary = by["Fay"]
+	var gus: Dictionary = by["Gus"]
+	var hal: Dictionary = by["Hal"]
+	var kit: Dictionary = by["Kit"]
+	var max_rec: Dictionary = by["Max"]
+
+	# a dispatch
+	gm.current_day = 6
+	gm.send_on_mission(ada, T80_MISSION.duplicate(true), "")
+	var sent: Array = _t80_events(minds, "sent", 8001)
+	check(sent.size() == 1 and _t80_is_event(sent[0], {"day": 6, "name": "Ada", "class": "Fighter", "with": [], "job": "T80 Mill Road", "place": "Mill Road", "seat": ""})
+		and ada.get("concern") == {} and not ada.has("ready_since") and ada.get("concern_before") == [{"kind": "new_here", "about": 1}],
+		"a dispatch through GameManager: a `sent` event with the contract's own place; being sent out ends what was on their mind, for good %s" % [sent])
+
+	# the contract resolved by GameManager
+	var entry: Dictionary = gm.active_missions.back() if not gm.active_missions.is_empty() else {}
+	if entry.is_empty():
+		check(false, "send_on_mission left an active entry")
+		return
+	entry["success_chance"] = 100
+	gm.current_day = 7
+	var result: Dictionary = gm._resolve_mission(entry)
+	gm.active_missions.erase(entry)
+	var well: Array = _t80_events(minds, "well", 8001)
+	check(result.get("success") == true and well.size() == 1 and _t80_is_event(well[0], {"day": 7, "name": "Ada", "with": [], "job": "T80 Mill Road", "place": "Mill Road"})
+		and (ada.get("memories") as Array).back() == _t80_mem("well", 7, "T80 Mill Road", "Mill Road") and ada.get("status") == S.RESTING and not ada.has("ready_since"),
+		"a contract resolved by GameManager (_resolve_mission): a `well` event and the memory of it, with the job, the day and the place %s" % [well])
+
+	# results as the resolvers make them
+	var cart := {"name": "T80 Find the Cart", "duration_days": 1, "reward_range": [5, 5], "danger": 1, "category": "delivery", "id": "t80_cart"}
+	bo["status"] = S.RESTING
+	minds.mission_resolved({"adventurer": bo, "mission": cart, "total_duration": 1},
+		{"type": "solo", "mission_name": "T80 Find the Cart", "adventurer_name": "Bo", "adventurer_id": 8002, "success": false, "alive": true, "injured": false})
+	cy["status"] = S.WOUNDED
+	minds.mission_resolved({"adventurer": cy, "mission": T80_MISSION, "total_duration": 1},
+		{"type": "solo", "mission_name": "T80 Mill Road", "adventurer_name": "Cy", "adventurer_id": 8003, "success": true, "alive": true, "injured": true})
+	var failed: Array = _t80_events(minds, "failed", 8002)
+	var hurt_well: Array = _t80_events(minds, "well", 8003)
+	check(failed.size() == 1 and _t80_is_event(failed[0], {"day": 7, "job": "T80 Find the Cart", "place": "", "with": []})
+		and (bo.get("memories") as Array).back() == _t80_mem("failed", 7, "T80 Find the Cart")
+		and hurt_well.size() == 1 and (cy.get("memories") as Array).back() == _t80_mem("hurt", 7, "T80 Mill Road", "Mill Road"),
+		"a failed contract with no place of its own: `failed`, and no place is invented; back wounded from one that went well: the memory is `hurt`")
+
+	# a death
+	dee["seat"] = "StageTable3Chair1/SeatPoint"
+	dee["seat_at"] = [1.5, -2.25]
+	var dee_quirk := str(dee.get("quirk", ""))
+	var gus_quirk := str(gus.get("quirk", ""))
+	gm.handle_adventurer_death(dee, T80_MISSION)
+	var pending: Array = _t80_events(minds, "died", 8004)
+	var pending_ok: bool = pending.size() == 1 and _t80_is_event(pending[0], {"day": 7, "name": "Dee", "class": "Fighter", "seat": "StageTable3Chair1/SeatPoint", "job": "", "with": []})
+	minds.mission_resolved({"adventurer": dee, "mission": T80_MISSION, "total_duration": 1},
+		{"type": "solo", "mission_name": "T80 Mill Road", "adventurer_name": "Dee", "adventurer_id": 8004, "success": false, "alive": false, "injured": false})
+	var died: Array = _t80_events(minds, "died", 8004)
+	check(pending_ok and died.size() == 1 and _t80_is_event(died[0], {"day": 7, "job": "T80 Mill Road", "place": "Mill Road", "with": [], "seat": "StageTable3Chair1/SeatPoint"})
+		and died[0].get("seat_at") == [1.5, -2.25] and died[0].get("hire_day") == 5 and _t80_events(minds, "left", 8004).is_empty() and not gm.adventurers.has(dee),
+		"a death through GameManager (handle_adventurer_death): one `died` event with their seat, where it stands and their hire day; the resolver's result adds the job and its place; it is no `left` %s" % [died])
+	var today: Array = minds.empty_now()
+	gm.current_day = 9
+	var two_later: Array = minds.empty_now()
+	gm.current_day = 10
+	var three_later: Array = minds.empty_now()
+	gm.current_day = 7
+	check(minds.empty_seats == [{"seat": "StageTable3Chair1/SeatPoint", "until": 10}] and dee_quirk != "" and minds.spent_quirks == [dee_quirk]
+		and today == ["StageTable3Chair1/SeatPoint"] and two_later == today and three_later.is_empty(),
+		"their seat stays empty the day of the news and the two after; their quirk is spent for the run %s" % [minds.empty_seats])
+	var lost_dee := _t80_mem("lost", 7, "T80 Mill Road", "Mill Road", [], "Dee")
+	check(gm.adventurers.size() == 12 and gm.adventurers.all(func(a): return (a.get("memories") as Array).has(lost_dee)),
+		"everybody of the guild remembers the loss, by name, with the job and its place")
+	gm.handle_adventurer_death(max_rec, T80_MISSION)
+	var lost_max := _t80_mem("lost", 7, "", "", [], "Max")
+	var before_morning: bool = gm.adventurers.any(func(a): return (a.get("memories") as Array).has(lost_max))
+	minds.settle()
+	check((minds.empty_seats as Array).size() == 1 and minds.spent_quirks == [dee_quirk] and _t80_events(minds, "died", 8013).size() == 1
+		and not before_morning and gm.adventurers.size() == 11 and gm.adventurers.all(func(a): return (a.get("memories") as Array).has(lost_max)),
+		"somebody who dies without a seat or a quirk leaves no empty seat and spends nothing; a death no resolver reported is remembered from the next morning, with no job invented")
+
+	# a party with one dead
+	gm.current_day = 8
+	gm.handle_adventurer_death(gus, T80_MISSION)
+	eve["status"] = S.RESTING
+	fay["status"] = S.WOUNDED
+	minds.mission_resolved({"party": [eve, fay, gus], "mission": T80_MISSION, "is_party_mission": true, "total_duration": 1},
+		{"type": "party", "mission_name": "T80 Mill Road", "success": false, "members": [{"id": 8005, "name": "Eve", "fate": "returned"},
+		{"id": 8006, "name": "Fay", "fate": "wounded"}, {"id": 8007, "name": "Gus", "fate": "dead"}]})
+	var p_events := [_t80_events(minds, "failed", 8005), _t80_events(minds, "failed", 8006), _t80_events(minds, "died", 8007)]
+	check(p_events.all(func(l): return l.size() == 1) and p_events[0][0].with == [8006, 8007] and p_events[1][0].with == [8005, 8007]
+		and p_events[2][0].with == [8005, 8006] and p_events[2][0].job == "T80 Mill Road" and p_events[2][0].place == "Mill Road"
+		and _t80_events(minds, "failed", 8007).is_empty(),
+		"a party with one dead: an event each, with who else went (ids); the dead one's is `died` %s" % [p_events])
+	var job := "T80 Mill Road"
+	check((eve.get("memories") as Array).has(_t80_mem("failed", 8, job, "Mill Road", ["Fay", "Gus"])) and (eve.get("memories") as Array).has(_t80_mem("lost", 8, job, "Mill Road", ["Fay"], "Gus"))
+		and (fay.get("memories") as Array).has(_t80_mem("hurt", 8, job, "Mill Road", ["Eve", "Gus"])) and (fay.get("memories") as Array).has(_t80_mem("lost", 8, job, "Mill Road", ["Eve"], "Gus"))
+		and (ada.get("memories") as Array).has(_t80_mem("lost", 8, job, "Mill Road", [], "Gus")),
+		"their memories: who came back remembers the job with the others by name (hurt for the wounded one) and the loss; who stayed home remembers the loss")
+
+	# listening for work
+	hal.erase("ready_since")
+	minds.mission_resolved({"adventurer": hal, "mission": {"name": "Listening for work", "place": "Oakham", "listen_hex": "t80_town"}, "total_duration": 1},
+		{"type": "listen", "mission_name": "Listening for work", "adventurer_name": "Hal", "adventurer_id": 8008, "success": true, "alive": true, "injured": false, "place": "Oakham"})
+	var heard: Array = _t80_events(minds, "listened", 8008)
+	check(heard.size() == 1 and _t80_is_event(heard[0], {"day": 8, "job": "Listening for work", "place": "Oakham", "with": []})
+		and (hal.get("memories") as Array).back() == _t80_mem("listened", 8, "Listening for work", "Oakham") and hal.get("ready_since") == 8,
+		"listening for work: `listened`, with the town; they are ready again from that day %s" % [heard])
+
+	# every memory happened
+	var names := _t80_names(minds)
+	var untrue := []
+	var counted := 0
+	for a in gm.adventurers:
+		for m in a.get("memories", []):
+			counted += 1
+			if not _t80_true(m, minds.events, names):
+				untrue.append([a.get("name"), m])
+	check(counted >= 40 and untrue.is_empty(),
+		"every memory on every record: its day, job and place, and each name in it, are in the event that made it (%d memories) %s" % [counted, untrue.slice(0, 3)])
+
+	# the other ways out
+	var last_one: Dictionary = gm.adventurers.back()
+	var last_quirk := str(last_one.get("quirk", ""))
+	gm.apply_extended_shortage()
+	var left: Array = _t80_events(minds, "left", int(last_one.id))
+	kit["status"] = S.READY
+	var dismissed: bool = gm.dismiss_adventurer(kit)
+	var left_kit: Array = _t80_events(minds, "left", 8011)
+	var free: Array = R.free_quirks(minds.quirks, gm.adventurers, minds.spent_quirks)
+	check(not gm.adventurers.has(last_one) and left.size() == 1 and _t80_is_event(left[0], {"day": 8, "name": str(last_one.name), "with": [], "job": ""})
+		and dismissed and left_kit.size() == 1 and _t80_events(minds, "died", 8011).is_empty() and _t80_events(minds, "left").size() == 2,
+		"a desertion (apply_extended_shortage) and a dismissal through GameManager: a `left` event each, found on the roster's change %s" % [left])
+	minds.roll = func(_n: int) -> int: return 0
+	var newcomer := _t80_hire(gm, 8014, "Ned", "Mage", "lucky", "")
+	minds.roll = Callable()
+	check(last_quirk != "" and free.has(last_quirk) and free.has(str(kit.get("quirk"))) and not free.has(dee_quirk) and not free.has(gus_quirk)
+		and minds.spent_quirks == [dee_quirk, gus_quirk] and free.has(newcomer.get("quirk")),
+		"their quirks are free again, and the next hire has one of them; the dead ones' never are %s" % [free])
+
+
+## AC 4: the two new signals, once each.
+func _check_t80_signals(gm, ab, minds) -> void:
+	var S = AdventurerStatus.Status
+	var by := {}
+	for a in gm.adventurers:
+		a["status"] = S.READY
+		a.erase("recovery")
+		by[str(a.name)] = a
+	if not ["Ada", "Bo", "Cy", "Eve", "Fay"].all(func(n): return by.has(n)):
+		check(false, "the roster of the jobs check %s" % [by.keys()])
+		return
+	var ada: Dictionary = by["Ada"]
+	var bo: Dictionary = by["Bo"]
+	var cy: Dictionary = by["Cy"]
+	var eve: Dictionary = by["Eve"]
+	var fay: Dictionary = by["Fay"]
+	var got: Array = []
+	var on_recovered := func(a, from): got.append([int(a.get("id", 0)), from])
+	ab.adventurer_recovered.connect(on_recovered)
+	bo["status"] = S.RESTING
+	bo["recovery"] = 1
+	fay["status"] = S.WOUNDED
+	fay["recovery"] = 1
+	cy["status"] = S.WOUNDED
+	cy["recovery"] = 2
+	for a in [bo, fay, cy]:
+		a.erase("ready_since")
+	gm.current_day = 9
+	gm.process_adventurer_recovery()
+	ab.adventurer_recovered.disconnect(on_recovered)
+	check(got == [[8002, S.RESTING], [8006, S.WOUNDED]] and bo.get("status") == S.READY and fay.get("status") == S.READY and cy.get("status") == S.WOUNDED,
+		"AdventurerBus.adventurer_recovered: once for each who is ready again, with what they recovered from (rest, a wound); not while they still heal %s" % [got])
+	check(bo.get("ready_since") == 9 and fay.get("ready_since") == 9 and not cy.has("ready_since")
+		and (fay.get("memories") as Array).back() == _t80_mem("recovered", 9) and not (bo.get("memories") as Array).any(func(m): return m.get("kind") == "recovered"),
+		"recovered: they are ready from that day; a healed wound is a memory, a night's rest isn't")
+
+	var parties: Array = []
+	var on_party := func(list, mission): parties.append([(list as Array).map(func(a): return int(a.get("id", 0))), str(mission.get("name", ""))])
+	ab.party_returned_well.connect(on_party)
+	var events_before: int = (minds.events as Array).size()
+	var report: Dictionary = gm._resolve_party_mission({"party": [ada, eve], "mission": T80_MISSION.duplicate(true), "success_chance": 100,
+		"total_duration": 1, "is_party_mission": true})
+	var after_well: int = parties.size()
+	var safe: Dictionary = T80_MISSION.duplicate(true)
+	safe["danger"] = -3   # a failure that cannot kill (Test 55's drill)
+	gm.beer_shortage_days = 0
+	var lost: Dictionary = gm._resolve_party_mission({"party": [ada, eve], "mission": safe, "success_chance": 0, "total_duration": 1, "is_party_mission": true})
+	ab.party_returned_well.disconnect(on_party)
+	check(report.get("success") == true and after_well == 1 and parties == [[[8001, 8005], "T80 Mill Road"]] and lost.get("success") == false
+		and gm.adventurers.has(ada) and gm.adventurers.has(eve) and (minds.events as Array).size() == events_before,
+		"AdventurerBus.party_returned_well: once, with the party and the contract, when a party comes back from one that went well; never from a failed one %s" % [parties])
+
+
+## AC 5, 6 through GameManager and the day clock's signal: the morning.
+func _check_t80_morning(gm, gb, minds) -> void:
+	gm.adventurers = []
+	gm.active_missions = []
+	gm.max_adventurers = 20
+	gm.gold = 5000
+	gm.current_day = 5
+	minds.reset()
+	var ada := _t80_hire(gm, 8101, "Ada", "Fighter", "brave", "cups_02_two")
+	_t80_hire(gm, 8102, "Bo", "Mage", "lucky", "swords_03_three")
+	var cy := _t80_hire(gm, 8103, "Cy", "Rogue", "greedy", "wands_01_ace")
+	var dee := _t80_hire(gm, 8104, "Dee", "Mage", "experienced", "pentacles_01_ace")
+	if ada.is_empty() or cy.is_empty() or dee.is_empty():
+		check(false, "four hired through GameManager")
+		return
+	gm.send_on_mission(dee, T80_MISSION.duplicate(true), "")
+	var entry: Dictionary = gm.active_missions.back() if not gm.active_missions.is_empty() else {}
+	if entry.is_empty():
+		check(false, "one of the four sent out through GameManager")
+		return
+	entry["success_chance"] = 100
+	gm.current_day = 6
+	gm._resolve_mission(entry)
+	gm.active_missions.erase(entry)
+
+	gb.day_phase_changed.emit("day")
+	var before_morning: int = minds.settled_day
+	gb.day_phase_changed.emit("morning")
+	var first := _t80_concerns(gm)
+	check(before_morning == 0 and minds.settled_day == 6 and first == {8101: _t80_concern("new_here", 1, 5, 7), 8102: _t80_concern("new_here", 2, 5, 7),
+		8103: {}, 8104: _t80_concern("good_day", 6, 6, 8)},
+		"GameBus.day_phase_changed(\"morning\") settles everybody in the hall, and no other phase does: the two new here keep it, the third hire has nothing much, the one back from a job that went well has a good day %s" % [first])
+	var took: bool = minds.borrow(dee, "StageTable3Chair2/SeatPoint")
+	var again: bool = minds.borrow(dee, "Stool07/SeatPoint")
+	var nothing: bool = minds.borrow(cy, "Stool07/SeatPoint")
+	check(took and not again and not nothing and (dee.get("concern") as Dictionary).get("seat") == "StageTable3Chair2/SeatPoint" and cy.get("concern") == {},
+		"a borrowed chair is written once in the concern, by HallMinds; with nothing much on their mind nobody borrows one")
+	ada["concern"] = {}   # were the morning chosen a second time, Ada would be new here again, from today
+	gb.day_phase_changed.emit("morning")
+	var same_day = ada.get("concern")
+	ada["concern"] = _t80_concern("new_here", 1, 5, 7)
+	check(same_day == {} and minds.settled_day == 6, "a second \"morning\" on the same day changes nothing")
+
+	gm.current_day = 7
+	gb.day_phase_changed.emit("dusk")
+	var at_dusk: int = minds.settled_day
+	gb.day_phase_changed.emit("morning")
+	var second := _t80_concerns(gm)
+	check(at_dusk == 6 and minds.settled_day == 7 and second == {8101: {}, 8102: {}, 8103: _t80_concern("new_here", 3, 7, 9),
+		8104: _t80_concern("good_day", 6, 6, 8, "StageTable3Chair2/SeatPoint")} and ada.get("concern_before") == [{"kind": "new_here", "about": 1}],
+		"the next morning: a concern that reached its day is over for good; the third hire may be new here now that one let go; a running one stays as it is, its chair too %s" % [second])
+
+
+## AC 6, 10: the day's autosave (written before "morning") against playing on; a save's round trip, junk, an old save,
+## a new run; forty events.
+func _check_t80_saves(gm, gb, minds) -> void:
+	var S = AdventurerStatus.Status
+	var by := {}
+	for a in gm.adventurers:
+		by[int(a.id)] = a
+	if by.size() != 4 or not by.has(8102):
+		check(false, "the four of the morning check %s" % [by.keys()])
+		return
+	var bo: Dictionary = by[8102]
+	gm.current_day = 8
+	bo["seat"] = "Stool08/SeatPoint"
+	bo["seat_at"] = [4.0, -6.5]
+	gm.handle_adventurer_death(bo, T80_MISSION)
+	minds.mission_resolved({"adventurer": bo, "mission": T80_MISSION, "total_duration": 1},
+		{"type": "solo", "mission_name": "T80 Mill Road", "adventurer_name": "Bo", "adventurer_id": 8102, "success": false, "alive": false, "injured": false})
+	var live: Dictionary = gm.get_save_data()
+	var autosave = JSON.parse_string(JSON.stringify(live))
+	if not (autosave is Dictionary) or not (autosave.get("hall_minds") is Dictionary):
+		check(false, "GameManager's save holds hall_minds")
+		return
+	var held: Dictionary = autosave["hall_minds"]
+	check(live.get("hall_minds") == minds.get_save_data() and held.keys().size() == 5 and (held.get("events") as Array).size() == 7 and held.get("next_event_id") == 8
+		and (held.get("spent_quirks") as Array).size() == 1 and (held.get("empty_seats") as Array).size() == 1 and held.get("settled_day") == 7,
+		"the save holds HallMinds' events, the next id, the spent quirks, the empty seats and the day it settled %s" % [held.keys()])
+
+	gb.day_phase_changed.emit("morning")
+	var played := _t80_concerns(gm)
+	var played_state: Dictionary = (minds.get_save_data() as Dictionary).duplicate(true)
+	var played_records := {}
+	for a in gm.adventurers:
+		played_records[int(a.id)] = _t80_mind_fields(a)
+	gm.load_save_data(autosave)
+	gm.max_adventurers = 20
+	var loaded := _t80_concerns(gm)
+	check(played == {8101: _t80_concern("someone_died", 7, 8, 12), 8103: _t80_concern("new_here", 3, 7, 9), 8104: _t80_concern("someone_died", 7, 8, 12)}
+		and loaded == played and minds.settled_day == 8,
+		"the day's autosave, written before \"morning\": loading it chooses the very concerns playing on did (a death felt by the two it weighs most on; the one who is new here stays so) %s %s" % [played, loaded])
+	var whole := true
+	for a in gm.adventurers:
+		var c = a.get("concern")
+		if not (c is Dictionary) or (not c.is_empty() and not (c.about is int and c.since is int and c.until is int)):
+			whole = false
+		for m in a.get("memories", []):
+			if not (m.day is int):
+				whole = false
+		for b in a.get("concern_before", []):
+			if not (b.about is int):
+				whole = false
+		if a.has("ready_since") and not (a.ready_since is int):
+			whole = false
+	var events_whole: bool = (minds.events as Array).all(func(e): return e.id is int and e.day is int and e.adv_id is int and (e.with as Array).all(func(i): return i is int))
+	var seats_whole: bool = (minds.empty_seats as Array).all(func(s): return s.until is int) and minds.settled_day is int and minds.next_event_id is int
+	var records_same: bool = gm.adventurers.all(func(a): return _t80_mind_fields(a) == played_records.get(int(a.id)))
+	check(whole and events_whole and seats_whole and records_same and minds.get_save_data() == played_state,
+		"a save's round trip through JSON changes nothing: the records' quirk, background, memories and concern, HallMinds' events; ids and days are whole numbers again")
+
+	minds.load_save_data({"events": "x", "next_event_id": -2, "spent_quirks": 3, "empty_seats": [1, {"seat": "A/SeatPoint", "until": 99}, {"seat": "", "until": 99}],
+		"settled_day": "y"})
+	var junk_state: Dictionary = minds.get_save_data()
+	minds.load_save_data("x")
+	var none_state: Dictionary = minds.get_save_data()
+	check(junk_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [{"seat": "A/SeatPoint", "until": 99}], "settled_day": 8}
+		and none_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 8},
+		"junk in a save is dropped: no events, nothing spent, only a real empty seat kept; the day is settled afresh %s" % [junk_state])
+
+	var old: Dictionary = (autosave as Dictionary).duplicate(true)
+	old.erase("hall_minds")
+	for a in old.get("adventurers", []):
+		for k in ["quirk", "background", "memories", "concern", "concern_before", "ready_since", "seat_at"]:
+			a.erase(k)
+	var warned_before: int = (minds.warned as Dictionary).size()
+	gm.load_save_data(old)
+	gm.max_adventurers = 20
+	var backgrounds: Array = gm.get_script().get_script_constant_map().get("RECRUIT_BACKGROUNDS", [])
+	var healed: Array = gm.adventurers
+	var quirks := {}
+	for a in healed:
+		quirks[str(a.get("quirk", ""))] = true
+	var ready: Array = healed.filter(func(a): return a.get("status") == S.READY)
+	var resting: Array = healed.filter(func(a): return a.get("status") != S.READY)
+	var of_list := func(a) -> bool: return backgrounds.size() == 8 and a.get("background") == backgrounds[posmod(int(a.id), 8)]
+	check(healed.size() == 3 and quirks.size() == 3 and not quirks.has("") and healed.all(of_list)
+		and healed.all(func(a): return T80_QUIRK_IDS.has(a.get("quirk")) and a.get("memories") == [] and a.get("concern") == {}),
+		"an old save: a missing quirk is given (never two the same), a missing background is filled from the list by id, memories and concern start empty %s" % [quirks.keys()])
+	check(ready.size() == 2 and ready.all(func(a): return a.get("ready_since") is int and a.get("ready_since") == 8) and resting.size() == 1
+		and not resting[0].has("ready_since") and (minds.events as Array).is_empty() and minds.settled_day == 8 and (minds.warned as Dictionary).size() == warned_before,
+		"an old save: who is ready is ready since today; no error and no warning per person")
+
+	gm._reset_minds_state()
+	check(minds.get_save_data() == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 0}, "a new run starts empty")
+	var ab = root.get_node("AdventurerBus")
+	var runner := {"id": 8201, "name": "Run", "class": "Ranger", "status": S.ON_MISSION, "ready_since": 3}
+	for i in 45:
+		ab.mission_dispatched.emit([runner], T80_MISSION, "")
+	var ids: Array = (minds.events as Array).map(func(e): return int(e.id))
+	check(ids == range(6, 46) and minds.next_event_id == 46 and not runner.has("ready_since"),
+		"forty events are kept: the oldest go, the ids go on (%d events)" % ids.size())
+	var pm = root.get_node_or_null("PlayerManager")
+	if pm != null and pm.has_method("clear_pending_spawn"):
+		pm.clear_pending_spawn()
+
+
+## Test 80's stand-in hall: fourteen named seats in a row, 1.5 m apart from x -9.75 (T80S00 … T80S13), and its own
+## standing places near them (the real hall's are 20 m apart: too long a walk for the suite).
+const T80_SEAT_COUNT := 14
+const T80_PLACES := {"board": [[-4.5, 0.0, -3.0, 180.0], [-3.0, 0.0, -3.0, 180.0]], "door": [[-9.0, 0.0, 3.0, 180.0], [-7.5, 0.0, 3.0, 180.0]],
+	"fire": [[0.0, 0.0, 3.0, 0.0]], "pillar": [[6.0, 0.0, -3.0, 90.0]]}
+
+
+static func _t80_seat(i: int) -> String:
+	return "T80S%02d/SeatPoint" % i
+
+
+func _t80_world() -> Dictionary:
+	var world := Node3D.new()
+	world.name = "T80Hall"
+	root.add_child(world)
+	_d1_set_scene(world)
+	var ground := StaticBody3D.new()
+	var gs := CollisionShape3D.new()
+	gs.shape = BoxShape3D.new()
+	(gs.shape as BoxShape3D).size = Vector3(200.0, 0.2, 200.0)
+	gs.position = Vector3(0.0, -0.1, 0.0)
+	ground.add_child(gs)
+	world.add_child(ground)
+	var marks := {}
+	var order := []
+	for i in T80_SEAT_COUNT:
+		var par := Node3D.new()
+		par.name = "T80S%02d" % i
+		world.add_child(par)
+		par.position = Vector3(-9.75 + i * 1.5, 0.0, 0.0)
+		var m := Marker3D.new()
+		m.name = "SeatPoint"
+		m.add_to_group("patron_seat")
+		m.set_meta("seat_height", 0.45)
+		par.add_child(m)
+		m.position = Vector3(0.0, 0.45, 0.0)
+		marks[_t80_seat(i)] = m
+		order.append(m)
+	return {"world": world, "marks": marks, "order": order}
+
+
+## A spawner's stand-in that can be told which seats are somebody's (the real one's reserved_provider).
+static func _t80_spawner_script() -> GDScript:
+	var gs := GDScript.new()
+	gs.source_code = "extends Node\nvar seats: Array = []\nvar occupied_tables := {}\nvar ready_now := true\nvar reserved_provider: Callable\nfunc seats_ready() -> bool:\n\treturn ready_now\n"
+	gs.reload()
+	return gs
+
+
+## Whether `body` is on `spot` ([x, y, z, facing in degrees]), facing its way, in `mode` ("stood" or "on_floor").
+static func _t80_on_spot(body, spot: Array, mode: String) -> bool:
+	if body == null or not is_instance_valid(body) or spot.size() != 4:
+		return false
+	var p: Vector3 = body.global_position
+	return body.mode == mode and Vector2(p.x - float(spot[0]), p.z - float(spot[2])).length() < 0.06 and absf(p.y - float(spot[1])) < 0.06 \
+		and absf(wrapf(body.rotation.y - deg_to_rad(float(spot[3])), -PI, PI)) < 0.06
+
+
+## AC 7, 9: the place table in a stand-in hall: where each concern puts them by day and at dusk, the borrowed chairs,
+## the seat kept empty for the dead, the drink only on a seat, the good day's Cheer once.
+func _check_t80_hall(gm, minds) -> void:
+	var body_script: Script = load(T79_BODY)
+	var api := body_script.get_script_method_list().map(func(m): return str(m.name))
+	var props := body_script.get_script_property_list().map(func(p): return str(p.name))
+	if not api.has("is_settled") or not props.has("cheers"):
+		check(false, "the hall's body knows standing and floor places (hall_adventurer.gd: is_settled(), cheers)")
+		return
+	var w := _t80_world()
+	var world: Node3D = w.world
+	var marks: Dictionary = w.marks
+	var sp := Node.new()
+	sp.set_script(_t80_spawner_script())
+	world.add_child(sp)
+	sp.seats = load(T79_SPAWNER).seats_from_markers(w.order, [])
+	sp.occupied_tables[10] = sp   # a patron sits on T80S10
+	var kept_cfg: Dictionary = minds.cfg
+	var cfg: Dictionary = (minds.cfg as Dictionary).duplicate(true)
+	cfg["places"] = T80_PLACES.duplicate(true)
+	minds.cfg = cfg
+	minds.events = [_t80_event(11, 29, "well", 82, {"with": [83], "job": "T80 Mill Road"}), _t80_event(12, 29, "well", 83, {"with": [82], "job": "T80 Mill Road"}),
+		_t80_event(20, 30, "died", 90, {"seat": _t80_seat(11), "seat_at": [6.75, 0.0]})]
+	minds.empty_seats = [{"seat": _t80_seat(11), "until": 33}]
+	minds.settled_day = 30
+	gm.current_day = 30
+	gm.beer_stock = 50
+	gm.beer_shortage_days = 0
+	gm.hall_evening = {}
+	var mk := func(id: int, own: int, card: String, c: Dictionary) -> Dictionary:
+		return _t80_rec(id, "lucky", card, {"seat": _t80_seat(own), "hall_tint": id - 81, "drink_preference": "beer", "concern": c})
+	var r81: Dictionary = mk.call(81, 0, "", _t80_concern("new_here", 1, 30, 32))
+	var r82: Dictionary = mk.call(82, 6, "", _t80_concern("good_day", 11, 30, 32))
+	var r83: Dictionary = mk.call(83, 9, "", {})
+	var r84: Dictionary = mk.call(84, 3, "", _t80_concern("kept_waiting", 26, 26, 33))
+	var r85: Dictionary = mk.call(85, 4, "cups_03", _t80_concern("someone_died", 20, 30, 34))
+	var r86: Dictionary = mk.call(86, 5, "swords_05", _t80_concern("someone_died", 20, 30, 34))
+	var r87: Dictionary = mk.call(87, 1, "wands_02", _t80_concern("someone_died", 20, 30, 34))
+	var r88: Dictionary = mk.call(88, 7, "pentacles_07", _t80_concern("someone_died", 20, 30, 34))
+	gm.adventurers = [r81, r82, r83, r84, r85, r86, r87, r88]
+	var st := {"running": true, "minutes": 420.0}
+	body_script.reset_warnings()
+	var h = load(T79_HALL).new()
+	h.world_parent = world
+	h.spawner = sp
+	h.running_provider = func(): return st.running
+	h.minutes_provider = func(): return st.minutes
+	h.porch = T79_PORCH
+	h.door_inside = T79_DOOR
+	h.data_override = {"seats_by_trait": {"lucky": ["T80S11", "T80S13"]}}
+	world.add_child(h)
+	h.set_process(false)   # the test compares by hand
+	await process_frame
+	var P: Dictionary = T80_PLACES
+
+	# the morning: a hall just loaded is placed at once, where the hour puts each one
+	var ran: bool = h.compare()
+	var b81 = h.bodies.get(81)
+	var b82 = h.bodies.get(82)
+	var b83 = h.bodies.get(83)
+	var b84 = h.bodies.get(84)
+	var b85 = h.bodies.get(85)
+	var b86 = h.bodies.get(86)
+	var b87 = h.bodies.get(87)
+	var b88 = h.bodies.get(88)
+	var clip := func(b) -> String: return str(b._anim.current_animation) if b != null and b._anim != null else ""
+	check(ran and h.bodies.size() == 8 and _t80_on_spot(b81, P.door[0], "stood") and _t80_on_spot(b84, P.board[0], "stood") and _t80_on_spot(b87, P.board[1], "stood")
+		and _t80_on_spot(b88, P.fire[0], "on_floor") and clip.call(b81) == "Idle" and clip.call(b88) == "Sit_Floor_Idle",
+		"morning, placed at once: new here stands inside the door looking at the room; kept waiting and a Wands death at the board (the earlier concern first); a Pentacles death on the floor by the fire (%s, %s)" % [clip.call(b81), clip.call(b88)])
+	check(_t79_at(b82, _t80_seat(6), marks) and b82.mode == "seated" and _t79_at(b83, _t80_seat(9), marks) and r85.concern.seat == _t80_seat(12)
+		and _t79_at(b85, _t80_seat(12), marks) and r86.concern.seat == _t80_seat(2) and _t79_at(b86, _t80_seat(2), marks) and r85.seat == _t80_seat(4) and r86.seat == _t80_seat(5),
+		"a good day by day, and nothing much: their own seat; a Cups death borrows the nearest free chair to the empty seat (the empty one and a patron's skipped), a Swords death the farthest; written once in the concern, their own seat kept (%s, %s)" % [
+			r85.concern.seat, r86.concern.seat])
+	var res: Array = sp.reserved_provider.call() if sp.reserved_provider.is_valid() else []
+	check(res.has(_t80_seat(11)) and res.has(_t80_seat(12)) and res.has(_t80_seat(2)) and res.has(_t80_seat(0)) and not res.has(_t80_seat(13)),
+		"the spawner is told: everybody's own seat, the borrowed chairs and the seat kept empty for the dead (%s)" % [res])
+	var at_ok := true
+	for r in [r81, r82, r83, r84, r85, r86, r87, r88]:
+		var mark_at: Vector3 = (marks[r.seat] as Node3D).global_position
+		if not (r.get("seat_at") is Array and (r.seat_at as Array).size() == 2 and is_equal_approx(float(r.seat_at[0]), mark_at.x)
+				and is_equal_approx(float(r.seat_at[1]), mark_at.z)):
+			at_ok = false
+	check(at_ok, "each record keeps where its own seat is ([x, z], from set_hall_place), for the seat-neighbour tie (%s)" % [r81.get("seat_at")])
+	var r89: Dictionary = _t80_rec(89, "lucky", "", {"drink_preference": "beer"})
+	gm.adventurers.append(r89)
+	h.compare()
+	check(r89.get("seat") == _t80_seat(13), "a hire's own seat: never the one kept empty for the dead (first on the trait's list) nor a borrowed chair: the next on the list (%s)" % [r89.get("seat")])
+
+	# dusk: who changes place gets up and walks there; the others stay
+	st.minutes = 1030.0
+	h.compare()
+	var moving: bool = not b81.is_settled() and not b84.is_settled() and not b82.is_settled() and b87.is_settled() and b88.is_settled() and b85.is_settled()
+	var all_sat: bool = await _t57_until(func(): return b81.mode == "seated" and b84.mode == "seated" and b82.mode == "seated", 20.0)
+	check(moving and all_sat and _t79_at(b81, _t80_seat(0), marks) and _t79_at(b84, _t80_seat(3), marks) and r82.concern.seat == _t80_seat(8)
+		and _t79_at(b82, _t80_seat(8), marks) and _t80_on_spot(b87, P.board[1], "stood") and _t80_on_spot(b88, P.fire[0], "on_floor"),
+		"dusk: new here and kept waiting walk to their own seat; a good day walks to a chair by whoever went too (written once); the Wands and Pentacles deaths stay (%s, %s, %s)" % [
+			b81.mode, b84.mode, b82.mode])
+	h.compare()
+	check(b81.drink_shown == "beer:full" and b82.drink_shown == "beer:full" and b85.drink_shown == "beer:full" and b87.drink_shown == "" and b88.drink_shown == ""
+		and b87.drink_node == null and b88.drink_node == null,
+		"the evening's drink is held on a chair or a stool, not standing at the board nor on the floor (%s)" % [[b81.drink_shown, b82.drink_shown, b87.drink_shown, b88.drink_shown]])
+	var cm: int = load(T80_RULES).cheer_minute(82)
+	st.minutes = float(cm) - 1.0
+	h.compare()
+	var before: int = b82.cheers
+	st.minutes = float(cm)
+	h.compare()
+	var playing: bool = clip.call(b82) == "Cheer" and b82.mode == "seated"
+	st.minutes = float(cm) + 5.0
+	h.compare()
+	await _t57_frames(3)
+	h.compare()
+	check(before == 0 and b82.cheers == 1 and playing and b83.cheers == 0 and b81.cheers == 0,
+		"a good day: Cheer once, seated, at their own minute of the evening (%d); nobody else" % cm)
+
+	# a concern that ends; a new day; the empty seat's last day
+	r85["concern"] = {}
+	h.compare()
+	var res2: Array = sp.reserved_provider.call() if sp.reserved_provider.is_valid() else []
+	check(not res2.has(_t80_seat(12)) and not b85.is_settled(),"a concern that ended: they get up for their own seat; the borrowed chair is nobody's again")
+	gm.current_day = 31
+	h.compare()
+	check(_t79_at(b85, _t80_seat(4), marks) and b85.mode == "seated" and _t79_at(b82, _t80_seat(8), marks) and _t79_at(b81, _t80_seat(0), marks)
+		and _t80_on_spot(b87, P.board[1], "stood") and _t80_on_spot(b88, P.fire[0], "on_floor") and _t79_at(h.bodies.get(89), _t80_seat(13), marks),
+		"a new day (or a load) at dusk: everybody placed at once where the hour puts them; the good day's chair is the one written")
+	gm.current_day = 33
+	var res3: Array = sp.reserved_provider.call() if sp.reserved_provider.is_valid() else []
+	check(not res3.has(_t80_seat(11)) and (minds.empty_now() as Array).is_empty(), "the dead's seat is free again on its third day after (until 33)")
+
+	minds.cfg = kept_cfg
+	_d1_set_scene(null)
+	world.free()
+	await process_frame
+
+
+## Every GeometryInstance3D at or under `n`.
+static func _t80_geoms(n) -> Array:
+	var out := []
+	if not (n is Node) or not is_instance_valid(n):
+		return out
+	if n is GeometryInstance3D:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_t80_geoms(c))
+	return out
+
+
+## AC 2, 7, 8: a quirk in the hall. Its thing is in front of their own seat: on the table (a ray finds it, a layer 3
+## table as the hall's round ones) or on the floor beside the chair when there is none, from its phase; gone when they
+## are out of their seat or out of the hall; drawn without a shadow, no label. A prop that doesn't load shows nothing,
+## with one warning. A habit of place at its hour; a place a concern already holds: their own seat.
+func _check_t80_things(gm, minds) -> void:
+	var w := _t80_world()
+	var world: Node3D = w.world
+	var marks: Dictionary = w.marks
+	for i in [0, 1]:   # a round table before seats 0 and 1 (a seat looks along +Z), as RoundTable.tscn: layer 3, 0.76 m
+		var table := Node3D.new()
+		var tb := StaticBody3D.new()
+		tb.collision_layer = 4
+		var ts := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.height = 0.76
+		cyl.radius = 0.55
+		ts.shape = cyl
+		ts.position = Vector3(0.0, 0.38, 0.0)
+		tb.add_child(ts)
+		table.add_child(tb)
+		world.add_child(table)
+		table.position = Vector3(-9.75 + i * 1.5, 0.0, 0.92)
+	# before seat 2, a bar's counter as the hall's: its collider 1.02 m high, 1.0 m off the seat point, drawn 0.1 m higher
+	var counter := Node3D.new()
+	var cb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.2, 1.02, 0.6)
+	cs.shape = box
+	cs.position = Vector3(0.0, 0.51, 0.0)
+	cb.add_child(cs)
+	counter.add_child(cb)
+	var top := MeshInstance3D.new()
+	var slab := BoxMesh.new()
+	slab.size = Vector3(1.2, 0.1, 0.6)
+	top.mesh = slab
+	top.position = Vector3(0.0, 1.07, 0.0)
+	counter.add_child(top)
+	world.add_child(counter)
+	counter.position = Vector3(-6.75, 0.0, 1.3)
+	var sp := Node.new()
+	sp.set_script(_t80_spawner_script())
+	world.add_child(sp)
+	sp.seats = load(T79_SPAWNER).seats_from_markers(w.order, [])
+	var kept_cfg: Dictionary = minds.cfg
+	var kept_quirks: Array = minds.quirks
+	var cfg: Dictionary = (minds.cfg as Dictionary).duplicate(true)
+	cfg["places"] = T80_PLACES.duplicate(true)
+	minds.cfg = cfg
+	var rows: Array = (minds.quirks as Array).duplicate(true)
+	rows.append({"id": "t80_gone", "kind": "thing", "what": "a test's", "prop": "res://assets/environment/decorations/t80_not_there.obj"})
+	minds.quirks = rows
+	minds.events = [_t80_event(30, 40, "died", 99, {"seat": "", "seat_at": []})]
+	minds.empty_seats = []
+	minds.settled_day = 40
+	gm.current_day = 40
+	gm.beer_stock = 50
+	gm.beer_shortage_days = 0
+	gm.hall_evening = {}
+	var mk := func(id: int, own: int, quirk: String, card: String, c: Dictionary) -> Dictionary:
+		return _t80_rec(id, "lucky", card, {"seat": _t80_seat(own), "hall_tint": id - 91, "drink_preference": "beer", "quirk": quirk, "concern": c})
+	var r91: Dictionary = mk.call(91, 0, "coins", "", {})
+	var r92: Dictionary = mk.call(92, 1, "card", "", {})
+	var r93: Dictionary = mk.call(93, 4, "key", "", {})
+	var r94: Dictionary = mk.call(94, 6, "log", "", {})
+	var r95: Dictionary = mk.call(95, 8, "t80_gone", "", {})
+	var r96: Dictionary = mk.call(96, 10, "floor", "", {})
+	var r97: Dictionary = mk.call(97, 12, "hourglass", "", {})
+	var r98: Dictionary = mk.call(98, 13, "", "pentacles_07", _t80_concern("someone_died", 30, 40, 44))
+	var r99: Dictionary = _t80_rec(99, "lucky", "", {"seat": _t80_seat(2), "hall_tint": 0, "drink_preference": "beer", "quirk": "bottle", "concern": {}})
+	gm.adventurers = [r91, r92, r93, r94, r95, r96, r97, r98, r99]
+	var st := {"running": true, "minutes": 420.0}
+	load(T79_BODY).reset_warnings()
+	var h = load(T79_HALL).new()
+	h.world_parent = world
+	h.spawner = sp
+	h.running_provider = func(): return st.running
+	h.minutes_provider = func(): return st.minutes
+	h.porch = T79_PORCH
+	h.door_inside = T79_DOOR
+	world.add_child(h)
+	h.set_process(false)   # the test compares by hand
+	await physics_frame
+	await physics_frame
+	var P: Dictionary = T80_PLACES
+	var x0 := -9.75
+	if not ("things" in h):
+		check(false, "the hall shows the quirks' things (hall_presence.gd: things, by id)")
+	else:
+		h.compare()
+		h.compare()
+		var th: Dictionary = h.things
+		var near := func(id: int, at: Vector3) -> bool:
+			var n = th.get(id)
+			return n is Node3D and is_instance_valid(n) and (n as Node3D).global_position.distance_to(at) < 0.04
+		var where := func() -> Dictionary:
+			var o := {}
+			for k in th:
+				o[k] = (th[k] as Node3D).global_position.snappedf(0.01) if is_instance_valid(th[k]) else null
+			return o
+		var gone_warned: Array = h.warned.keys().filter(func(k): return str(k).contains("t80_gone"))
+		check(near.call(91, Vector3(x0, 0.76, 0.55)) and near.call(92, Vector3(x0 + 1.5, 0.76, 0.55)) and near.call(93, Vector3(x0 + 6.0 - 0.55, 0.0, 0.3))
+			and near.call(99, Vector3(x0 + 3.0, 1.12, 1.15)),
+			"morning: a quirk's thing stands on the table 0.55 m before their own seat (the ray finds a layer 3 table); a counter farther off (a bar stool's, 1 m): the first table within reach, a step in from its edge, on its drawn top; else on the floor at the chair's front corner (%s)" % [
+				where.call()])
+		var shapes := []
+		var lit := []
+		for id in [91, 92, 93]:
+			for g in (_t80_geoms(th[id]) if th.has(id) else []):
+				shapes.append(g)
+				lit.append((g as GeometryInstance3D).cast_shadow)
+		var labels: Array = th.values().filter(func(n): return is_instance_valid(n) and not (n as Node).find_children("*", "Label3D", true, false).is_empty())
+		var biggest := 0.0
+		for n in th.values():
+			for g in _t80_geoms(n):
+				var size: Vector3 = ((g as GeometryInstance3D).global_transform * (g as GeometryInstance3D).get_aabb()).size
+				biggest = maxf(biggest, maxf(size.x, maxf(size.y, size.z)))
+		var coin_mat = (th[91] as MeshInstance3D).material_override if th.get(91) is MeshInstance3D else null
+		check(shapes.size() >= 3 and lit.all(func(c): return c == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) and labels.is_empty()
+			and _t80_geoms(th.get(92)).any(func(g): return g is MeshInstance3D and ((g as MeshInstance3D).mesh is PlaneMesh or (g as MeshInstance3D).mesh is QuadMesh))
+			and biggest > 0.05 and biggest <= 0.6 and coin_mat is StandardMaterial3D and (coin_mat as StandardMaterial3D).albedo_texture != null,
+			"the things cast no shadow and carry no label, are table-sized at their row's scale (largest %.2f m) and wear their row's texture; the Tarot card is a small quad, face down (%d drawn)" % [
+				biggest, shapes.size()])
+		check(not th.has(94) and not th.has(95) and not th.has(96) and not th.has(97) and not th.has(98) and gone_warned.size() == 1,
+			"a thing from the evening isn't out in the morning; a prop that doesn't load shows nothing, with one warning over two compares; a habit of place, or no quirk: no thing (%s)" % [gone_warned])
+		var b96 = h.bodies.get(96)
+		var b97 = h.bodies.get(97)
+		var b98 = h.bodies.get(98)
+		check(_t79_at(b96, _t80_seat(10), marks) and _t79_at(b97, _t80_seat(12), marks) and _t80_on_spot(b98, P.fire[0], "on_floor"),
+			"morning: the evening's habits sit in their own seat; a Pentacles death is on the floor by the fire")
+
+		r91["concern"] = _t80_concern("kept_waiting", 36, 36, 43)
+		h.compare()
+		var out_of_seat: bool = not h.things.has(91)
+		gm.adventurers.erase(r93)
+		h.compare()
+		check(out_of_seat and not h.things.has(93) and h.things.has(92),
+			"out of their seat (kept waiting goes to the board), or out of the hall: their thing is gone at once; the others' stay")
+
+		st.minutes = 1200.0
+		gm.current_day = 41
+		h.compare()
+		check(near.call(91, Vector3(x0, 0.76, 0.55)) and near.call(94, Vector3(x0 + 9.0 - 0.55, 0.0, 0.3)) and near.call(92, Vector3(x0 + 1.5, 0.76, 0.55))
+			and _t79_at(b96, _t80_seat(10), marks) and b96.mode == "seated" and _t80_on_spot(b98, P.fire[0], "on_floor"),
+			"evening: back in their own seat, the thing is back; the log is out, on the floor beside the chair; the floor habit finds the fire's one spot taken by a concern: their own seat (%s; %s)" % [
+				where.call(), b96.mode])
+
+		r98["concern"] = {}
+		st.minutes = 1330.0
+		gm.current_day = 42
+		h.compare()
+		check(_t80_on_spot(b97, P.pillar[0], "stood") and _t80_on_spot(b96, P.fire[0], "on_floor") and not h.things.has(97) and not h.things.has(96),
+			"a habit of place at its hour: the evening's last hours before the pillar; the evening on the floor by the fire (placed: a new day)")
+
+	minds.cfg = kept_cfg
+	minds.quirks = kept_quirks
+	_d1_set_scene(null)
+	world.free()
+	await process_frame
+
+
+## AC 8, 13: the sources.
+func _check_t80_sources() -> void:
+	var rules := FileAccess.get_file_as_string(T80_RULES)
+	var minds_src := FileAccess.get_file_as_string(T80_MINDS)
+	var project := FileAccess.get_file_as_string("res://project.godot")
+	var in_autoload := false
+	var autoloads := 0
+	for line in project.split("\n"):
+		if line.begins_with("["):
+			in_autoload = line.strip_edges() == "[autoload]"
+		elif in_autoload and line.contains("=\""):
+			autoloads += 1
+	check(not rules.contains("class_name") and not minds_src.contains("class_name") and autoloads == T79_AUTOLOADS and not project.contains("hall_minds"),
+		"the two new scripts have no class_name and no autoload was added (%d): HallMinds is GameManager's child, loaded by path" % autoloads)
+	var rules_code := _code_lines(rules)
+	var autoload_names := ["GameManager", "DataManager", "PlayerManager", "SaveSystem", "WorldManager", "NotificationManager", "GameBus", "AdventurerBus",
+		"LegacyBus", "EconomyBus", "GuildBus"]
+	check(rules_code.length() > 2000 and autoload_names.all(func(n): return not rules_code.contains(n)) and not rules_code.contains("randf") and not rules_code.contains("randi"),
+		"the rules name no autoload and roll no dice: they load alone, and the same hall gives the same minds")
+
+	var names := "(?:concern|quirk|memories)"
+	var calls := "(?:append|push_back|append_array|erase|clear|merge|assign)"
+	var re := RegEx.create_from_string("(?:\\.%s\\b|\\[\"%s\"\\])(?:\\[[^\\]\\n]+\\]|\\.(?!%s\\()\\w+)?\\s*(?:\\+?=(?!=)|\\.%s\\()|erase\\(\"%s\"\\)" % [names, names, calls, calls, names])
+	var writes := ["a.concern = {}", "a[\"quirk\"] = \"x\"", "a.memories.append(m)", "a[\"concern\"][\"seat\"] = s", "a.concern.seat = s", "a.erase(\"memories\")",
+		"a.memories += [m]", "a[\"memories\"].append(m)", "a.quirk=\"x\""]
+	var reads := ["if a.concern == {}:", "var c = a.get(\"concern\")", "a.quirk != \"\"", "a.concern.get(\"seat\")", "x = a.memories.size()", "a.concern.seat == s",
+		"a.concern_before = []", "var concern = {}", "a.concern.is_empty()", "quirk = row", "for m in a.memories:"]
+	var sees: bool = re != null and re.is_valid() and writes.all(func(s): return re.search(s) != null) and reads.all(func(s): return re.search(s) == null)
+	var scripts: Array = _t80_scripts("res://scripts").filter(func(p): return p != T80_MINDS)
+	var hits := []
+	for p in scripts:
+		var m: RegExMatch = re.search(_code_lines(FileAccess.get_file_as_string(p))) if sees else null
+		if m != null:
+			hits.append("%s: %s" % [p, m.get_string()])
+	check(sees and scripts.size() > 50 and scripts.has(T80_RULES) and scripts.has(T79_HALL) and hits.is_empty(),
+		"nothing but HallMinds writes concern, quirk or memories on a record (%d scripts read; the pattern tells a write from a read) %s" % [scripts.size(), hits])
+
+	var gm_src := FileAccess.get_file_as_string(GAME_MANAGER_SCRIPT_PATH)
+	var resolve := _func_body(gm_src, "_resolve_mission")
+	var load_body := _func_body(gm_src, "load_save_data")
+	var hook := resolve.find("_ensure_hall_minds().mission_resolved(entry, result)")
+	check(hook > 0 and hook < resolve.find("on_mission_resolved(result)") and gm_src.contains("call_deferred(\"_ensure_hall_minds\")")
+		and _func_body(gm_src, "get_save_data").contains("data.merge(_minds_save_data())") and load_body.find("_load_hall_data(data)") > 0
+		and load_body.find("_load_minds_data(data)") > load_body.find("_load_hall_data(data)") and _func_body(gm_src, "reset_game_state").contains("_reset_minds_state()"),
+		"GameManager: the resolver tells HallMinds before anybody hears of the result (so the memories are in the save made before the report); the save, the load and the new run know it")
+	var bus := FileAccess.get_file_as_string(T80_BUS)
+	check(not _func_body(gm_src, "hire_adventurer").contains("erase(\"background\")")
+		and _func_body(gm_src, "process_adventurer_recovery").count("AdventurerBus.adventurer_recovered.emit(adventurer, old_status)") == 1
+		and _func_body(gm_src, "_resolve_party_mission").count("AdventurerBus.party_returned_well.emit(party, mission)") == 1
+		and bus.contains("signal adventurer_recovered(adventurer_data: Dictionary, from_status: int)")
+		and bus.contains("signal party_returned_well(adventurers: Array, mission: Dictionary)"),
+		"GameManager no longer erases the background; the two signals are AdventurerBus's, each sent from one place")
+	var code := _code_lines(minds_src) + rules_code
+	check(code.length() > 4000 and ["log_message", "NotificationManager", "mailbox(", "Label", "show_banner", "show_letter"].all(func(w): return not code.contains(w)),
+		"nothing says it: HallMinds and its rules write no log line, no letter, no banner and no label")

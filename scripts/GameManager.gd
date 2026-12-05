@@ -101,6 +101,7 @@ func _ready():
 	_connect_tarot_triggers()   # Story 17.2: a death and a contract done can unlock a Tarot card
 	call_deferred("_add_day_clock")   # Story 3.7: the one persistent day clock (a child, so it lives across scenes)
 	call_deferred("_ensure_mailbox")   # 2026-11-30: the guild's mail (a child, so letters wait across scenes)
+	call_deferred("_ensure_hall_minds")   # Story 28.2: what the hired have on their minds (a child, like the Mailbox)
 
 func _apply_config():
 	gold = DataManager.get_config("starting_gold", 1000)
@@ -1543,6 +1544,7 @@ func _resolve_mission(entry: Dictionary) -> Dictionary:
 		result = _resolve_party_mission(entry)
 	else:
 		result = _resolve_solo_mission(entry)
+	_ensure_hall_minds().mission_resolved(entry, result)   # Story 28.2: the memories, before the report and its save
 	on_mission_resolved(result)
 	return result
 
@@ -1643,6 +1645,7 @@ func _resolve_party_mission(entry: Dictionary) -> Dictionary:
 			loot_report = loot
 	if success:
 		_log_party_success(mission, reward)  # after the loot gold, as in the solo path
+		AdventurerBus.party_returned_well.emit(party, mission)   # Story 28.2
 
 	var member_names = party.map(func(a): return a.get("name", "?"))
 	var casualties = party.filter(func(a): return a.get("status") == AStatus.DEAD)
@@ -1706,6 +1709,7 @@ func process_adventurer_recovery():
 				var old_status = adventurer.status
 				adventurer.status = AStatus.READY
 				adventurer.erase("recovery")
+				AdventurerBus.adventurer_recovered.emit(adventurer, old_status)   # Story 28.2
 
 				match old_status:
 					AStatus.WOUNDED:
@@ -2645,6 +2649,32 @@ func _load_mail_data(data: Dictionary) -> void:
 func _reset_mail_state() -> void:
 	_ensure_mailbox().reset()
 
+# --- Story 28.2: they are somebody. HallMinds (scripts/game/hall_minds.gd) keeps what happened to the hired and writes
+# their quirk, memories and concern; it listens to the buses itself, and _resolve_mission tells it each result.
+const HALL_MINDS_SCRIPT := "res://scripts/game/hall_minds.gd"
+
+## The persistent HallMinds child (added on first use, so a save loaded before the deferred add still finds it).
+func _ensure_hall_minds() -> Node:
+	var hm := get_node_or_null("HallMinds")
+	if hm == null:
+		hm = load(HALL_MINDS_SCRIPT).new()
+		hm.name = "HallMinds"
+		add_child(hm)
+	return hm
+
+## What the hired have on their minds (scripts/game/hall_minds.gd): the hall reads it.
+func hall_minds() -> Node:
+	return _ensure_hall_minds()
+
+func _minds_save_data() -> Dictionary:
+	return {"hall_minds": _ensure_hall_minds().get_save_data()}
+
+func _load_minds_data(data: Dictionary) -> void:
+	_ensure_hall_minds().load_save_data(data.get("hall_minds", {}))
+
+func _reset_minds_state() -> void:
+	_ensure_hall_minds().reset()
+
 # --- 2026-11-30: Listen for work (scripts/game/listen_rules.gd; Raphael's Fort of Chains ladder, step 1) ---
 const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")
 var _listen_warned := false   # a bad contracts_per_posting / listen_leads / listen_lead_days is warned about once a session
@@ -2861,6 +2891,10 @@ func generate_daily_recruits(count: int = -1):
 	recruitment_pool_changed.emit()
 
 const DEFAULT_ADVENTURER_CLASSES := ["Fighter", "Rogue", "Mage", "Healer"]
+## An applicant's background (flavour, kept on the record from Story 28.2; an older save's record without one gets
+## the entry its id picks: HallMinds).
+const RECRUIT_BACKGROUNDS := ["Former soldier", "Ex-bandit", "Scholar's apprentice", "Village hero", "Wandering mercenary", "Fallen noble",
+	"Guild dropout", "Self-taught warrior"]
 
 ## game_config.json › adventurer_classes, checked: a non-empty list of class names, else the defaults
 ## (an empty or malformed list used to crash the hire pool with a modulo by zero). Story 25.9 review.
@@ -2960,11 +2994,8 @@ func generate_fallback_recruits(count: int) -> Array:
 		recruit.experience_tier = _tier_for_stat_total(stat_total, tiers)
 		recruit.daily_wage = trait_wage(_wage_for_tier(recruit.experience_tier, tiers, wage_min, wage_max), trait_data)
 
-		# Background flavour
-		var backgrounds = ["Former soldier", "Ex-bandit", "Scholar's apprentice", "Village hero", "Wandering mercenary", "Fallen noble", "Guild dropout", "Self-taught warrior"]
-
 		recruit.personality = personality
-		recruit.background = backgrounds[randi() % backgrounds.size()]
+		recruit.background = RECRUIT_BACKGROUNDS[randi() % RECRUIT_BACKGROUNDS.size()]   # flavour (Story 28.2: kept at the hire)
 		recruit.availability = randi_range(3, 7)  # Days they'll stay available
 		
 		recruits.append(recruit)
@@ -3497,8 +3528,7 @@ func hire_adventurer(recruit: Dictionary) -> bool:
 	# Clean recruit data and add to roster
 	var new_adventurer = recruit.duplicate()
 	new_adventurer.erase("hiring_cost")
-	new_adventurer.erase("background")
-	new_adventurer.erase("availability")
+	new_adventurer.erase("availability")   # the background stays (Story 28.2: 28.3's lines are filled from it)
 
 	_normalize_adventurer_ints(new_adventurer)  # coerce JSON-loaded floats/strings → int (status "Unknown" fix)
 	new_adventurer["status"] = AStatus.READY   # whatever the applicant record held
@@ -3547,9 +3577,13 @@ var hall_evening: Dictionary = {}
 ## An adventurer's own seat in the hall (the seat's name, <parent>/<node>: PatronSpawner.seats_from_markers) and their
 ## cloth tint (0 to 7), kept on the record for good (PT-4, PT-6). The hall's coordinator chooses both, once; nothing
 ## else writes them. The seat is a patron's no longer (PatronSpawner.reserved_indices reads the roster).
-func set_hall_place(adventurer: Dictionary, seat: String, tint: int) -> void:
+## Story 28.2: `at`, where that seat is on the floor ([x, z]), is kept beside it as seat_at, for the minds' seat-neighbour
+## tie; none given: the record's is left as it is.
+func set_hall_place(adventurer: Dictionary, seat: String, tint: int, at: Array = []) -> void:
 	adventurer["seat"] = seat
 	adventurer["hall_tint"] = clampi(tint, 0, 7)
+	if at.size() == 2:
+		adventurer["seat_at"] = [float(at[0]), float(at[1])]
 
 ## How many pints this evening's drinks are poured from: the most the stock held since this was first asked today. The
 ## bar selling on takes no drink back; beer that arrives in the evening pours the rest. Nothing is charged here: the
@@ -3706,6 +3740,7 @@ func get_save_data() -> Dictionary:
 	data.merge(_bard_save_data())   # the Bard's visit (Epic 9)
 	data.merge(_mail_save_data())   # the guild's unread mail (2026-11-30)
 	data.merge(_hall_save_data())   # this evening's pints (Story 28.1; the seats and tints are on the roster's records)
+	data.merge(_minds_save_data())   # Story 28.2: what happened, the spent quirks, the empty seats (the minds are on the records)
 
 	print("   Saved: ", data.keys().size(), " fields")
 	print("   Day: ", data.current_day, ", Gold: ", data.gold)
@@ -3783,6 +3818,7 @@ func load_save_data(data: Dictionary):
 	_load_bard_data(data)   # Epic 9 (an older save: no visit)
 	_load_mail_data(data)   # 2026-11-30 (an older save: no mail)
 	_load_hall_data(data)   # Story 28.1 (an older save: no evening; records without a seat get one in the hall)
+	_load_minds_data(data)   # Story 28.2 (after the roster and the day; an older save: the records healed, the day chosen)
 
 	# World map (restore hex grid so mission board works after load) + the Latest News rumours (Story 11.2)
 	var world_data = data.get("world_data", {})
@@ -4217,6 +4253,7 @@ func reset_game_state():
 	_reset_bard_state()   # Epic 9
 	_reset_mail_state()   # 2026-11-30: no mail
 	_reset_hall_state()   # Story 28.1
+	_reset_minds_state()   # Story 28.2: nothing happened yet
 	_reset_day_clock()   # Story 3.7: 6:00
 
 	# Game state

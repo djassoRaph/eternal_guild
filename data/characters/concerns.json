@@ -1,0 +1,25 @@
+{
+	"_comment": "Story 28.2 (DRAFT, Raphael may change any of it): what is on a hired person's mind, chosen each morning with no dice (scripts/game/hall_minds_rules.gd; HallMinds keeps it). A concern's weight is multiplied by the trait's number (traits: no row, or no number, is 1) and, for a death, by the strongest tie to the dead (ties). Below nothing_below it is nothing much. The strongest wins and lasts `days`; a running one stays unless a new one is at least beats_by times as strong. per_event people at most hold a concern about the same event (also: are new here, are kept waiting). new_here: hired within within_days. good_day: back whole from a contract that went well last night. someone_died: within within_days of the death; the dead one's seat stays empty empty_days (the day of the news counts); a seat neighbour is within 2 m; one_roof: both in the guild one_roof_days before the death. kept_waiting: ready for after_days while somebody else was sent. majors: each Major card's suit, by its number (the traditional element: fire wands, water cups, air swords, earth pentacles); no card is Swords. places: where they stand or sit on the floor, each [x, y, z, facing in degrees]; a place with nobody free in it: their own seat. Bad or missing numbers take the built-in ones, with one warning.",
+	"nothing_below": 0.6,
+	"beats_by": 1.2,
+	"per_event": 2,
+	"new_here": {"weight": 1.0, "days": 2, "within_days": 3},
+	"good_day": {"weight": 1.0, "days": 2},
+	"someone_died": {"weight": 2.0, "days": 4, "within_days": 4, "empty_days": 3,
+		"ties": {"out_together": 1.0, "seat_neighbour": 0.7, "same_day": 0.6, "same_class": 0.5, "one_roof": 0.4}, "one_roof_days": 2},
+	"kept_waiting": {"weight": 1.2, "days": 3, "after_days": 4},
+	"traits": {
+		"brave": {"kept_waiting": 1.5, "someone_died": 1.2},
+		"lucky": {"good_day": 1.3, "kept_waiting": 0.7},
+		"experienced": {"someone_died": 1.3, "new_here": 0.6},
+		"reckless": {"kept_waiting": 1.7, "good_day": 0.8},
+		"greedy": {"good_day": 1.3, "kept_waiting": 1.2, "someone_died": 0.8}
+	},
+	"majors": {"wands": [4, 8, 10, 14, 16, 19, 20], "cups": [2, 7, 12, 13, 18], "swords": [0, 1, 6, 11, 17], "pentacles": [3, 5, 9, 15, 21]},
+	"places": {
+		"board": [[5.6, 0.7, -17.9, -119.0], [5.6, 0.7, -16.4, -140.0]],
+		"door": [[6.9, 0.0, 0.9, -130.0], [7.6, 0.0, 1.6, -131.0]],
+		"fire": [[0.3, 0.0, -7.9, -110.0]],
+		"pillar": [[7.7, 0.0, -2.4, 180.0]]
+	}
+}

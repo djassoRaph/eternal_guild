@@ -1,0 +1,17 @@
+{
+	"_comment": "Story 28.2 (DRAFT, Claude's; Raphael may strike or change any): the twelve quirks. Each hired person gets one at the hire, never one a living hired person has, never again one a dead person of this run had; none left: no quirk. kind thing: `prop` (a model the game has; card_back is drawn by the hall) stands in front of them while they sit in their own seat, on the first table found from `ahead` metres before them (`side` metres to their right) or on the floor beside the chair (on: floor), from the day-clock phase `from` on (empty: always), at `scale` (the dungeon props are modelled large: scaled to a readable size), with `texture` on a mesh that has no material of its own. kind place: at its hour (`phases` of the day clock, or `hours` [from, to)) and with nothing on their mind they go to `place` (a place of concerns.json) and stand or sit on the floor (`pose`). `what` is for the reader only. A broken row is dropped with a warning.",
+	"quirks": [
+		{"id": "coins", "kind": "thing", "what": "a small stack of coins, squared", "prop": "res://assets/environment/decorations/coin_stack_medium.obj", "scale": 0.16, "texture": "res://assets/environment/decorations/dungeon_texture.png"},
+		{"id": "candle", "kind": "thing", "what": "their own candle, lit at dusk, whatever the light", "prop": "res://assets/environment/decorations/candle_thin_lit.obj", "from": "dusk", "scale": 0.2, "texture": "res://assets/environment/decorations/dungeon_texture.png"},
+		{"id": "second_cup", "kind": "thing", "what": "an empty tankard across from them, always", "prop": "res://assets/environment/custom/h1_tankard_empty.gltf", "ahead": 1.2, "scale": 1.3},
+		{"id": "plate", "kind": "thing", "what": "a clean plate, put out every evening, never used", "prop": "res://assets/environment/decorations/plate.obj", "from": "evening", "scale": 0.27, "texture": "res://assets/environment/decorations/dungeon_texture.png"},
+		{"id": "key", "kind": "thing", "what": "an old key on the table; nothing here opens with it", "prop": "res://assets/environment/decorations/key.obj", "scale": 0.18, "texture": "res://assets/environment/decorations/dungeon_texture.png"},
+		{"id": "bottle", "kind": "thing", "what": "a green bottle, never opened", "prop": "res://assets/environment/decorations/bottle_B_green.obj", "scale": 0.32, "texture": "res://assets/environment/decorations/dungeon_texture.png"},
+		{"id": "card", "kind": "thing", "what": "one Tarot card, face down", "prop": "card_back"},
+		{"id": "log", "kind": "thing", "what": "a log beside the chair, brought every evening, never burnt", "prop": "res://assets/environment/custom/h3_firewood_log.gltf", "on": "floor", "side": 0.55, "from": "evening"},
+		{"id": "door_at_dusk", "kind": "place", "what": "at dusk they go and stand by the door, until evening", "place": "door", "phases": ["dusk"]},
+		{"id": "board_first", "kind": "place", "what": "first thing every morning, in front of the board", "place": "board", "phases": ["morning"]},
+		{"id": "hourglass", "kind": "place", "what": "in the evening's last hour, in front of the pillar", "place": "pillar", "hours": [22, 23]},
+		{"id": "floor", "kind": "place", "what": "in the evening, on the floor by the fire, not on a chair", "place": "fire", "phases": ["evening", "late_night"], "pose": "floor"}
+	]
+}
