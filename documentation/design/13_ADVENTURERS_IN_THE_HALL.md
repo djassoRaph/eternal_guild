@@ -240,6 +240,16 @@ New files: `data/characters/quirks.json`, `data/characters/concerns.json` (weigh
    the table or the floor and four habits of place (kept as drafted: "Keep all"); a thing is small at the hall's zoom,
    and at the fireside armchairs it can be hidden.
 3. **They talk.** The window, four concerns first (new here, good day, someone died, kept waiting), then the rest.
+   **Built 2026-12-06 (Story 28.3, in review).** E on one of yours, once a day, in Den Fa's window with their name and
+   their drawn face (else their Tarot card); an opener by trait, a conversation by suit, `(Say nothing.)` always one of
+   the replies, and a short line of their suit for every other E. A hard day (someone died, kept waiting) ends a day
+   sooner after a first talk, and from the next morning they sit in their own seat; nothing shows it. What differs from
+   this plan: New here has two conversations a suit, not one, and a spent opener is left out instead of closing the talk
+   (TT-5: with one a suit, about half of five newcomers had nothing to say the first time); replies remembered, old
+   things coming back, closeness and the one crack (§5, §6.6, §6.8) are left to the full game (TT-10: in seven days
+   almost nothing is five days old). The lines are Claude's, read by Raphael and kept for the demo ("it's okay for
+   now"); his own come after the Kickstarter. Open: two mourners of one suit share one conversation, so the second
+   gets only short lines; the short lines repeat across the hall and don't know the concern.
 4. **They have an evening.** Pouring one, sitting together, short overheard exchanges in speech bubbles between
    two of them.
 5. **They arrive.** Applicants walk in and wait (the old spec's recruits), with the passers-by idea. Its own plan.
