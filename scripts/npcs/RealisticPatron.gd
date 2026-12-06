@@ -5,6 +5,13 @@ class_name RealisticPatron
 # Movement constants
 const SPEED = 2.5
 const GRAVITY = 9.8
+## A path corner counts as passed this close (the agent's path_desired_distance; measured in 3D).
+const WAYPOINT_REACH := 0.5
+## The hall's baked navmesh floats 0.27 to 0.62 m over the floor under it (measured 2026-12-06): the agent lowers its
+## path corners this much before measuring, so a patron standing right under a corner passes it. Without it, a patron
+## leaving StageTable1Chair1 stopped under a corner at the foot of the Bard stage (0.62 m up) and walked on the spot
+## there for good (Raphael's report, 2026-12-06). Failsafe Test 7 checks every corner.
+const PATH_DROP := 0.35
 
 # Seats and drinks (Story 25.6; re-measured for the realistic cast in Story 25.31 S2.0, R-5). The realistic
 # sit clips (REAL-1 and REAL-2, refit_sit for a 0.45 m chair) put the hips 0.397 m behind the character root,
@@ -181,7 +188,8 @@ func _ready():
 
 	# Configure NavigationAgent3D
 	if nav_agent:
-		nav_agent.path_desired_distance = 0.5
+		nav_agent.path_desired_distance = WAYPOINT_REACH
+		nav_agent.path_height_offset = PATH_DROP
 		nav_agent.target_desired_distance = 0.5
 		nav_agent.max_speed = SPEED
 		nav_agent.radius = 0.4

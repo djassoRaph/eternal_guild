@@ -354,6 +354,7 @@ func _initialize() -> void:
 	await test_staff_runtime()
 	await test_front_door_edges()
 	await test_doorway_path()
+	await test_patron_corners()   # 2026-12-06: the patron who walked on the spot at the stage's foot
 	print("[Test 10] The pillar's glow_energy at runtime")
 	_check_pillar_glow_setter()
 	print("
@@ -979,6 +980,54 @@ func test_doorway_path() -> void:
 			"%s: a path from start to goal, through the doorway (crosses x %.2f at z %.2f; %d points)" % [leg[2], DOOR_CENTER.x, cross, path.size()])
 	NavigationServer3D.free_rid(region)
 	NavigationServer3D.free_rid(map)
+	print("")
+
+
+## Test 7, the patrons' corners (2026-12-06, Raphael's report: a patron walked on the spot at the foot of the Bard
+## stage, "into the steps"). The hall's baked mesh floats 0.27 to 0.62 m over the floor under it, and a NavigationAgent3D
+## passes a path corner only within path_desired_distance in 3D: a patron standing right under a corner that floats more
+## than that never passed it. RealisticPatron lowers its corners by PATH_DROP before measuring; under every corner of the
+## mesh (the hall in the tree with its scripts stripped, Test 19's way) a patron on the floor must pass it, with 0.1 m
+## to spare.
+func test_patron_corners() -> void:
+	print("[Test 7] Patrons pass every corner of the hall's navmesh from the floor under it")
+	var consts := (load(PATRON_SCRIPT_PATH) as GDScript).get_script_constant_map()
+	var drop := float(consts.get("PATH_DROP", 0.0))
+	var reach := float(consts.get("WAYPOINT_REACH", 0.5))
+	var p = (load("res://scenes/npcs/RealisticPatron.tscn") as PackedScene).instantiate()
+	p.set_physics_process(false)
+	root.add_child(p)
+	await process_frame
+	var agent: NavigationAgent3D = p.get("nav_agent")
+	var live_ok: bool = agent != null and is_equal_approx(agent.path_height_offset, drop) and is_equal_approx(agent.path_desired_distance, reach)
+	var live := "%.2f / %.2f" % [agent.path_height_offset, agent.path_desired_distance] if agent != null else "no agent"
+	p.free()
+	check(live_ok and drop > 0.0, "a patron's agent lowers its corners by PATH_DROP %.2f and passes them within WAYPOINT_REACH %.2f (it has %s)" % [drop, reach, live])
+	var scene: Node = (load(TAVERN_SCENE_PATH) as PackedScene).instantiate()
+	_strip_scripts(scene)
+	root.add_child(scene)
+	for i in 4:
+		await physics_frame
+	var tn := scene.get_node("SubViewportContainer/SubViewport/TavernNavigation") as NavigationRegion3D
+	var space := tn.get_world_3d().direct_space_state
+	var corners := tn.navigation_mesh.get_vertices()
+	var far := []
+	var bare := 0
+	var worst := 0.0
+	for c in corners:
+		var v: Vector3 = tn.global_transform * c
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(v + Vector3(0, 0.05, 0), v - Vector3(0, 2.0, 0), 1))
+		if hit.is_empty():
+			bare += 1
+			continue
+		var gap := absf(v.y - drop - float(hit.position.y))
+		worst = maxf(worst, gap)
+		if gap >= reach - 0.1:
+			far.append("(%.2f, %.2f, %.2f) %.2f over %s" % [v.x, v.y, v.z, v.y - float(hit.position.y), (hit.collider as Node).name])
+	scene.queue_free()
+	await process_frame
+	check(corners.size() > 50 and bare == 0 and far.is_empty(),
+		"from the floor under each of the %d corners a patron passes it (worst %.2f m off, within %.2f; %d with no floor) %s" % [corners.size(), worst, reach - 0.1, bare, far])
 	print("")
 
 
