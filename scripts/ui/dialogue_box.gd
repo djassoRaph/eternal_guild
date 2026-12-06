@@ -23,6 +23,9 @@
 #   DialogueManager.dialogue_ended; a box freed with its world emits it too) and frees itself, once any
 #   pending get_next_dialogue_line() has returned (a coroutine must never resume on a freed box).
 #   `first_line` tells a talker a line was really shown.
+# - Story 28.3: a conversation's `cast` (dialogue_runner's argument) says who a talker is before speakers.json: one of
+#   the hired as `Adventurer` shows their name and their drawn face, or with no face their Tarot card (the roster's
+#   compact one, the slot's height) in the slot.
 # The look is the house panel style of the morning briefing, all in the scene's one Theme (25.20 swaps
 # it). No class_name (S8): dialogue_runner.gd instances scenes/ui/DialogueBox.tscn.
 extends CanvasLayer
@@ -34,6 +37,7 @@ signal first_line
 
 const Runner := preload("res://scripts/dialogue/dialogue_runner.gd")
 const SPEAKERS_PATH := "res://data/dialogue/speakers.json"
+const CARD_SCENE := "res://scenes/ui/TarotCard.tscn"     # Story 28.3: a cast member with no drawn face
 const PLATE_SIZE := 256                               # the slot's size: a plate is as big as a drawn face
 const PLATE_RIM := 6                                  # px of lighter rim round a drawn plate
 const NEUTRAL_COLOUR := Color(0.30, 0.29, 0.27)       # an unknown speaker's plate
@@ -68,6 +72,10 @@ static var warned_portraits: Dictionary = {}
 
 ## Who started the conversation (dialogue_runner.gd sets it; for logs).
 var speaker_node: Node = null
+
+## Story 28.3: who a talker is in this conversation, by speaker id, before speakers.json (dialogue_runner.gd sets it):
+## {"adventurer": {"name": "Mira", "texture": Texture2D}} or {"adventurer": {"name": "Nell", "card": {...}, "art": {...}}}.
+var cast: Dictionary = {}
 
 ## Temporary game states
 var temporary_game_states: Array = []
@@ -409,18 +417,64 @@ func _cancel() -> void:
 
 func _show_speaker(line: DialogueLine) -> void:
 	var id := speaker_id(line.character, line.tags)
+	var member = cast.get(id)
 	var shown := display_name(id, tr(line.character, "dialogue"))
+	if member is Dictionary and str(member.get("name", "")) != "":
+		shown = str(member.name)
 	character_label.visible = not line.character.is_empty()
 	character_label.text = shown
 	portrait_frame.visible = not line.character.is_empty()
 	if line.character.is_empty():
 		return
+	var card = portrait_frame.get_node_or_null("TalkCard")   # untyped: set_card is tarot_card.gd's
+	if member is Dictionary and (member.get("texture") is Texture2D or member.get("card") is Dictionary):
+		initials_label.visible = false
+		if member.get("texture") is Texture2D:
+			portrait.texture = member.texture
+			portrait.visible = true
+			if card != null:
+				card.visible = false
+		else:
+			portrait.visible = false
+			card = _talk_card()
+			if card != null:
+				card.set_card(member.card, member.get("art") if member.get("art") is Dictionary else {})
+				card.visible = true
+		return
+	portrait.visible = true
+	if card != null:
+		card.visible = false
 	var tex := portrait_texture(id)
 	portrait.texture = tex
 	var entry = speakers().get(id)
 	var plate: bool = _plates.get(id) == tex
 	initials_label.visible = plate and not (entry is Dictionary and str(entry.get("plate", "")) == "mask")
 	initials_label.text = initials(shown)
+
+
+## Story 28.3: the slot's Tarot card for a cast member with no drawn face: the roster's compact card, the slot's height,
+## centred; made once a box. null (and the slot stays empty) when the card scene doesn't load.
+func _talk_card() -> Control:
+	var card := portrait_frame.get_node_or_null("TalkCard") as Control
+	if card != null:
+		return card
+	var scene = load(CARD_SCENE)
+	if not scene is PackedScene:
+		push_warning("[Dialogue] portrait: %s doesn't load: no card in the slot" % CARD_SCENE)
+		return null
+	card = (scene as PackedScene).instantiate() as Control
+	card.name = "TalkCard"
+	card.set("compact", true)
+	card.custom_minimum_size = Vector2(roundf(PLATE_SIZE * PLATE_SIZE / PortraitSocket.card_height(PLATE_SIZE)), PLATE_SIZE)
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# the slot keeps a drawn face's size while the (narrower) card shows in its middle (AC 3: 256 x 256 for everyone)
+	var sb := portrait_frame.get_theme_stylebox("panel")
+	portrait_frame.custom_minimum_size = portrait.custom_minimum_size + (sb.get_minimum_size() if sb != null else Vector2.ZERO)
+	portrait_frame.add_child(card)
+	card.size = card.custom_minimum_size   # the frame sorts it at the end of the frame; its size is right from now
+	return card
 
 
 func _file_name() -> String:

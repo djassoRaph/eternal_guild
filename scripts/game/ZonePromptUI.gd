@@ -12,9 +12,14 @@
 # (modal_open(): the hire desk, the bar's stock, the bedroom; Story 4.2 review P6). Because the gate is
 # cached, input handled this frame sees the state from before any serve that same press made. While the
 # gate is closed the prompt is hidden too, so it never names an action E won't do.
+# Story 28.3: one exception to the patron's first claim: when the E target is one of the hired in the hall (a zone in
+# group "hall_talk_zone") and they are nearer than every patron waiting in range (flat distance; as near: the patron),
+# the gate stays open, and zone_interactions.gd lets E through to them (hall_talk_owns_e).
 extends CanvasLayer
 
 const HYSTERESIS := 0.2   # metres: the current E target keeps it unless another is nearer by more than this
+const TALK_GROUP := "hall_talk_zone"   # Story 28.3: the hired's talk zones (hall_adventurer.gd)
+const TALK_TIE := 0.01    # metres: a patron within this of being as near as the hired one takes E
 
 var prompt_label: Label
 var active: bool = false
@@ -189,9 +194,20 @@ func _gate_open(player: Node3D) -> bool:
 	if modal_open(get_tree()):
 		return false
 	for p in get_tree().get_nodes_in_group("patrons"):
-		if p.has_method("can_be_served_by") and p.can_be_served_by(player.global_position):
+		if p.has_method("can_be_served_by") and p.can_be_served_by(player.global_position) and not _talk_nearer(player, p):
 			return false
 	return true
+
+## Story 28.3: the E target is one of the hired, nearer to the player than the waiting patron `patron` (flat distance).
+func _talk_nearer(player: Node3D, patron) -> bool:
+	if current_zone == null or not is_instance_valid(current_zone) or not current_zone.is_in_group(TALK_GROUP) or not (patron is Node3D):
+		return false
+	var d_zone := _flat_distance(player.global_position, _anchor_position(current_zone))
+	return d_zone < _flat_distance(player.global_position, (patron as Node3D).global_position) - TALK_TIE
+
+## Story 28.3: E is one of the hired's in the hall this frame (zone_interactions.gd then serves nobody).
+func hall_talk_owns_e() -> bool:
+	return current_zone != null and is_instance_valid(current_zone) and current_zone.is_in_group(TALK_GROUP) and owns_e(current_zone)
 
 ## A screen holds the player: a visible member of "mission_board" (the World Map) or "blocks_player" (the hire desk,
 ## the bar's stock, the bedroom, the dialogue box). The one rule for "a modal panel is open" (Story 4.2 review P4/P6):

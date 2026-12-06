@@ -135,7 +135,12 @@ func handle_interaction_priority() -> bool:
 	if not player:
 		print("Player not found!")
 		return false
-	
+
+	# Story 28.3: one of the hired nearer than every waiting patron owns E (ZonePromptUI's rule): their talk, no serve
+	var ui = ZONE_PROMPT_UI.find(get_tree())
+	if ui != null and ui.has_method("hall_talk_owns_e") and ui.hall_talk_owns_e():
+		return false
+
 	var served_patron = try_serve_nearby_patron(player)
 	if served_patron:
 		return true

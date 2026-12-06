@@ -1,0 +1,22 @@
+{
+	"_comment": "Story 28.3 (read by Raphael 2026-12-06, kept for the demo): a contract said in plain words, as the hired say it in the hall ({{bridge.job_said}}). Keyed on the contract template's id in data/missions/mission_types.json (a contract's own name finds its template there). A contract not listed here is 'the job'. His own words may replace any of it after the Kickstarter.",
+	"slime_extermination": "the slimes",
+	"herb_collection": "the herbs",
+	"urgent_message": "the message",
+	"goblin_patrol": "the goblins",
+	"merchant_escort_short": "the merchant",
+	"missing_caravan": "the caravan",
+	"diplomatic_package": "the package",
+	"bridge_repair": "the bridge",
+	"noble_caravan": "the noble's caravan",
+	"refugee_escort": "the refugees",
+	"spy_network": "the spies",
+	"supply_run": "the supplies",
+	"rare_ore_mining": "the ore",
+	"watchtower_construction": "the watchtower",
+	"bandit_camp": "the bandits",
+	"ancient_artifact": "the artifact",
+	"fortress_reinforcement": "the fortress",
+	"dragon_reconnaissance": "the dragon's lair",
+	"demon_cult_investigation": "the cult"
+}

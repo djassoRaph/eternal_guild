@@ -1,0 +1,101 @@
+# Story 28.3: New here. Claude's lines, read by Raphael 2026-12-06 and kept for the demo; his own after the Kickstarter. Openers by trait, conversations by suit (two each here).
+
+~ open_brave
+Adventurer: Nobody stands watch at your door. I looked twice.
+=> {{bridge.talk_body}}
+
+~ open_lucky
+Adventurer: I put my bag down on the first chair I came to. It turned out to be the good one.
+=> {{bridge.talk_body}}
+
+~ open_experienced
+Adventurer: Every hall has one seat nobody fights over. I think I've found yours.
+=> {{bridge.talk_body}}
+
+~ open_reckless
+Adventurer: How long do people sit, here? Before they're sent?
+=> {{bridge.talk_body}}
+
+~ open_greedy
+Adventurer: I've counted the tables. You could fit two more along that wall.
+=> {{bridge.talk_body}}
+
+~ wands_1
+Adventurer: Give me something. Anything with a road in it.
+- You'll get your turn.
+	Adventurer: Then I'll wait. Not well, but I'll wait.
+- Where did you come from?
+	Adventurer: Further off than I like to say. Ask me on the way back from something.
+- (Say nothing.)
+	Adventurer: Fine. I'll stay where you can see me.
+=> END
+
+~ wands_2
+Adventurer: Somebody out there should know this guild's open. I can walk and shout at once.
+- Start with walking.
+	Adventurer: Only if I get to shout on the way back.
+- They'll know soon enough.
+	Adventurer: Soon's a long word, for one syllable.
+- (Say nothing.)
+	Adventurer: You'll hear it from here.
+=> END
+
+~ cups_1
+Adventurer: Who eats alone in here? There's always one.
+- You, so far.
+	Adventurer: Ha. Not for long, then.
+- Ask around.
+	Adventurer: I will. People tell you more with a spoon in their hand.
+- (Say nothing.)
+	Adventurer: I'll know by supper.
+=> END
+
+~ cups_2
+Adventurer: What do they come in for, of an evening? I'd like to know before I sit with them.
+- The beer.
+	Adventurer: They all say the beer. Then they stay for something else.
+- To be left alone.
+	Adventurer: Nobody walks into a full room for that.
+- (Say nothing.)
+	Adventurer: I'll listen first, then.
+=> END
+
+~ swords_1
+Adventurer: I've read everything on your walls. It didn't take long.
+- What did you learn?
+	Adventurer: Where the door is.
+- There used to be more.
+	Adventurer: There used to be more of most things.
+- (Say nothing.)
+	Adventurer: A quiet one. Good. I was worried.
+=> END
+
+~ swords_2
+Adventurer: I'm told I look as if I'm leaving. I'm not. It's how the face sits.
+- Good to know.
+	Adventurer: I thought I'd save you the watching.
+- Then settle in.
+	Adventurer: I have. This is what it looks like.
+- (Say nothing.)
+	Adventurer: Yes. People do look at it like that.
+=> END
+
+~ pentacles_1
+Adventurer: That hinge on your door wants oil. I've some in my bag.
+- It's always done that.
+	Adventurer: Then it's waited long enough.
+- Go on, then.
+	Adventurer: Before the noise starts. You'll not hear it, and that's the point.
+- (Say nothing.)
+	Adventurer: You'd have stopped me if you minded.
+=> END
+
+~ pentacles_2
+Adventurer: I put my things under a bench. I can move them.
+- Leave them there.
+	Adventurer: I've had worse addresses.
+- Put them where you like.
+	Adventurer: Where they are, then. I've only just found it.
+- (Say nothing.)
+	Adventurer: Until somebody trips.
+=> END

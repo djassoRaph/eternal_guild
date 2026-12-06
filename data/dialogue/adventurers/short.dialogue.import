@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=15
+type="Resource"
+uid="uid://b31gpmr4owveq"
+path="res://.godot/imported/short.dialogue-02d4802e0e3552f30ae0dbfa0694dd85.tres"
+
+[deps]
+
+source_file="res://data/dialogue/adventurers/short.dialogue"
+dest_files=["res://.godot/imported/short.dialogue-02d4802e0e3552f30ae0dbfa0694dd85.tres"]
+
+[params]
+
+defaults=true

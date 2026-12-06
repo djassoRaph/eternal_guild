@@ -7,8 +7,12 @@
 # Every value is read live from GameManager / DataManager by their autoload names (NFR-9) and is
 # read-only; the conversation flags are the one thing a conversation writes (saved per run), plus (Story 14.4) its own
 # answer, choose(id), which the caller reads when the box closes (not saved).
+# Story 28.3: a hired adventurer's talk in the hall (data/dialogue/adventurers/) reads its facts here too, given when the
+# box opens (dialogue_runner.new_bridge(facts), from hall_talk_rules.gd facts()), read-only like the rest.
 # No class_name (S8): preloaded by path (dialogue_runner.gd).
 extends RefCounted
+
+const TALK := preload("res://scripts/game/hall_talk_rules.gd")
 
 ## The guild's reputation points (GameManager.tavern_reputation).
 var reputation: int:
@@ -111,6 +115,81 @@ var choice: String:
 var _choice := ""
 
 
+## Story 28.3: what a hired adventurer's talk may say, all true or not said (AC 5). Not given: "" (each file has a line
+## for that), went_along false, job_said "the job", waited 4 (hall_talk_rules.gd NO_FACTS).
+## The conversation this talk goes on to: an opener ends `=> {{bridge.talk_body}}`.
+var talk_body: String:
+	get:
+		return _fact_word("talk_body")
+	set(_v):
+		_read_only("talk_body")
+
+## someone_died: who died.
+var about: String:
+	get:
+		return _fact_word("about")
+	set(_v):
+		_read_only("about")
+
+## someone_died: whether they went on that job too.
+var went_along: bool:
+	get:
+		return _facts.get("went_along") == true
+	set(_v):
+		_read_only("went_along")
+
+## The nearest other one of the hired in the hall now.
+var other: String:
+	get:
+		return _fact_word("other")
+	set(_v):
+		_read_only("other")
+
+## good_day: who came back with them.
+var companion: String:
+	get:
+		return _fact_word("companion")
+	set(_v):
+		_read_only("companion")
+
+## The job in plain words (data/dialogue/adventurers/jobs.json), "the job" when it isn't listed.
+var job_said: String:
+	get:
+		var s := _fact_word("job_said")
+		return s if s != "" else TALK.JOB_UNKNOWN
+	set(_v):
+		_read_only("job_said")
+
+## Where the job was.
+var place: String:
+	get:
+		return _fact_word("place")
+	set(_v):
+		_read_only("place")
+
+## kept_waiting: the last one sent out while they waited.
+var sent_name: String:
+	get:
+		return _fact_word("sent_name")
+	set(_v):
+		_read_only("sent_name")
+
+## kept_waiting: the days waited.
+var waited: int:
+	get:
+		var v = _facts.get("waited")
+		return int(v) if (v is int or (v is float and is_finite(v) and float(v) == floorf(float(v)))) and int(v) > 0 else TALK.WAITED_UNKNOWN
+	set(_v):
+		_read_only("waited")
+
+var _facts: Dictionary = {}
+
+
+## `facts` (Story 28.3): a talk's facts ({talk_body, about, ...}); none: a bridge for any other conversation.
+func _init(facts: Dictionary = {}) -> void:
+	_facts = facts.duplicate()
+
+
 ## Story 14.4: record the player's answer (a .dialogue reply: do bridge.choose("eject")).
 func choose(id: String) -> void:
 	_choice = id
@@ -133,6 +212,11 @@ func seen(id: String) -> bool:
 ## Set a conversation flag for the rest of the run (saved with the run).
 func mark_seen(id: String) -> void:
 	GameManager.dialogue_flags[id] = true
+
+
+func _fact_word(key: String) -> String:
+	var v = _facts.get(key)
+	return str(v) if v is String else ""
 
 
 func _read_only(what: String) -> void:

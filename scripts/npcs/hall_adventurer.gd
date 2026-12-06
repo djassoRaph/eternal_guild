@@ -1,8 +1,12 @@
 # hall_adventurer.gd — a hired adventurer's body in the hall (Story 28.1, PT-9). A view of one roster record: it holds
 # the record's id and nothing else of it, and never writes to it; the hall's coordinator (scripts/game/hall_presence.gd)
 # reads the roster and tells the body where to sit, which tint to wear and what to hold.
-# It reuses the King's messenger's script for the body, the walk and the fade, with its own _ready (the parents' makes a
-# talk zone, claims E and joins the visitors' groups: none of that here, so nobody can talk to it yet; that is 28.3's).
+# It reuses the King's messenger's script for the body, the walk and the fade, with its own _ready (the parents' claims E
+# at once and joins the visitors' groups: not here).
+# Story 28.3: its talk zone (the visitors' 1.2 m sphere at chest height, group "hall_talk_zone") is claimed with the
+# scene's ZonePromptUI ("Press E - Talk to <name>", the hall's `prompt`) only while it is at its place and staying there,
+# and released while it walks, gets up or leaves. E while it is theirs (the parents' _unhandled_input) emits
+# talk_requested; the hall opens the conversation.
 # The body is the class's own (classes.json's model_path; its measured numbers are the same file's row in
 # townsfolk.json); an unknown class or a missing file takes the fallback body, with one warning per class.
 # How it moves: the hall gives it a place (set_place): a seat to sit on (its own, or a chair borrowed for what is on its
@@ -42,6 +46,7 @@ const HEAD_BONE := "head"
 const DRINK_SLOT := "DrinkSlot"
 const HAND_BONE := "handslot.r"
 const UPRIGHT_FRAMES := 2
+const TALK_GROUP := "hall_talk_zone"   # Story 28.3: ZonePromptUI's rule for the hired (nearer than a waiting patron: E)
 
 ## One warning per class for a fallback body (the session's).
 static var fallback_warned := {}
@@ -96,7 +101,6 @@ static func reset_warnings() -> void:
 func _ready() -> void:
 	add_to_group("hall_adventurer")
 	set_process(false)                   # only while a vessel waits to be stood upright
-	set_process_unhandled_input(false)   # no E: the parents' talk is not ours
 	collision_layer = 0b00000010         # as patrons and visitors: the world collides with it, it blocks nobody
 	collision_mask = 0b00000001
 	var cap := CollisionShape3D.new()
@@ -113,6 +117,17 @@ func _ready() -> void:
 	_agent.radius = 0.4
 	_agent.height = 1.8
 	add_child(_agent)
+	talk_zone = Area3D.new()              # Story 28.3: claimed by _sync_zone while it is at its place
+	talk_zone.name = "TalkZone"
+	talk_zone.add_to_group(TALK_GROUP)
+	var zs := CollisionShape3D.new()
+	zs.shape = SphereShape3D.new()
+	(zs.shape as SphereShape3D).radius = TALK_RADIUS
+	zs.position = Vector3(0, 1.0, 0)
+	talk_zone.add_child(zs)
+	add_child(talk_zone)
+	talk_zone.body_entered.connect(_on_body_entered)
+	talk_zone.body_exited.connect(_on_body_exited)
 	approach = false
 	_play("Idle")
 
@@ -157,13 +172,29 @@ func _warn_fallback(what: String) -> void:
 	push_warning("[Hall] fallback: %s; the fallback body" % what)
 
 
-## Nobody talks to a hired body yet (28.3 gives it its talk zone).
+## E is theirs (Story 28.3): at their place and staying there, not leaving, out of the cooldown, the player in their zone,
+## and the ZonePromptUI gives their zone E (its gate; a patron waiting in range and as near or nearer takes it).
 func can_talk() -> bool:
-	return false
+	if leaving or fading or _cooldown > 0.0 or not is_settled() or _player == null or not is_instance_valid(_player) or not is_inside_tree():
+		return false
+	return _ui != null and is_instance_valid(_ui) and _ui.owns_e(talk_zone)
 
 
-func _unhandled_input(_event: InputEvent) -> void:
-	pass
+## Story 28.3: the talk zone is claimed while it is at its place and staying there, else released (walking in, getting
+## up for another place, leaving, fading). The scene's ZonePromptUI is looked for while there is none.
+func _sync_zone() -> void:
+	if talk_zone == null or not is_inside_tree():
+		return
+	if _ui == null or not is_instance_valid(_ui):
+		_ui = ZONE_UI.find(get_tree())
+		if _ui == null:
+			return
+	var want := is_settled() and not leaving and not fading
+	var has: bool = _ui.connected_zones.has(talk_zone)
+	if want and not has:
+		_ui.claim(talk_zone, prompt, self)
+	elif has and not want:
+		_ui.release(talk_zone)
 
 
 ## A clip played once (the parents' _play loops whatever it plays; the patrons play these two the same way).
@@ -388,6 +419,8 @@ func _to_door() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_cooldown = maxf(0.0, _cooldown - delta)   # the parents' talk cooldown (their _physics_process isn't called)
+	_sync_zone()
 	if fading:
 		return
 	if _move_left >= 0.0:

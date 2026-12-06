@@ -30,15 +30,17 @@ static var _compiled: Dictionary = {}     # path -> DialogueResource compiled fr
 
 ## Open `title` of the .dialogue at `path`, said by `speaker`. Returns the box, or null (nothing opened). `bridge`
 ## (Story 14.4): the game-state bridge to use, so the caller can read its `choice` when the box closes; null: a new one.
-static func start(speaker: Node, path: String, title: String, bridge: RefCounted = null) -> Node:
+## `cast` (Story 28.3): who a line's talker is in this conversation, by speaker id ({"adventurer": {name, texture} or
+## {name, card, art}}), before speakers.json (the box's `cast`).
+static func start(speaker: Node, path: String, title: String, bridge: RefCounted = null, cast: Dictionary = {}) -> Node:
 	var resource := load_dialogue(path)
 	if resource == null:
 		return null
-	return open(speaker, resource, title, bridge)
+	return open(speaker, resource, title, bridge, cast)
 
 
 ## Open `title` of an already loaded DialogueResource (Test 20 opens its inline fixtures this way).
-static func open(speaker: Node, resource: Resource, title: String, bridge: RefCounted = null) -> Node:
+static func open(speaker: Node, resource: Resource, title: String, bridge: RefCounted = null, cast: Dictionary = {}) -> Node:
 	if speaker == null or not speaker.is_inside_tree():
 		push_warning("[Dialogue] refuse: no speaker in the tree for ~ %s" % title)
 		return null
@@ -64,6 +66,7 @@ static func open(speaker: Node, resource: Resource, title: String, bridge: RefCo
 		return null
 	var box: Node = (scene as PackedScene).instantiate()
 	box.set("speaker_node", speaker)
+	box.set("cast", cast)
 	var host: Node = tree.current_scene if tree.current_scene != null else tree.root
 	host.add_child(box)
 	_box = box
@@ -78,9 +81,10 @@ static func is_open() -> bool:
 	return _box != null and is_instance_valid(_box) and _box.is_inside_tree() and not _box.is_queued_for_deletion() and not _box.is_closed()
 
 
-## A fresh game-state bridge (dialogue_bridge.gd), the `bridge` a .dialogue file reads.
-static func new_bridge() -> RefCounted:
-	return (load(BRIDGE_SCRIPT) as GDScript).new()
+## A fresh game-state bridge (dialogue_bridge.gd), the `bridge` a .dialogue file reads. `facts` (Story 28.3): a hired
+## adventurer's talk facts (the bridge's talk_body, about, ...).
+static func new_bridge(facts: Dictionary = {}) -> RefCounted:
+	return (load(BRIDGE_SCRIPT) as GDScript).new(facts)
 
 
 ## Called by the box as it closes.

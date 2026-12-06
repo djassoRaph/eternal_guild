@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=15
+type="Resource"
+uid="uid://b2mv0joejscd5"
+path="res://.godot/imported/someone_died.dialogue-6374f4521c29c96297cdbb2b103783bf.tres"
+
+[deps]
+
+source_file="res://data/dialogue/adventurers/someone_died.dialogue"
+dest_files=["res://.godot/imported/someone_died.dialogue-6374f4521c29c96297cdbb2b103783bf.tres"]
+
+[params]
+
+defaults=true

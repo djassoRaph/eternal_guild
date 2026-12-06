@@ -1,0 +1,70 @@
+# Story 28.3: Someone died. Claude's lines, some of them plan 13 section 7's, read by Raphael 2026-12-06 and kept for the demo; his own after the Kickstarter.
+
+~ open_brave
+if bridge.went_along
+	Adventurer: It was my turn to go first. {{bridge.about}} didn't ask.
+else
+	Adventurer: You could have sent me.
+=> {{bridge.talk_body}}
+
+~ open_lucky
+Adventurer: One day sooner. One road over. That's all it was.
+=> {{bridge.talk_body}}
+
+~ open_experienced
+Adventurer: I've sat through this before, in other halls. It isn't any shorter.
+=> {{bridge.talk_body}}
+
+~ open_reckless
+Adventurer: They keep telling me to stay in. As if in was safer.
+=> {{bridge.talk_body}}
+
+~ open_greedy
+Adventurer: {{bridge.about}} was owed for the week. Did anybody put that aside?
+=> {{bridge.talk_body}}
+
+~ wands_1
+if bridge.place != ""
+	Adventurer: {{bridge.place}}'s still out there.
+else
+	Adventurer: It's all still out there. Nothing's moved.
+- You want to go.
+	Adventurer: I want it finished. Wanting's got nothing to do with it.
+- Rest first.
+	Adventurer: I sat down this morning. It didn't help.
+- (Say nothing.)
+	Adventurer: Right. You'll tell me, then.
+=> END
+
+~ cups_1
+if bridge.other != ""
+	Adventurer: {{bridge.other}}'s not eaten. Would you ask? You'd get a yes.
+else
+	Adventurer: Somebody in here should eat something. I don't mind who.
+- And you?
+	Adventurer: I ate. I always eat. Ask me in a week.
+- I'll ask.
+	Adventurer: Don't make it about {{bridge.about}}. Make it about soup.
+- (Say nothing.)
+	Adventurer: The crusts went to {{bridge.about}}. I keep putting them aside.
+=> END
+
+~ swords_1
+Adventurer: I've heard it told three times now. It gets tidier.
+- What do they get wrong?
+	Adventurer: The part where it makes sense.
+- You needn't listen.
+	Adventurer: Somebody should keep count of the changes.
+- (Say nothing.)
+	Adventurer: That's the best version so far.
+=> END
+
+~ pentacles_1
+Adventurer: I told {{bridge.about}} that buckle wouldn't last the month. I've made another. I know.
+- Leave it.
+	Adventurer: It's nearly done. Then I'll leave it.
+- Who's it for?
+	Adventurer: Whoever needs one. It's a good buckle.
+- (Say nothing.)
+	Adventurer: You're standing in the light. No, stay. I've done this part.
+=> END

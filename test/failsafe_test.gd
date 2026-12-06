@@ -420,6 +420,7 @@ func _initialize() -> void:
 	await test_card_reveal()   # Story 17.3: the reveal overlay and NotificationManager's queue
 	await test_hall_presence()   # Story 28.1: the hired sit in the hall
 	await test_hall_minds()   # Story 28.2: they are somebody
+	await test_hall_talk()   # Story 28.3: they talk
 
 	_finish()
 
@@ -5730,6 +5731,9 @@ func _check_dialogue_files() -> Dictionary:
 		for f in dir.get_files():
 			if f.get_extension() == "dialogue":
 				files.append(DIALOGUE_DIR + f)
+	for f in DirAccess.get_files_at(DIALOGUE_DIR + "adventurers/"):   # Story 28.3: the hired's lines
+		if f.get_extension() == "dialogue":
+			files.append(DIALOGUE_DIR + "adventurers/" + f)
 	check(files.has(DEN_FA_DIALOGUE), "data/dialogue/ holds den_fa.dialogue (%s)" % [files.map(func(f): return f.get_file())])
 	var broken := []
 	for f in files:
@@ -27507,9 +27511,10 @@ func _check_t79_hall(gm, R, PS) -> void:
 	var b2 = h.bodies.get(2)
 	var b5 = h.bodies.get(5)
 	var first_three := [b1, b2, b5]
-	var just_sits := func(b) -> bool: return b != null and b.mode == "seated" and b.is_in_group("hall_adventurer") and b.get_parent() == world and b.talk_zone == null and not b.can_talk()
+	var just_sits := func(b) -> bool: return (b != null and b.mode == "seated" and b.is_in_group("hall_adventurer") and b.get_parent() == world
+		and b.talk_zone != null and b.talk_zone.is_in_group("hall_talk_zone") and not b.can_talk())   # Story 28.3: a talk zone; no E with nobody near
 	check(ran and h.bodies.size() == 3 and first_three.all(just_sits),
-		"a hall just loaded: READY, RESTING and WOUNDED are seated at once, each one body; ON_MISSION and DEAD have none; no talk zone and no E (%s)" % [h.bodies.keys()])
+		"a hall just loaded: READY, RESTING and WOUNDED are seated at once, each one body; ON_MISSION and DEAD have none; their talk zone (28.3), no E with nobody near (%s)" % [h.bodies.keys()])
 	var own := {}
 	for r in [r1, r2, r5]:
 		own[str(r.get("seat", ""))] = true
@@ -28730,7 +28735,7 @@ func _check_t80_saves(gm, gb, minds) -> void:
 		check(false, "GameManager's save holds hall_minds")
 		return
 	var held: Dictionary = autosave["hall_minds"]
-	check(live.get("hall_minds") == minds.get_save_data() and held.keys().size() == 5 and (held.get("events") as Array).size() == 7 and held.get("next_event_id") == 8
+	check(live.get("hall_minds") == minds.get_save_data() and held.keys().size() == 6 and held.get("spoken") == [] and (held.get("events") as Array).size() == 7 and held.get("next_event_id") == 8
 		and (held.get("spent_quirks") as Array).size() == 1 and (held.get("empty_seats") as Array).size() == 1 and held.get("settled_day") == 7,
 		"the save holds HallMinds' events, the next id, the spent quirks, the empty seats and the day it settled %s" % [held.keys()])
 
@@ -28770,8 +28775,8 @@ func _check_t80_saves(gm, gb, minds) -> void:
 	var junk_state: Dictionary = minds.get_save_data()
 	minds.load_save_data("x")
 	var none_state: Dictionary = minds.get_save_data()
-	check(junk_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [{"seat": "A/SeatPoint", "until": 99}], "settled_day": 8}
-		and none_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 8},
+	check(junk_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [{"seat": "A/SeatPoint", "until": 99}], "settled_day": 8, "spoken": []}
+		and none_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 8, "spoken": []},
 		"junk in a save is dropped: no events, nothing spent, only a real empty seat kept; the day is settled afresh %s" % [junk_state])
 
 	var old: Dictionary = (autosave as Dictionary).duplicate(true)
@@ -28798,7 +28803,7 @@ func _check_t80_saves(gm, gb, minds) -> void:
 		"an old save: who is ready is ready since today; no error and no warning per person")
 
 	gm._reset_minds_state()
-	check(minds.get_save_data() == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 0}, "a new run starts empty")
+	check(minds.get_save_data() == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 0, "spoken": []}, "a new run starts empty")
 	var ab = root.get_node("AdventurerBus")
 	var runner := {"id": 8201, "name": "Run", "class": "Ranger", "status": S.ON_MISSION, "ready_since": 3}
 	for i in 45:
@@ -29232,3 +29237,934 @@ func _check_t80_sources() -> void:
 	var code := _code_lines(minds_src) + rules_code
 	check(code.length() > 4000 and ["log_message", "NotificationManager", "mailbox(", "Label", "show_banner", "show_letter"].all(func(w): return not code.contains(w)),
 		"nothing says it: HallMinds and its rules write no log line, no letter, no banner and no label")
+
+
+# --- Test 81: They talk (Story 28.3) ---
+# A few lines with one of your people, once a day, in Den Fa's window (plan 13 step 3). The rules
+# (scripts/game/hall_talk_rules.gd) with fixtures; the five files of data/dialogue/adventurers/, every conversation walked
+# with every opener, every reply and two sets of facts; the window with a cast; HallMinds' talk_begun and the save; facts
+# from real events through GameManager; a stand-in hall with its talk zones, and E through ZonePromptUI and
+# zone_interactions themselves; the sources.
+const T81_RULES := "res://scripts/game/hall_talk_rules.gd"
+const T81_DIR := "res://data/dialogue/adventurers/"
+const T81_JOBS := "res://data/dialogue/adventurers/jobs.json"
+const T81_MISSIONS := "res://data/missions/mission_types.json"
+const T81_CONCERNS := ["new_here", "good_day", "someone_died", "kept_waiting"]
+const T81_TRAITS := ["brave", "lucky", "experienced", "reckless", "greedy"]
+const T81_SUITS := ["wands", "cups", "swords", "pentacles"]
+const T81_SAY_NOTHING := "(Say nothing.)"
+const T81_MAX_CHARS := 110
+const T81_BANNED := "(?i)\\b(he|she|him|her|his|hers|himself|herself|brave|lucky|experienced|reckless|greedy|wands?|swords?|pentacles?|cups|habits?|grief|grieve|grieving|mourn|mourning|sad|lonely|afraid|scared|angry|happy|proud|jealous|upset)\\b"
+## Every fact known, with ten-letter names and the longest job (AC 11: 110 characters at most).
+const T81_FULL := {"other": "Evangeline", "companion": "Maximilian", "job_said": "the noble's caravan", "place": "Thornwood Pass", "sent_name": "Wilhelmina",
+	"waited": 6, "about": "Christophe", "went_along": true}
+const T81_SAVE_DIR := "user://failsafe_t81"
+const T81_TITLES := ["open_brave", "open_lucky", "open_experienced", "open_reckless", "open_greedy", "wands_1", "wands_2", "cups_1", "swords_1", "pentacles_1"]
+
+
+func test_hall_talk() -> void:
+	print("[Test 81] They talk (Story 28.3)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var dmgr = root.get_node_or_null("DialogueManager")
+	if not ResourceLoader.exists(T81_RULES) or gm == null or wm == null or dm == null or ss == null or dmgr == null:
+		check(false, "the talk rules (%s), the autoloads and Dialogue Manager" % T81_RULES)
+		print("")
+		return
+	var R = load(T81_RULES)
+	_check_t81_pick(R)
+	_check_t81_short_ease(R)
+	_check_t81_facts(R)
+	var runner = load(RUNNER_SCRIPT)
+	var probe = runner.new_bridge()
+	var minds = gm.hall_minds() if gm.has_method("hall_minds") else null
+	if minds == null or not minds.has_method("talk_begun") or not ("talk_body" in probe):
+		check(false, "the bridge's talk facts (dialogue_bridge.gd: talk_body, about, ...) and HallMinds.talk_begun")
+		print("")
+		return
+	await _check_t81_lines(R, dmgr, runner)
+	await _check_t81_box(gm, runner)
+
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T81_SAVE_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T81_SAVE_DIR + "/codex.dat"
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": []}
+	DirAccess.make_dir_recursive_absolute(T81_SAVE_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	var kept: Dictionary = minds.get_save_data()
+	var kept_cfg: Dictionary = minds.cfg
+	var kept_gm := {"evening": (gm.hall_evening as Dictionary).duplicate(), "minutes": gm.day_clock_minutes, "gold": gm.gold}
+	seed(2803)
+
+	_check_t81_minds(gm, minds)
+	_check_t81_real_facts(gm, minds, R)
+	await _check_t81_hall(gm, minds)
+	_check_t81_sources()
+
+	minds.cfg = kept_cfg
+	gm.hall_evening = kept_gm.evening
+	gm.day_clock_minutes = kept_gm.minutes
+	gm.gold = kept_gm.gold
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	minds.events = kept.get("events", [])
+	minds.next_event_id = int(kept.get("next_event_id", 1))
+	minds.spent_quirks = kept.get("spent_quirks", [])
+	minds.empty_seats = kept.get("empty_seats", [])
+	minds.settled_day = int(kept.get("settled_day", 0))
+	minds.spoken = kept.get("spoken", [])
+	minds.know_roster()
+	capture.free()
+	check(not FileAccess.file_exists(T81_SAVE_DIR + "/eternal_guild_save.json"), "Test 81 wrote no save")
+	for f in [T81_SAVE_DIR + "/codex.dat", T81_SAVE_DIR + "/codex.dat.tmp", T81_SAVE_DIR + "/codex.dat.prev", T81_SAVE_DIR + "/talk/short.dialogue"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	for d in [T81_SAVE_DIR + "/talk", T81_SAVE_DIR + "/bare", T81_SAVE_DIR]:
+		DirAccess.remove_absolute(d)
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 81 never touched the real save or codex")
+	print("")
+
+
+## AC 4, 6, 12 (TT-2, TT-5): what is said, and never twice.
+func _check_t81_pick(R) -> void:
+	var rec := {"id": 5, "personality": "brave"}
+	var died := {"kind": "someone_died", "about": 3, "since": 10, "until": 14, "seat": ""}
+	var first: Dictionary = R.pick(rec, died, [], T81_TITLES, "wands", 10)
+	check(first == {"file": "someone_died", "start": "open_brave", "body": "wands_1", "lines": ["someone_died/open_brave", "someone_died/wands_1"]},
+		"a concern not talked about: the opener for concern x trait, then the suit's first conversation %s" % [first])
+	var no_opener: Dictionary = R.pick(rec, died, [{"line": "someone_died/open_brave", "by": 6, "day": 7}], T81_TITLES, "wands", 10)
+	check(no_opener.get("start") == "wands_1" and no_opener.get("lines") == ["someone_died/wands_1"],
+		"an opener somebody else said three days ago is left out: the conversation alone %s" % [no_opener])
+	var mine := [{"line": "someone_died/wands_1", "by": 5, "day": 2}]
+	var next_one: Dictionary = R.pick(rec, died, mine, T81_TITLES, "wands", 30)
+	var all_mine := [{"line": "someone_died/wands_1", "by": 5, "day": 2}, {"line": "someone_died/wands_2", "by": 5, "day": 3}]
+	check(next_one.get("body") == "wands_2" and next_one.get("start") == "open_brave" and R.pick(rec, died, all_mine, T81_TITLES, "wands", 30).is_empty(),
+		"a conversation they said is never said again: the suit's next, even weeks later; none left: the short line ({})")
+	var other_said := [{"line": "someone_died/cups_1", "by": 6, "day": 0}]
+	check(R.may_say("someone_died/cups_1", 5, other_said, 10) and not R.may_say("someone_died/cups_1", 5, other_said, 9)
+		and not R.may_say("someone_died/cups_1", 6, other_said, 400) and R.pick(rec, died, other_said, T81_TITLES, "cups", 9).is_empty()
+		and R.pick(rec, died, other_said, T81_TITLES, "cups", 10).get("body") == "cups_1",
+		"two people say the same line ten days apart, not nine")
+	var newer := {"kind": "new_here", "about": 1, "since": 4, "until": 6, "seat": ""}
+	var nh: Dictionary = R.pick(rec, newer, [{"line": "new_here/wands_1", "by": 2, "day": 3}], T81_TITLES, "wands", 4)
+	check(nh.get("body") == "wands_2" and nh.get("lines") == ["new_here/open_brave", "new_here/wands_2"],
+		"TT-5: new here's second conversation of the suit when another said the first this week %s" % [nh])
+	var warn: Array = []
+	var odd: Dictionary = R.pick({"id": 5, "personality": "shy"}, died, [], T81_TITLES, "wands", 10, warn)
+	var warn2: Array = []
+	var no_suit: Dictionary = R.pick(rec, died, [], ["open_brave", "wands_1"], "cups", 10, warn2)
+	var talked := died.duplicate()
+	talked["talked"] = true
+	check(odd.is_empty() and warn.size() == 1 and no_suit.is_empty() and warn2.size() == 1 and R.pick(rec, talked, [], T81_TITLES, "wands", 10).is_empty()
+		and R.pick(rec, {}, [], T81_TITLES, "wands", 10).is_empty() and R.pick(rec, {"kind": "storm"}, [], T81_TITLES, "wands", 10).is_empty(),
+		"a trait or a suit the file doesn't know: the short line and a warning; a concern talked about already, nothing on their mind or a kind with no file: the short line")
+
+
+## AC 7, 8 (TT-3, TT-6): the short line, and the hard day.
+func _check_t81_short_ease(R) -> void:
+	var titles := ["wands_1", "wands_2", "wands_3", "cups_1", "cups_2"]
+	var picked := {}
+	for i in 30:
+		picked[R.short("wands", titles, "wands_2", float(i) / 30.0)] = true
+	check(picked.size() == 2 and picked.has("wands_1") and picked.has("wands_3") and R.short("cups", ["cups_1"], "cups_1", 0.5) == "cups_1"
+		and R.short("swords", titles, "", 0.0) == "wands_1" and R.short("swords", titles, "", 0.99) == "cups_2" and R.short("wands", [], "", 0.5) == "",
+		"the short line: one of their suit's, never the one they said last while there is another; a suit with none: any suit's; no file's titles: none %s" % [picked.keys()])
+	var died := {"kind": "someone_died", "about": 3, "since": 10, "until": 14, "seat": ""}
+	var wait := {"kind": "kept_waiting", "about": 6, "since": 10, "until": 13, "seat": ""}
+	var good := {"kind": "good_day", "about": 3, "since": 10, "until": 12, "seat": ""}
+	var eased := died.duplicate()
+	eased["eased"] = 11
+	check(R.eases({"id": 1}, died, 11) and R.eases({"id": 1, "talked_day": 10}, wait, 11) and not R.eases({"id": 1, "talked_day": 11}, died, 11)
+		and not R.eases({"id": 1}, eased, 12) and not R.eases({"id": 1}, good, 11) and not R.eases({"id": 1}, {}, 11),
+		"TT-3: someone died or kept waiting is eased by their first E of a day, once a concern; not a second E that day, never a good day, never nothing")
+
+
+## AC 5: only true things, from fixtures; jobs.json.
+func _check_t81_facts(R) -> void:
+	var S = AdventurerStatus.Status
+	var roster := [{"id": 1, "name": "Ada", "status": S.READY}, {"id": 2, "name": "Bo", "status": S.READY}, {"id": 3, "name": "Cy", "status": S.ON_MISSION},
+		{"id": 4, "name": "Dee", "status": S.DEAD}]
+	var events := [{"id": 10, "day": 5, "kind": "died", "adv_id": 9, "name": "Nim", "with": [1, 4], "job": "Clear Slime Infestation", "place": "Mill Road"},
+		{"id": 11, "day": 6, "kind": "well", "adv_id": 1, "name": "Ada", "with": [7, 2], "job": "slime_extermination", "place": ""},
+		{"id": 12, "day": 7, "kind": "sent", "adv_id": 3, "name": "Cy", "with": [], "job": "x", "place": ""},
+		{"id": 13, "day": 8, "kind": "sent", "adv_id": 4, "name": "Dee", "with": [], "job": "x", "place": ""},
+		{"id": 14, "day": 3, "kind": "sent", "adv_id": 2, "name": "Bo", "with": [], "job": "x", "place": ""}]
+	var jobs := {"slime_extermination": "the slimes"}
+	var ids := {"Clear Slime Infestation": "slime_extermination"}
+	var ada := {"id": 1, "name": "Ada"}
+	var d: Dictionary = R.facts(ada, {"kind": "someone_died", "about": 10}, events, roster, [1, 4, 2], 9, jobs, ids)
+	check(d.about == "Nim" and d.went_along == true and d.job_said == "the slimes" and d.place == "Mill Road" and d.other == "Bo" and d.companion == "" and d.sent_name == "",
+		"a death: who died, that they went too, the job in plain words through the contract's name, its place; other: the nearest one alive in the hall, never themself %s" % [d])
+	var g: Dictionary = R.facts(ada, {"kind": "good_day", "about": 11}, events, roster, [], 9, jobs, ids)
+	check(g.companion == "Bo" and g.job_said == "the slimes" and g.place == "" and g.other == "" and g.about == "",
+		"a good day: who came back with them and is on the roster (7 is not), the job by its template's id; no place is invented %s" % [g])
+	var w: Dictionary = R.facts({"id": 2, "name": "Bo"}, {"kind": "kept_waiting", "about": 4}, events, roster, [], 9, jobs, ids)
+	var w_none: Dictionary = R.facts({"id": 2, "name": "Bo"}, {"kind": "kept_waiting", "about": 9}, events, roster, [], 9, jobs, ids)
+	check(w.sent_name == "Cy" and w.waited == 5 and w_none.sent_name == "" and w_none.waited == R.WAITED_UNKNOWN,
+		"kept waiting: the last one sent since the wait began, alive (not Dee) and not themself, and the days waited; none: '' and %d %s" % [R.WAITED_UNKNOWN, w])
+	var lost: Dictionary = R.facts(ada, {"kind": "someone_died", "about": 99}, events, roster, [], 9, jobs, ids)
+	check(lost == R.NO_FACTS and R.job_said("T80 Mill Road", jobs, ids) == R.JOB_UNKNOWN and R.job_said("", jobs, ids) == R.JOB_UNKNOWN,
+		"an event no longer kept: nothing known (the hall says the short line); a job jobs.json doesn't list: '%s'" % R.JOB_UNKNOWN)
+	var warn: Array = []
+	var cj: Dictionary = R.checked_jobs({"_comment": "x", "a": "the a", "b": 3, "c": "  "}, warn)
+	var warn2: Array = []
+	check(cj == {"a": "the a"} and warn.size() == 2 and R.checked_jobs("x", warn2).is_empty() and warn2.size() == 1,
+		"jobs.json read: its comment skipped, a bad row left out with a warning; broken: every job is '%s'" % R.JOB_UNKNOWN)
+	var file = _read_json(T81_JOBS)
+	var types = _read_json(T81_MISSIONS)
+	var templates: Array = types.get("mission_templates", []) if types is Dictionary else []
+	var missing: Array = templates.map(func(t): return str(t.get("id", ""))).filter(func(id): return not (file is Dictionary and str(file.get(id, "")) != ""))
+	check(file is Dictionary and templates.size() > 0 and missing.is_empty(),
+		"jobs.json says every contract template in plain words (%d templates; missing %s)" % [templates.size(), missing])
+
+
+## A conversation walked: every line's text and who says it, each menu's replies (the allowed ones), whether it ended.
+func _t81_walk(dmgr, resource, title: String, pick: int, bridge) -> Dictionary:
+	var states := [{"bridge": bridge}]
+	var texts := []
+	var chars := []
+	var menus := []
+	var line = await dmgr.get_next_dialogue_line(resource, title, states)
+	var steps := 0
+	while line != null and steps < 40:
+		steps += 1
+		texts.append(line.text)
+		chars.append(line.character)
+		var allowed: Array = line.responses.filter(func(r): return r.is_allowed)
+		if not allowed.is_empty():
+			menus.append(allowed.map(func(r): return r.text))
+			line = await dmgr.get_next_dialogue_line(resource, allowed[mini(pick, allowed.size() - 1)].next_id, states)
+		else:
+			line = await dmgr.get_next_dialogue_line(resource, line.next_id, states)
+	return {"texts": texts, "chars": chars, "menus": menus, "ended": line == null}
+
+
+## A line with a hole in it: empty, spaces round it or two together, a brace left, a space before a stop, or it starts
+## with an apostrophe or a stop.
+static func _t81_hole(s: String) -> bool:
+	if s.strip_edges() == "" or s != s.strip_edges() or s.contains("{") or s.contains("}") or s.contains("  "):
+		return true
+	for bad in [" .", " ,", " ?", " !", " :", " ;"]:
+		if s.contains(bad):
+			return true
+	return s.begins_with("'") or s.begins_with(",") or s.begins_with(".")
+
+
+## AC 11: the five files: there and compiled; five openers and four suits a concern (new here two a suit), the short
+## lines two a suit; every line said by Adventurer, none twice; and every conversation walked with every opener (and
+## none) and every reply, once with every fact and once with none: whole lines, no word they never say, 110 characters.
+func _check_t81_lines(R, dmgr, runner) -> void:
+	var res := {}
+	var broken := []
+	for f in T81_CONCERNS + ["short"]:
+		var path: String = T81_DIR + str(f) + ".dialogue"
+		var text := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+		var compiled = DMCompiler.compile_string(text, path) if text != "" else null
+		if compiled == null or not compiled.errors.is_empty():
+			broken.append(f)
+		else:
+			res[f] = runner.compile_text(text, path)
+	check(broken.is_empty() and res.size() == 5, "data/dialogue/adventurers/ holds the five files and each compiles (%s)" % [broken])
+	if res.size() != 5:
+		return
+	var shape := []
+	for f in T81_CONCERNS:
+		var titles: Array = (res[f].titles as Dictionary).keys()
+		for t in T81_TRAITS:
+			if not titles.has("open_" + t):
+				shape.append("%s: open_%s" % [f, t])
+		for s in T81_SUITS:
+			var n: int = R.numbered(titles, s + "_").size()
+			if n < (2 if f == "new_here" else 1):
+				shape.append("%s: %s x%d" % [f, s, n])
+	var short_titles: Array = (res["short"].titles as Dictionary).keys()
+	for s in T81_SUITS:
+		if R.numbered(short_titles, s + "_").size() < 2:
+			shape.append("short: %s" % s)
+	check(shape.is_empty(), "each concern: an opener for each of the five traits and a conversation for each suit, two a suit for new here (TT-5); two short lines a suit or more %s" % [shape])
+	var seen := {}
+	var twice := []
+	var not_theirs := []
+	for f in res:
+		for l in (res[f].lines as Dictionary).values():
+			if str(l.get("type", "")) != "dialogue":
+				continue
+			var t := str(l.get("text", ""))
+			if seen.has(t):
+				twice.append(t)
+			seen[t] = true
+			if str(l.get("character", "")) != "Adventurer":
+				not_theirs.append(t)
+	check(twice.is_empty() and not_theirs.is_empty() and seen.size() > 80,
+		"every line is said by Adventurer (the caller's cast says who), and no line is in the files twice (%d lines; twice %s; others %s)" % [seen.size(), twice, not_theirs])
+
+	var rx := RegEx.create_from_string(T81_BANNED)
+	var shapes := []
+	var holes := {}
+	var banned := {}
+	var long := {}
+	var walks := 0
+	var t0 := Time.get_ticks_msec()
+	for f in T81_CONCERNS:
+		var titles: Array = (res[f].titles as Dictionary).keys()
+		var openers: Array = titles.filter(func(t): return str(t).begins_with("open_"))
+		var bodies: Array = titles.filter(func(t): return not str(t).begins_with("open_"))
+		var none: Dictionary = (R.NO_FACTS as Dictionary).duplicate()
+		if f == "someone_died":
+			none["about"] = "Rowan"   # who died is always known when this file is said (not known: the short line, AC 5)
+		for body in bodies:
+			for opener in [""] + openers:
+				for fi in 2:
+					var full: bool = fi == 0
+					for pick in 3:
+						var given: Dictionary = (T81_FULL if full else none).duplicate()
+						given["talk_body"] = str(body)
+						var wk: Dictionary = await _t81_walk(dmgr, res[f], str(opener) if str(opener) != "" else str(body), pick, runner.new_bridge(given))
+						walks += 1
+						var where := "%s ~ %s%s (%s, reply %d)" % [f, (str(opener) + " > ") if str(opener) != "" else "", body, "all facts" if full else "none", pick]
+						var want := 3 if str(opener) != "" else 2
+						if not wk.ended or (wk.menus as Array).size() != 1 or (wk.texts as Array).size() != want or (wk.chars as Array).any(func(c): return c != "Adventurer"):
+							shapes.append("%s: %d lines, %d menus" % [where, (wk.texts as Array).size(), (wk.menus as Array).size()])
+						elif str(opener) == "" and pick == 0 and full:
+							var menu: Array = wk.menus[0]
+							if menu.size() < 2 or menu.size() > 3 or menu.count(T81_SAY_NOTHING) != 1:
+								shapes.append("%s: replies %s" % [where, menu])
+						var said: Array = (wk.texts as Array).duplicate()
+						if not (wk.menus as Array).is_empty():
+							said.append_array(wk.menus[0])
+						for t in said:
+							var s := str(t)
+							if _t81_hole(s):
+								holes[s] = where
+							if rx.search(s) != null:
+								banned[s] = rx.search(s).get_string()
+							if full and s.length() > T81_MAX_CHARS:
+								long[s] = s.length()
+	for t in short_titles:
+		var wk: Dictionary = await _t81_walk(dmgr, res["short"], str(t), 0, runner.new_bridge())
+		walks += 1
+		if not wk.ended or (wk.texts as Array).size() != 1 or not (wk.menus as Array).is_empty() or wk.chars != ["Adventurer"]:
+			shapes.append("short ~ %s" % t)
+		for s in wk.texts:
+			if _t81_hole(str(s)):
+				holes[str(s)] = "short ~ %s" % t
+			if rx.search(str(s)) != null:
+				banned[str(s)] = rx.search(str(s)).get_string()
+			if str(s).length() > T81_MAX_CHARS:
+				long[str(s)] = str(s).length()
+	print("  [Test 81] %d walks in %d ms" % [walks, Time.get_ticks_msec() - t0])
+	check(walks > 600 and shapes.is_empty(),
+		"every conversation with every opener (and none) and every reply: one menu of two or three replies, one (Say nothing.), an answer under each; three lines with an opener, two without; a short line is one line (%d walks) %s" % [walks, shapes.slice(0, 6)])
+	check(holes.is_empty(), "every line walked, with every fact and with none, is whole: no hole, no brace, no empty line %s" % [holes.keys().slice(0, 6)])
+	check(banned.is_empty(), "no line calls anybody he or she, or names a trait, a suit, a feeling or a habit (TT-12, I-2) %s" % [banned])
+	check(long.is_empty(), "every line is %d characters at most with ten-letter names %s" % [T81_MAX_CHARS, long])
+
+
+## AC 2, 3: the window with a cast: their name and face for `Adventurer`; the card when there is no face; the next line's
+## talker (Den Fa) as before; nothing added to speakers.json.
+func _check_t81_box(gm, runner) -> void:
+	var box_script = load(BOX_SCRIPT)
+	var host := Node3D.new()
+	root.add_child(host)
+	_d1_set_scene(host)
+	var speaker := Node3D.new()
+	speaker.name = "T81Speaker"
+	host.add_child(speaker)
+	var fixture = runner.compile_text("~ t\nAdventurer: Hello there.\nDen Fa: And to you.\n=> END\n", "t81_cast")
+	var faces: Array = PortraitSocket.class_faces("Ranger")
+	var tex = load(faces[0]) if not faces.is_empty() else null
+	var den_tex: Texture2D = box_script.portrait_texture("den_fa")
+	var box = runner.open(speaker, fixture, "t", null, {"adventurer": {"name": "Mira", "texture": tex}}) if tex is Texture2D else null
+	if box == null:
+		check(false, "a box opens with a cast, and the Ranger has a drawn face (%s)" % [faces])
+		host.queue_free()
+		_d1_set_scene(null)
+		await process_frame
+		return
+	await _t57_until(func(): return box._shown, 3.0)
+	var card_a = box.portrait_frame.get_node_or_null("TalkCard")
+	var seen := [[box.character_label.text, box.portrait.texture == tex, box.portrait.visible, box.initials_label.visible, card_a != null and card_a.visible]]
+	var slot_face: Vector2 = box.portrait_frame.size   # the slot with a drawn face: a card keeps it (AC 3)
+	box.next(box.dialogue_line.next_id)
+	await _t57_until(func(): return box.dialogue_line != null and box.dialogue_line.character == "Den Fa", 3.0)
+	seen.append([box.character_label.text, box.portrait.texture == den_tex, box.portrait.visible])
+	box.close("test")
+	await process_frame
+	check(seen == [["Mira", true, true, false, false], ["Den Fa", true, true]],
+		"the window for one of yours: their name and their drawn face for Adventurer, no initials; the next line's talker, Den Fa, as before %s" % [seen])
+
+	var nobody := {"id": 8601, "name": "Nell", "class": "T81Nobody", "tarot_card": "wands_02_two"}
+	var box2 = runner.open(speaker, fixture, "t", null, {"adventurer": {"name": "Nell", "card": gm.tarot_card_of(nobody), "art": PortraitSocket.resolve_card_art(nobody)}})
+	if box2 == null:
+		check(false, "a box opens with a card in its cast")
+		host.queue_free()
+		_d1_set_scene(null)
+		await process_frame
+		return
+	await _t57_until(func(): return box2._shown, 3.0)
+	var card = box2.portrait_frame.get_node_or_null("TalkCard")
+	var plate := float(box_script.PLATE_SIZE)
+	var with_card := [box2.character_label.text, card != null and card.visible, card != null and card.compact, box2.portrait.visible,
+		card != null and card.size.y <= plate + 0.5 and card.size.y >= plate - 0.5 and card.size.x < plate]
+	var slot_card: Vector2 = box2.portrait_frame.size
+	var mid_ok: bool = card != null and absf(card.position.x + card.size.x / 2.0 - slot_card.x / 2.0) <= 1.0
+	box2.next(box2.dialogue_line.next_id)
+	await _t57_until(func(): return box2.dialogue_line != null and box2.dialogue_line.character == "Den Fa", 3.0)
+	var after := [card != null and card.visible, box2.portrait.visible, box2.portrait.texture == den_tex]
+	box2.close("test")
+	await process_frame
+	check(with_card == ["Nell", true, true, false, true] and after == [false, true, true],
+		"no drawn face: their Tarot card, the roster's compact one, the slot's height; Den Fa's line hides it and shows his face %s %s" % [with_card, after])
+	check(slot_face.x >= plate and slot_card == slot_face and mid_ok,
+		"the slot is as big with a card as with a drawn face, the card in its middle (AC 3: 256 x 256 for everyone) %s %s %s" % [slot_face, slot_card, mid_ok])
+	check(not (box_script.speakers() as Dictionary).has("adventurer") and not FileAccess.get_file_as_string("res://data/dialogue/speakers.json").contains("\"adventurer\""),
+		"nothing is added to speakers.json: the caller's cast says who Adventurer is")
+	host.queue_free()
+	_d1_set_scene(null)
+	await process_frame
+
+
+## AC 6, 7, 8, 13 (TT-1, TT-3): HallMinds alone writes a talk (talk_begun): the day, the lines said, talked, the easing;
+## the save.
+func _check_t81_minds(gm, minds) -> void:
+	var S = AdventurerStatus.Status
+	gm.current_day = 20
+	minds.reset()
+	minds.settled_day = 20
+	var empty := [{"seat": "Gone/SeatPoint", "until": 23}]
+	minds.empty_seats = empty.duplicate(true)
+	var rec := func(id: int, c: Dictionary) -> Dictionary:
+		return {"id": id, "name": "T81 %d" % id, "class": "Fighter", "personality": "brave", "status": S.READY, "tarot_card": "", "quirk": "", "memories": [],
+			"concern": c, "ready_since": 1}
+	var a: Dictionary = rec.call(8301, _t80_concern("someone_died", 3, 19, 23, "X/SeatPoint"))
+	var b: Dictionary = rec.call(8302, _t80_concern("good_day", 4, 20, 22))
+	var c: Dictionary = rec.call(8303, _t80_concern("kept_waiting", 14, 18, 21))
+	var d: Dictionary = rec.call(8304, {})
+	gm.adventurers = [a, b, c, d]
+	var said := ["someone_died/open_brave", "someone_died/wands_1"]
+	var first: bool = minds.talk_begun(8301, said)
+	check(first and a.get("talked_day") is int and a.talked_day == 20 and a.concern.get("talked") == true and a.concern.get("eased") == 20 and a.concern.until == 22
+		and a.concern.seat == "X/SeatPoint" and minds.spoken == [{"line": said[0], "by": 8301, "day": 20}, {"line": said[1], "by": 8301, "day": 20}],
+		"talk_begun: the day is spent, the lines are said ({line, by, day}), the concern is talked about; someone died is eased, a day sooner (until 23 -> 22) %s" % [a.concern])
+	var again: bool = minds.talk_begun(8301, [], "wands_2")
+	var after_again: bool = a.last_short == "wands_2" and a.concern.until == 22
+	gm.current_day = 21
+	var next_day: bool = minds.talk_begun(8301, [], "wands_1")
+	check(again and after_again and next_day and a.concern.until == 22 and a.concern.eased == 20 and a.talked_day == 21 and a.last_short == "wands_1"
+		and (minds.spoken as Array).size() == 2,
+		"the short line, that day and the next: kept as their last; the hard day is eased once a concern; a short line is never spoken")
+	gm.current_day = 20
+	minds.talk_begun(8302, ["good_day/open_brave", "good_day/cups_1"])
+	minds.talk_begun(8303, [], "cups_1")
+	check(not b.concern.has("eased") and b.concern.until == 22 and b.concern.get("talked") == true and c.concern.get("eased") == 20 and c.concern.until == 20
+		and not c.concern.has("talked") and c.last_short == "cups_1",
+		"a good day is never eased; kept waiting is eased by a first E that had only the short line (not talked about): today is its last day %s" % [c.concern])
+	var unknown: bool = minds.talk_begun(9999, ["x/y"])
+	var nothing: bool = minds.talk_begun(8304, [], "swords_1")
+	check(not unknown and nothing and d.concern == {} and d.talked_day == 20 and (minds.spoken as Array).size() == 4 and minds.empty_seats == empty,
+		"an id nobody has changes nothing; nothing on their mind: the day and the short line; the seat kept empty for the dead keeps its days")
+
+	minds.settled_day = 20
+	var saved = JSON.parse_string(JSON.stringify(minds.get_save_data()))
+	gm.adventurers = JSON.parse_string(JSON.stringify(gm.adventurers))
+	minds.load_save_data(saved)
+	var a2: Dictionary = gm.adventurers[0]
+	var c2: Dictionary = gm.adventurers[2]
+	var want_spoken := [{"line": said[0], "by": 8301, "day": 20}, {"line": said[1], "by": 8301, "day": 20}, {"line": "good_day/open_brave", "by": 8302, "day": 20},
+		{"line": "good_day/cups_1", "by": 8302, "day": 20}]
+	check(saved is Dictionary and saved.has("spoken") and minds.spoken == want_spoken and (minds.spoken as Array).all(func(e): return e.by is int and e.day is int)
+		and a2.talked_day is int and a2.talked_day == 21 and a2.last_short == "wands_1" and a2.concern.get("talked") == true and a2.concern.get("eased") is int
+		and a2.concern.eased == 20 and a2.concern.until is int and c2.concern.get("eased") == 20 and not c2.concern.has("talked"),
+		"a save's round trip through JSON: spoken, talked_day, the last short line, concern.talked and concern.eased come back, ints as ints")
+	var junk: Dictionary = (saved as Dictionary).duplicate(true)
+	junk["spoken"] = [1, {"line": "", "by": 1, "day": 1}, {"line": "a/b", "by": 1.5, "day": 2}, {"line": "a/b", "by": 2.0, "day": 3.0}, {"line": 4, "by": 1, "day": 1}]
+	a2["talked_day"] = "x"
+	a2["last_short"] = 5
+	a2.concern["talked"] = "yes"
+	a2.concern["eased"] = -3
+	c2.concern["eased"] = 2.5
+	minds.load_save_data(junk)
+	check(minds.spoken == [{"line": "a/b", "by": 2, "day": 3}] and not a2.has("talked_day") and not a2.has("last_short") and not a2.concern.has("talked")
+		and not a2.concern.has("eased") and not c2.concern.has("eased") and a2.concern.until == 22,
+		"junk is dropped: a spoken line with no line or a broken number, a talked_day or a last short line that isn't one, talked that isn't true, eased that isn't a day")
+	var old: Dictionary = (saved as Dictionary).duplicate(true)
+	old.erase("spoken")
+	for r in gm.adventurers:
+		r.erase("talked_day")
+		r.erase("last_short")
+	minds.load_save_data(old)
+	check((minds.spoken as Array).is_empty() and gm.adventurers.all(func(r): return not r.has("talked_day") and not r.has("last_short")),
+		"an old save: nobody has talked, nothing is spoken")
+	minds.load_save_data(saved)
+	gm.adventurers.erase(a2)
+	root.get_node("AdventurerBus").adventurer_roster_changed.emit()
+	check((minds.get_save_data().get("spoken", []) as Array).filter(func(e): return int(e.by) == 8301).size() == 2,
+		"somebody gone keeps their place in spoken: what they said stays said for the run")
+	gm._reset_minds_state()
+	check((minds.spoken as Array).is_empty() and minds.get_save_data().get("spoken") == [], "a new run starts with nothing spoken")
+
+
+static func _t81_job_ids() -> Dictionary:
+	var types = _read_json(T81_MISSIONS)
+	var out := {}
+	for t in (types.get("mission_templates", []) if types is Dictionary else []):
+		if t is Dictionary:
+			out[str(t.get("name", ""))] = str(t.get("id", ""))
+	return out
+
+
+## AC 5, 15: facts from real events through GameManager (a solo death, a party with one dead, a good day, a wait), each
+## name and day found in its event.
+func _check_t81_real_facts(gm, minds, R) -> void:
+	var S = AdventurerStatus.Status
+	gm.adventurers = []
+	minds.reset()
+	gm.gold = 5000
+	gm.current_day = 5
+	var ada := _t80_hire(gm, 8401, "Ada", "Fighter", "brave", "cups_02_two")
+	var bo := _t80_hire(gm, 8402, "Bo", "Mage", "lucky", "swords_03_three")
+	var cy := _t80_hire(gm, 8403, "Cy", "Rogue", "greedy", "")
+	var dee := _t80_hire(gm, 8404, "Dee", "Ranger", "reckless", "")
+	var eve := _t80_hire(gm, 8405, "Eve", "Fighter", "experienced", "")
+	if [ada, bo, cy, dee, eve].any(func(r): return r.is_empty()):
+		check(false, "five hires through GameManager")
+		return
+	var jobs: Dictionary = R.checked_jobs(_read_json(T81_JOBS))
+	var ids := _t81_job_ids()
+	var herbs := {"name": "Gather Healing Herbs", "duration_days": 1, "reward_range": [5, 5], "danger": 1, "category": "gathering", "id": "t81_herbs", "place": "Elder Wood"}
+	gm.current_day = 6
+	gm.handle_adventurer_death(cy, T80_MISSION)
+	minds.mission_resolved({"adventurer": cy, "mission": T80_MISSION, "total_duration": 1},
+		{"type": "solo", "mission_name": "T80 Mill Road", "adventurer_name": "Cy", "adventurer_id": 8403, "success": false, "alive": false, "injured": false})
+	gm.current_day = 7
+	gm.handle_adventurer_death(dee, herbs)
+	ada["status"] = S.RESTING
+	minds.mission_resolved({"party": [ada, dee], "mission": herbs, "is_party_mission": true, "total_duration": 1},
+		{"type": "party", "mission_name": "Gather Healing Herbs", "success": true, "members": [{"id": 8401, "name": "Ada", "fate": "returned"},
+		{"id": 8404, "name": "Dee", "fate": "dead"}]})
+	gm.current_day = 8
+	bo["status"] = S.RESTING
+	eve["status"] = S.RESTING
+	minds.mission_resolved({"party": [bo, eve], "mission": herbs, "is_party_mission": true, "total_duration": 1},
+		{"type": "party", "mission_name": "Gather Healing Herbs", "success": true, "members": [{"id": 8402, "name": "Bo", "fate": "returned"},
+		{"id": 8405, "name": "Eve", "fate": "returned"}]})
+	gm.current_day = 9
+	bo["status"] = S.READY
+	gm.send_on_mission(bo, T80_MISSION.duplicate(true), "")
+	var died_cy: Array = _t80_events(minds, "died", 8403)
+	var died_dee: Array = _t80_events(minds, "died", 8404)
+	var well_eve: Array = _t80_events(minds, "well", 8405)
+	var sent_bo: Array = _t80_events(minds, "sent", 8402)
+	if died_cy.size() != 1 or died_dee.size() != 1 or well_eve.size() != 1 or sent_bo.size() != 1:
+		check(false, "the four events written through GameManager (%d, %d, %d, %d)" % [died_cy.size(), died_dee.size(), well_eve.size(), sent_bo.size()])
+		return
+	var roster: Array = gm.adventurers
+	var solo: Dictionary = R.facts(bo, {"kind": "someone_died", "about": died_cy[0].id}, minds.events, roster, [8405], 9, jobs, ids)
+	var party: Dictionary = R.facts(ada, {"kind": "someone_died", "about": died_dee[0].id}, minds.events, roster, [8403, 8402], 9, jobs, ids)
+	var good: Dictionary = R.facts(eve, {"kind": "good_day", "about": well_eve[0].id}, minds.events, roster, [], 9, jobs, ids)
+	var wait: Dictionary = R.facts(eve, {"kind": "kept_waiting", "about": 8}, minds.events, roster, [], 10, jobs, ids)
+	check(solo.about == str(died_cy[0].name) and solo.about == "Cy" and solo.went_along == false and solo.place == str(died_cy[0].place) and solo.place == "Mill Road"
+		and solo.job_said == R.JOB_UNKNOWN and solo.other == "Eve" and int(died_cy[0].day) == 6,
+		"a solo death through GameManager: who died is their event's name; nobody went along; the contract's own place; a contract no template names: '%s' %s" % [R.JOB_UNKNOWN, solo])
+	check(party.about == "Dee" and party.went_along == true and party.job_said == "the herbs" and party.place == "Elder Wood" and party.other == "Bo"
+		and int(died_dee[0].day) == 7 and (died_dee[0].with as Array).has(8401),
+		"a party with one dead: they went too (they are in the event's party), the job said by its template ('Gather Healing Herbs': the herbs), the place; other skips the dead %s" % [party])
+	check(good.companion == "Bo" and well_eve[0].with == [8402] and good.job_said == "the herbs" and good.place == "Elder Wood" and int(well_eve[0].day) == 8,
+		"a good day: who came back with them, from their event %s" % [good])
+	check(wait.sent_name == "Bo" and int(sent_bo[0].day) == 9 and wait.waited == 2,
+		"kept waiting: the one sent while they waited (their `sent` event, day 9), and the days waited %s" % [wait])
+
+
+func _t81_player() -> CharacterBody3D:
+	var gs := GDScript.new()
+	gs.source_code = "extends CharacterBody3D\nvar served: Array = []\nfunc try_serve_nearby_patron():\n\tfor p in get_tree().get_nodes_in_group(\"patrons\"):\n\t\tif p.has_method(\"can_be_served_by\") and p.can_be_served_by(global_position):\n\t\t\tp.serve_patron()\n\t\t\tserved.append(p)\n\t\t\treturn p\n\treturn null\n"
+	gs.reload()
+	var p := CharacterBody3D.new()
+	p.set_script(gs)
+	p.name = "Player"
+	p.add_to_group("player")
+	var c := CollisionShape3D.new()
+	c.shape = CapsuleShape3D.new()
+	(c.shape as CapsuleShape3D).radius = 0.3
+	(c.shape as CapsuleShape3D).height = 1.8
+	c.position = Vector3(0.0, 0.9, 0.0)
+	p.add_child(c)
+	return p
+
+
+## A patron waiting to be served, within 3 m flat.
+static func _t81_patron_script() -> GDScript:
+	var gs := GDScript.new()
+	gs.source_code = "extends Node3D\nvar served := 0\nfunc can_be_served_by(at: Vector3) -> bool:\n\treturn Vector2(at.x - global_position.x, at.z - global_position.z).length() <= 3.0\nfunc serve_patron() -> void:\n\tserved += 1\n"
+	gs.reload()
+	return gs
+
+
+## zone_interactions.gd itself, with its five zones (Test 53's stand-in): its _input and handle_interaction_priority are the real ones.
+func _t81_zones() -> Node3D:
+	var zs := GDScript.new()
+	zs.source_code = "extends \"res://scripts/game/zone_interactions.gd\"\nfunc setup_interaction_areas() -> void:\n\tpass\nfunc _connect_exit_zone() -> void:\n\tpass\n"
+	zs.reload()
+	var zi := Node3D.new()
+	for n in ["BarArea", "MissionBoard", "RecruitmentDesk", "NextDayArea", "FireplaceArea"]:
+		var a := Area3D.new()
+		a.name = n
+		zi.add_child(a)
+		if n == "FireplaceArea":
+			a.unique_name_in_owner = true
+			a.owner = zi
+	zi.set_script(zs)
+	return zi
+
+
+## A real key press through the input pipeline, and its release.
+func _t81_press(action: String) -> void:
+	var down := InputEventAction.new()
+	down.action = action
+	down.pressed = true
+	Input.parse_input_event(down)
+	await _t57_frames(2)
+	var up := InputEventAction.new()
+	up.action = action
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _t57_frames(1)
+
+
+func _t81_physics(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _t81_box() -> Node:
+	for b in get_nodes_in_group("dialogue_open"):
+		return b
+	return null
+
+
+func _t81_close_all() -> void:
+	for b in get_nodes_in_group("dialogue_open"):
+		b.close("test")
+	await _t57_frames(2)
+
+
+## AC 1, 2, 4, 7, 8, 9, 10, 12 in Test 80's stand-in hall: what each one would say (talk_plan) and who they are in the
+## window (talk_cast); the talk zones; E through ZonePromptUI and zone_interactions themselves with a waiting patron
+## farther, as near and nearer; another zone still yields to a patron; none while they walk or leave; Esc before and
+## after the first line; a refusal; the eased morning.
+func _check_t81_hall(gm, minds) -> void:
+	var hall_script: Script = load(T79_HALL)
+	var api: Array = hall_script.get_script_method_list().map(func(m): return str(m.name))
+	if not api.has("talk_plan") or not api.has("talk_cast"):
+		check(false, "the hall plans a talk and its cast (hall_presence.gd: talk_plan, talk_cast)")
+		return
+	var S = AdventurerStatus.Status
+	var w := _t80_world()
+	var world: Node3D = w.world
+	var marks: Dictionary = w.marks
+	var sp := Node.new()
+	sp.set_script(_t80_spawner_script())
+	world.add_child(sp)
+	sp.seats = load(T79_SPAWNER).seats_from_markers(w.order, [])
+	var cfg: Dictionary = (minds.cfg as Dictionary).duplicate(true)
+	cfg["places"] = T80_PLACES.duplicate(true)
+	minds.cfg = cfg
+	gm.adventurers = []
+	minds.reset()
+	gm.current_day = 20
+	minds.settled_day = 20
+	minds.events = [_t80_event(3, 19, "died", 77, {"name": "Rowan", "with": [8501], "job": "Gather Healing Herbs", "place": "Elder Wood", "seat": _t80_seat(13)})]
+	gm.beer_stock = 50
+	gm.beer_shortage_days = 0
+	gm.hall_evening = {}
+	var mk := func(id: int, adv_name: String, trait_key: String, card: String, own: int, c: Dictionary) -> Dictionary:
+		return {"id": id, "name": adv_name, "class": "Fighter", "personality": trait_key, "status": S.READY, "tarot_card": card, "hire_day": 10, "quirk": "",
+			"memories": [], "concern": c, "seat": _t80_seat(own), "hall_tint": id - 8501, "drink_preference": "beer", "ready_since": 14}
+	var mira: Dictionary = mk.call(8501, "Mira", "brave", "major_02_x", 0, _t80_concern("someone_died", 3, 19, 23, _t80_seat(2)))
+	var tam: Dictionary = mk.call(8502, "Tamsin", "greedy", "", 5, _t80_concern("kept_waiting", 14, 18, 21))
+	var nell: Dictionary = mk.call(8503, "Nell", "lucky", "wands_02_two", 9, {})
+	var pia: Dictionary = mk.call(8504, "Pia", "reckless", "pentacles_03_three", 12, _t80_concern("kept_waiting", 15, 19, 23))
+	gm.adventurers = [mira, tam, nell, pia]
+	var st := {"running": true, "minutes": 1140.0}
+	load(T79_BODY).reset_warnings()
+	var h = hall_script.new()
+	h.world_parent = world
+	h.spawner = sp
+	h.running_provider = func(): return st.running
+	h.minutes_provider = func(): return st.minutes
+	h.porch = T79_PORCH
+	h.door_inside = T79_DOOR
+	world.add_child(h)
+	h.set_process(false)   # the test compares by hand
+	var ui = load("res://scripts/game/ZonePromptUI.gd").new()
+	world.add_child(ui)
+	await process_frame
+	h.compare()
+	var bm = h.bodies.get(8501)
+	var bt = h.bodies.get(8502)
+	var bn = h.bodies.get(8503)
+	var bp = h.bodies.get(8504)
+	if bm == null or bt == null or bn == null or bp == null:
+		check(false, "the four in the stand-in hall (%s)" % [h.bodies.keys()])
+		_d1_set_scene(null)
+		world.free()
+		await process_frame
+		return
+
+	# what each one would say (AC 4, 5, 7), nothing spent
+	var pm: Dictionary = h.talk_plan(mira, [8503, 8502])
+	var pt: Dictionary = h.talk_plan(tam, [])
+	var pn: Dictionary = h.talk_plan(nell, [])
+	var fm: Dictionary = pm.get("facts", {})
+	check(pm.get("title") == "open_brave" and pm.get("lines") == ["someone_died/open_brave", "someone_died/cups_1"] and pm.get("short") == ""
+		and fm.get("talk_body") == "cups_1" and fm.get("about") == "Rowan" and fm.get("went_along") == true and fm.get("job_said") == "the herbs"
+		and fm.get("place") == "Elder Wood" and fm.get("other") == "Nell",
+		"someone died, with a Major of Cups' element (major_02): the brave opener, then Cups' first conversation, with who died, that they went too, the herbs, the place and the nearest other %s" % [fm])
+	check(pt.get("title") == "open_greedy" and pt.get("lines") == ["kept_waiting/open_greedy", "kept_waiting/swords_1"] and (pt.get("facts", {}) as Dictionary).get("waited") == 6,
+		"kept waiting with no card: Swords' conversation (28.2's rule); six days since the wait began %s" % [pt.get("lines")])
+	var nell_last := nell.duplicate(true)
+	nell_last["last_short"] = "wands_1"
+	var shorts := {}
+	for i in 12:
+		shorts[str(h.talk_plan(nell_last, []).get("title", ""))] = true
+	check(pn.get("lines") == [] and str(pn.get("title", "")).begins_with("wands_") and pn.get("short") == pn.get("title") and str(pn.get("path", "")).ends_with("short.dialogue")
+		and not shorts.has("wands_1") and shorts.keys().all(func(t): return str(t).begins_with("wands_")),
+		"nothing on their mind: a short line of their suit, never the one they said last %s" % [shorts.keys()])
+	var mira_today := mira.duplicate(true)
+	mira_today["talked_day"] = 20
+	var lost := mira.duplicate(true)
+	lost["concern"] = _t80_concern("someone_died", 999, 19, 23)
+	var today_plan: Dictionary = h.talk_plan(mira_today, [])
+	check(str(today_plan.get("title", "")).begins_with("cups_") and today_plan.get("lines") == [] and h.talk_plan(lost, []).get("lines") == [],
+		"once a day: another E that day is the short line (Cups'); a death whose event isn't kept: the short line, never a hole")
+
+	# a file that isn't there (AC 12): the short line, one warning a file; no short file: E does nothing, one warning
+	var with_short := T81_SAVE_DIR + "/talk/"
+	var bare := T81_SAVE_DIR + "/bare/"
+	DirAccess.make_dir_recursive_absolute(with_short)
+	DirAccess.make_dir_recursive_absolute(bare)
+	var fs := FileAccess.open(with_short + "short.dialogue", FileAccess.WRITE)
+	fs.store_string(FileAccess.get_file_as_string(T81_DIR + "short.dialogue"))
+	fs.close()
+	var real_dir: String = h.talk_dir
+	var warned0: int = (h.warned as Dictionary).size()
+	h.talk_dir = with_short
+	var no_file: Dictionary = h.talk_plan(mira, [])
+	var no_file_again: Dictionary = h.talk_plan(mira, [])
+	var warned1: int = (h.warned as Dictionary).size()
+	h.talk_dir = bare
+	var no_short: Dictionary = h.talk_plan(nell, [])
+	var no_short_again: Dictionary = h.talk_plan(nell, [])
+	var warned2: int = (h.warned as Dictionary).size()
+	h.talk_dir = real_dir
+	check(no_file.get("lines") == [] and str(no_file.get("title", "")).begins_with("cups_") and no_file_again.get("lines") == [] and warned1 == warned0 + 1
+		and no_short.is_empty() and no_short_again.is_empty() and warned2 == warned1 + 1,
+		"a concern's file taken out (TT-11): the short line, one warning a file; no short file: E does nothing, one warning (%d, %d, %d)" % [warned0, warned1, warned2])
+
+	# who they are in the window (AC 2, 3, 12)
+	var face: String = PortraitSocket.face_for(mira)
+	var a_face: Dictionary = (h.talk_cast(mira) as Dictionary).get("adventurer", {})
+	var nobody := nell.duplicate(true)
+	nobody["class"] = "T81Nobody"
+	var broken := nell.duplicate(true)
+	broken["face"] = T81_JOBS   # a file that isn't a picture
+	var w0: int = (h.warned as Dictionary).size()
+	var a_none: Dictionary = (h.talk_cast(nobody) as Dictionary).get("adventurer", {})
+	var w1: int = (h.warned as Dictionary).size()
+	var a_broken: Dictionary = (h.talk_cast(broken) as Dictionary).get("adventurer", {})
+	h.talk_cast(broken)
+	var w2: int = (h.warned as Dictionary).size()
+	check(face != "" and a_face.get("name") == "Mira" and a_face.get("texture") == load(face) and not a_face.has("card"),
+		"the cast: their name and their drawn face (the record's, else one of the class's by their id: %s)" % face)
+	check(a_none.get("name") == "Nell" and a_none.get("texture") == null and (a_none.get("card", {}) as Dictionary).get("id", "") == "wands_02_two" and a_none.get("art") is Dictionary
+		and w1 == w0 and a_broken.has("card") and w2 == w1 + 1,
+		"no face for the class: their Tarot card, and no warning (no file is required); a face that doesn't load: the card, one warning")
+
+	# the talk zones (AC 1)
+	await _t81_physics(3)
+	await _t57_frames(2)
+	var zm: Area3D = bm.get("talk_zone")
+	var zs: CollisionShape3D = zm.get_child(0) if zm != null and zm.get_child_count() > 0 else null
+	var claimed: Array = [bm, bt, bn, bp].map(func(b): return str(ui.connected_zones.get(b.get("talk_zone"), "")))
+	check(zm != null and zm.is_in_group("hall_talk_zone") and zs != null and zs.shape is SphereShape3D and is_equal_approx((zs.shape as SphereShape3D).radius, 1.2)
+		and is_equal_approx(zs.position.y, 1.0) and claimed == ["Press E - Talk to Mira", "Press E - Talk to Tamsin", "Press E - Talk to Nell", "Press E - Talk to Pia"],
+		"each one at their place in the hall has a talk zone (a 1.2 m sphere at chest height), claimed with ZonePromptUI: 'Press E - Talk to <name>' %s" % [claimed])
+
+	# E (AC 9): through ZonePromptUI and zone_interactions themselves
+	var player = _t81_player()
+	world.add_child(player)
+	var patron := Node3D.new()
+	patron.set_script(_t81_patron_script())
+	patron.add_to_group("patrons")
+	world.add_child(patron)
+	var zi = _t81_zones()
+	world.add_child(zi)
+	var far_away := Vector3(60.0, 0.0, 60.0)
+	patron.global_position = far_away
+	var at: Vector3 = bm.global_position
+	player.global_position = Vector3(at.x, 0.0, at.z + 1.0)
+	await _t81_physics(3)
+	await _t57_frames(2)
+	var mine_ok: bool = (ui.current_zone == zm and ui.has_method("hall_talk_owns_e") and ui.hall_talk_owns_e() and ui.prompt_label.visible
+		and ui.prompt_label.text == "Press E - Talk to Mira" and bm.can_talk())
+	await _t81_press("interact")
+	await _t57_until(func(): return mira.get("talked_day") == 20, 3.0)
+	var box = _t81_box()
+	var shown := [box.character_label.text if box != null else "", (minds.spoken as Array).map(func(e): return e.line)]
+	check(mine_ok and box != null and shown[0] == "Mira" and shown[1] == ["someone_died/open_brave", "someone_died/cups_1"] and mira.get("talked_day") == 20
+		and mira.concern.get("talked") == true and mira.concern.get("eased") == 20 and mira.concern.until == 22 and patron.served == 0,
+		"E beside one of yours, no patron in reach: the prompt shows, the window opens with their name, the lines are said, the hard day is eased %s" % [shown])
+	await _t81_close_all()
+	bm._cooldown = 0.0
+	var cases := []
+	for c in [["farther", 2.0], ["as near", 1.0], ["nearer", 0.6]]:
+		patron.served = 0
+		patron.global_position = player.global_position + Vector3(-float(c[1]), 0.0, 0.0)
+		await _t81_physics(2)
+		await _t57_frames(2)
+		var prompt_shown: bool = ui.prompt_label.visible and ui.prompt_label.text == "Press E - Talk to Mira"
+		await _t81_press("interact")
+		await _t57_frames(3)
+		cases.append([c[0], prompt_shown, _t81_box() != null, patron.served])
+		await _t81_close_all()
+		bm._cooldown = 0.0
+	check(cases == [["farther", true, true, 0], ["as near", false, false, 1], ["nearer", false, false, 1]],
+		"a waiting patron in reach and one of yours: the nearer takes E (flat distance), as near: the patron. Yours: the prompt, and E talks; the patron's: no prompt, and E serves %s" % [cases])
+	var cat := Area3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = SphereShape3D.new()
+	(cs.shape as SphereShape3D).radius = 1.5
+	cat.add_child(cs)
+	world.add_child(cat)
+	cat.global_position = player.global_position
+	ui.claim(cat, "Press E - Pet the cat", player.global_position)
+	patron.served = 0
+	patron.global_position = player.global_position + Vector3(-2.0, 0.0, 0.0)
+	await _t81_physics(2)
+	await _t57_frames(2)
+	var cat_turn := [ui.current_zone == cat, ui.prompt_label.visible]
+	await _t81_press("interact")
+	await _t57_frames(3)
+	cat_turn.append_array([_t81_box() != null, patron.served])
+	check(cat_turn == [true, false, false, 1], "any other zone (the cat, Den Fa, a visitor, the board) still gives way to a waiting patron in reach: no prompt, and E serves %s" % [cat_turn])
+	ui.release(cat)
+	cat.queue_free()
+	await _t81_close_all()
+	patron.global_position = far_away
+
+	# none while they walk or leave (AC 1)
+	nell["status"] = S.ON_MISSION
+	h.compare()
+	await _t81_physics(3)
+	var leaving_zone: bool = ui.connected_zones.has(bn.get("talk_zone"))
+	nell["status"] = S.READY
+	h.compare()
+	var bn2 = h.bodies.get(8503)
+	await _t81_physics(3)
+	var walking_zone: bool = bn2 != null and ui.connected_zones.has(bn2.get("talk_zone"))
+	check(not leaving_zone and bn2 != null and bn2 != bn and not bn2.is_settled() and not walking_zone,
+		"none while they leave (out to the porch) or walk in: their zone is released until they are at their place")
+
+	# Esc before and after the first line (TT-1, AC 10)
+	var spoken_before: int = (minds.spoken as Array).size()
+	bt._cooldown = 0.0
+	bt.talk_requested.emit(bt)
+	var b1 = _t81_box()
+	var opened1: bool = b1 != null   # read now: a freed box compares equal to null
+	if opened1:
+		b1.close("cancel")   # before its first line (the box starts deferred)
+	await _t57_frames(3)
+	var before := [opened1, tam.has("talked_day"), tam.concern.has("eased"), (minds.spoken as Array).size() == spoken_before]
+	bt._cooldown = 0.0
+	bt.talk_requested.emit(bt)
+	await _t57_until(func(): return tam.get("talked_day") == 20, 3.0)
+	var b2 = _t81_box()
+	var opened2: bool = b2 != null
+	if opened2:
+		b2.close("cancel")
+	await _t57_frames(2)
+	var after := [opened2, tam.get("talked_day") == 20, tam.concern.get("eased") == 20, tam.concern.get("until") == 20,
+		(minds.spoken as Array).slice(spoken_before).map(func(e): return e.line)]
+	check(before == [true, false, false, true] and after == [true, true, true, true, ["kept_waiting/open_greedy", "kept_waiting/swords_1"]] and bt._cooldown > 0.0,
+		"TT-1: Esc before the first line spends nothing; after it the day is spent, the lines are said, the hard day is eased; E comes back after the cooldown %s %s" % [before, after])
+
+	# refused under a screen (AC 10)
+	var blocker := CanvasLayer.new()
+	blocker.add_to_group("blocks_player")
+	world.add_child(blocker)
+	bp._cooldown = 0.0
+	bp.talk_requested.emit(bp)
+	var refused := [_t81_box() == null, pia.has("talked_day"), bp._cooldown > 0.0]
+	blocker.free()
+	check(refused == [true, false, true], "a screen over the hall: the runner refuses (its own warning) and nothing is spent %s" % [refused])
+
+	# the eased morning (AC 8): the next morning Mira sits in her own seat, a day of it left, her borrowed chair free; Pia,
+	# not eased, stands at the board
+	var MR = load(T80_RULES)
+	var e_rec := {"id": 1, "seat": "A/SeatPoint", "tarot_card": "", "concern": {"kind": "kept_waiting", "about": 14, "since": 18, "until": 22, "seat": "", "eased": 20}}
+	var d_rec := {"id": 2, "seat": "B/SeatPoint", "tarot_card": "wands_01_ace", "concern": {"kind": "someone_died", "about": 3, "since": 19, "until": 23, "seat": "", "eased": 20}}
+	check(MR.place(e_rec, "morning", 480.0, minds.cfg, {}, 20).at == "board" and MR.place(e_rec, "morning", 480.0, minds.cfg, {}, 21).at == "seat"
+		and MR.place(d_rec, "evening", 1140.0, minds.cfg, {}, 20).at == "board" and MR.place(d_rec, "evening", 1140.0, minds.cfg, {}, 21).at == "seat"
+		and MR.place(e_rec, "morning", 480.0, minds.cfg).at == "board",
+		"place(): an eased concern, from the next morning on: their own seat, at every hour (no day given: as before)")
+	gm.current_day = 21
+	minds.settle()
+	st.minutes = 480.0
+	h.compare()
+	var res_now: Array = sp.reserved_provider.call() if sp.reserved_provider.is_valid() else []
+	var morning := [mira.concern.get("seat"), mira.concern.get("eased"), mira.concern.get("until"), _t79_at(h.bodies.get(8501), _t80_seat(0), marks),
+		_t80_on_spot(h.bodies.get(8504), T80_PLACES.board[0], "stood"), res_now.has(_t80_seat(2)), res_now.has(_t80_seat(0))]
+	check(morning == ["", 20, 22, true, true, false, true],
+		"the morning after: the eased one sits in their own seat with a day of it left, the borrowed chair is free for the patrons; one not eased stands at the board %s" % [morning])
+
+	await _t81_close_all()
+	_d1_set_scene(null)
+	world.free()
+	await process_frame
+
+
+## AC 15: the sources: no class_name and no autoload in the rules, no autoload added; nothing but HallMinds writes what a
+## talk changes on a record; no /root/Node3D path.
+func _check_t81_sources() -> void:
+	var rules := FileAccess.get_file_as_string(T81_RULES)
+	var code := _code_lines(rules)
+	var project := FileAccess.get_file_as_string("res://project.godot")
+	var in_autoload := false
+	var autoloads := 0
+	for line in project.split("\n"):
+		if line.begins_with("["):
+			in_autoload = line.strip_edges() == "[autoload]"
+		elif in_autoload and line.contains("=\""):
+			autoloads += 1
+	var autoload_names := ["GameManager", "DataManager", "PlayerManager", "SaveSystem", "WorldManager", "NotificationManager", "GameBus", "AdventurerBus",
+		"LegacyBus", "EconomyBus", "GuildBus", "DialogueManager"]
+	check(not rules.contains("class_name") and code.length() > 2000 and autoload_names.all(func(n): return not code.contains(n)) and not code.contains("randf")
+		and not code.contains("randi") and autoloads == T79_AUTOLOADS and not project.contains("hall_talk"),
+		"the talk rules: no class_name, no autoload named, no dice; no autoload added (%d)" % autoloads)
+	var names := "(?:talked_day|last_short|spoken|talked|eased)"
+	var calls := "(?:append|push_back|append_array|erase|clear|merge|assign)"
+	var re := RegEx.create_from_string("(?:\\.%s\\b|\\[\"%s\"\\])\\s*(?:[-+]?=(?!=)|\\.%s\\()|erase\\(\"%s\"\\)" % [names, names, calls, names])
+	var writes := ["a.talked_day = d", "a[\"last_short\"] = t", "minds.spoken.append(x)", "c[\"talked\"] = true", "c.eased = 3", "a.erase(\"talked_day\")",
+		"m.spoken = []", "c[\"eased\"] -= 1"]
+	var reads := ["if a.talked_day == d:", "var t = a.get(\"last_short\")", "c.get(\"talked\") == true", "for e in minds.spoken:", "var spoken := []",
+		"x = c[\"eased\"]", "a.talked_day != d"]
+	var sees: bool = re != null and re.is_valid() and writes.all(func(s): return re.search(s) != null) and reads.all(func(s): return re.search(s) == null)
+	var scripts: Array = _t80_scripts("res://scripts").filter(func(p): return p != T80_MINDS)
+	var hits := []
+	for p in scripts:
+		var m: RegExMatch = re.search(_code_lines(FileAccess.get_file_as_string(p))) if sees else null
+		if m != null:
+			hits.append("%s: %s" % [p, m.get_string()])
+	check(sees and scripts.size() > 50 and scripts.has(T81_RULES) and scripts.has(T79_HALL) and hits.is_empty(),
+		"nothing but HallMinds writes talked_day, the last short line, talked, eased or spoken (%d scripts read) %s" % [scripts.size(), hits])
+	var fresh: Array = [T81_RULES, T79_HALL, T79_BODY, BRIDGE_SCRIPT, RUNNER_SCRIPT].map(func(p): return _code_lines(FileAccess.get_file_as_string(p)))
+	check(fresh.all(func(s): return not str(s).contains("/root/Node3D")), "no /root/Node3D path in the talk's code")

@@ -4,9 +4,13 @@
 # happened (the last 40 events), the quirks of this run's dead, the seats kept empty for the dead and the day it last
 # chose. The rules are hall_minds_rules.gd; the data is data/characters/concerns.json and quirks.json. It says nothing:
 # no ledger line, no letter, no banner (plan 13 §6.1).
+# Story 28.3: it alone writes a talk too (talk_begun, when the hall's window shows its first line): the day they talked
+# (talked_day), their last short line (last_short), the concern talked over (talked) and eased (eased), and the lines
+# said this run (spoken, saved). The rules are hall_talk_rules.gd.
 extends Node
 
 const RULES := preload("res://scripts/game/hall_minds_rules.gd")
+const TALK := preload("res://scripts/game/hall_talk_rules.gd")
 const CONCERNS_PATH := "res://data/characters/concerns.json"
 const QUIRKS_PATH := "res://data/characters/quirks.json"
 const READY := AdventurerStatus.Status.READY
@@ -23,6 +27,8 @@ var spent_quirks: Array = []
 var empty_seats: Array = []
 ## The day the morning's choice was last made (0: never).
 var settled_day: int = 0
+## Story 28.3: the openers and conversations said this run: [{line: "<file>/<title>", by, day}] (hall_talk_rules.gd).
+var spoken: Array = []
 ## quirks.json's rows and concerns.json's numbers, as the rules read them.
 var quirks: Array = []
 var cfg: Dictionary = {}
@@ -77,6 +83,7 @@ func reset() -> void:
 	spent_quirks = []
 	empty_seats = []
 	settled_day = 0
+	spoken = []
 	_unmourned = []
 	know_roster()
 
@@ -131,12 +138,42 @@ func settle() -> void:
 	for a in roster:
 		if not (a is Dictionary) or not chosen.has(_id(a)):
 			continue
-		var now: Dictionary = chosen[_id(a)]
+		var now: Dictionary = (chosen[_id(a)] as Dictionary).duplicate()
 		var old := RULES.clean_concern(a.get("concern"))
 		if not old.is_empty() and old != now:
 			a["concern_before"] = RULES.past(a.get("concern_before", []), old)
-		a["concern"] = now.duplicate()
+		if RULES.eased_before(now, day):
+			now["seat"] = ""   # Story 28.3: eased, they sit in their own seat from this morning; the borrowed chair is free
+		a["concern"] = now
 	settled_day = day
+
+
+## Story 28.3: the hall's window showed a talk's first line (TT-1: an Esc before it spends nothing). `lines`: the opener
+## and conversation said ("<file>/<title>"), none for the short line; `short_title`: the short line said, if one. The
+## day is spent (talked_day); a hard day is eased by their first E of a day, once a concern (until a day sooner, eased
+## today); lines said talk the concern over and go to `spoken`. false: nobody on the roster has `adv_id`.
+func talk_begun(adv_id: int, lines: Array, short_title: String = "") -> bool:
+	var rec: Dictionary = {}
+	for a in _roster():
+		if a is Dictionary and _id(a) == adv_id:
+			rec = a
+			break
+	if rec.is_empty():
+		return false
+	var day := _day()
+	var c = rec.get("concern")
+	if c is Dictionary and not (c as Dictionary).is_empty():
+		if TALK.eases(rec, c, day):
+			c["until"] = int(c.get("until", day)) - 1
+			c["eased"] = day
+		if not lines.is_empty():
+			c["talked"] = true
+	for l in lines:
+		spoken.append({"line": str(l), "by": adv_id, "day": day})
+	rec["talked_day"] = day
+	if short_title != "":
+		rec["last_short"] = short_title
+	return true
 
 
 ## What a resolver made of a contract (GameManager._resolve_mission, before anybody hears of the result): an event for
@@ -190,7 +227,7 @@ func mission_resolved(entry: Dictionary, result: Dictionary) -> void:
 
 func get_save_data() -> Dictionary:
 	return {"events": events.duplicate(true), "next_event_id": next_event_id, "spent_quirks": spent_quirks.duplicate(),
-		"empty_seats": empty_seats.duplicate(true), "settled_day": settled_day}
+		"empty_seats": empty_seats.duplicate(true), "settled_day": settled_day, "spoken": spoken.duplicate(true)}
 
 
 ## A save's minds back: junk dropped, the ids and days whole numbers again. The records are healed (an older save: a
@@ -208,6 +245,7 @@ func load_save_data(v) -> void:
 	empty_seats = RULES.clean_empty(d.get("empty_seats"))
 	var s = d.get("settled_day")
 	settled_day = int(s) if _whole(s) else 0
+	spoken = TALK.clean_spoken(d.get("spoken"))   # an older save: nothing said yet
 	_unmourned = []
 	_heal_records()
 	know_roster()
@@ -238,6 +276,13 @@ func _heal_records() -> void:
 			a["ready_since"] = day
 		else:
 			a.erase("ready_since")
+		var td = a.get("talked_day")   # Story 28.3: kept only as a day
+		if _whole(td):
+			a["talked_day"] = int(td)
+		else:
+			a.erase("talked_day")
+		if not (a.get("last_short") is String):
+			a.erase("last_short")
 
 
 # --- what the game tells it ------------------------------------------------------------------------------------------

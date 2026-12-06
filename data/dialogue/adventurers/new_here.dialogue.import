@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=15
+type="Resource"
+uid="uid://ur8jglmhhk8j"
+path="res://.godot/imported/new_here.dialogue-1f353511d571a6d6dd74a31833d3f732.tres"
+
+[deps]
+
+source_file="res://data/dialogue/adventurers/new_here.dialogue"
+dest_files=["res://.godot/imported/new_here.dialogue-1f353511d571a6d6dd74a31833d3f732.tres"]
+
+[params]
+
+defaults=true

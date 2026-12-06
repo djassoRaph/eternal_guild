@@ -1,0 +1,64 @@
+# Story 28.3: Kept waiting. Claude's lines, read by Raphael 2026-12-06 and kept for the demo; his own after the Kickstarter.
+
+~ open_brave
+if bridge.sent_name != ""
+	Adventurer: You sent {{bridge.sent_name}}. I'd have gone.
+else
+	Adventurer: The hard ones go up on that board, and somebody else takes them down.
+=> {{bridge.talk_body}}
+
+~ open_lucky
+Adventurer: {{bridge.waited}} days. I've diced against myself so long I owe me money.
+=> {{bridge.talk_body}}
+
+~ open_experienced
+Adventurer: A blade left in the rack goes before the one that's used. You'll have heard that.
+=> {{bridge.talk_body}}
+
+~ open_reckless
+Adventurer: {{bridge.waited}} days indoors. I know how many beams you've got.
+=> {{bridge.talk_body}}
+
+~ open_greedy
+Adventurer: I'm paid to sit here, I know that. It's the sitting I'd like to sell back.
+=> {{bridge.talk_body}}
+
+~ wands_1
+Adventurer: Say it plainly. Is it something I did?
+- No.
+	Adventurer: Then send me, and I'll stop asking.
+- Your turn's coming.
+	Adventurer: I've been listening to it come for {{bridge.waited}} days.
+- (Say nothing.)
+	Adventurer: All right. I'll ask tomorrow.
+=> END
+
+~ cups_1
+Adventurer: I've waved more people off from this door than I've walked out of it.
+- You're good company here.
+	Adventurer: I'd like to be good company on a road.
+- I'll think about it.
+	Adventurer: Do. And be kind to whoever you send instead.
+- (Say nothing.)
+	Adventurer: I'll be here. That's rather the trouble.
+=> END
+
+~ swords_1
+Adventurer: I know that board by heart. Ask me anything. Nobody has.
+- What's on it?
+	Adventurer: Work. For other people, mostly.
+- You'll go out.
+	Adventurer: So will the fire, they tell me.
+- (Say nothing.)
+	Adventurer: Quite.
+=> END
+
+~ pentacles_1
+Adventurer: I've sharpened everything in here with an edge. And one thing without.
+- Thank you.
+	Adventurer: Don't thank me. Use it.
+- Which thing?
+	Adventurer: A spoon. It's a good spoon now, for somebody.
+- (Say nothing.)
+	Adventurer: I'll start on the chairs.
+=> END

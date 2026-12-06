@@ -496,8 +496,9 @@ static func _event(events: Array, id: int) -> Dictionary:
 ## (their own), chair (one borrowed: want says which, seat names it once chosen), door, board, fire or pillar; pose:
 ## sit, stand or floor. A concern first, by the hour and (a death) by the card's suit; nothing on their mind and a
 ## habit of place at its hour: there. In their own seat, their quirk's thing is out from its phase. cheer: a good day's
-## minute from dusk, else -1.
-static func place(rec: Dictionary, phase: String, minutes: float, cfg: Dictionary, quirk_row: Dictionary = {}) -> Dictionary:
+## minute from dusk, else -1. `day` (Story 28.3): a concern a talk eased before `day` keeps them in their own seat at
+## every hour (-1: not asked, as before).
+static func place(rec: Dictionary, phase: String, minutes: float, cfg: Dictionary, quirk_row: Dictionary = {}, day: int = -1) -> Dictionary:
 	var c := clean_concern(rec.get("concern"))
 	var by_day := phase in BY_DAY
 	var p := _seat_place(rec)
@@ -505,7 +506,9 @@ static func place(rec: Dictionary, phase: String, minutes: float, cfg: Dictionar
 		var kind := str(c["kind"])
 		p["why"] = kind
 		p["about"] = int(c["about"])
-		if kind == "new_here" and by_day:
+		if eased_before(c, day):
+			pass   # eased: their own seat
+		elif kind == "new_here" and by_day:
 			_stand(p, "door", "stand")
 		elif kind == "kept_waiting" and by_day:
 			_stand(p, "board", "stand")
@@ -570,8 +573,8 @@ static func _thing(row: Dictionary, phase: String) -> String:
 ## the data's spots, [x, y, z, facing]) are handed out a concern before a habit, then the earlier `since`, then the
 ## lower id, each the first spot left; with none left, their own seat. Who already stands at a spot of the place they
 ## still want keeps it (`held`: id -> "<place>:<index>"), so nobody shifts along when another leaves. Everyone else's
-## spot is [] and spot_index -1 (the hall finds the chair).
-static func places(here: Array, phase: String, minutes: float, cfg: Dictionary, rows_by_id: Dictionary, held: Dictionary = {}) -> Dictionary:
+## spot is [] and spot_index -1 (the hall finds the chair). `day`: as place()'s (Story 28.3).
+static func places(here: Array, phase: String, minutes: float, cfg: Dictionary, rows_by_id: Dictionary, held: Dictionary = {}, day: int = -1) -> Dictionary:
 	var out := {}
 	var standing := []
 	for r in here:
@@ -581,7 +584,7 @@ static func places(here: Array, phase: String, minutes: float, cfg: Dictionary, 
 		var id := _int(rec.get("id"), -1)
 		var row = rows_by_id.get(str(rec.get("quirk", "")), {})
 		var q: Dictionary = row if row is Dictionary else {}
-		var p := place(rec, phase, minutes, cfg, q)
+		var p := place(rec, phase, minutes, cfg, q, day)
 		p["spot"] = []
 		p["spot_index"] = -1
 		if str(p["at"]) in PLACES:
@@ -758,6 +761,8 @@ static func empty_now(empty, day: int) -> Array:
 # --- a save's values back ------------------------------------------------------------------------------------------
 
 ## A concern as a save gives it back: its days whole numbers again, a missing chair no chair; junk: nothing much ({}).
+## Story 28.3: `talked` (true: the player talked it over) and `eased` (the day a talk eased it) are kept when they are
+## that; else left out.
 static func clean_concern(v) -> Dictionary:
 	if not (v is Dictionary):
 		return {}
@@ -768,7 +773,20 @@ static func clean_concern(v) -> Dictionary:
 		if not _whole(d.get(k)):
 			return {}
 	var seat = d.get("seat", "")
-	return {"kind": str(d["kind"]), "about": int(d["about"]), "since": int(d["since"]), "until": int(d["until"]), "seat": str(seat) if seat is String else ""}
+	var out := {"kind": str(d["kind"]), "about": int(d["about"]), "since": int(d["since"]), "until": int(d["until"]), "seat": str(seat) if seat is String else ""}
+	var t = d.get("talked")
+	if t is bool and t:
+		out.merge({"talked": true})
+	var e = d.get("eased")
+	if _whole(e) and int(e) > 0:
+		out.merge({"eased": int(e)})
+	return out
+
+
+## Story 28.3 (AC 8): whether `c` (a clean concern) was eased by a talk before `day`: from that next morning they sit in
+## their own seat at every hour, and the chair it borrowed is free.
+static func eased_before(c: Dictionary, day: int) -> bool:
+	return day >= 0 and _whole(c.get("eased")) and int(c.get("eased")) > 0 and day > int(c.get("eased"))
 
 
 ## What was on their mind and is over ([{kind, about}]); junk dropped.

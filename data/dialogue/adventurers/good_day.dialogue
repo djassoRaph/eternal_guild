@@ -1,0 +1,67 @@
+# Story 28.3: Good day. Claude's lines, read by Raphael 2026-12-06 and kept for the demo; his own after the Kickstarter.
+
+~ open_brave
+Adventurer: Somebody had to go in first. It went all right, going in first.
+=> {{bridge.talk_body}}
+
+~ open_lucky
+Adventurer: The track forked and I took a side without looking. Don't ask me which.
+=> {{bridge.talk_body}}
+
+~ open_experienced
+Adventurer: There's a proper way to do {{bridge.job_said}}. I nearly didn't bother. Nearly.
+=> {{bridge.talk_body}}
+
+~ open_reckless
+Adventurer: That was over quickly. Is there another?
+=> {{bridge.talk_body}}
+
+~ open_greedy
+Adventurer: Paid in full, and nobody argued. I keep waiting for somebody to argue.
+=> {{bridge.talk_body}}
+
+~ wands_1
+Adventurer: You should have seen it. No, you shouldn't. You'd have told me to slow down.
+- I would have.
+	Adventurer: And I'd have said yes, and not done it.
+- Tell me.
+	if bridge.companion != ""
+		Adventurer: {{bridge.companion}} tells it better. I only remember the end.
+	else
+		Adventurer: I went out, I did it, I came in. It's longer with both hands free.
+- (Say nothing.)
+	Adventurer: Yes. Well. It was good.
+=> END
+
+~ cups_1
+Adventurer: I'd been saving up a bad story for the table. Now I haven't one. They'll have to talk instead.
+- Good.
+	Adventurer: It is. You find out who's been waiting to.
+- Tell them the good one.
+	if bridge.companion != ""
+		Adventurer: Not without {{bridge.companion}}. I'd get the voices wrong.
+	else
+		Adventurer: A good one needs somebody else in it.
+- (Say nothing.)
+	Adventurer: You could sit. You never do.
+=> END
+
+~ swords_1
+Adventurer: For the record: {{bridge.job_said}}, done, and both boots came home.
+- Is that all?
+	Adventurer: That's the whole report. I could add weather.
+- Well done.
+	Adventurer: Put it in writing and I'll find something wrong with the spelling.
+- (Say nothing.)
+	Adventurer: Good. I'd have hated a speech.
+=> END
+
+~ pentacles_1
+Adventurer: I've cleaned everything I took out with me. Twice. There was nothing on it the second time.
+- Rest, then.
+	Adventurer: This is me resting. You'd notice the difference.
+- It went well.
+	Adventurer: It did. I never know what to do with my hands when it does.
+- (Say nothing.)
+	Adventurer: Have you anything that wants mending? I'll ask again later.
+=> END

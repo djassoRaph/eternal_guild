@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=15
+type="Resource"
+uid="uid://bkvabtmnapq77"
+path="res://.godot/imported/good_day.dialogue-c75a80008765dbbc8d376e0071520087.tres"
+
+[deps]
+
+source_file="res://data/dialogue/adventurers/good_day.dialogue"
+dest_files=["res://.godot/imported/good_day.dialogue-c75a80008765dbbc8d376e0071520087.tres"]
+
+[params]
+
+defaults=true

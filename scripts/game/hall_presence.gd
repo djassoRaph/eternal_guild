@@ -25,6 +25,11 @@
 # - A quirk (Story 28.2): sitting in their own seat, the quirk's thing (quirks.json) is in front of them from its phase:
 #   on the table a ray finds 0.55 m before the seat, else on the floor beside the chair. No shadow, no label. Out of
 #   the seat it is gone. A habit of place is a place like the others (the rules give it at its hour).
+# - They talk (Story 28.3): each body's talk zone says "Press E - Talk to <name>"; its E (talk_requested) opens the
+#   dialogue window here: what they say is talk_plan's (the concern's conversation, hall_talk_rules.gd, once a day while
+#   there is one to say; else the short line of their suit), who they are is talk_cast's (their name, their drawn face or
+#   their Tarot card). HallMinds writes what was said when the first line shows (talk_begun); an Esc before it spends
+#   nothing. A concern a talk eased keeps them in their own seat from the next morning (places, by the day).
 # Loaded by path.
 extends Node
 
@@ -36,6 +41,10 @@ const Rules := preload("res://scripts/game/hall_presence_rules.gd")
 const MindsRules := preload("res://scripts/game/hall_minds_rules.gd")
 const DayClockRules := preload("res://scripts/game/day_clock_rules.gd")
 const Spawner := preload("res://scripts/npcs/PatronSpawner.gd")
+const Talk := preload("res://scripts/game/hall_talk_rules.gd")
+const Runner := preload("res://scripts/dialogue/dialogue_runner.gd")
+const TALK_DIR := "res://data/dialogue/adventurers/"   # Story 28.3: the hired's lines (and jobs.json, read from here)
+const TALK_PROMPT := "Press E - Talk to %s"
 const SEAT_GROUP := "patron_seat"
 const CHECK_SECONDS := 1.0
 const CHEER_WINDOW := 30.0   # the day clock's minutes after their own minute a good day may still cheer (a hall loaded later: none)
@@ -88,10 +97,16 @@ var _check_left := 0.0
 var _vessels: Dictionary = {}
 var _clock: Dictionary = {}     # the day clock's config (its phases)
 var _own_seen: Dictionary = {}  # id -> their own seat's name at the last compare (a renamed own seat is put right at once)
+## Story 28.3: where the talk files are read (tests point it elsewhere).
+var talk_dir := TALK_DIR
+var _jobs = null                # jobs.json as the talk rules read it, once (null: not read yet)
+var _job_ids = null             # a contract's name -> its template's id (DataManager's mission templates), once
+var _talk_rng := RandomNumberGenerator.new()   # the short line's pick: never the shared random numbers the missions roll on
 
 
 func _ready() -> void:
 	add_to_group("hall_presence")
+	_talk_rng.randomize()
 	_load_data()
 	var scene := get_tree().current_scene
 	var found: Node = scene.find_child("PatronSpawner", true, false) if scene else null
@@ -366,7 +381,7 @@ func _places(wanted: Dictionary, order: Array, seat_map: Dictionary) -> Dictiona
 			var b = bodies[id]
 			if is_instance_valid(b) and b.pose != "sit":
 				held[id] = str(b.place_key)
-		placed = MindsRules.places(order.map(func(i): return wanted[i]), _phase(), _minutes(), minds.cfg, rows, held)
+		placed = MindsRules.places(order.map(func(i): return wanted[i]), _phase(), _minutes(), minds.cfg, rows, held, int(GameManager.current_day))
 	var sits_on := {}    # id -> the seat they sit on this hour
 	var chairs := []
 	for id in order:
@@ -674,9 +689,155 @@ func _make_body(id: int, rec: Dictionary, t: Dictionary) -> Node:
 	b.door_inside = door_inside
 	b.walk_in_timeout = float(data["walk_in_timeout_seconds"])
 	b.leave_timeout = float(data["leave_timeout_seconds"])
+	b.prompt = TALK_PROMPT % str(rec.get("name", ""))   # Story 28.3: their zone's prompt
+	b.talk_requested.connect(_on_talk)
 	world_parent.add_child(b)
 	b.set_mark(data["mark"])
 	return b
+
+
+# --- They talk (Story 28.3) ------------------------------------------------------------------------------------------
+
+## What `rec` says if the player presses E by them now, nothing spent (AC 4, 5, 7): {path, title, lines, short, facts}.
+## The concern's conversation (hall_talk_rules.gd pick, with its facts) on their first E of a day, while there is one
+## to say and what it is about is still known; else the short line of their suit (short: its title; lines: none).
+## `near`: the ids of the others in the hall, the nearest first. {} when there is no short line either: E does nothing
+## (one warning).
+func talk_plan(rec: Dictionary, near: Array = []) -> Dictionary:
+	var minds := _minds()
+	var cfg: Dictionary = minds.cfg if minds != null else {}
+	var day := int(GameManager.current_day)
+	var suit := MindsRules.suit_of(rec.get("tarot_card"), cfg.get("majors", MindsRules.DEFAULTS["majors"]))
+	var concern := MindsRules.clean_concern(rec.get("concern"))
+	var kind := str(concern.get("kind", ""))
+	var td = rec.get("talked_day")
+	var talked_today: bool = (td is int or td is float) and int(td) == day
+	if minds != null and kind in Talk.FILES and not talked_today and _about_known(concern, minds):
+		var path := talk_dir + kind + ".dialogue"
+		var res := _talk_resource(path)
+		if res != null:
+			var warn: Array = []
+			var pick: Dictionary = Talk.pick(rec, concern, minds.spoken, (res.get("titles") as Dictionary).keys(), suit, day, warn)
+			for line in warn:
+				_warn(str(line), str(line))
+			if not pick.is_empty():
+				var facts: Dictionary = Talk.facts(rec, concern, minds.events, GameManager.adventurers, near, day, _talk_jobs(), _contract_ids())
+				if kind != "someone_died" or str(facts.get("about", "")) != "":
+					facts["talk_body"] = str(pick["body"])
+					return {"path": path, "title": str(pick["start"]), "lines": pick["lines"], "short": "", "facts": facts}
+	return _short_plan(rec, suit)
+
+
+## Who `rec` is in the window (AC 2, 3): {"adventurer": {name, texture}}, their drawn face (PortraitSocket.face_for: the
+## record's, else one of the class's); no face: {"adventurer": {name, card, art}}, their Tarot card. A face that doesn't
+## load: the card, one warning.
+func talk_cast(rec: Dictionary) -> Dictionary:
+	var who := str(rec.get("name", ""))
+	var face := PortraitSocket.face_for(rec)
+	if face != "":
+		var tex = load(face) if ResourceLoader.exists(face) else null
+		if tex is Texture2D:
+			return {"adventurer": {"name": who, "texture": tex}}
+		_warn("face:" + face, "[Talk] fallback: %s's face %s doesn't load: their Tarot card" % [who, face])
+	return {"adventurer": {"name": who, "card": GameManager.tarot_card_of(rec), "art": PortraitSocket.resolve_card_art(rec)}}
+
+
+## A body's E (talk_requested): the window, with what they say and who they are. Refused (another screen, a file
+## missing): nothing spent, E theirs again after the cooldown. HallMinds writes the talk when its first line shows.
+func _on_talk(b: Node) -> void:
+	var id := int(b.get("adventurer_id"))
+	var rec: Dictionary = {}
+	for r in GameManager.adventurers:
+		if r is Dictionary and int(r.get("id", -1)) == id:
+			rec = r
+			break
+	var plan: Dictionary = talk_plan(rec, _near_ids(b)) if not rec.is_empty() else {}
+	var res: Resource = Runner.load_dialogue(str(plan["path"])) if not plan.is_empty() else null
+	var box: Node = Runner.open(b, res, str(plan["title"]), Runner.new_bridge(plan["facts"]), talk_cast(rec)) if res != null else null
+	if box == null:
+		b.conversation_over()
+		return
+	box.first_line.connect(_on_talk_shown.bind(id, plan["lines"], str(plan["short"])), CONNECT_ONE_SHOT)
+	box.closed.connect(_on_talk_closed.bind(b), CONNECT_ONE_SHOT)
+
+
+func _on_talk_shown(id: int, lines: Array, short_title: String) -> void:
+	var minds := _minds()
+	if minds != null:
+		minds.talk_begun(id, lines, short_title)
+
+
+func _on_talk_closed(b) -> void:
+	if is_instance_valid(b):
+		b.conversation_over()
+
+
+## The ids of the others in the hall, the nearest to `b` first.
+func _near_ids(b: Node) -> Array:
+	var at: Vector3 = (b as Node3D).global_position if b is Node3D else Vector3.ZERO
+	var others: Array = []
+	for id in bodies:
+		var o = bodies[id]
+		if is_instance_valid(o) and o != b:
+			others.append([at.distance_squared_to((o as Node3D).global_position), int(id)])
+	others.sort_custom(func(x, y): return x[0] < y[0])
+	return others.map(func(x): return x[1])
+
+
+## The short line (AC 7): one of their suit's in short.dialogue, never the one they said last; {} when there is none.
+func _short_plan(rec: Dictionary, suit: String) -> Dictionary:
+	var path := talk_dir + Talk.SHORT_FILE + ".dialogue"
+	var res := _talk_resource(path)
+	if res == null:
+		return {}
+	var last := str(rec.get("last_short", "")) if rec.get("last_short") is String else ""
+	var title := Talk.short(suit, (res.get("titles") as Dictionary).keys(), last, _talk_rng.randf())
+	if title == "":
+		_warn("talk:empty:" + path, "[Talk] fallback: %s has no short line: E does nothing" % path)
+		return {}
+	return {"path": path, "title": title, "lines": [], "short": title, "facts": {}}
+
+
+## Whether what a death or a good day is about is still kept (an event dropped: nothing true to say, the short line).
+func _about_known(concern: Dictionary, minds: Node) -> bool:
+	if str(concern.get("kind", "")) in ["someone_died", "good_day"]:
+		return not (minds.event_of(int(concern.get("about", -1))) as Dictionary).is_empty()
+	return true
+
+
+## A talk file, loaded (the runner's: imported, else its text compiled); missing or broken: null, one warning a file.
+func _talk_resource(path: String) -> Resource:
+	var short_file := path.get_file() == Talk.SHORT_FILE + ".dialogue"
+	if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
+		_warn("talk:" + path, "[Talk] fallback: %s is missing: %s" % [path, "E does nothing" if short_file else "the short line"])
+		return null
+	var res := Runner.load_dialogue(path)
+	if res == null or not (res.get("titles") is Dictionary):
+		_warn("talk:" + path, "[Talk] fallback: %s doesn't load: %s" % [path, "E does nothing" if short_file else "the short line"])
+		return null
+	return res
+
+
+## jobs.json as the talk rules read it, read and checked once (each bad row one warning).
+func _talk_jobs() -> Dictionary:
+	if _jobs == null:
+		var path := TALK_DIR + "jobs.json"
+		var raw = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		var lines: Array = []
+		_jobs = Talk.checked_jobs(raw, lines)
+		for line in lines:
+			_warn(str(line), str(line))
+	return _jobs
+
+
+## A contract's own name -> its template's id (data/missions/mission_types.json, DataManager's), once.
+func _contract_ids() -> Dictionary:
+	if _job_ids == null:
+		_job_ids = {}
+		for t in DataManager.mission_types.get("mission_templates", []):
+			if t is Dictionary and t.get("name") is String and t.get("id") is String:
+				_job_ids[str(t["name"])] = str(t["id"])
+	return _job_ids
 
 
 ## The evening's drinks: from dusk, the first drinkers in the hall (the hire order) as far as the evening's pints go;
