@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "tools/exterior/terrain_v2.py (Town v2)",
   "extras": {
-   "bin_md5": "be54fb012bed5291a401d50cde184fca"
+   "bin_md5": "b0c7b5744e2b7edaaa2290ac6edcda01"
   }
  },
  "scene": 0,
@@ -184,7 +184,7 @@
    "type": "VEC3",
    "min": [
     -20.96036148071289,
-    -3.3299760818481445,
+    -3.2884316444396973,
     -8.0
    ],
    "max": [

@@ -80,7 +80,6 @@ SPECIALS = {
     "Pottery": ("S_pottery", 60.5, 15.2, 180.0),
 }
 BIG_HOUSES = [   # hand-placed on the square and the main road: (asset, x, z, yaw degrees)
-    ("H05", 39.0, -15.2, 0.0),                     # stands on the town hall's lot until the town hall is built (plan E27)
     ("H12", 47.9, 21.4, 216.0),
     ("H07", 27.9, 22.0, 155.0),
     ("H04", 79.0, -3.6, 4.0),
@@ -108,9 +107,12 @@ ORCHARDS = [(-64.0, -44.0, 2.0, 22.0, 5.0), (48.5, 60.0, 30.0, 42.5, 4.2)]      
 HAY = [(91, -24, 20), (95, -18, 70), (92.5, -12, 140), (97.5, -26, 100), (21, 58.5, 30), (26, 60, 80), (-42.5, 56, 15),
        (-46, 57.5, 60), (12.5, 83, 10), (84.4, -24.6, 35)]                                        # x, z, yaw degrees
 WAGONS = [(13.0, 71.0, 35), (76.4, -23.6, 100), (-15.6, 30.5, 10), (45.4, -6.5, 60)]
-LANDMARKS = [   # stand-ins from models the game already has, until the real ones are made (plan slice 4)
-    ("PriorRuins", "res://assets/environment/custom/d1_prior_ruins.gltf", -67.0, -58.0, 30.0, 7.0),
-    ("ChurchStones", "res://assets/environment/custom/d21_standing_stones.gltf", 67.5, -57.5, 130.0, 6.5),
+LANDMARKS = [   # the town's own landmarks, Spellcast3D models (art batch 03, 2026-12-07; their two drawn sides face +X/+Z,
+    # the town camera's): name, res, x, z, yaw degrees, scale. Houses keep clear of them (lot_problem).
+    ("PriorRuins", "res://assets/environment/custom/e30_prior_chapel_seed1_spellcast.gltf", -67.0, -58.0, 0.0, 1.0),   # E30
+    ("Church", "res://assets/environment/custom/e5_church_spellcast.gltf", 64.5, -62.0, 0.0, 1.0),          # E5, its door to the stair
+    ("TownHall", "res://assets/environment/custom/e27_town_hall_v1_spellcast.gltf", 39.0, -15.0, -90.0, 1.0),   # E27, door to the square
+    ("TownGate", "res://assets/environment/custom/e17_town_gate_spellcast.gltf", 101.0, 5.5, 90.0, 1.0),    # E17, at the east wall, the road through it
 ]
 TENTS = 6
 LOTS = [   # road, side (+1 left of travel, -1 right), from/to metres along it, gap near the square/far, which houses
@@ -552,6 +554,10 @@ def lot_problem(r, kind, special=False):
                 return "orchard"
     if any(r.contains(cx, cz, 2.0) for cx, cz in CAT):
         return "cat"
+    for nm, res, lx, lz, deg, s in LANDMARKS:
+        lo, hi = glb_bounds(res)
+        if overlap(r, Rect(lx, lz, math.radians(deg), lo[0] * s, hi[0] * s, lo[2] * s, hi[2] * s), 1.6):
+            return "landmark"
     for p in placed:
         if overlap(r, p[5], 2.4 if p[0].startswith("House") and kind.startswith("H") else 1.6):
             return "building"

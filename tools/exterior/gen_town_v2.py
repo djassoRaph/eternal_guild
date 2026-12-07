@@ -196,6 +196,7 @@ holder("Village", props="metadata/square_center = Vector2(%s, %s)\nmetadata/lamp
        % (fmt(T.SQUARE[0]), fmt(T.SQUARE[1]), vec2s(lamps), vec2s(braziers)))
 holder("Street", "Village")
 farm_nodes = []
+COL_AABBS = []         # every building collider's world box, axis-aligned as Test 9 reads it: the forest keeps off them
 for name, res, x, z, yaw, r, roof, parent in placed:
     kind = os.path.basename(res)[:-5]
     y = round(gy(x, z) - 0.02, 4)
@@ -218,6 +219,12 @@ for name, res, x, z, yaw, r, roof, parent in placed:
         w, d, fl = T.HOUSES[kind]
         boxes = [(0.0, 1.5 * fl, 0.0, w + 0.2, 3.0 * fl, d + 0.2)]
     body(parent + "/" + name, boxes, kind)
+    c_, s_ = math.cos(yaw), math.sin(yaw)
+    for cx, cy, cz, sx, sy, sz in boxes:
+        pts = [(cx + a * sx / 2, cz + b * sz / 2) for a in (-1, 1) for b in (-1, 1)]
+        wx_ = [x + c_ * lx + s_ * lz for lx, lz in pts]
+        wz_ = [z - s_ * lx + c_ * lz for lx, lz in pts]
+        COL_AABBS.append((min(wx_), max(wx_), min(wz_), max(wz_)))
     if kind in ("S_smithy", "S_pottery"):
         lp = (3.1, 1.2, -0.15) if kind == "S_smithy" else (3.4, 0.7, 0.9)
         nodes.append('[node name="FireLight" type="OmniLight3D" parent="%s/%s"]\n'
@@ -230,8 +237,9 @@ for name, res, x, z, yaw, r, roof, parent in placed:
 # ================================================================ the market on the square
 blocked = []           # (x, z, radius): pieces the forest and the villagers keep off
 for k, (x, z, deg) in enumerate(T.tents()):
-    inst("StallTent%d" % (k + 1), "Village/Street", PROPS + "tent.gltf", round(x, 3), round(gy(x, z) + 0.06, 3), round(z, 3), math.radians(deg), 3.6)
-    body("Village/Street/StallTent%d" % (k + 1), [(0, 0.258, 0, 0.516, 0.516, 0.516)], "tent")
+    # E35 (Spellcast3D, art batch 03): the counter (+Z) faces the square
+    inst("StallTent%d" % (k + 1), "Village/Street", CUSTOM + "e35_market_stall_spellcast.gltf", round(x, 3), round(gy(x, z) - 0.02, 3), round(z, 3), math.radians(deg), 1.0)
+    body("Village/Street/StallTent%d" % (k + 1), [(0, 0.55, 0, 2.2, 1.1, 2.4)], "tent")
     blocked.append((x, z, 1.6))
 GOODS = [("StallCrate", "crate_open", 0, (0.066, 0.097, 0, 0.3316, 0.2056, 0.2)), ("StallBarrel", "barrel", 1, (0, 0.106, 0, 0.2015, 0.2117, 0.2015)),
          ("StallSacks", "sack", 2, (0, 0.03, 0, 0.1065, 0.0647, 0.1595)), ("StallCrateBig", "crate_A_big", 3, (0, 0.105, 0, 0.21, 0.21, 0.21)),
@@ -374,6 +382,8 @@ def free(x, z, r, orchard=False):
         return False
     if any(p[5].outside(x, z) < 0.5 + r for p in placed):
         return False
+    if any(a[0] - 0.55 < x < a[1] + 0.55 and a[2] - 0.55 < z < a[3] + 0.55 for a in COL_AABBS):   # a turned house's box corners
+        return False
     if any(math.hypot(x - bx, z - bz) < br + r for bx, bz, br in blocked):
         return False
     if any(math.hypot(x - bx, z - bz) < 1.2 + r for bx, bz in KEPT_POINTS):
@@ -512,6 +522,12 @@ while z < ez1 - 3:
 # The base scene (BASE_REV) is older than the cemetery, so it is added here: a re-run keeps it.
 if not any(block_key(b) == "Cemetery" for b in kept if b.startswith("[node")):
     inst("Cemetery", ".", "res://scenes/world/Cemetery.tscn", T.CEMETERY[0], 0.0, T.CEMETERY[1])
+
+# 8) the hall's front door moved to the east wall after BASE_REV (263c5c7, 2026-12-03): in from the town you land inside it
+# (Test 7). Kept from the base scene, so it is set here: a re-run keeps it.
+for i, b in enumerate(kept):
+    if b.startswith("[node") and block_key(b) == "TavernEntranceZone":
+        kept[i] = re.sub(r"interior_spawn_position = Vector3\([^)]*\)", "interior_spawn_position = Vector3(13.2, 0.5, 1.2)", b)
 
 # ================================================================ resources nothing uses any more, then write
 body_txt = "".join(b for b in kept if not b.startswith(("[ext_resource", "[sub_resource"))) + "".join(nodes)

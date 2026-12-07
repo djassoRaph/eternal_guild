@@ -21406,7 +21406,8 @@ func test_town_kit() -> void:
 				problems.append(key + " lacks roof_tint / glow")
 	for n in ["Village/Watermill", "Village/Smithy", "Village/Pottery", "Village/Fountain"]:
 		check(n in kit, "%s is a kit building" % n)
-	check(houses >= 24, "the town has %d kit houses (>= 24)" % houses)
+	# Spellcast town batch (2026-12-07): the town hall (Landmarks/TownHall, E27) took one house's lot on the square
+	check(houses >= 23 and ext.has("Landmarks/TownHall"), "the town has %d kit houses (>= 23) and the town hall on the 24th lot" % houses)
 	_check_town_spread(ext)
 	_check_mill_bridge(ext)
 	check(problems.is_empty(), "every kit building: in village_kit, a box collider, houses with roof and glow %s" % [problems.slice(0, 4)])
