@@ -422,6 +422,7 @@ func _initialize() -> void:
 	await test_hall_presence()   # Story 28.1: the hired sit in the hall
 	await test_hall_minds()   # Story 28.2: they are somebody
 	await test_hall_talk()   # Story 28.3: they talk
+	await test_hall_evening()   # Story 28.5: they have an evening
 
 	_finish()
 
@@ -28785,7 +28786,7 @@ func _check_t80_saves(gm, gb, minds) -> void:
 		check(false, "GameManager's save holds hall_minds")
 		return
 	var held: Dictionary = autosave["hall_minds"]
-	check(live.get("hall_minds") == minds.get_save_data() and held.keys().size() == 6 and held.get("spoken") == [] and (held.get("events") as Array).size() == 7 and held.get("next_event_id") == 8
+	check(live.get("hall_minds") == minds.get_save_data() and held.keys().size() == 7 and held.get("spoken") == [] and held.get("overheard") == [] and (held.get("events") as Array).size() == 7 and held.get("next_event_id") == 8
 		and (held.get("spent_quirks") as Array).size() == 1 and (held.get("empty_seats") as Array).size() == 1 and held.get("settled_day") == 7,
 		"the save holds HallMinds' events, the next id, the spent quirks, the empty seats and the day it settled %s" % [held.keys()])
 
@@ -28825,8 +28826,8 @@ func _check_t80_saves(gm, gb, minds) -> void:
 	var junk_state: Dictionary = minds.get_save_data()
 	minds.load_save_data("x")
 	var none_state: Dictionary = minds.get_save_data()
-	check(junk_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [{"seat": "A/SeatPoint", "until": 99}], "settled_day": 8, "spoken": []}
-		and none_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 8, "spoken": []},
+	check(junk_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [{"seat": "A/SeatPoint", "until": 99}], "settled_day": 8, "spoken": [], "overheard": []}
+		and none_state == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 8, "spoken": [], "overheard": []},
 		"junk in a save is dropped: no events, nothing spent, only a real empty seat kept; the day is settled afresh %s" % [junk_state])
 
 	var old: Dictionary = (autosave as Dictionary).duplicate(true)
@@ -28853,7 +28854,7 @@ func _check_t80_saves(gm, gb, minds) -> void:
 		"an old save: who is ready is ready since today; no error and no warning per person")
 
 	gm._reset_minds_state()
-	check(minds.get_save_data() == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 0, "spoken": []}, "a new run starts empty")
+	check(minds.get_save_data() == {"events": [], "next_event_id": 1, "spent_quirks": [], "empty_seats": [], "settled_day": 0, "spoken": [], "overheard": []}, "a new run starts empty")
 	var ab = root.get_node("AdventurerBus")
 	var runner := {"id": 8201, "name": "Run", "class": "Ranger", "status": S.ON_MISSION, "ready_since": 3}
 	for i in 45:
@@ -30218,3 +30219,540 @@ func _check_t81_sources() -> void:
 		"nothing but HallMinds writes talked_day, the last short line, talked, eased or spoken (%d scripts read) %s" % [scripts.size(), hits])
 	var fresh: Array = [T81_RULES, T79_HALL, T79_BODY, BRIDGE_SCRIPT, RUNNER_SCRIPT].map(func(p): return _code_lines(FileAccess.get_file_as_string(p)))
 	check(fresh.all(func(s): return not str(s).contains("/root/Node3D")), "no /root/Node3D path in the talk's code")
+
+
+# --- Test 84: They have an evening (Story 28.5) ---
+# Two of the hired, sat side by side of an evening, say two or three lines to each other in bubbles when the player is
+# near (scripts/game/hall_evening_rules.gd, hall_evening.gd, data/characters/hall_evening.json): the data checked
+# (AC 11), the lines (AC 12), the rules with fixtures (AC 1 to 4), HallMinds' overheard and its save (AC 7, 10), the
+# director in Test 80's stand-in hall (AC 2, 6, 7, 8, 9), the sources.
+const T84_RULES := "res://scripts/game/hall_evening_rules.gd"
+const T84_DIRECTOR := "res://scripts/game/hall_evening.gd"
+const T84_DATA := "res://data/characters/hall_evening.json"
+const T84_BUBBLE := "res://scripts/fx/patron_speech_bubble.gd"
+const T84_WHENS := ["someone_died", "good_day", "new_here", "nothing_much"]
+const T84_SUITS := ["wands", "cups", "swords", "pentacles"]
+const T84_MAX_CHARS := 60
+## Dev Notes' list (AC 12): whole words, any case.
+const T84_BANNED := "(?i)\\b(he|she|him|her|his|hers|himself|herself|brave|lucky|experienced|reckless|greedy|wands?|swords?|pentacles?|cups|habit|died|dead|death|grief|grieve|grieving|mourn|mourning|sad|lonely|afraid|scared|angry|happy|proud|jealous|upset|kept waiting|good day|new here)\\b"
+const T84_SAVE_DIR := "user://failsafe_t84"
+
+
+func test_hall_evening() -> void:
+	print("[Test 84] They have an evening (Story 28.5)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	if not ResourceLoader.exists(T84_RULES) or not ResourceLoader.exists(T84_DIRECTOR) or not FileAccess.file_exists(T84_DATA) or gm == null or wm == null or dm == null or ss == null:
+		check(false, "the evening's rules, its director and its lines (%s, %s, %s)" % [T84_RULES, T84_DIRECTOR, T84_DATA])
+		print("")
+		return
+	var R = load(T84_RULES)
+	_check_t84_data(R)
+	_check_t84_lines()
+	_check_t84_rules(R)
+	var minds = gm.hall_minds() if gm.has_method("hall_minds") else null
+	if minds == null or not minds.has_method("heard") or not ("overheard" in minds):
+		check(false, "HallMinds keeps what was overheard (hall_minds.gd: overheard, heard)")
+		print("")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T84_SAVE_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T84_SAVE_DIR + "/codex.dat"
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": []}
+	DirAccess.make_dir_recursive_absolute(T84_SAVE_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	var kept: Dictionary = minds.get_save_data()
+	var kept_cfg: Dictionary = minds.cfg
+	var kept_gm := {"evening": (gm.hall_evening as Dictionary).duplicate(), "minutes": gm.day_clock_minutes, "gold": gm.gold}
+	seed(2805)
+
+	_check_t84_saves(gm, minds)
+	await _check_t84_director(gm, wm, minds)
+	_check_t84_sources()
+
+	minds.cfg = kept_cfg
+	gm.hall_evening = kept_gm.evening
+	gm.day_clock_minutes = kept_gm.minutes
+	gm.gold = kept_gm.gold
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	minds.events = kept.get("events", [])
+	minds.next_event_id = int(kept.get("next_event_id", 1))
+	minds.spent_quirks = kept.get("spent_quirks", [])
+	minds.empty_seats = kept.get("empty_seats", [])
+	minds.settled_day = int(kept.get("settled_day", 0))
+	minds.spoken = kept.get("spoken", [])
+	minds.overheard = kept.get("overheard", [])
+	minds.know_roster()
+	capture.free()
+	check(not FileAccess.file_exists(T84_SAVE_DIR + "/eternal_guild_save.json"), "Test 84 wrote no save")
+	for f in [T84_SAVE_DIR + "/codex.dat", T84_SAVE_DIR + "/codex.dat.tmp", T84_SAVE_DIR + "/codex.dat.prev"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	DirAccess.remove_absolute(T84_SAVE_DIR)
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 84 never touched the real save or codex")
+	print("")
+
+
+## AC 11: the file read whole; a missing file or a broken key: the built-in numbers, one line each, and (no list) no
+## exchanges; a bad exchange dropped with one line, the rest kept.
+func _check_t84_data(R) -> void:
+	var raw = _read_json(T84_DATA)
+	var warn: Array = []
+	var d: Dictionary = R.checked(raw, warn)
+	check(raw is Dictionary and warn.is_empty() and d.get("from_phase") == "dusk" and is_equal_approx(float(d.get("until_minutes", 0)), 1440.0)
+		and is_equal_approx(float(d.get("pair_metres", 0)), 2.0) and is_equal_approx(float(d.get("hear_metres", 0)), 6.0) and is_equal_approx(float(d.get("floor_metres", 0)), 1.5)
+		and d.get("per_evening") is int and d.get("per_evening") == 3 and is_equal_approx(float(d.get("gap_seconds", 0)), 20.0)
+		and is_equal_approx(float(d.get("line_seconds", 0)), 3.5) and is_equal_approx(float(d.get("beat_seconds", 0)), 0.4) and is_equal_approx(float(d.get("bubble_gap", 0)), 0.30)
+		and d.get("exchanges") is Array and (d.get("exchanges") as Array).size() == 20,
+		"hall_evening.json reads whole: from dusk to 1440, 2 m, 6 m, 1.5 m, three an evening 20 s apart, 3.5 s a line and 0.4 s between, 0.30 m over the head, 20 exchanges %s" % [warn])
+	var w1: Array = []
+	var none: Dictionary = R.checked(null, w1)
+	check(w1.size() == 1 and none.get("exchanges") == [] and is_equal_approx(float(none.get("pair_metres", 0)), 2.0) and none.get("per_evening") == 3 and none.get("from_phase") == "dusk",
+		"no file: the built-in numbers, one warning, no exchanges (nobody talks) %s" % [w1])
+	var w2: Array = []
+	var broken: Dictionary = R.checked({"pair_metres": -1, "per_evening": 2.5, "hear_metres": "far", "gap_seconds": 5, "from_phase": "", "exchanges": "x"}, w2)
+	check(w2.size() == 5 and is_equal_approx(float(broken.get("pair_metres", 0)), 2.0) and broken.get("per_evening") == 3 and is_equal_approx(float(broken.get("hear_metres", 0)), 6.0)
+		and is_equal_approx(float(broken.get("gap_seconds", 0)), 5.0) and broken.get("from_phase") == "dusk" and broken.get("exchanges") == [],
+		"a broken key: its built-in number, one warning each; a good one kept; exchanges that aren't a list: none %s" % [w2])
+	var two := func(a: String, b: String) -> Array: return [{"by": "a", "text": a}, {"by": "b", "text": b}]
+	var good := {"id": "t84_ok", "when": "nothing_much", "suit": "cups", "lines": two.call("{b}, hello. " + "y".repeat(41), "Hello, {a}.")}   # 10 + 9 + 41 = 60
+	var bad := [
+		{"id": "t84_when", "when": "bad_day", "suit": "cups", "lines": two.call("Hello.", "Hello.")},
+		{"id": "t84_suit", "when": "nothing_much", "suit": "coins", "lines": two.call("Hello.", "Hello.")},
+		{"id": "t84_long", "when": "nothing_much", "suit": "cups", "lines": two.call("{a} " + "y".repeat(50), "Hello.")},
+		{"id": "t84_turn", "when": "nothing_much", "suit": "cups", "lines": [{"by": "a", "text": "One."}, {"by": "a", "text": "Two."}]},
+		{"id": "t84_b_first", "when": "nothing_much", "suit": "cups", "lines": [{"by": "b", "text": "One."}, {"by": "a", "text": "Two."}]},
+		{"id": "t84_stray", "when": "nothing_much", "suit": "cups", "lines": two.call("{c} is here.", "Hello.")},
+		{"id": "t84_open", "when": "nothing_much", "suit": "cups", "lines": two.call("Hello {a", "Hello.")},
+		{"id": "t84_about", "when": "nothing_much", "suit": "cups", "lines": two.call("{about} again.", "Hello.")},
+		{"id": "t84_one", "when": "nothing_much", "suit": "cups", "lines": [{"by": "a", "text": "Alone."}]},
+		{"id": "t84_four", "when": "nothing_much", "suit": "cups", "lines": two.call("One.", "Two.") + two.call("Three.", "Four.")},
+		{"id": "t84_empty", "when": "nothing_much", "suit": "cups", "lines": two.call("", "Hello.")},
+		{"id": "", "when": "nothing_much", "suit": "cups", "lines": two.call("Hello.", "Hello.")},
+		{"id": "t84_ok", "when": "good_day", "suit": "cups", "lines": two.call("Again.", "Again.")},
+		"x"]
+	var w3: Array = []
+	var d3: Dictionary = R.checked({"exchanges": [good] + bad}, w3)
+	var kept_list: Array = d3.get("exchanges", [])
+	check(kept_list.size() == 1 and kept_list[0] == good and w3.size() == bad.size(),
+		"a bad exchange is dropped with one warning each and the rest play: an unknown when or suit, a line over 60 with ten-letter names, out of turn, b first, a stray or open brace, {about} outside someone_died, one line or four, an empty line, no id, an id twice; 60 exactly is kept %s" % [w3])
+
+
+## AC 12: the lines in the file, as they are.
+func _check_t84_lines() -> void:
+	var raw = _read_json(T84_DATA)
+	var list: Array = raw.get("exchanges", []) if raw is Dictionary and raw.get("exchanges") is Array else []
+	var re := RegEx.create_from_string(T84_BANNED)
+	var counts := {}
+	var ids := {}
+	var texts := {}
+	var faults := []
+	var longest := 0
+	for ex in list:
+		if not (ex is Dictionary):
+			faults.append("an exchange that isn't an object")
+			continue
+		var id := str(ex.get("id", ""))
+		var key := "%s/%s" % [ex.get("when", ""), ex.get("suit", "")]
+		counts[key] = int(counts.get(key, 0)) + 1
+		if ids.has(id):
+			faults.append("id twice: " + id)
+		ids[id] = true
+		var lines: Array = ex.get("lines", []) if ex.get("lines") is Array else []
+		if lines.size() < 2 or lines.size() > 3:
+			faults.append("%s: %d lines" % [id, lines.size()])
+		for i in lines.size():
+			var l = lines[i]
+			var by := str(l.get("by", "")) if l is Dictionary else ""
+			var text := str(l.get("text", "")) if l is Dictionary else ""
+			if by != ("a" if i % 2 == 0 else "b"):
+				faults.append("%s line %d is by '%s'" % [id, i + 1, by])
+			var filled := text.replace("{about}", "Christophe").replace("{a}", "Evangeline").replace("{b}", "Maximilian")
+			longest = maxi(longest, filled.length())
+			if filled.length() > T84_MAX_CHARS:
+				faults.append("%s line %d: %d characters" % [id, i + 1, filled.length()])
+			var m := re.search(filled) if re.is_valid() else null
+			if m != null:
+				faults.append("%s line %d names '%s'" % [id, i + 1, m.get_string()])
+			if text.contains("{about}") and str(ex.get("when", "")) != "someone_died":
+				faults.append("%s line %d: {about} outside someone_died" % [id, i + 1])
+			if texts.has(text):
+				faults.append("said twice: " + text)
+			texts[text] = true
+	var missing := []
+	for w in T84_WHENS:
+		for s in T84_SUITS:
+			if int(counts.get("%s/%s" % [w, s], 0)) < (2 if w == "nothing_much" else 1):
+				missing.append("%s/%s" % [w, s])
+	check(re.is_valid() and list.size() == 20 and missing.is_empty(), "the lines: each situation and suit has its exchange, two for nothing much (%d exchanges) %s" % [list.size(), missing])
+	check(re.is_valid() and not list.is_empty() and faults.is_empty(),
+		"the lines: 2 or 3 a time, a first then turn about; 60 characters at most with ten-letter names (longest %d); no he or she; no trait, suit, concern or feeling named; no id or line twice %s" % [longest, faults])
+
+
+## AC 1 to 4 with fixtures: who sits, the pairs, the situations and their order (both orderings), the exchange by suit,
+## a spent one is silence, the evening's gates, the hearing, the order among pairs.
+func _check_t84_rules(R) -> void:
+	var cfg: Dictionary = R.checked(_read_json(T84_DATA), [])
+	var rows := [{"id": 1, "mode": "seated", "settled": true, "at": Vector3(0.0, 0.1, 0.0)},
+		{"id": 2, "mode": "seated", "settled": true, "at": Vector3(2.0, 0.1, 0.0)},
+		{"id": 3, "mode": "seated", "settled": true, "at": Vector3(0.0, 1.1, 2.0)},
+		{"id": 4, "mode": "seated", "settled": true, "at": Vector3(-2.01, 0.1, 0.0)},
+		{"id": 5, "mode": "stood", "settled": true, "at": Vector3(0.5, 0.1, 0.0)},
+		{"id": 6, "mode": "on_floor", "settled": true, "at": Vector3(0.6, 0.1, 0.0)},
+		{"id": 7, "mode": "to_place", "settled": false, "at": Vector3(0.7, 0.1, 0.0)},
+		{"id": 8, "mode": "seated", "settled": false, "at": Vector3(0.8, 0.1, 0.0)},
+		{"id": 9, "mode": "sitting", "settled": false, "at": Vector3(0.9, 0.1, 0.0)},
+		{"id": 10, "mode": "walking_in", "settled": false, "at": Vector3(0.95, 0.1, 0.0)}]
+	var seated: Array = R.seated(rows)
+	check(seated.map(func(s): return int(s.id)) == [1, 2, 3, 4], "only the seated and settled: not stood, on the floor, walking, sitting down or about to get up %s" % [seated.map(func(s): return s.id)])
+	var pairs: Array = R.pairs(seated, 2.0)
+	check(pairs == [[1, 2], [1, 3]], "a pair: 2.0 m apart, flat (a metre up too); 2.01 m isn't one %s" % [pairs])
+
+	var events := [_t80_event(5, 19, "died", 77, {"name": "Rowan"}), _t80_event(6, 19, "died", 78, {"name": ""}),
+		_t80_event(11, 20, "well", 1, {"with": [2]}), _t80_event(12, 20, "well", 2, {"with": [1]}),
+		_t80_event(14, 20, "well", 1, {"with": [3]}), _t80_event(15, 20, "well", 2, {"with": [3]})]
+	var rec := func(id: int, c: Dictionary) -> Dictionary: return _t80_rec(id, "lucky", "", {"name": "N%d" % id, "concern": c})
+	var sd := func(about: int) -> Dictionary: return _t80_concern("someone_died", about, 19, 23)
+	var gd := func(about: int) -> Dictionary: return _t80_concern("good_day", about, 20, 22)
+	var nh := _t80_concern("new_here", 30, 20, 23)
+	var kw := _t80_concern("kept_waiting", 31, 18, 22)
+	var sit := func(x: Dictionary, y: Dictionary) -> Array:
+		var s: Dictionary = R.situation(x, y, events)
+		return [s.get("when", ""), int(s.a.id) if s.get("a") is Dictionary else -1, int(s.b.id) if s.get("b") is Dictionary else -1, s.get("about", "")]
+	var cases := [
+		[rec.call(1, sd.call(5)), rec.call(2, {}), ["someone_died", 1, 2, "Rowan"], "someone died: the one with it on their mind speaks first, with the dead one's name"],
+		[rec.call(1, {}), rec.call(2, sd.call(5)), ["someone_died", 2, 1, "Rowan"], "someone died on the second one's mind: they speak first"],
+		[rec.call(1, sd.call(5)), rec.call(2, sd.call(5)), ["someone_died", 1, 2, "Rowan"], "both: the one hired first"],
+		[rec.call(1, sd.call(99)), rec.call(2, {}), ["nothing_much", 1, 2, ""], "a death no longer kept: nothing much"],
+		[rec.call(1, sd.call(6)), rec.call(2, {}), ["nothing_much", 1, 2, ""], "a death with no name: nothing much"],
+		[rec.call(1, gd.call(11)), rec.call(2, gd.call(12)), ["good_day", 1, 2, ""], "a good day, back from the same job: the one hired first"],
+		[rec.call(1, gd.call(14)), rec.call(2, gd.call(12)), ["good_day", 2, 1, ""], "a good day the first one's event doesn't share: the other speaks first"],
+		[rec.call(1, gd.call(14)), rec.call(2, gd.call(15)), ["nothing_much", 1, 2, ""], "two good days from different jobs: nothing much"],
+		[rec.call(1, gd.call(11)), rec.call(2, {}), ["nothing_much", 1, 2, ""], "one good day alone: nothing much"],
+		[rec.call(1, nh), rec.call(2, {}), ["new_here", 1, 2, ""], "new here beside someone who isn't"],
+		[rec.call(1, {}), rec.call(2, nh), ["new_here", 2, 1, ""], "the new one speaks first"],
+		[rec.call(1, nh), rec.call(2, nh), ["nothing_much", 1, 2, ""], "both new: nothing much"],
+		[rec.call(1, nh), rec.call(2, sd.call(5)), ["someone_died", 2, 1, "Rowan"], "a death comes before new here"],
+		[rec.call(1, gd.call(11)), rec.call(2, sd.call(5)), ["someone_died", 2, 1, "Rowan"], "a death comes before a good day"],
+		[rec.call(1, nh), rec.call(2, gd.call(12)), ["new_here", 1, 2, ""], "a good day needs both: new here then"],
+		[rec.call(1, kw), rec.call(2, {}), ["nothing_much", 1, 2, ""], "kept waiting has no exchange: nothing much"],
+		[rec.call(3, {}), rec.call(1, {}), ["nothing_much", 1, 3, ""], "nothing much: the one hired first speaks"]]
+	var wrong := []
+	for c in cases:
+		var one: Array = sit.call(c[0], c[1])
+		var other: Array = sit.call(c[1], c[0])
+		if one != c[2] or other != c[2]:
+			wrong.append("%s: %s / %s, not %s" % [c[3], one, other, c[2]])
+	check(wrong.is_empty(), "the situation, the first that fits, the same in either order (%d cases) %s" % [cases.size(), wrong])
+	check(R.situation({}, rec.call(2, {}), events).is_empty() and R.situation(rec.call(1, {}), "x", events).is_empty(), "no record: no situation")
+
+	var ex: Array = cfg.get("exchanges", [])
+	var said := func(card: String, when: String, heard: Array) -> String:
+		var s := {"when": when, "a": _t80_rec(1, "lucky", card, {"name": "A"}), "b": _t80_rec(2, "lucky", "", {"name": "B"}), "about": "Rowan" if when == "someone_died" else ""}
+		return str(R.exchange_for(s, ex, heard.map(func(i): return {"id": i, "a": 1, "b": 2, "day": 1}), T80_MAJORS).get("id", ""))
+	var picks := [said.call("major_02_x", "someone_died", []), said.call("", "someone_died", []), said.call("wands_03_three", "nothing_much", []),
+		said.call("wands_03_three", "nothing_much", ["nothing_much_wands_1"]), said.call("major_21_world", "good_day", []), said.call("pentacles_01_ace", "new_here", [])]
+	check(picks == ["someone_died_cups", "someone_died_swords", "nothing_much_wands_1", "nothing_much_wands_2", "good_day_pentacles", "new_here_pentacles"],
+		"which exchange: the first speaker's suit (a Major by its element, no card Swords), the first in the file not yet heard %s" % [picks])
+	var silent := [said.call("", "someone_died", ["someone_died_swords"]), said.call("wands_03_three", "nothing_much", ["nothing_much_wands_1", "nothing_much_wands_2"])]
+	check(silent == ["", ""] and R.pick(ex, "someone_died", "swords", [{"id": "someone_died_swords"}]).is_empty() and str(R.pick(ex, "new_here", "cups", []).get("id", "")) == "new_here_cups",
+		"a spent exchange is silence: no other situation or suit is tried in its place %s" % [silent])
+	check(R.fill("{about} owed {a} and {b}.", "Ann", "Bo", "Rowan") == "Rowan owed Ann and Bo." and R.fill("No braces.", "A", "B", "") == "No braces.",
+		"the names filled in: {a}, {b}, {about}")
+
+	var ms := func(over: Dictionary, minute: float) -> bool:
+		var s := {"running": true, "playing": false, "count": 0, "gap_left": 0.0}
+		s.merge(over, true)
+		return R.may_start(s, cfg, minute)
+	var gates := [ms.call({}, 1020.0), ms.call({}, 1019.0), ms.call({}, 1439.0), ms.call({}, 1440.0), ms.call({"running": false}, 1140.0),
+		ms.call({"playing": true}, 1140.0), ms.call({"count": 2}, 1140.0), ms.call({"count": 3}, 1140.0), ms.call({"gap_left": 0.5}, 1140.0), ms.call({"gap_left": -0.1}, 1140.0)]
+	check(gates == [true, false, true, false, false, false, true, false, false, true],
+		"when: from dusk (1020) to 1440, the clock running, none playing, fewer than three this evening, 20 s since the last ended %s" % [gates])
+	var free := [R.pair_free({"people": {}, "spent_pairs": {}}, 1, 2), R.pair_free({"people": {1: true}, "spent_pairs": {}}, 1, 2),
+		R.pair_free({"people": {2: true}, "spent_pairs": {}}, 1, 2), R.pair_free({"people": {}, "spent_pairs": {R.pair_key(1, 2): true}}, 2, 1),
+		R.pair_free({"people": {3: true}, "spent_pairs": {R.pair_key(1, 3): true}}, 1, 2)]
+	check(free == [true, false, false, false, true], "one a night each; a pair found spent isn't tried again this evening %s" % [free])
+	var mid := Vector3.ZERO
+	var box := AABB(Vector3(-1.0, -1.0, -1.0), Vector3(2.0, 2.0, 2.0))
+	var hear := [R.within_hearing(Vector3(6.0, 0.0, 0.0), mid, cfg), R.within_hearing(Vector3(6.01, 0.0, 0.0), mid, cfg), R.within_hearing(Vector3(0.0, 1.5, 4.0), mid, cfg),
+		R.within_hearing(Vector3(0.0, 1.6, 0.0), mid, cfg), R.within_hearing(Vector3(0.0, -1.6, 0.0), mid, cfg), R.within_hearing(null, mid, cfg),
+		R.within_hearing(Vector3(3.0, 0.0, 0.0), mid, cfg, box), R.within_hearing(Vector3(0.5, 0.0, 0.0), mid, cfg, box)]
+	check(hear == [true, false, true, false, false, false, false, true],
+		"hearing: 6.0 m flat yes, 6.01 no; 1.5 m up yes, 1.6 m up or down no; no player no; outside the hall's floor no %s" % [hear])
+	var cands := [{"when": "nothing_much", "dist": 1.0, "x": 1, "y": 2}, {"when": "someone_died", "dist": 5.0, "x": 7, "y": 9},
+		{"when": "nothing_much", "dist": 1.0, "x": 0, "y": 5}, {"when": "good_day", "dist": 3.0, "x": 3, "y": 4}, {"when": "good_day", "dist": 2.0, "x": 5, "y": 6},
+		{"when": "nothing_much", "dist": 1.0, "x": 0, "y": 4}]
+	var order: Array = R.choose(cands).map(func(c): return [c.x, c.y])
+	check(order == [[7, 9], [5, 6], [3, 4], [0, 4], [0, 5], [1, 2]], "several pairs: the situation first, then the nearest to the player, then the lower ids %s" % [order])
+
+
+## AC 7, 10: what was heard, through HallMinds' own save.
+func _check_t84_saves(gm, minds) -> void:
+	var MR = load(T80_RULES)
+	gm.adventurers = []
+	minds.reset()
+	check(minds.overheard == [] and (minds.get_save_data() as Dictionary).get("overheard") == [], "a new run: nothing overheard, and the save says so")
+	gm.current_day = 9
+	minds.heard("nothing_much_cups_1", 8401, 8402)
+	minds.heard("someone_died_swords", 8403, 8404)
+	var saved = JSON.parse_string(JSON.stringify(minds.get_save_data()))
+	minds.load_save_data(saved)
+	var want := [{"id": "nothing_much_cups_1", "a": 8401, "b": 8402, "day": 9}, {"id": "someone_died_swords", "a": 8403, "b": 8404, "day": 9}]
+	check(saved is Dictionary and saved.has("overheard") and minds.overheard == want and (minds.overheard as Array).all(func(e): return e.a is int and e.b is int and e.day is int),
+		"heard: {id, a, b, day}; a save's round trip through JSON brings it back, ints as ints %s" % [minds.overheard])
+	var junk: Dictionary = (saved as Dictionary).duplicate(true)
+	junk["overheard"] = [1, "x", {"id": "", "a": 1, "b": 2, "day": 1}, {"id": "y", "a": 1.5, "b": 2, "day": 1}, {"id": "z", "a": 1, "b": 2},
+		{"id": 4, "a": 1, "b": 2, "day": 1}, {"id": "from_an_older_file", "a": 2.0, "b": 3.0, "day": 4.0}]
+	minds.load_save_data(junk)
+	check(minds.overheard == [{"id": "from_an_older_file", "a": 2, "b": 3, "day": 4}] and MR.clean_overheard("x") == [] and MR.clean_overheard(null) == [],
+		"junk is dropped; an exchange the file no longer has is kept; ids and days come back as ints %s" % [minds.overheard])
+	var old: Dictionary = (saved as Dictionary).duplicate(true)
+	old.erase("overheard")
+	minds.load_save_data(old)
+	check((minds.overheard as Array).is_empty(), "an old save: nothing heard")
+	minds.load_save_data(saved)
+	gm._reset_minds_state()
+	check((minds.overheard as Array).is_empty() and minds.get_save_data().get("overheard") == [], "a new run starts with nothing overheard")
+
+
+## What AC 9 says nothing changes: the records' minds, HallMinds' events, empty seats and lines said, the beer, the
+## gold, the rumours.
+static func _t84_state(gm, wm, minds) -> Dictionary:
+	var recs := []
+	for a in gm.adventurers:
+		var r := {}
+		for k in ["status", "seat", "concern", "concern_before", "memories", "quirk", "talked_day", "last_short", "ready_since"]:
+			r[k] = a.get(k)
+		recs.append(var_to_str(r))
+	return {"recs": recs, "events": var_to_str(minds.events), "empty": var_to_str(minds.empty_seats), "spoken": var_to_str(minds.spoken), "beer": gm.beer_stock,
+		"shortage": gm.beer_shortage_days, "gold": gm.gold, "rumours": var_to_str(wm.get("overheard_rumours")), "next_event": minds.next_event_id}
+
+
+## This story's bubbles under `b` (not freed): their text, one row each.
+func _t84_bubbles(b) -> Array:
+	var out := []
+	if b == null or not is_instance_valid(b):
+		return out
+	var bubble_script: Script = load(T84_BUBBLE)
+	for c in b.get_children():
+		if c.get_script() == bubble_script and not c.is_queued_for_deletion():
+			out.append(str(c._label.text).replace("\n", " ") if c._label != null else "")
+	return out
+
+
+func _t84_bubble_node(b) -> Node3D:
+	if b == null or not is_instance_valid(b):
+		return null
+	var bubble_script: Script = load(T84_BUBBLE)
+	for c in b.get_children():
+		if c.get_script() == bubble_script and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+## AC 2, 6, 7, 8, 9, 10 in Test 80's stand-in hall: three pairs in their own seats of an evening (a death eased the
+## day before, so in their own seat; nothing much; nothing much with a Major). One exchange end to end near the first:
+## the bubbles under the right bodies, the texts filled, the timing, overheard. The gap, the clock held (stopped, still
+## heard, the rest never said), a body getting up (stopped). Three an evening. A load mid-evening: overheard still
+## stops a repeat. A new day starts the evening afresh. Nothing else changed.
+func _check_t84_director(gm, wm, minds) -> void:
+	var w := _t80_world()
+	var world: Node3D = w.world
+	var sp := Node.new()
+	sp.set_script(_t80_spawner_script())
+	world.add_child(sp)
+	sp.seats = load(T79_SPAWNER).seats_from_markers(w.order, [])
+	var cfg: Dictionary = (minds.cfg as Dictionary).duplicate(true)
+	cfg["places"] = T80_PLACES.duplicate(true)
+	minds.cfg = cfg
+	gm.adventurers = []
+	minds.reset()
+	gm.current_day = 20
+	minds.settled_day = 20
+	minds.events = [_t80_event(3, 19, "died", 77, {"name": "Rowan", "seat": _t80_seat(13)})]
+	gm.beer_stock = 50
+	gm.beer_shortage_days = 0
+	gm.hall_evening = {}
+	gm.gold = 123
+	var S = AdventurerStatus.Status
+	var mk := func(id: int, adv_name: String, card: String, own: int, c: Dictionary) -> Dictionary:
+		return {"id": id, "name": adv_name, "class": "Fighter", "personality": "lucky", "status": S.READY, "tarot_card": card, "hire_day": 10, "quirk": "",
+			"memories": [], "concern": c, "seat": _t80_seat(own), "hall_tint": id - 8401, "drink_preference": "beer", "ready_since": 14}
+	var odile: Dictionary = mk.call(8401, "Odile", "swords_04_four", 0, {"kind": "someone_died", "about": 3, "since": 19, "until": 23, "seat": "", "eased": 19})
+	var bram: Dictionary = mk.call(8402, "Bram", "", 1, {})
+	var cass: Dictionary = mk.call(8403, "Cass", "cups_05_five", 6, {})
+	var dov: Dictionary = mk.call(8404, "Dov", "", 7, {})
+	var esme: Dictionary = mk.call(8405, "Esme", "major_08_strength", 10, {})
+	var finn: Dictionary = mk.call(8406, "Finn", "", 11, {})
+	gm.adventurers = [odile, bram, cass, dov, esme, finn]
+	var st := {"running": true, "minutes": 1140.0}
+	load(T79_BODY).reset_warnings()
+	var h = load(T79_HALL).new()
+	h.world_parent = world
+	h.spawner = sp
+	h.running_provider = func(): return st.running
+	h.minutes_provider = func(): return st.minutes
+	h.porch = T79_PORCH
+	h.door_inside = T79_DOOR
+	world.add_child(h)
+	h.set_process(false)   # the test compares by hand
+	await process_frame
+	h.compare()
+	var ev = h.get_node_or_null("HallEvening")
+	var bo = h.bodies.get(8401)
+	var bb = h.bodies.get(8402)
+	var bc = h.bodies.get(8403)
+	var bd = h.bodies.get(8404)
+	var be = h.bodies.get(8405)
+	var bf = h.bodies.get(8406)
+	var all_seated: bool = [bo, bb, bc, bd, be, bf].all(func(b): return b != null and b.mode == "seated" and b.is_settled())
+	if ev == null or not ev.has_method("step") or not ("player_provider" in ev) or not all_seated:
+		check(false, "the hall makes its evening (hall_presence.gd's child HallEvening: step, player_provider), six seated in the stand-in hall (%s)" % [h.bodies.keys()])
+		_d1_set_scene(null)
+		world.free()
+		await process_frame
+		return
+	ev.set_process(false)   # the test steps it by hand
+	var player := {"at": Vector3(-9.0, 0.0, 3.0)}   # 3 m from the first pair (seats 0 and 1), 9.5 m from the second
+	ev.player_provider = func(): return player.at
+	var before := _t84_state(gm, wm, minds)
+
+	# not before dusk; then one exchange end to end (AC 2, 6, 7)
+	st.minutes = 1000.0
+	ev.step(1.1)
+	var early := [_t84_bubbles(bo), (minds.overheard as Array).size()]
+	st.minutes = 1140.0
+	ev.step(1.1)
+	var line1 := [_t84_bubbles(bo), _t84_bubbles(bb), (minds.overheard as Array).duplicate(true), ev.count, ev.people.keys()]
+	check(early == [[], 0] and line1 == [["Rowan owed me four coppers. I've let it go."], [], [{"id": "someone_died_swords", "a": 8401, "b": 8402, "day": 20}], 1, [8401, 8402]],
+		"an evening exchange: a death on Odile's mind (Swords) by Bram; the first line over Odile, {about} filled; heard from its first bubble; nothing before dusk %s %s" % [early, line1])
+	var hb := _t84_bubble_node(bo)
+	var ps = load(PATRON_SCRIPT_PATH)
+	var top = bo.body_variant.get("sit_head_top")
+	var want_y: float = (float(top) + maxf(float(bo.seat.get("height", 0.72)) - float(ps.SIT_CLIP_SEAT), 0.0) + 0.30 - float(load(T84_BUBBLE).HEAD_HEIGHT)) \
+		if not bo.using_fallback and (top is float or top is int) else 0.0
+	check(hb != null and hb.get_parent() == bo and absf(hb.position.y - want_y) < 0.001,
+		"the bubble is the patrons' (8.4's), under the speaker, as high as a patron's: their measured seated head + 0.30 (%s, %.3f, want %.3f)" % [top, hb.position.y if hb else -99.0, want_y])
+	ev.step(3.85)
+	var mid1 := [_t84_bubbles(bo).size(), _t84_bubbles(bb)]
+	ev.step(0.1)
+	var line2 := [_t84_bubbles(bo).size(), _t84_bubbles(bb)]
+	ev.step(3.9)
+	var line3 := [_t84_bubbles(bo), _t84_bubbles(bb).size()]
+	check(mid1 == [1, []] and line2 == [1, ["Generous."]] and line3 == [["Accurate. It was three."], 1],
+		"the next line 3.9 s after the last (3.5 + 0.4), under the one who says it; a speaker's earlier bubble goes before their new one %s %s %s" % [mid1, line2, line3])
+	ev.step(3.4)
+	var still: bool = not (ev.playing as Dictionary).is_empty()
+	ev.step(0.2)
+	check(still and (ev.playing as Dictionary).is_empty() and is_equal_approx(float(ev.gap_left), 20.0) and (minds.overheard as Array).size() == 1,
+		"it ends 3.5 s after its last line; the 20 s gap starts; heard once (%s, gap %.2f)" % [ev.playing, ev.gap_left])
+
+	# the gap, run only by a running clock; the second pair; the clock held mid-exchange (AC 2, 8)
+	player.at = Vector3(0.0, 0.0, 3.0)
+	ev.step(19.0)
+	var in_gap := _t84_bubbles(bc).is_empty()
+	st.running = false
+	ev.step(5.0)
+	var held_gap := float(ev.gap_left)
+	st.running = true
+	ev.step(1.5)
+	var second := [_t84_bubbles(bc), (minds.overheard as Array).map(func(e): return e.id)]
+	check(in_gap and is_equal_approx(held_gap, 1.0) and second == [["Dov. Tell me something I don't know."], ["someone_died_swords", "nothing_much_cups_1"]],
+		"nothing in the gap; a held clock doesn't run it down; then Cass and Dov, nothing much (Cups), {b} filled %s %.2f" % [second, held_gap])
+	st.running = false
+	ev.step(0.05)
+	var stopped := [_t84_bubbles(bc), _t84_bubbles(bd), (ev.playing as Dictionary).is_empty(), (minds.overheard as Array).size(), ev.count]
+	st.running = true
+	ev.step(5.0)
+	check(stopped == [[], [], true, 2, 2] and _t84_bubbles(bd).is_empty() and _t84_bubbles(bc).is_empty(),
+		"the clock held mid-exchange: it stops at once, its bubble freed; it still counts as heard and the rest is never said %s" % [stopped])
+
+	# the third pair, and one of them getting up (AC 8); three an evening (AC 2)
+	player.at = Vector3(6.0, 0.0, 3.0)
+	ev.step(16.0)
+	var third := _t84_bubbles(be)
+	bf.leave_hall(0.0, T79_DOOR, T79_PORCH, 12.0)
+	ev.step(0.05)
+	var got_up := [_t84_bubbles(be), (ev.playing as Dictionary).is_empty(), ev.count]
+	check(third == ["I'd arm-wrestle you, Finn, but I'd win."] and got_up == [[], true, 3],
+		"Esme (a Major of Wands) and Finn; Finn gets up to leave: it stops at once, the bubble freed %s %s" % [third, got_up])
+	player.at = Vector3(-9.0, 0.0, 3.0)
+	ev.step(25.0)
+	var no_fourth: bool = (ev.playing as Dictionary).is_empty() and (minds.overheard as Array).size() == 3
+	check(no_fourth, "three an evening: no fourth")
+
+	# a load mid-evening: the evening's count starts fresh, what was heard still stops a repeat (AC 10)
+	ev.reset_evening()
+	ev.step(1.1)
+	var repeat := [_t84_bubbles(bo), (ev.playing as Dictionary).is_empty(), (minds.overheard as Array).size(), ev.spent_pairs.keys()]
+	check(repeat == [[], true, 3, [load(T84_RULES).pair_key(8401, 8402)]], "after a load the evening starts fresh, but the pair whose exchange was heard says nothing %s" % [repeat])
+	gm.current_day = 21
+	ev.step(0.05)
+	check(ev.count == 0 and (ev.people as Dictionary).is_empty() and (ev.spent_pairs as Dictionary).is_empty(), "a new day: a new evening")
+	check(_t84_state(gm, wm, minds) == before, "nothing else changed: the records' minds, the events, the empty seats, the lines said, the beer, the gold, the rumours")
+
+	_d1_set_scene(null)
+	world.free()
+	await process_frame
+
+
+## The sources: no class_name, no autoload named in the rules, no signal, no /root/ path, no autoload added; not a
+## rumour, a banner, a Ledger line, a sound or a prompt; nothing but HallMinds writes overheard; the files the story
+## leaves alone don't know it; hall_presence makes it once.
+func _check_t84_sources() -> void:
+	var rules := FileAccess.get_file_as_string(T84_RULES)
+	var director := FileAccess.get_file_as_string(T84_DIRECTOR)
+	var rc := _code_lines(rules)
+	var dc := _code_lines(director)
+	var project := FileAccess.get_file_as_string("res://project.godot")
+	var in_autoload := false
+	var autoloads := 0
+	for line in project.split("\n"):
+		if line.begins_with("["):
+			in_autoload = line.strip_edges() == "[autoload]"
+		elif in_autoload and line.contains("=\""):
+			autoloads += 1
+	var autoload_names := ["GameManager", "DataManager", "PlayerManager", "SaveSystem", "WorldManager", "NotificationManager", "GameBus", "AdventurerBus",
+		"LegacyBus", "EconomyBus", "GuildBus", "DialogueManager"]
+	var signal_re := RegEx.create_from_string("(?m)^\\s*signal\\s")
+	check(not rules.contains("class_name") and not director.contains("class_name") and rc.length() > 1500 and dc.length() > 1500
+		and autoload_names.all(func(n): return not rc.contains(n)) and not rc.contains("randf") and not rc.contains("randi") and signal_re.search(rc + "\n" + dc) == null
+		and not (rc + dc).contains("/root/") and autoloads == T79_AUTOLOADS and not project.contains("hall_evening"),
+		"the evening's rules and director: no class_name, no autoload named in the rules, no dice there, no signal, no /root/ path; no autoload added (%d)" % autoloads)
+	var not_it := ["settlement_event", "show_overheard", "overheard_rumours", "_check_eavesdrop", "NotificationManager", "ledger", "Ledger", "codex", "Codex", "SfxManager",
+		"play_sfx", "AudioStream", "prompt", "claim(", "beer", "gold", "reputation", "WorldBus", "GameBus", "EconomyBus", "get_nodes_in_group", "Label3D.new"]
+	var hits := not_it.filter(func(s): return dc.contains(s) or rc.contains(s))
+	var writes_re := RegEx.create_from_string("(?:\\.(?:concern|memories|quirk|talked_day|events)\\b|\\[\"(?:concern|memories|quirk|talked_day|events)\"\\])\\s*(?:[-+]?=(?!=)|\\.(?:append|erase|clear|merge)\\()")
+	var w_hit := writes_re.search(rc + "\n" + dc)
+	check(hits.is_empty() and w_hit == null,
+		"nothing else (AC 9): no rumour, banner, Ledger line, codex, sound, prompt or new look; no beer, gold or reputation; only the hall's own bodies; no concern, memory, quirk or event written %s %s" % [hits, w_hit.get_string() if w_hit else ""])
+	var calls := "(?:append|push_back|append_array|erase|clear|merge|assign)"
+	var re := RegEx.create_from_string("(?:\\.overheard\\b|\\[\"overheard\"\\])\\s*(?:[-+]?=(?!=)|\\.%s\\()" % calls)
+	var writes := ["minds.overheard.append(x)", "m.overheard = []", "d[\"overheard\"] = 1", "minds.overheard.clear()"]
+	var reads := ["for e in minds.overheard:", "var o = minds.overheard", "WorldManager.overheard_rumours.append(x)", "x.overheard == y"]
+	var sees: bool = re != null and re.is_valid() and writes.all(func(s): return re.search(s) != null) and reads.all(func(s): return re.search(s) == null)
+	var scripts: Array = _t80_scripts("res://scripts").filter(func(p): return p != T80_MINDS)
+	var hits2 := []
+	for p in scripts:
+		var m: RegExMatch = re.search(_code_lines(FileAccess.get_file_as_string(p))) if sees else null
+		if m != null:
+			hits2.append("%s: %s" % [p, m.get_string()])
+	check(sees and scripts.size() > 50 and scripts.has(T84_DIRECTOR) and scripts.has(T84_RULES) and hits2.is_empty(),
+		"nothing but HallMinds writes overheard (%d scripts read) %s" % [scripts.size(), hits2])
+	var alone := ["res://scenes/MainTavern.tscn", "res://scripts/npcs/PatronSpawner.gd", "res://scripts/npcs/RealisticPatron.gd", "res://scripts/autoload/notification_manager.gd",
+		"res://scripts/GameManager.gd", "res://scripts/npcs/villager.gd", T84_BUBBLE]
+	var ours := RegEx.create_from_string("hall_evening(?:\\.gd|_rules|\\.json)|HallEvening")   # GameManager's own hall_evening (28.1's pints) is another thing
+	var knows := alone.filter(func(p): return ours.search(FileAccess.get_file_as_string(p)) != null)
+	var hall_code := _code_lines(FileAccess.get_file_as_string(T79_HALL))
+	check(knows.is_empty() and hall_code.count("hall_evening.gd") == 1,
+		"the scene, the patrons, their spawner, the notices, GameManager, the villagers and the bubble don't know of it; hall_presence makes it, once %s" % [knows])

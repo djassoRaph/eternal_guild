@@ -1,0 +1,97 @@
+{
+	"_comment": "Story 28.5: two of the hired, sat side by side of an evening, say a few words to each other; the player hears it when near. Read by Raphael 2026-12-08: new_here_cups' answer is his, the rest kept as Claude wrote them, 'for now'. a speaks first (by the situation), b answers; {a} {b} are their names, {about} the one on a's mind (someone_died only). The numbers are tuning values; pair_metres 2.0 is his ('Keep 2.0').",
+	"from_phase": "dusk",
+	"until_minutes": 1440,
+	"pair_metres": 2.0,
+	"hear_metres": 6.0,
+	"floor_metres": 1.5,
+	"per_evening": 3,
+	"gap_seconds": 20.0,
+	"line_seconds": 3.5,
+	"beat_seconds": 0.4,
+	"bubble_gap": 0.30,
+	"exchanges": [
+		{"id": "someone_died_wands", "when": "someone_died", "suit": "wands", "lines": [
+			{"by": "a", "text": "{about} would never have sat still this long."},
+			{"by": "b", "text": "Not once."},
+			{"by": "a", "text": "Then I'm asking for the first job up there."}]},
+		{"id": "someone_died_cups", "when": "someone_died", "suit": "cups", "lines": [
+			{"by": "a", "text": "Eat something, {b}. Go on."},
+			{"by": "b", "text": "You first."},
+			{"by": "a", "text": "{about} used to say that. You first."}]},
+		{"id": "someone_died_swords", "when": "someone_died", "suit": "swords", "lines": [
+			{"by": "a", "text": "{about} owed me four coppers. I've let it go."},
+			{"by": "b", "text": "Generous."},
+			{"by": "a", "text": "Accurate. It was three."}]},
+		{"id": "someone_died_pentacles", "when": "someone_died", "suit": "pentacles", "lines": [
+			{"by": "a", "text": "Hold this end. No, tighter."},
+			{"by": "b", "text": "Whose strap is it?"},
+			{"by": "a", "text": "{about}'s. It wants mending all the same."}]},
+
+		{"id": "good_day_wands", "when": "good_day", "suit": "wands", "lines": [
+			{"by": "a", "text": "Same again tomorrow, {b}?"},
+			{"by": "b", "text": "Ask me after I've slept."},
+			{"by": "a", "text": "Fine. I'll ask you at dawn."}]},
+		{"id": "good_day_cups", "when": "good_day", "suit": "cups", "lines": [
+			{"by": "a", "text": "You were good out there, {b}. I'll say it once."},
+			{"by": "b", "text": "Say it twice."},
+			{"by": "a", "text": "Don't push it."}]},
+		{"id": "good_day_swords", "when": "good_day", "suit": "swords", "lines": [
+			{"by": "a", "text": "You whistled the whole way back."},
+			{"by": "b", "text": "I don't whistle."},
+			{"by": "a", "text": "You do now. I've told everyone."}]},
+		{"id": "good_day_pentacles", "when": "good_day", "suit": "pentacles", "lines": [
+			{"by": "a", "text": "I counted the pay twice. It's all there."},
+			{"by": "b", "text": "Once would have done."},
+			{"by": "a", "text": "Once is how it goes missing."}]},
+
+		{"id": "new_here_wands", "when": "new_here", "suit": "wands", "lines": [
+			{"by": "a", "text": "When do they send the new ones out?"},
+			{"by": "b", "text": "When you've stopped asking."},
+			{"by": "a", "text": "Then I'll ask quieter."}]},
+		{"id": "new_here_cups", "when": "new_here", "suit": "cups", "lines": [
+			{"by": "a", "text": "Does anyone mind me sitting here?"},
+			{"by": "b", "text": "Somebody would have said something. You're good."}]},
+		{"id": "new_here_swords", "when": "new_here", "suit": "swords", "lines": [
+			{"by": "a", "text": "Is the stew always like this?"},
+			{"by": "b", "text": "Some nights it's worse."},
+			{"by": "a", "text": "Good. I like to know where I stand."}]},
+		{"id": "new_here_pentacles", "when": "new_here", "suit": "pentacles", "lines": [
+			{"by": "a", "text": "Your boot's split at the heel, {b}."},
+			{"by": "b", "text": "It has been for a while."},
+			{"by": "a", "text": "Give it here. I've thread."}]},
+
+		{"id": "nothing_much_wands_1", "when": "nothing_much", "suit": "wands", "lines": [
+			{"by": "a", "text": "I'd arm-wrestle you, {b}, but I'd win."},
+			{"by": "b", "text": "Try it."},
+			{"by": "a", "text": "Tomorrow. I'm comfortable."}]},
+		{"id": "nothing_much_wands_2", "when": "nothing_much", "suit": "wands", "lines": [
+			{"by": "a", "text": "This room wants a song."},
+			{"by": "b", "text": "Then sing one."},
+			{"by": "a", "text": "It wants one. It doesn't deserve mine."}]},
+		{"id": "nothing_much_cups_1", "when": "nothing_much", "suit": "cups", "lines": [
+			{"by": "a", "text": "{b}. Tell me something I don't know."},
+			{"by": "b", "text": "There's a draught by the door."},
+			{"by": "a", "text": "Everybody knows that. Try again."}]},
+		{"id": "nothing_much_cups_2", "when": "nothing_much", "suit": "cups", "lines": [
+			{"by": "a", "text": "Where are you from, {b}? Before here."},
+			{"by": "b", "text": "Somewhere with fewer stairs."},
+			{"by": "a", "text": "Everywhere has fewer stairs."}]},
+		{"id": "nothing_much_swords_1", "when": "nothing_much", "suit": "swords", "lines": [
+			{"by": "a", "text": "This floor creaks."},
+			{"by": "b", "text": "Old floors do."},
+			{"by": "a", "text": "In the same place every time. I've checked."}]},
+		{"id": "nothing_much_swords_2", "when": "nothing_much", "suit": "swords", "lines": [
+			{"by": "a", "text": "You talk in your sleep, {b}."},
+			{"by": "b", "text": "What do I say?"},
+			{"by": "a", "text": "Nothing worth repeating. I'd tell you."}]},
+		{"id": "nothing_much_pentacles_1", "when": "nothing_much", "suit": "pentacles", "lines": [
+			{"by": "a", "text": "Hold still, {b}. You've a thread loose."},
+			{"by": "b", "text": "Leave it."},
+			{"by": "a", "text": "Done. Thank me in the morning."}]},
+		{"id": "nothing_much_pentacles_2", "when": "nothing_much", "suit": "pentacles", "lines": [
+			{"by": "a", "text": "There. That chair won't rock now."},
+			{"by": "b", "text": "It was fine."},
+			{"by": "a", "text": "It was fine for you."}]}
+	]
+}

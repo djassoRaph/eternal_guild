@@ -760,6 +760,18 @@ static func empty_now(empty, day: int) -> Array:
 
 # --- a save's values back ------------------------------------------------------------------------------------------
 
+## Story 28.5: the evening exchanges overheard, as a save gives them back: [{id, a, b, day}], the ids and day whole
+## numbers again; junk dropped. An exchange the file no longer has is kept (it just never plays). Not a list: none.
+static func clean_overheard(v) -> Array:
+	var out := []
+	if not (v is Array):
+		return out
+	for e in v:
+		if e is Dictionary and (e as Dictionary).get("id") is String and str(e.id) != "" and _whole(e.get("a")) and _whole(e.get("b")) and _whole(e.get("day")):
+			out.append({"id": str(e.id), "a": int(e.a), "b": int(e.b), "day": int(e.day)})
+	return out
+
+
 ## A concern as a save gives it back: its days whole numbers again, a missing chair no chair; junk: nothing much ({}).
 ## Story 28.3: `talked` (true: the player talked it over) and `eased` (the day a talk eased it) are kept when they are
 ## that; else left out.

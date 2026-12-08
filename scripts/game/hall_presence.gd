@@ -120,6 +120,7 @@ func _ready() -> void:
 		spawner.reserved_provider = reserved_now
 	AdventurerBus.adventurer_roster_changed.connect(_on_roster_changed)
 	GameBus.day_phase_changed.connect(_on_day_phase)
+	add_child(load("res://scripts/game/hall_evening.gd").new())   # Story 28.5: they have an evening (HallEvening)
 
 
 func _load_data() -> void:

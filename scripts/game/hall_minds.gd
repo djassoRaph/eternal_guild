@@ -7,6 +7,8 @@
 # Story 28.3: it alone writes a talk too (talk_begun, when the hall's window shows its first line): the day they talked
 # (talked_day), their last short line (last_short), the concern talked over (talked) and eased (eased), and the lines
 # said this run (spoken, saved). The rules are hall_talk_rules.gd.
+# Story 28.5: it alone writes what the player overheard of an evening (heard, from hall_evening.gd): each exchange is
+# heard once a run (overheard, saved).
 extends Node
 
 const RULES := preload("res://scripts/game/hall_minds_rules.gd")
@@ -29,6 +31,8 @@ var empty_seats: Array = []
 var settled_day: int = 0
 ## Story 28.3: the openers and conversations said this run: [{line: "<file>/<title>", by, day}] (hall_talk_rules.gd).
 var spoken: Array = []
+## Story 28.5: the evening exchanges overheard this run: [{id, a, b, day}] (an exchange of hall_evening.json, its two).
+var overheard: Array = []
 ## quirks.json's rows and concerns.json's numbers, as the rules read them.
 var quirks: Array = []
 var cfg: Dictionary = {}
@@ -84,6 +88,7 @@ func reset() -> void:
 	empty_seats = []
 	settled_day = 0
 	spoken = []
+	overheard = []
 	_unmourned = []
 	know_roster()
 
@@ -176,6 +181,12 @@ func talk_begun(adv_id: int, lines: Array, short_title: String = "") -> bool:
 	return true
 
 
+## Story 28.5: the player heard exchange `id` begin between `a_id` and `b_id` (hall_evening.gd, at its first line). It
+## is never played again this run. Nothing else changes: no concern, memory or record.
+func heard(id: String, a_id: int, b_id: int) -> void:
+	overheard.append({"id": id, "a": a_id, "b": b_id, "day": _day()})
+
+
 ## What a resolver made of a contract (GameManager._resolve_mission, before anybody hears of the result): an event for
 ## each who went (well, failed or listened, with the job, the contract's own place and who else went; a death
 ## completes the event written when they died) and the memory of it; the loss of the dead, for everybody of the guild.
@@ -227,7 +238,8 @@ func mission_resolved(entry: Dictionary, result: Dictionary) -> void:
 
 func get_save_data() -> Dictionary:
 	return {"events": events.duplicate(true), "next_event_id": next_event_id, "spent_quirks": spent_quirks.duplicate(),
-		"empty_seats": empty_seats.duplicate(true), "settled_day": settled_day, "spoken": spoken.duplicate(true)}
+		"empty_seats": empty_seats.duplicate(true), "settled_day": settled_day, "spoken": spoken.duplicate(true),
+		"overheard": overheard.duplicate(true)}
 
 
 ## A save's minds back: junk dropped, the ids and days whole numbers again. The records are healed (an older save: a
@@ -246,6 +258,7 @@ func load_save_data(v) -> void:
 	var s = d.get("settled_day")
 	settled_day = int(s) if _whole(s) else 0
 	spoken = TALK.clean_spoken(d.get("spoken"))   # an older save: nothing said yet
+	overheard = RULES.clean_overheard(d.get("overheard"))   # an older save: nothing overheard yet
 	_unmourned = []
 	_heal_records()
 	know_roster()
