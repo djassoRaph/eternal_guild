@@ -252,6 +252,12 @@ New files: `data/characters/quirks.json`, `data/characters/concerns.json` (weigh
    gets only short lines; the short lines repeat across the hall and don't know the concern.
 4. **They have an evening.** Pouring one, sitting together, short overheard exchanges in speech bubbles between
    two of them.
+   **Overheard exchanges built 2026-12-06 (Story 28.5, in review 2026-12-08).** Two of yours seated within 2 m swap
+   two or three lines in the patrons' bubble, dusk to closing, while the player is inside the hall within 6 m; three
+   an evening at most, by the first speaker's concern (someone died, good day, new here, else nothing much) and suit,
+   each heard once a run. Nothing else changes. The lines are Claude's, read by Raphael 2026-12-08 (one his). What
+   differs from this plan: pouring one is left to the full game (EV-10), and sitting together is only what 28.1 and
+   28.2 already seat. Open: too rare (in a demo evening only one pair sat within 2 m; he kept 2.0 m).
 5. **They arrive.** Applicants walk in and wait (the old spec's recruits), with the passers-by idea. Its own plan.
 
 ## 11. Decisions
