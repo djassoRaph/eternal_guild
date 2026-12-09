@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://ep3k6vebb0wr"
+path="res://.godot/imported/g28_seamstress_real_Image_1.webp-ab01ee9d93d372f16f932ca83a7fb507.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "a3d56465ba8f20a18b4cc3da3f52121f"
+}
+
+[deps]
+
+source_file="res://assets/characters/custom/g28_seamstress_real_Image_1.webp"
+dest_files=["res://.godot/imported/g28_seamstress_real_Image_1.webp-ab01ee9d93d372f16f932ca83a7fb507.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

@@ -17,7 +17,10 @@ extends SceneTree
 const ASSET_ALLOWLIST_PATH := "res://test/asset_path_allowlist.json"
 const WORLDGEN_FIXTURE_PATH := "res://test/fixtures/worldgen_seed_12345.json"
 const RUIN_TOPPER_PATH := "res://assets/environment/custom/d1_prior_ruins.gltf"
-const WATCHDOG_SECONDS := 120.0
+# Frame time, not wall time: only the awaits count (the tests' own work runs between frames). Story 28.4 (2026-12-08):
+# the suite's awaits had reached about 120 s, so the watchdog stopped the last test half-way. 150 is half of SaveSystem's
+# 300 s autosave, the portrait studio's guard share; _finish prints the time used.
+const WATCHDOG_SECONDS := 150.0
 const TAVERN_SCENE_PATH := "res://scenes/MainTavern.tscn"
 const TAVERN_COLLIDERS_FIXTURE := "res://test/fixtures/tavern_colliders.json"
 const ARCH_PATH := "SubViewportContainer/SubViewport/TavernNavigation/Architecture/"
@@ -423,6 +426,7 @@ func _initialize() -> void:
 	await test_hall_minds()   # Story 28.2: they are somebody
 	await test_hall_talk()   # Story 28.3: they talk
 	await test_hall_evening()   # Story 28.5: they have an evening
+	await test_seamstress()   # Story 28.4: the seamstress and the tapestry
 
 	_finish()
 
@@ -432,6 +436,7 @@ func _initialize() -> void:
 func _finish(aborted := false) -> void:
 	print("\n====================================")
 	print("PASSED: %d  |  FAILED: %d" % [_pass_count, _fail_count])
+	print("frame time awaited: %.1f s of the watchdog's %.0f s" % [_elapsed, WATCHDOG_SECONDS])
 	if aborted:
 		print("*** ABORTED BY THE WATCHDOG: the counts above are partial ***")
 	elif _fail_count > 0:
@@ -30756,3 +30761,874 @@ func _check_t84_sources() -> void:
 	var hall_code := _code_lines(FileAccess.get_file_as_string(T79_HALL))
 	check(knows.is_empty() and hall_code.count("hall_evening.gd") == 1,
 		"the scene, the patrons, their spawner, the notices, GameManager, the villagers and the bubble don't know of it; hall_presence makes it, once %s" % [knows])
+
+
+# --- Test 82: The seamstress and the tapestry (Story 28.4) ---
+# Tamsin, from the village, comes into the hall of an evening on the demo's Days 2, 4 and 6, talks, and hangs a panel on
+# the guild's tapestry (the bard stage's curtain) when the guild has grown (scripts/game/seamstress_rules.gd,
+# seamstress.gd, guild_tapestry.gd, scripts/npcs/seamstress_npc.gd, data/narrative/seamstress.json,
+# data/dialogue/seamstress.dialogue): the data and the config (AC 11), the rules with fixtures (AC 1, 3, 4), the lines
+# (AC 9), GameManager on a throwaway save (AC 1, 4, 6, 10), the tapestry (AC 5), the hall (AC 1, 2, 7, 10, 11), her face
+# (AC 8), the sources (AC 12).
+const T82_RULES := "res://scripts/game/seamstress_rules.gd"
+const T82_CONTROLLER := "res://scripts/game/seamstress.gd"
+const T82_NPC := "res://scripts/npcs/seamstress_npc.gd"
+const T82_TAPESTRY := "res://scripts/game/guild_tapestry.gd"
+const T82_DATA := "res://data/narrative/seamstress.json"
+const T82_DIALOGUE := "res://data/dialogue/seamstress.dialogue"
+const T82_PORTRAIT := "res://assets/characters/portraits/npc/seamstress.png"
+const T82_CONFIG := "res://data/config/game_config.json"
+const T82_PATRON := "res://scripts/npcs/RealisticPatron.gd"
+const T82_MILESTONES := ["first_hire", "first_job", "first_tax", "first_staff", "known"]
+const T82_WHENS := {"first_hire": "hired", "first_job": "jobs", "first_tax": "taxes", "first_staff": "staff", "known": "tier"}
+const T82_SAY_NOTHING := "(Say nothing.)"
+const T82_MAX_CHARS := 110
+## AC 9's list: whole words, any case.
+const T82_BANNED := "(?i)\\b(love|lover|beloved|heart|kiss|darling|sweetheart|dear|marry|court|he|she|him|his|her|hers|sir|madam|master|mistress|lord|lady|lad|lass|man|woman|boy|girl)\\b"
+const T82_SAVE_DIR := "user://failsafe_t82"
+const T82_DUSK := 1050.0      # 17:30
+const T82_EVENING := 1200.0   # 20:00
+const T82_ON := {"enabled": true, "visit_days": [2, 4, 6], "arrival_phases": ["dusk", "evening"]}
+
+
+func test_seamstress() -> void:
+	print("[Test 82] The seamstress and the tapestry (Story 28.4)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	var dmgr = root.get_node_or_null("DialogueManager")
+	var missing := [T82_RULES, T82_CONTROLLER, T82_NPC, T82_TAPESTRY].filter(func(p): return not ResourceLoader.exists(p))
+	missing.append_array([T82_DATA, T82_DIALOGUE].filter(func(p): return not FileAccess.file_exists(p)))
+	if not missing.is_empty() or gm == null or wm == null or dm == null or ss == null or nm == null or dmgr == null or not gm.has_method("seamstress_arrived"):
+		check(false, "the seamstress's scripts and data %s, and GameManager.seamstress_arrived" % [missing])
+		print("")
+		return
+	var R = load(T82_RULES)
+	_check_t82_data(R)
+	_check_t82_rules(R)
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T82_SAVE_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T82_SAVE_DIR + "/codex.dat"
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": []}
+	DirAccess.make_dir_recursive_absolute(T82_SAVE_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	var kept_seam: Dictionary = (gm.seamstress as Dictionary).duplicate(true)
+	var kept_warn = gm.get("_seamstress_warnings")
+	gm.game_over_active = false
+	gm.demo_ending = {}
+	gm.bard_visit = {}
+	gm.pending_disturbance = {}
+	dm.set("run_profile", "full")
+	dm.game_config["seamstress"] = T82_ON.duplicate(true)
+
+	await _check_t82_lines(R, gm, dmgr)
+	_check_t82_manager(R, gm, dm)
+	_check_t82_saves(R, gm)
+	await _check_t82_tapestry(R, gm, dm)
+	await _check_t82_hall(R, gm, dm, nm)
+	_check_t82_face()
+	_check_t82_sources()
+
+	gm.seamstress = kept_seam
+	if kept_warn != null:
+		gm.set("_seamstress_warnings", kept_warn)
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	nm.clear_banners()
+	await process_frame
+	check(not FileAccess.file_exists(T82_SAVE_DIR + "/eternal_guild_save.json"), "Test 82 wrote no save")
+	for f in [T82_SAVE_DIR + "/codex.dat", T82_SAVE_DIR + "/codex.dat.tmp", T82_SAVE_DIR + "/codex.dat.prev", T82_SAVE_DIR + "/t82_panel.tscn"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	DirAccess.remove_absolute(T82_SAVE_DIR)
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 82 never touched the real save or codex")
+	print("")
+
+
+static func _t82_near(a, b: Array) -> bool:
+	if not (a is Array) or (a as Array).size() != b.size():
+		return false
+	for i in b.size():
+		if not ((a[i] is int or a[i] is float) and is_equal_approx(float(a[i]), float(b[i]))):
+			return false
+	return true
+
+
+## A function's text in `src`, from `from` to the next top-level func.
+static func _t82_body(src: String, from: String) -> String:
+	var a := src.find(from)
+	if a < 0:
+		return ""
+	var b := src.find("\nfunc ", a + from.length())
+	return src.substr(a, (b - a) if b > a else -1)
+
+
+## AC 11: seamstress.json read whole over the built-in defaults (its twin); no file: the defaults, one warning; a broken
+## key: its default, one warning each; a bad milestone dropped with one warning (an unknown `when` is never earned), a
+## bad cloth the default cloth. The config: off at the top level, on in the demo (Days 2, 4, 6, dusk and evening).
+func _check_t82_data(R) -> void:
+	var raw = _read_json(T82_DATA)
+	var warn: Array = []
+	var d: Dictionary = R.data_from(raw, warn)
+	var ms: Array = d.get("milestones", [])
+	var tp: Dictionary = d.get("tapestry", {})
+	var tx: Dictionary = d.get("text", {})
+	check(raw is Dictionary and warn.is_empty() and ms.map(func(m): return str(m.id)) == T82_MILESTONES
+		and ms.all(func(m): return str(m.when) == T82_WHENS.get(str(m.id), "") and m.at is int and int(m.at) == 1 and str(m.title) != "" and _t82_near(m.cloth, [m.cloth[0], m.cloth[1], m.cloth[2]]))
+		and str(ms[0].title) == "The First Door" and str(d.get("speaker")) == "seamstress" and str(d.get("dialogue")) == T82_DIALOGUE
+		and tx.get("prompt_stranger") == "Press E - Talk to the seamstress" and tx.get("prompt_known") == "Press E - Talk to Tamsin"
+		and str(tx.get("banner_gift", "")).contains("%s") and str(tx.get("banner_arrival_stranger", "")) != "" and str(tx.get("banner_arrival_known", "")) != ""
+		and _t82_near(tp.get("origin"), [-4.64, 2.22, -1.2]) and _t82_near(tp.get("panel_size"), [0.5, 0.7]) and is_equal_approx(float(tp.get("pitch", 0)), 0.54)
+		and is_equal_approx(float(tp.get("yaw_deg", 0)), 90.0) and tp.get("max_panels") is int and tp.get("max_panels") == 5 and tp.get("panel_scenes") is Dictionary
+		and _t82_near(d.get("wait_spot"), [-1.6, -1.25, -90.0]),
+		"seamstress.json reads whole: five milestones in order (the first hire, job, tax, staff, Known; each at 1), her prompts, the banners, the tapestry on the bard stage's curtain (five 0.5 x 0.7 at 0.54, facing the room), her spot at the stage's foot facing it %s" % [warn])
+	var w0: Array = []
+	var none: Dictionary = R.data_from(null, w0)
+	check(w0.size() == 1 and none == d, "no file: the built-in defaults, the file's twin, one warning %s" % [w0])
+	var w1: Array = []
+	var bad: Dictionary = R.data_from({"text": {"prompt_known": 3}, "tapestry": {"max_panels": "x", "pitch": -1}, "wait_spot": [1, 2], "milestones": [
+		{"id": "t82_ok", "when": "jobs", "at": 2, "title": "T", "cloth": [0.1, 0.2, 0.3], "mark": "road"},
+		{"id": "t82_when", "when": "storms", "at": 1, "title": "T", "cloth": [0.1, 0.2, 0.3]},
+		{"id": "t82_at", "when": "jobs", "at": 0, "title": "T", "cloth": [0.1, 0.2, 0.3]},
+		{"id": "", "when": "jobs", "at": 1, "title": "T", "cloth": [0.1, 0.2, 0.3]},
+		{"id": "t82_ok", "when": "taxes", "at": 1, "title": "T", "cloth": [0.1, 0.2, 0.3]},
+		{"id": "t82_title", "when": "jobs", "at": 1, "title": "", "cloth": [0.1, 0.2, 0.3]},
+		{"id": "t82_cloth", "when": "jobs", "at": 1, "title": "T", "cloth": "red"},
+		"x"]}, w1)
+	var bm: Array = bad.get("milestones", [])
+	check(bm.map(func(m): return str(m.id)) == ["t82_ok", "t82_cloth"] and int(bm[0].at) == 2 and str(bm[0].mark) == "road" and _t82_near(bm[1].cloth, R.DEFAULT_CLOTH)
+		and bad.text.prompt_known == none.text.prompt_known and bad.tapestry.max_panels == 5 and is_equal_approx(float(bad.tapestry.pitch), 0.54)
+		and _t82_near(bad.wait_spot, [-1.6, -1.25, -90.0]) and w1.size() == 11,
+		"a broken key: its default, one warning each; a milestone with an unknown when, an at under 1, no id, an id twice, no title or not an object is dropped with one warning; a bad cloth: the default cloth (%d warnings) %s" % [w1.size(), w1])
+	var w2: Array = []
+	var no_list: Dictionary = R.data_from({"milestones": "x"}, w2)
+	check(w2.size() == 1 and no_list.milestones == none.milestones, "milestones that aren't a list: the defaults', one warning")
+
+	var cfg_file = _read_json(T82_CONFIG)
+	var demo = cfg_file.get("profiles", {}).get("demo", {}).get("seamstress") if cfg_file is Dictionary and cfg_file.get("profiles") is Dictionary and cfg_file.profiles.get("demo") is Dictionary else null
+	var cw: Array = []
+	var c_top: Dictionary = R.config_from(cfg_file.get("seamstress") if cfg_file is Dictionary else null, cw)
+	var c_demo: Dictionary = R.config_from(demo, cw)
+	check(cw.is_empty() and c_top == {"enabled": false, "visit_days": [], "arrival_phases": ["dusk", "evening"]} and c_demo == T82_ON,
+		"game_config.json: off at the top level (the full game), on in the demo profile (Days 2, 4, 6; dusk then evening) %s %s %s" % [c_top, c_demo, cw])
+	var cw2: Array = []
+	var c_bad: Dictionary = R.config_from({"enabled": "yes", "visit_days": [2, "x", 2.5, 0, 4, 2], "arrival_phases": ["night", "evening"]}, cw2)
+	var cw3: Array = []
+	var c_none: Dictionary = R.config_from(null, cw3)
+	var cw4: Array = []
+	var c_phases: Dictionary = R.config_from({"enabled": true, "visit_days": [3.0], "arrival_phases": ["morning"]}, cw4)
+	check(c_bad == {"enabled": false, "visit_days": [2, 4], "arrival_phases": ["evening"]} and cw2.size() == 6
+		and c_none == {"enabled": false, "visit_days": [], "arrival_phases": ["dusk", "evening"]} and cw3.size() == 1
+		and c_phases == {"enabled": true, "visit_days": [3], "arrival_phases": ["dusk", "evening"]} and cw4.size() == 2,
+		"config_from: a bad value dropped or its default, one warning each (enabled not true or false: off; a day that isn't a whole number from 1, or twice; a phase she can't come in); no key: off, one warning; no good phase: dusk and evening %s %s" % [cw2, cw4])
+
+
+## AC 1, 3, 4 with fixtures: what is earned (each `when`, at its number, in the order earned, never taken back), the
+## gift (the oldest not yet woven, one a visit), the morning (her days only; a day another visitor has is skipped, not
+## moved; a lost evening), her arrival, the first line, a panel given, and the title E opens (the visit, the gift until
+## it is given, Esc before it, the short lines in turn).
+func _check_t82_rules(R) -> void:
+	var ms: Array = R.data_from(_read_json(T82_DATA), []).get("milestones", [])
+	var zero := {"hired": 0, "jobs": 0, "taxes": 0, "staff": 0, "tier": 0}
+	var empty: Dictionary = R.from_save(null).state
+	check(empty == {"earned": [], "woven": [], "visits": 0, "visit": {}}, "a new state: nothing earned, nothing woven, no visit %s" % [empty])
+	var each := []
+	for when in ["hired", "jobs", "taxes", "staff", "tier"]:
+		var f := zero.duplicate()
+		f[when] = 1
+		each.append(R.earned(empty, ms, f).earned)
+	check(R.earned(empty, ms, zero).earned == [] and each == [["first_hire"], ["first_job"], ["first_tax"], ["first_staff"], ["known"]],
+		"each `when` earns its own milestone at its number, nothing at 0 %s" % [each])
+	var two := [{"id": "t82_two", "when": "jobs", "at": 2, "title": "T", "cloth": [0.5, 0.5, 0.5], "mark": ""}]
+	check(R.earned(empty, two, {"jobs": 1}).earned == [] and R.earned(empty, two, {"jobs": 2}).earned == ["t82_two"] and R.earned(empty, two, {"jobs": 5}).earned == ["t82_two"]
+		and R.earned(empty, two, {}).earned == [],
+		"`at` or more: 1 of 2 isn't, 2 and 5 are; a number not given is 0")
+	var first_tax: Dictionary = R.earned(empty, ms, {"taxes": 1})
+	var all := {"hired": 3, "jobs": 2, "taxes": 1, "staff": 1, "tier": 2}
+	var later: Dictionary = R.earned(first_tax, ms, all)
+	var kept: Dictionary = R.earned(later, ms, zero)
+	check(later.earned == ["first_tax", "first_hire", "first_job", "first_staff", "known"] and kept.earned == later.earned and first_tax.earned == ["first_tax"] and empty.earned == [],
+		"earned in the order earned, two on one check in the data's order; once earned always earned (a death takes nothing back); the state given is never changed %s" % [later.earned])
+	var s := later.duplicate(true)
+	s.woven = [{"id": "first_tax", "day": 3}]
+	check(R.gift(s) == "first_hire" and R.gift(empty) == "" and R.gift(R.earned(empty, ms, {"hired": 1})) == "first_hire",
+		"the gift: the oldest earned not yet woven; nothing earned: ''")
+
+	var cfg: Dictionary = T82_ON.duplicate(true)
+	var hired := {"hired": 1}
+	var d1: Dictionary = R.morning(empty, 1, cfg, ms, hired, false)
+	var d2: Dictionary = R.morning(d1, 2, cfg, ms, hired, false)
+	var d3: Dictionary = R.morning(d2, 3, cfg, ms, hired, false)
+	var d4_taken: Dictionary = R.morning(d3, 4, cfg, ms, hired, true)
+	var d5: Dictionary = R.morning(d4_taken, 5, cfg, ms, hired, false)
+	var off: Dictionary = R.morning(empty, 2, {"enabled": false, "visit_days": [2], "arrival_phases": ["dusk"]}, ms, hired, false)
+	check(d1.visit == {} and d1.earned == ["first_hire"] and d2.visit == {"day": 2, "state": "coming", "met": false, "given": false} and d3.visit == {}
+		and d4_taken.visit == {} and d5.visit == {} and off == empty,
+		"the morning: what's earned checked; a visit on her days only (2, not 1 or 3); a day the King's messenger or the Bard has is skipped, not moved (4, then nothing on 5); off: nothing at all %s" % [[d2.visit, d4_taken.visit, d5.visit, off]])
+	var here: Dictionary = R.arrived(d2, 2)
+	var not_today: Dictionary = R.arrived(d2, 3)
+	var met: Dictionary = R.met(here)
+	var met2: Dictionary = R.met(met)
+	var met_early: Dictionary = R.met(d2)
+	check(here.visit.state == "here" and not_today == d2 and met.visit.met == true and met.visits == 1 and met2 == met and met_early == d2
+		and R.visits_before(met) == 0 and R.visits_before(here) == 0 and R.visits_before({"earned": [], "woven": [], "visits": 3, "visit": {"met": true}}) == 2,
+		"she walks in (coming -> here, today only); the first line: met and one visit more, once an evening, never before she is in; the bridge's count is the one before tonight, all evening")
+	var wrong: Dictionary = R.give(met, "first_job", 2)
+	var given: Dictionary = R.give(met, "first_hire", 2)
+	var again: Dictionary = R.give(given, "first_hire", 2)
+	var early: Dictionary = R.give(d2, "first_hire", 2)
+	var nothing: Dictionary = R.give(met, "", 2)
+	var with_more: Dictionary = R.earned(given, ms, all)
+	check(wrong == met and early == d2 and nothing == met and given.woven == [{"id": "first_hire", "day": 2}] and given.visit.given == true and again == given
+		and R.gift(given) == "" and with_more.earned.size() == 5 and R.gift(with_more) == "",
+		"a panel given: only the one she holds, only while she is in, once an evening; after it no gift until her next visit, even with more earned %s" % [given])
+	var next_visit: Dictionary = R.morning(with_more, 4, cfg, ms, all, false)
+	check(next_visit.visit.given == false and R.gift(next_visit) == "first_job" and next_visit.visits == 1 and next_visit.woven == given.woven,
+		"her next visit: the next oldest (the first job); the visits and the wall kept")
+	var lost: Dictionary = R.morning(d2, 3, cfg, ms, hired, false)
+	check(lost.visit == {} and lost.visits == 0 and R.gift(lost) == "first_hire", "an evening she never got in is lost: not a visit, and the gift waits")
+
+	var titles := ["visit", "no_gift", "gift_any", "gift_first_hire", "short_1", "short_2", "short_3"]
+	var job_met: Dictionary = R.met(R.arrived(R.morning(empty, 2, cfg, ms, {"jobs": 1}, false), 2))
+	var plain_met: Dictionary = R.met(R.arrived(R.morning(empty, 2, cfg, ms, zero, false), 2))
+	var t_first: Dictionary = R.talk_title(here, titles, 0)
+	var t_gift: Dictionary = R.talk_title(met, titles, 0)
+	var t_any: Dictionary = R.talk_title(job_met, titles, 0)
+	var shorts := []
+	var last := 0
+	for i in 5:
+		var t: Dictionary = R.talk_title(given, titles, last)
+		shorts.append(t.title)
+		last = int(t.short)
+	check(t_first.title == "visit" and t_gift.title == "gift_first_hire" and t_any.title == "gift_any" and shorts == ["short_1", "short_2", "short_3", "short_1", "short_2"]
+		and R.talk_title(plain_met, titles, 2).title == "short_3" and R.talk_title(here, ["no_gift"], 0).title == "" and int(t_gift.short) == 0
+		and R.short(3, 3) == 1 and R.short(1, 1) == 1 and R.short(0, 0) == 0 and R.short(3, 7) == 1,
+		"E: the evening's first opens visit; the gift still in her hands (Esc before it): its own title, gift_any when it has none; after it, the short lines in turn, never the same twice running; no title to open: nothing %s" % [[t_first, t_gift, t_any, shorts]])
+
+
+## AC 9: the lines as they are (titles, the hand-over, every line hers, none twice, 110 characters, no word from the list)
+## and every branch walked through the real bridge, GameManager's state set for each: each gift id, none, an id with no
+## title, visits 0 and 2, dusk and evening, each reply.
+func _check_t82_lines(R, gm, dmgr) -> void:
+	var text := FileAccess.get_file_as_string(T82_DIALOGUE)
+	var compiled = DMCompiler.compile_string(text, T82_DIALOGUE)
+	if compiled == null or not compiled.errors.is_empty():
+		check(false, "seamstress.dialogue compiles %s" % [compiled.errors if compiled else "nothing"])
+		return
+	var runner = load(RUNNER_SCRIPT)
+	var bridge_script = load(BRIDGE_SCRIPT)
+	var names := []
+	for p in (bridge_script as GDScript).get_script_property_list():
+		names.append(p.name)
+	for mm in (bridge_script as GDScript).get_script_method_list():
+		names.append(mm.name)
+	names = names.filter(func(n): return not str(n).begins_with("_") and not str(n).ends_with(".gd"))
+	var lint: Array = _dialogue_lint(text, names)
+	var res = runner.compile_text(text, T82_DIALOGUE)
+	var titles: Array = (res.titles as Dictionary).keys()
+	var ms: Array = R.data_from(_read_json(T82_DATA), []).get("milestones", [])
+	var shorts: Array = runner.numbered_titles(res, "short_")
+	var want: Array = ["visit", "no_gift", "gift_any"] + ms.map(func(m): return "gift_" + str(m.id))
+	var missing := want.filter(func(t): return not titles.has(t))
+	check(lint.is_empty() and names.has("seamstress_gift") and names.has("seamstress_visits") and missing.is_empty() and shorts.size() >= 2
+		and shorts == range(1, shorts.size() + 1).map(func(i): return "short_%d" % i) and FileAccess.file_exists(T82_DIALOGUE + ".import"),
+		"seamstress.dialogue: compiles, passes the bridge lint (bridge.seamstress_gift, bridge.seamstress_visits), has visit, no_gift, gift_any, a gift_<id> for each milestone and short_1..%d; imported %s %s" % [shorts.size(), lint, missing])
+	var blocks := {}
+	var cur := ""
+	for raw_line in text.split("\n"):
+		var l := raw_line.strip_edges()
+		if l.begins_with("~ "):
+			cur = l.substr(2).strip_edges()
+			blocks[cur] = []
+		elif cur != "" and l != "" and not l.begins_with("#"):
+			(blocks[cur] as Array).append(l)
+	var hand_over := []
+	for t in blocks:
+		var any_choice := (blocks[t] as Array).filter(func(l): return str(l).contains("bridge.choose(")).size()
+		var given := (blocks[t] as Array).filter(func(l): return str(l) == "do bridge.choose(\"given\")").size()
+		if (str(t).begins_with("gift_") and given != 1) or any_choice != given or (not str(t).begins_with("gift_") and given != 0):
+			hand_over.append("%s: %d" % [t, given])
+	check(hand_over.is_empty() and blocks.size() == titles.size(), "every gift title hands the panel over once (do bridge.choose(\"given\")); no other title chooses anything %s" % [hand_over])
+	var seen := {}
+	var twice := []
+	var not_hers := []
+	var long := {}
+	var banned := {}
+	var rx := RegEx.create_from_string(T82_BANNED)
+	for l in (res.lines as Dictionary).values():
+		var typ := str(l.get("type", ""))
+		var t := str(l.get("text", ""))
+		if typ == "dialogue":
+			if seen.has(t):
+				twice.append(t)
+			seen[t] = true
+			if str(l.get("character", "")) != "Seamstress":
+				not_hers.append(t)
+		if typ == "dialogue" or typ == "response":
+			if t.length() > T82_MAX_CHARS:
+				long[t] = t.length()
+			if rx.is_valid() and rx.search(t) != null:
+				banned[t] = rx.search(t).get_string()
+	check(rx.is_valid() and twice.is_empty() and not_hers.is_empty() and seen.size() >= 30,
+		"every line is hers (Seamstress: the box says Tamsin) and none is there twice (%d lines) %s %s" % [seen.size(), twice, not_hers])
+	check(long.is_empty() and banned.is_empty(),
+		"every line and reply is %d characters at most and has no word from AC 9's list: nothing named, nothing said of what the guild master is %s %s" % [T82_MAX_CHARS, long, banned])
+
+	var keep := {"seam": (gm.seamstress as Dictionary).duplicate(true), "minutes": gm.day_clock_minutes, "day": gm.current_day}
+	gm.current_day = 2
+	var at := func(gift: String, visits: int) -> Dictionary:
+		return {"earned": [gift] if gift != "" else [], "woven": [], "visits": visits + 1, "visit": {"day": 2, "state": "here", "met": true, "given": false}}
+	var firsts := {}
+	for t in titles:
+		gm.seamstress = at.call("", 1)
+		gm.day_clock_minutes = T82_EVENING
+		var wk: Dictionary = await _t81_walk(dmgr, res, str(t), 0, runner.new_bridge())
+		firsts[t] = str((wk.texts as Array)[0]) if not (wk.texts as Array).is_empty() else ""
+	var shapes := []
+	var menus_bad := []
+	var holes := {}
+	var greet := {}
+	var walks := 0
+	for gift in T82_MILESTONES + ["", "t82_no_title"]:
+		for visits in [0, 2]:
+			for minutes in [T82_DUSK, T82_EVENING]:
+				for pick in 3:
+					gm.day_clock_minutes = minutes
+					gm.seamstress = at.call(gift, visits)
+					var b = runner.new_bridge()
+					var wk: Dictionary = await _t81_walk(dmgr, res, "visit", pick, b)
+					walks += 1
+					var where := "visit (gift '%s', visits %d, %s, reply %d)" % [gift, visits, "dusk" if minutes == T82_DUSK else "evening", pick]
+					var target: String = "no_gift" if gift == "" else ("gift_" + gift if titles.has("gift_" + gift) else "gift_any")
+					var said: Array = wk.texts
+					if not wk.ended or said.is_empty() or not said.has(firsts.get(target, "?")) or str(b.choice) != ("" if gift == "" else "given") \
+							or (wk.chars as Array).any(func(c): return c != "Seamstress") or (wk.menus as Array).size() > 2:
+						shapes.append(where)
+					if pick == 0 and gift == "":
+						greet["%d/%s" % [visits, "dusk" if minutes == T82_DUSK else "evening"]] = str(said[0]) if not said.is_empty() else ""
+					for m in wk.menus:
+						if not (m as Array).has(T82_SAY_NOTHING) or (m as Array).size() < 2 or (m as Array).size() > 3:
+							menus_bad.append("%s: %s" % [where, m])
+						said = said + (m as Array)
+					for s in said:
+						if _t81_hole(str(s)):
+							holes[str(s)] = where
+	for t in titles:
+		if str(t) == "visit":
+			continue
+		for pick in 3:
+			gm.seamstress = at.call("", 1)
+			var b = runner.new_bridge()
+			var wk: Dictionary = await _t81_walk(dmgr, res, str(t), pick, b)
+			walks += 1
+			var where := "%s (reply %d)" % [t, pick]
+			if not wk.ended or (wk.texts as Array).is_empty() or str(b.choice) != ("given" if str(t).begins_with("gift_") else "") \
+					or (wk.chars as Array).any(func(c): return c != "Seamstress") or (wk.menus as Array).size() > 1 \
+					or (str(t).begins_with("short_") and not (wk.menus as Array).is_empty()):
+				shapes.append(where)
+			var said: Array = wk.texts
+			for m in wk.menus:
+				if not (m as Array).has(T82_SAY_NOTHING) or (m as Array).size() < 2 or (m as Array).size() > 3:
+					menus_bad.append("%s: %s" % [where, m])
+				said = said + (m as Array)
+			for s in said:
+				if _t81_hole(str(s)):
+					holes[str(s)] = where
+	gm.seamstress = keep.seam
+	gm.day_clock_minutes = keep.minutes
+	gm.current_day = keep.day
+	check(walks > 90 and shapes.is_empty(),
+		"every branch walked (%d walks): each gift id to its own title, an id with no title to gift_any, none to no_gift; the panel chosen exactly when there is one; every line hers; a short line has no replies %s" % [walks, shapes.slice(0, 6)])
+	check(menus_bad.is_empty(), "every reply group has (Say nothing.) among two or three replies %s" % [menus_bad.slice(0, 4)])
+	check(holes.is_empty(), "every line walked is whole: no hole, no brace, no empty line %s" % [holes.keys().slice(0, 6)])
+	check(greet.size() == 4 and greet["0/dusk"] == greet["0/evening"] and greet["2/dusk"] != greet["2/evening"] and greet["2/dusk"] != greet["0/dusk"]
+		and greet["2/evening"] != greet["0/dusk"],
+		"the meeting opens her first visit whatever the hour; after it, dusk and evening greet differently %s" % [greet])
+
+
+## AC 1, 4, 6 through GameManager on a throwaway save: the config and the numbers; a hire, a morning, her arrival, the
+## first line, a panel given; the save before her visit and after the gift differ only in the seamstress block; the days
+## she doesn't come; a lost evening; F12.
+func _check_t82_manager(R, gm, dm) -> void:
+	gm._reset_seamstress_state()
+	gm.current_day = 1
+	gm.adventurers_hired_this_run = 0
+	gm.total_missions_completed = 0
+	gm.taxes_paid_count = 0
+	gm.staff = []
+	gm.tavern_reputation = 0
+	gm.day_clock_minutes = 600.0
+	var cfg: Dictionary = gm.seamstress_config()
+	check(cfg == T82_ON and gm.seamstress_facts() == {"hired": 0, "jobs": 0, "taxes": 0, "staff": 0, "tier": 0} and (gm.seamstress_data() as Dictionary).get("milestones", []).size() == 5,
+		"GameManager reads the run's profile's config, seamstress.json and the five numbers %s" % [cfg])
+	# Stage D (2026-12-08): a run keeps a record for every staff role, hired or not (the demo starts with both unhired)
+	gm.staff = [{"role": "bartender", "hired": false}, {"role": "desk_manager", "hired": false}]
+	var none_hired: int = int(gm.seamstress_facts().staff)
+	gm.staff[1]["hired"] = true
+	var one_hired: int = int(gm.seamstress_facts().staff)
+	gm.staff = []
+	check(none_hired == 0 and one_hired == 1, "staff counts the staff hired, not every role's record (%d, %d)" % [none_hired, one_hired])
+	gm.adventurers_hired_this_run = 1
+	gm.current_day = 2
+	gm._advance_seamstress()
+	var morning: Dictionary = (gm.seamstress as Dictionary).duplicate(true)
+	var bridge = load(RUNNER_SCRIPT).new_bridge()
+	check(morning.earned == ["first_hire"] and morning.visit == {"day": 2, "state": "coming", "met": false, "given": false} and gm.seamstress_due() and not gm.seamstress_here()
+		and bridge.seamstress_gift == "first_hire" and bridge.seamstress_visits == 0,
+		"a hire, then Day 2's morning: the first door earned, she is coming tonight; the bridge says the panel she brings and no visit before %s" % [morning])
+	gm.taxes_paid_count = 1   # the first tax, paid before she walks in: counted when she does
+	var before = JSON.parse_string(JSON.stringify(gm.get_save_data()))
+	var arrived: bool = gm.seamstress_arrived()
+	var first: bool = gm.seamstress_met()
+	var second: bool = gm.seamstress_met()
+	var counted: int = bridge.seamstress_visits
+	var wrong: bool = gm.seamstress_give("first_tax")
+	var gave: bool = gm.seamstress_give("first_hire")
+	var twice: bool = gm.seamstress_give("first_hire")
+	bridge.seamstress_gift = "t82_written"
+	var after = JSON.parse_string(JSON.stringify(gm.get_save_data()))
+	var differ := []
+	if before is Dictionary and after is Dictionary:
+		for k in (before as Dictionary).keys() + (after as Dictionary).keys():
+			if JSON.stringify(before.get(k)) != JSON.stringify(after.get(k)) and not differ.has(k):
+				differ.append(k)
+	check(arrived and first and not second and counted == 0 and not wrong and gave and not twice and gm.seamstress.earned == ["first_hire", "first_tax"]
+		and gm.seamstress.woven == [{"id": "first_hire", "day": 2}] and gm.seamstress.visits == 1 and bridge.seamstress_gift == "" and gm.seamstress_here() and not gm.seamstress_due(),
+		"she walks in (the first tax counted then), the first line counts the visit once (the bridge still says 0 tonight), the panel she holds is given once, then no gift tonight; the bridge's gift is read-only %s" % [gm.seamstress])
+	check(before is Dictionary and differ == ["seamstress"], "AC 6: the save before her visit and after the gift differ in the seamstress block and nowhere else %s" % [differ])
+
+	var due_on := func(day: int) -> bool:
+		gm.current_day = day
+		gm._advance_seamstress()
+		return gm.seamstress_due()
+	var d3: bool = due_on.call(3)
+	gm.demo_ending = {"state": "coming", "day": 4, "returning": false}
+	var d4_messenger: bool = due_on.call(4)
+	gm.demo_ending = {}
+	gm.bard_visit = {"day": 4, "state": "coming", "hook": false, "arrive_minute": 900, "wait_until": -1}
+	var d4_bard: bool = due_on.call(4)
+	gm.bard_visit = {}
+	gm.game_over_active = true
+	var d4_fall: bool = due_on.call(4)
+	gm.game_over_active = false
+	dm.game_config["seamstress"] = {"enabled": false, "visit_days": [4], "arrival_phases": ["dusk"]}
+	var d4_off: bool = due_on.call(4)
+	var f12_off: bool = gm.debug_seamstress_now()
+	dm.game_config["seamstress"] = T82_ON.duplicate(true)
+	var d4: bool = due_on.call(4)
+	check(not d3 and not d4_messenger and not d4_bard and not d4_fall and not d4_off and not f12_off and d4 and gm.seamstress.visits == 1 and gm.seamstress.woven.size() == 1,
+		"not on Day 3 (not hers), nor on Day 4 while the King's messenger or the Bard has it, after the fall, or with her off (F12 refused too); on again, Day 4 she comes %s" % [[d3, d4_messenger, d4_bard, d4_fall, d4_off, f12_off, d4]])
+	gm.current_day = 5
+	gm._advance_seamstress()
+	var lost_ok: bool = gm.seamstress.visit == {} and gm.seamstress.visits == 1 and gm.seamstress_gift() == "first_tax"
+	var f12: bool = gm.debug_seamstress_now()
+	check(lost_ok and f12 and gm.seamstress_due() and gm.seamstress.visit.day == 5,
+		"Day 4's evening she never got in is lost, not a visit, and the next panel waits; F12 brings her tonight %s" % [gm.seamstress])
+
+
+## AC 10: the state through JSON (ints as ints), junk dropped, an old save, GameManager's save, load and reset.
+func _check_t82_saves(R, gm) -> void:
+	var st := {"earned": ["first_hire", "first_tax"], "woven": [{"id": "first_hire", "day": 2}], "visits": 1, "visit": {"day": 4, "state": "here", "met": true, "given": false}}
+	var back: Dictionary = R.from_save(JSON.parse_string(JSON.stringify(R.for_save(st))))
+	var b: Dictionary = back.state
+	check(str(back.warning) == "" and b == st and b.visits is int and b.woven[0].day is int and b.visit.day is int, "the state round-trips through JSON, ints as ints %s" % [b])
+	var junk: Dictionary = R.from_save({"earned": ["a", 3, "a", ""], "woven": [{"id": "a", "day": 2.0}, {"id": 4, "day": 1}, "x", {"id": "b", "day": -1}, {"id": "a", "day": 3}],
+		"visits": "x", "visit": {"day": 2, "state": "nope", "met": true, "given": false}})
+	check(junk.state == {"earned": ["a"], "woven": [{"id": "a", "day": 2}], "visits": 0, "visit": {}} and str(junk.warning) != "",
+		"junk is dropped, with a warning: an id that isn't one or is there twice, a woven entry without an id or a day, a count that isn't one, a visit in no known state %s" % [junk.state])
+	var old: Dictionary = R.from_save(null)
+	check(old.state == {"earned": [], "woven": [], "visits": 0, "visit": {}} and str(old.warning) == "" and str(R.from_save("x").warning) != "",
+		"an old save (no block): empty, silently; a block that isn't one: empty, with a warning")
+	gm.current_day = 4
+	gm.seamstress = st.duplicate(true)
+	var saved: Dictionary = gm._seamstress_save_data()
+	var text := JSON.stringify(saved)
+	gm.seamstress = {}
+	gm._load_seamstress_data(JSON.parse_string(text))
+	var loaded: Dictionary = (gm.seamstress as Dictionary).duplicate(true)
+	gm.current_day = 5
+	gm._load_seamstress_data(JSON.parse_string(text))
+	var next_day: Dictionary = (gm.seamstress as Dictionary).duplicate(true)
+	gm._load_seamstress_data({})
+	var old_save: Dictionary = (gm.seamstress as Dictionary).duplicate(true)
+	gm.seamstress = st.duplicate(true)
+	gm._reset_seamstress_state()
+	check(saved.keys() == ["seamstress"] and loaded == st and next_day.visit == {} and next_day.earned == st.earned and next_day.woven == st.woven
+		and old_save == old.state and gm.seamstress == old.state,
+		"GameManager's seamstress block: saved and loaded whole on her evening; loaded on another day her visit is gone, the rest kept; an old save and a new run: empty %s" % [loaded])
+
+
+## AC 5: the tapestry built in code: nothing before the first panel; 1, 3 and at most max_panels; left to right in the order
+## given, on the curtain, facing the room; the cloth in the milestone's colour with its mark, plain cloth for an id it
+## doesn't know; no collision, no E zone, no shadow; panel_scenes swaps one (a path that fails: the placeholder); built at
+## _ready from the save and again when told (group guild_tapestry); off: nothing.
+func _check_t82_tapestry(R, gm, dm) -> void:
+	var data: Dictionary = R.data_from(_read_json(T82_DATA), [])
+	var host := Node3D.new()
+	host.name = "T82Wall"
+	root.add_child(host)
+	gm.seamstress = R.from_save(null).state
+	var t = load(T82_TAPESTRY).new()
+	host.add_child(t)
+	var at_start: int = t.get_child_count()
+	var ids := ["first_hire", "first_job", "first_tax", "first_staff", "known", "t82_unknown"]
+	var counts := []
+	var nodes := []
+	for n in [0, 1, 3, 6]:
+		var woven := []
+		for i in n:
+			woven.append({"id": ids[i], "day": i + 2})
+		t.build(woven)
+		counts.append(t.find_children("placeholder_tapestry_panel", "", true, false).size())
+		nodes.append(t.get_child_count())
+	check(at_start == 0 and counts == [0, 1, 3, 5] and nodes[0] == 0, "the tapestry: nothing on the wall before the first panel (not even the rod); 1, 3, and 6 woven shows max_panels (5) %s %s" % [counts, nodes])
+	t.build([{"id": "first_hire", "day": 2}, {"id": "first_job", "day": 4}, {"id": "first_tax", "day": 6}])
+	var panels: Array = t.find_children("placeholder_tapestry_panel", "", true, false)
+	var xs: Array = panels.map(func(p): return t.to_local((p as Node3D).global_position).x)
+	var first: Node = panels[0] if not panels.is_empty() else null
+	var mat = (first as MeshInstance3D).material_override if first is MeshInstance3D else null
+	var cloth: Array = data.milestones[0].cloth
+	var colour_ok: bool = mat is ShaderMaterial and (mat as ShaderMaterial).shader != null and (mat as ShaderMaterial).shader.resource_path == "res://assets/shaders/hall_banner.gdshader" \
+		and (mat as ShaderMaterial).get_shader_parameter("cloth") is Color and ((mat as ShaderMaterial).get_shader_parameter("cloth") as Color).is_equal_approx(Color(cloth[0], cloth[1], cloth[2]))
+	var origin: Array = data.tapestry.origin
+	var placed: bool = t.global_position.is_equal_approx(Vector3(origin[0], origin[1], origin[2])) and is_equal_approx(t.rotation.y, deg_to_rad(float(data.tapestry.yaw_deg)))
+	var solid: Array = t.find_children("*", "CollisionObject3D", true, false)
+	var shadows: Array = t.find_children("*", "GeometryInstance3D", true, false).filter(func(g): return (g as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	check(xs.size() == 3 and xs[0] < xs[1] and xs[1] < xs[2] and is_equal_approx(xs[1] - xs[0], 0.54) and colour_ok and first.get_child_count() >= 2 and placed
+		and solid.is_empty() and shadows.is_empty(),
+		"left to right in the order given at the data's pitch, on the curtain facing the room; the first in its cloth (hall_banner.gdshader) with its mark; no collision, no E zone, no shadow %s" % [xs])
+	t.build([{"id": "t82_unknown", "day": 2}])
+	var unknown: Array = t.find_children("placeholder_tapestry_panel", "", true, false)
+	check(unknown.size() == 1 and (unknown[0] as Node).get_child_count() == 0, "an id it doesn't know: a panel of plain cloth, no mark")
+	var art := Node3D.new()
+	art.name = "T82Art"
+	var packed := PackedScene.new()
+	packed.pack(art)
+	art.free()
+	DirAccess.make_dir_recursive_absolute(T82_SAVE_DIR)
+	var art_path := T82_SAVE_DIR + "/t82_panel.tscn"
+	var saved_ok := ResourceSaver.save(packed, art_path) == OK
+	t.data = data.duplicate(true)
+	t.data.tapestry.panel_scenes = {"first_job": art_path, "first_hire": "res://t82/no_such_panel.tscn"}
+	t.build([{"id": "first_hire", "day": 2}, {"id": "first_job", "day": 4}])
+	var swapped: int = t.find_children("T82Art", "", true, false).size()
+	var still_placeholder: int = t.find_children("placeholder_tapestry_panel", "", true, false).size()
+	check(saved_ok and swapped == 1 and still_placeholder == 1, "panel_scenes.<id> swaps that panel for its scene, no code change; a path that doesn't load: the placeholder")
+	host.queue_free()
+	await process_frame
+
+	var host2 := Node3D.new()
+	root.add_child(host2)
+	gm.seamstress = {"earned": ["first_hire", "first_job"], "woven": [{"id": "first_hire", "day": 2}, {"id": "first_job", "day": 4}], "visits": 2, "visit": {}}
+	var t2 = load(T82_TAPESTRY).new()
+	host2.add_child(t2)
+	var from_save: int = t2.find_children("placeholder_tapestry_panel", "", true, false).size()
+	gm.seamstress.woven.append({"id": "first_tax", "day": 6})
+	host2.get_tree().call_group("guild_tapestry", "rebuild")
+	var told: int = t2.find_children("placeholder_tapestry_panel", "", true, false).size()
+	dm.game_config["seamstress"] = {"enabled": false, "visit_days": [], "arrival_phases": ["dusk", "evening"]}
+	var t3 = load(T82_TAPESTRY).new()
+	host2.add_child(t3)
+	t2.rebuild()
+	var off: int = t3.get_child_count() + t2.get_child_count()
+	dm.game_config["seamstress"] = T82_ON.duplicate(true)
+	check(from_save == 2 and told == 3 and t2.is_in_group("guild_tapestry") and off == 0,
+		"built at _ready from the save (2), again when told through group guild_tapestry (3); her off: nothing hangs (%d, %d, %d)" % [from_save, told, off])
+	host2.queue_free()
+	await process_frame
+	gm.seamstress = R.from_save(null).state
+
+
+## A controller in the stand-in hall: the visitors' porch and route, her spot facing -x, no delay.
+func _t82_controller(world: Node3D, phase: String, extra: Dictionary) -> Node:
+	var c = load(T82_CONTROLLER).new()
+	c.world_parent = world
+	c.phase = phase
+	var o := {"porch": [0.0, 0.0, 2.0], "route_in": [[0.0, 0.0, 1.0]], "wait_spot": [1.5, 0.0, -90.0], "arrival_delay_seconds": 0.0, "walk_in_timeout_seconds": 6.0}
+	o.merge(extra, true)
+	c.data_override = o
+	world.add_child(c)
+	return c
+
+
+## AC 1, 2, 7, 10, 11 in a stand-in hall: when she comes and what holds her; her body, group and banner; no E while she
+## walks in; her spot; E (the visit, Esc before the gift, the gift, the short lines; she doesn't move or turn); the prompt
+## by name once they have met; sleep; a load during her evening (here: at her spot, no banner; coming: she walks in); a
+## body that doesn't load; her own body as a variant object; her off.
+func _check_t82_hall(R, gm, dm, nm) -> void:
+	var data: Dictionary = R.data_from(_read_json(T82_DATA), [])
+	var world := Node3D.new()
+	world.name = "T82Hall"
+	root.add_child(world)
+	_d1_set_scene(world)
+	var svc := SubViewportContainer.new()
+	svc.name = "SubViewportContainer"
+	world.add_child(svc)
+	var ui = load("res://scripts/game/ZonePromptUI.gd").new()
+	world.add_child(ui)
+	var player := CharacterBody3D.new()
+	player.name = "Player"
+	player.add_to_group("player")
+	world.add_child(player)
+	player.global_position = Vector3(3.0, 0.0, -3.0)
+	var tap = load(T82_TAPESTRY).new()
+	world.add_child(tap)
+	gm._reset_seamstress_state()
+	gm.game_over_active = false
+	gm.demo_ending = {}
+	gm.bard_visit = {}
+	gm.pending_disturbance = {}
+	gm.current_day = 2
+	gm.adventurers_hired_this_run = 1
+	gm.day_clock_minutes = 900.0
+	nm.clear_banners()
+	var c = _t82_controller(world, "day", {})
+	await process_frame
+	c.check()
+	var none_without: bool = c.npc == null
+	gm._advance_seamstress()
+	c.check()
+	var none_day: bool = c.npc == null
+	c.phase = "late_night"
+	c.check()
+	var none_night: bool = c.npc == null
+	c.phase = "dusk"
+	var gate := Node.new()
+	world.add_child(gate)
+	var held := {}
+	for g in ["morning_briefing", "disturbance_npc", "card_reveal"]:
+		gate.add_to_group(g)
+		_t56_pending_reveal(g == "card_reveal")
+		c.check()
+		held[g] = [c.npc == null, c.blocker()]
+		gate.remove_from_group(g)
+		_t56_pending_reveal(false)
+	svc.process_mode = Node.PROCESS_MODE_DISABLED
+	c.check()
+	held["frozen"] = [c.npc == null, c.blocker()]
+	svc.process_mode = Node.PROCESS_MODE_INHERIT
+	gm.game_over_active = true
+	c.check()
+	held["fall"] = [c.npc == null, ""]
+	gm.game_over_active = false
+	check(none_without and none_day and none_night and held.values().all(func(h): return h[0]) and held.disturbance_npc[1] == "a visitor"
+		and held.morning_briefing[1] == "morning_briefing" and held.card_reveal[1] == "a card reveal" and held.frozen[1] == "the world is frozen",
+		"no visit: nobody; with one, not in the day or at night, nor while the briefing, a disturbance's visitor, a card reveal, the frozen world or the fall holds the hall %s" % [held])
+	c.check()
+	var v = c.npc
+	var banners: Array = _t38_banners(nm)
+	var walk_quiet: bool = v != null and v.mode == "walking_in" and not ui.connected_zones.has(v.talk_zone) and not v.can_talk()
+	# her body is a variant object since 2026-12-08 (her own GLB): its id is the visitor's variant id, and the body
+	# loaded is that variant's own (not the visitors' fallback, whose id is "fallback")
+	var body_id: String = str(data.body.get("id", "")) if data.body is Dictionary else str(data.body)
+	check(v != null and v.is_in_group("seamstress") and not v.is_in_group("royal_messenger") and not v.is_in_group("bard") and not v.is_in_group("disturbance_npc")
+		and not v.is_in_group("patrons") and str(v.variant_id) == body_id and str(v.body_variant.get("id", "")) == body_id and v.model != null
+		and not v.approach and gm.seamstress.visit.get("state") == "here"
+		and banners.has([str(data.text.banner_arrival_stranger), true]) and walk_quiet,
+		"at dusk, nothing in the way, she walks in by the front door: her own body (%s), in group seamstress only, an event banner (they haven't met), no E while she walks in %s" % [body_id, banners])
+	if v == null:
+		world.queue_free()
+		await process_frame
+		return
+	# Stage D (2026-12-08): she stood a minute against the player, who stood in her way (the player is on the world's
+	# layer and walks through every NPC): she walks through the player too
+	check(v.get_collision_exceptions().has(player), "she walks through the player as the player walks through her (never stuck behind them)")
+	await _t57_until(func(): return not is_instance_valid(v) or v.mode == "waiting", 8.0)
+	await _t57_until(func(): return ui.connected_zones.has(v.talk_zone), 2.0)
+	var at_spot: bool = v.mode == "waiting" and Vector2(v.global_position.x - 1.5, v.global_position.z).length() < 0.4 and absf(wrapf(v.rotation.y - deg_to_rad(-90.0), -PI, PI)) < 0.05
+	check(at_spot and str(ui.connected_zones.get(v.talk_zone, "")) == "Press E - Talk to the seamstress",
+		"she walks to her spot and stands there facing the tapestry; her talk zone says 'Press E - Talk to the seamstress'")
+
+	var yaw0: float = v.rotation.y
+	var pos0: Vector3 = v.global_position
+	v.talk_requested.emit(v)
+	await process_frame
+	await process_frame
+	var t_first: String = c._box_title
+	var met_first: bool = gm.seamstress.visit.get("met") == true and int(gm.seamstress.visits) == 1
+	if c._box:
+		c._box.close()
+	for i in 3:
+		await process_frame
+	var kept_after_esc: bool = gm.seamstress.woven.is_empty() and gm.seamstress_gift() == "first_hire"
+	var known_prompt: bool = await _t57_until(func(): return str(ui.connected_zones.get(v.talk_zone, "")) == "Press E - Talk to Tamsin", 2.0)
+	check(t_first == "visit" and met_first and kept_after_esc and known_prompt,
+		"E: the evening's first opens visit and counts it; Esc before the gift: she keeps it; from then on the prompt has her name %s" % [[t_first, met_first, kept_after_esc, known_prompt]])
+	v.talk_requested.emit(v)
+	await process_frame
+	await process_frame
+	var t_gift: String = c._box_title
+	nm.clear_banners()
+	if c._bridge:
+		c._bridge.choose("given")
+	if c._box:
+		c._box.close()
+	for i in 3:
+		await process_frame
+	var gift_banner: bool = _t38_banners(nm).has([str(data.text.banner_gift) % str(data.milestones[0].title), true])
+	var on_wall: int = tap.find_children("placeholder_tapestry_panel", "", true, false).size()
+	check(t_gift == "gift_first_hire" and gm.seamstress.woven == [{"id": "first_hire", "day": 2}] and gift_banner and on_wall == 1,
+		"E again with the gift still in her hands: its own title; handed over, it is on the wall at once and an event banner names it %s" % [_t38_banners(nm)])
+	var n_short: int = load(RUNNER_SCRIPT).count_numbered(load(RUNNER_SCRIPT).load_dialogue(T82_DIALOGUE), "short_")
+	var shorts := []
+	for i in 4:
+		v.talk_requested.emit(v)
+		await process_frame
+		await process_frame
+		shorts.append(c._box_title)
+		if c._box:
+			c._box.close()
+		for j in 3:
+			await process_frame
+	var want_shorts := range(4).map(func(i): return "short_%d" % ((i % maxi(1, n_short)) + 1))
+	var still: bool = v.global_position.distance_to(pos0) < 0.01 and absf(wrapf(v.rotation.y - yaw0, -PI, PI)) < 0.01
+	check(n_short >= 2 and shorts == want_shorts and still and gm.seamstress.visits == 1,
+		"after the gift, the short lines in turn, never the same twice running; she doesn't move or turn; still one visit %s" % [shorts])
+
+	c._on_day_phase("late_night")
+	await process_frame
+	var gone: bool = c.npc == null and (not is_instance_valid(v) or v.is_queued_for_deletion())
+	c.queue_free()
+	await process_frame
+	nm.clear_banners()
+	gm.seamstress.visit = {"day": 2, "state": "here", "met": true, "given": true}
+	var c2 = _t82_controller(world, "evening", {})
+	await process_frame
+	var v2 = c2.npc
+	var placed: bool = v2 != null and v2.mode == "waiting" and Vector2(v2.global_position.x - 1.5, v2.global_position.z).length() < 0.05 and _t38_banners(nm).is_empty()
+	var placed_prompt: bool = v2 != null and await _t57_until(func(): return str(ui.connected_zones.get(v2.talk_zone, "")) == "Press E - Talk to Tamsin", 2.0)
+	c2.queue_free()
+	if v2 != null:
+		v2.queue_free()
+	await process_frame
+	gm.current_day = 4
+	gm.seamstress.visit = {"day": 4, "state": "coming", "met": false, "given": false}
+	var c3 = _t82_controller(world, "evening", {"body": "t82_no_such_body"})
+	await process_frame
+	var v3 = c3.npc
+	var walks_in: bool = v3 != null and v3.mode == "walking_in" and v3.model != null and _t38_banners(nm).has([str(data.text.banner_arrival_known), true])
+	check(gone and placed and placed_prompt and walks_in,
+		"sleep: she goes; a load on her evening after she came in: at her spot, no banner, the prompt by name; before she came in: she walks in, and the banner knows her; a body that doesn't load: the visitors' fallback %s" % [[gone, placed, placed_prompt, walks_in]])
+	# a wall between the door and her spot (a chair, a crowd), on a floor (the stand-in hall has none: she would fall under
+	# the wall): not there in to_spot_timeout, she is placed at her spot
+	var wall := StaticBody3D.new()
+	for box in [[Vector3(0.2, 3.0, 6.0), Vector3(0.75, 1.5, 0.0)], [Vector3(8.0, 1.0, 8.0), Vector3(0.0, -0.5, 0.0)]]:
+		var wall_shape := CollisionShape3D.new()
+		wall_shape.shape = BoxShape3D.new()
+		(wall_shape.shape as BoxShape3D).size = box[0]
+		wall_shape.position = box[1]
+		wall.add_child(wall_shape)
+	world.add_child(wall)
+	var stalled := false
+	if v3 != null:
+		v3.to_spot_timeout = 1.5
+		await _t57_until(func(): return not is_instance_valid(v3) or v3.mode == "to_wait", 6.0)
+		await create_timer(0.8).timeout
+		stalled =is_instance_valid(v3) and v3.mode == "to_wait" and v3.global_position.x < 0.75
+		await _t57_until(func(): return not is_instance_valid(v3) or v3.mode == "waiting", 4.0)
+	var unstuck: bool = v3 != null and is_instance_valid(v3) and v3.mode == "waiting" and Vector2(v3.global_position.x - 1.5, v3.global_position.z).length() < 0.05
+	check(stalled and unstuck, "a wall in her way: not at her spot within to_spot_timeout, she is placed there %s" % [[stalled, unstuck]])
+	wall.queue_free()
+	c3.queue_free()
+	if v3 != null:
+		v3.queue_free()
+	await process_frame
+	var healer := {}
+	for vv in load(T82_PATRON).townsfolk_pool():
+		if str(vv.get("id", "")) == "adventurer_healer":
+			healer = (vv as Dictionary).duplicate(true)
+	healer["id"] = "t82_own_body"
+	gm.seamstress.visit = {"day": 4, "state": "here", "met": true, "given": false}
+	var c4 = _t82_controller(world, "evening", {"body": healer})
+	await process_frame
+	var v4 = c4.npc
+	var own: bool = not healer.is_empty() and v4 != null and str(v4.variant_id) == "t82_own_body" and v4.model != null
+	c4.queue_free()
+	if v4 != null:
+		v4.queue_free()
+	await process_frame
+	dm.game_config["seamstress"] = {"enabled": false, "visit_days": [4], "arrival_phases": ["dusk", "evening"]}
+	gm.seamstress.visit = {"day": 4, "state": "coming", "met": false, "given": false}
+	var c5 = _t82_controller(world, "evening", {})
+	await process_frame
+	c5.check()
+	tap.rebuild()
+	var off_ok: bool = c5.npc == null and tap.get_child_count() == 0
+	dm.game_config["seamstress"] = T82_ON.duplicate(true)
+	check(own and off_ok, "her own body by data: a variant object in `body`, no code change; her off: nobody comes and nothing hangs %s" % [[own, off_ok]])
+	c5.queue_free()
+	world.queue_free()
+	await process_frame
+	_d1_set_scene(null)
+	gm.seamstress = R.from_save(null).state
+
+
+## AC 8: her face, 256 x 256 and imported, then her row in speakers.json.
+func _check_t82_face() -> void:
+	var tex = load(T82_PORTRAIT) if ResourceLoader.exists(T82_PORTRAIT) else null
+	var sp = _read_json("res://data/dialogue/speakers.json")
+	var rows = sp.get("speakers") if sp is Dictionary else null
+	var row = rows.get("seamstress") if rows is Dictionary else null
+	check(tex is Texture2D and (tex as Texture2D).get_width() == 256 and (tex as Texture2D).get_height() == 256 and FileAccess.file_exists(T82_PORTRAIT + ".import")
+		and row is Dictionary and row.get("name") == "Tamsin" and row.get("drawn") == true and row.get("portrait") == T82_PORTRAIT and str(row.get("colour", "")).begins_with("#"),
+		"her face: seamstress.png, 256 x 256, imported; speakers.json's seamstress is Tamsin, drawn, with a colour %s" % [row])
+
+
+## AC 12: the sources.
+func _check_t82_sources() -> void:
+	var paths := [T82_RULES, T82_CONTROLLER, T82_NPC, T82_TAPESTRY]
+	var raw := {}
+	var code := {}
+	for p in paths:
+		raw[p] = FileAccess.get_file_as_string(p)
+		code[p] = _code_lines(raw[p])
+	var project := FileAccess.get_file_as_string("res://project.godot")
+	var in_autoload := false
+	var autoloads := 0
+	for line in project.split("\n"):
+		if line.begins_with("["):
+			in_autoload = line.strip_edges() == "[autoload]"
+		elif in_autoload and line.contains("=\""):
+			autoloads += 1
+	var autoload_names := ["GameManager", "DataManager", "PlayerManager", "SaveSystem", "WorldManager", "NotificationManager", "GameBus", "AdventurerBus",
+		"LegacyBus", "EconomyBus", "GuildBus", "DialogueManager"]
+	var signal_re := RegEx.create_from_string("(?m)^\\s*signal\\s")
+	var rules: String = code[T82_RULES]
+	check(paths.all(func(p): return not str(code[p]).begins_with("class_name") and not str(code[p]).contains("\nclass_name") and signal_re.search(str(code[p])) == null and not str(code[p]).contains("/root/"))
+		and autoload_names.all(func(n): return not rules.contains(n)) and not rules.contains("randf") and not rules.contains("randi") and autoloads == T79_AUTOLOADS
+		and not project.contains("seamstress") and not project.contains("tapestry"),
+		"her four scripts: no class_name, no signal, no /root/ path; the rules name no autoload and roll no dice; no autoload added (%d)" % autoloads)
+	var buses := []
+	for bus in ["GameBus", "GuildBus", "AdventurerBus", "EconomyBus", "LegacyBus"]:
+		var n = root.get_node_or_null(bus)
+		var s = n.get_script() if n != null else null
+		if s is Script and FileAccess.get_file_as_string((s as Script).resource_path).to_lower().contains("seamstress"):
+			buses.append(bus)
+	var tscn := FileAccess.get_file_as_string(TAVERN_SCENE_PATH)
+	var mt := _code_lines(FileAccess.get_file_as_string(MAIN_TAVERN_SCRIPT_PATH))
+	var adv := _code_lines(_t82_body(FileAccess.get_file_as_string(GAME_MANAGER_SCRIPT_PATH), "func advance_day("))
+	var visitors := _code_lines(_t82_body(FileAccess.get_file_as_string(T82_PATRON), "func _visitor_bodies("))
+	var npc_src: String = raw[T82_NPC]
+	check(buses.is_empty() and not tscn.contains("seamstress") and not tscn.contains("tapestry") and mt.count("seamstress.gd") == 1 and mt.count("guild_tapestry.gd") == 1
+		and adv.find("_advance_bard(") >= 0 and adv.find("_advance_seamstress()") > adv.find("_advance_bard(") and adv.count("_advance_seamstress()") == 1
+		and visitors.contains("\"seamstress\"") and npc_src.contains("extends \"res://scripts/npcs/royal_messenger_npc.gd\""),
+		"no new signal on any bus; MainTavern.tscn untouched; main_tavern.gd adds her and the tapestry, once each; advance_day settles her after the Bard; new patrons keep off her body; her body extends the messenger's by path %s" % [buses])
+	var callers := []
+	for p in _t80_scripts("res://scripts"):
+		if p == T82_CONTROLLER or p == GAME_MANAGER_SCRIPT_PATH:
+			continue
+		var s := _code_lines(FileAccess.get_file_as_string(p))
+		for f in ["seamstress_arrived(", "seamstress_met(", "seamstress_give("]:
+			if s.contains(f):
+				callers.append("%s: %s" % [p, f])
+	check(callers.is_empty(), "only the hall's controller moves her evening along (arrived, met, give) %s" % [callers])

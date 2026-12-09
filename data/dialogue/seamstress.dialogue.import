@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=15
+type="Resource"
+uid="uid://6m4ka1ptfnvf"
+path="res://.godot/imported/seamstress.dialogue-4241fd61d063d0faa9c805ee11037a23.tres"
+
+[deps]
+
+source_file="res://data/dialogue/seamstress.dialogue"
+dest_files=["res://.godot/imported/seamstress.dialogue-4241fd61d063d0faa9c805ee11037a23.tres"]
+
+[params]
+
+defaults=true

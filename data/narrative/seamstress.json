@@ -1,0 +1,41 @@
+{
+	"_comment": "Story 28.4 (DRAFT): Tamsin, the village seamstress, and the guild's tapestry. scripts/game/seamstress_rules.gd DEFAULTS is this file's twin (failsafe Test 82 checks they agree): a missing file or key falls back to it with a warning. body: a townsfolk variant id (data/characters/townsfolk.json) or a whole variant object ({id, model_path, ...}, the visitors' pool_override), so her own body goes in by data. porch and route_in [x, y, z] are the King's messenger's; wait_spot [x, z, yaw_deg] is at the foot of the bard stage facing its curtain (T0 probe, 2026-12-08: on the navmesh from the door, nothing solid within 0.8 m, no E zone within 2 m). text: %s in banner_gift is the panel's title. tapestry: on the bard stage's curtain (tools/tavern/make_bard_stage.py: west wall, pleats' front at x -4.67), one row from origin [x, y, z] (the row's middle, at its top), turned yaw_deg (90: facing the room), panels panel_size [w, h] at pitch metres, at most max_panels; panel_scenes {id: res://...tscn} swaps that panel's placeholder for real art. milestones, in order: what makes the guild 'improve' (when: hired, jobs, taxes, staff or tier; earned at `at` or more), the panel's title, its cloth [r, g, b] and its mark (door, road, coin, apron, sign; anything else is plain cloth).",
+	"speaker": "seamstress",
+	"body": {
+		"id": "seamstress",
+		"display_name": "Tamsin",
+		"model_path": "res://assets/characters/custom/g28_seamstress_real.glb",
+		"look": "realistic",
+		"names": "feminine",
+		"walk_ground_speed": 1.06,
+		"head_top": 1.737
+	},
+	"dialogue": "res://data/dialogue/seamstress.dialogue",
+	"porch": [16.72, -0.33, 1.2],
+	"route_in": [[13.9, 0.0, 1.2]],
+	"wait_spot": [-1.6, -1.25, -90.0],
+	"walk_in_timeout_seconds": 12.0,
+	"arrival_delay_seconds": 10.0,
+	"text": {
+		"prompt_stranger": "Press E - Talk to the seamstress",
+		"prompt_known": "Press E - Talk to Tamsin",
+		"banner_arrival_stranger": "A woman from the village has come in. She's looking at your curtain.",
+		"banner_arrival_known": "Tamsin is in the hall.",
+		"banner_gift": "A new panel hangs on the guild's tapestry: %s."
+	},
+	"tapestry": {
+		"origin": [-4.64, 2.22, -1.2],
+		"yaw_deg": 90.0,
+		"panel_size": [0.5, 0.7],
+		"pitch": 0.54,
+		"max_panels": 5,
+		"panel_scenes": {}
+	},
+	"milestones": [
+		{"id": "first_hire", "when": "hired", "at": 1, "title": "The First Door", "cloth": [0.86, 0.80, 0.66], "mark": "door"},
+		{"id": "first_job", "when": "jobs", "at": 1, "title": "The Road Back", "cloth": [0.24, 0.33, 0.34], "mark": "road"},
+		{"id": "first_tax", "when": "taxes", "at": 1, "title": "The King's Coin", "cloth": [0.42, 0.33, 0.14], "mark": "coin"},
+		{"id": "first_staff", "when": "staff", "at": 1, "title": "The Apron", "cloth": [0.22, 0.27, 0.40], "mark": "apron"},
+		{"id": "known", "when": "tier", "at": 1, "title": "The Sign", "cloth": [0.80, 0.72, 0.52], "mark": "sign"}
+	]
+}

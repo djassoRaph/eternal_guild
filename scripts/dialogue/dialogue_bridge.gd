@@ -104,6 +104,21 @@ var disturbance_subject: String:
 	set(_v):
 		_read_only("disturbance_subject")
 
+## Story 28.4: the panel the seamstress has with her tonight (the oldest milestone earned and not yet on the guild's
+## tapestry, data/narrative/seamstress.json), or "" (the guild hasn't moved since her last one, or it was given tonight).
+var seamstress_gift: String:
+	get:
+		return GameManager.seamstress_gift()
+	set(_v):
+		_read_only("seamstress_gift")
+
+## Story 28.4: how many evenings she was talked to before tonight (0: they meet); the same all evening.
+var seamstress_visits: int:
+	get:
+		return GameManager.seamstress_visits_before()
+	set(_v):
+		_read_only("seamstress_visits")
+
 ## Story 14.4: this conversation's answer, set by choose(id) in the file; the caller that opened the box with this
 ## bridge (dialogue_runner's optional argument) reads it when the box closes. Per conversation, never saved.
 var choice: String:

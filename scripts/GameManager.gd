@@ -2619,6 +2619,143 @@ func _reset_bard_state() -> void:
 	bard_narrates_reveal = false
 	quest_hooks = []   # Story 9.4
 
+# === THE SEAMSTRESS (Story 28.4) ===
+# Tamsin, from the village, comes into the hall of an evening on the days in config "seamstress".visit_days (the demo's
+# 2, 4 and 6; off in the full game), never on the King's messenger's day or the Bard's (skipped, not moved), and hangs a
+# panel on the guild's tapestry (the bard stage's curtain) when the guild has grown. The state is here (seamstress:
+# {earned, woven, visits, visit}; saved); the rules are pure, in scripts/game/seamstress_rules.gd; her data (the
+# milestones, her lines' path, the tapestry) is data/narrative/seamstress.json. What she has earned is checked each
+# morning (after the Bard's, so his day is known) and when she walks in, and never taken back. The hall's side,
+# scripts/game/seamstress.gd, is the only caller of seamstress_arrived/met/give (her walk in, the first line, the
+# hand-over) and tells scripts/game/guild_tapestry.gd to rebuild (group guild_tapestry). No signal. Nothing else in the
+# game changes because of her: no gold, reputation, stat or count.
+const SeamstressRules := preload("res://scripts/game/seamstress_rules.gd")
+var seamstress: Dictionary = SeamstressRules.empty()   # {earned: [ids], woven: [{id, day}], visits, visit: {} | {day, state, met, given}}
+var _seamstress_warnings: int = 0      # a bad seamstress config is warned about once a run (New Game re-arms it)
+var _seamstress_data: Dictionary = {}  # seamstress.json, read once (its warnings pushed then)
+
+## The seamstress config of the run's profile ({enabled, visit_days, arrival_phases}); its warnings pushed once a run.
+func seamstress_config() -> Dictionary:
+	var warn: Array = []
+	var cfg := SeamstressRules.config_from(DataManager.get_config("seamstress"), warn)
+	if not warn.is_empty() and _seamstress_warnings == 0:
+		_seamstress_warnings += 1
+		for w in warn:
+			push_warning(w)
+	return cfg
+
+## data/narrative/seamstress.json over the rules' DEFAULTS (a missing file or key: the default, one warning), read once.
+func seamstress_data() -> Dictionary:
+	if _seamstress_data.is_empty():
+		var raw = null
+		if FileAccess.file_exists(SeamstressRules.DATA_PATH):
+			raw = JSON.parse_string(FileAccess.get_file_as_string(SeamstressRules.DATA_PATH))
+		var warn: Array = []
+		_seamstress_data = SeamstressRules.data_from(raw, warn)
+		for w in warn:
+			push_warning(w)
+	return _seamstress_data
+
+## The five numbers a milestone may count (seamstress_rules.gd WHENS). `staff` is the staff hired now: a run keeps a
+## record for every role, hired or not (the demo starts with none hired).
+func seamstress_facts() -> Dictionary:
+	return {"hired": adventurers_hired_this_run, "jobs": total_missions_completed, "taxes": taxes_paid_count,
+		"staff": staff.filter(func(r): return r is Dictionary and r.get("hired") == true).size(), "tier": get_reputation_tier_index()}
+
+## The morning's step (advance_day, after the Bard's): what's earned checked; yesterday's visit over; today's "coming"
+## on one of her days nobody else has. Nothing after the fall, nothing when she is off.
+func _advance_seamstress() -> void:
+	if game_over_active:
+		return
+	var cfg := seamstress_config()
+	if not cfg.enabled:
+		return
+	var taken := demo_ending_today() or bard_today()
+	var next := SeamstressRules.morning(seamstress, current_day, cfg, seamstress_data().milestones, seamstress_facts(), taken)
+	if next == seamstress:
+		return
+	seamstress = next
+	if not (next.visit as Dictionary).is_empty():
+		print("[GameManager] seamstress: she comes this evening (day %d; earned %s, woven %d)" % [current_day, next.earned, (next.woven as Array).size()])
+	elif (cfg.visit_days as Array).has(current_day) and taken:
+		print("[GameManager] seamstress: not today, the %s has the day (skipped, not moved)" % ("King's messenger" if demo_ending_today() else "Bard"))
+
+## Today's visit is waiting for her to walk in.
+func seamstress_due() -> bool:
+	var v: Dictionary = seamstress.get("visit", {})
+	return str(v.get("state", "")) == "coming" and int(v.get("day", -1)) == current_day and not game_over_active and seamstress_config().enabled
+
+## She is in the hall today.
+func seamstress_here() -> bool:
+	var v: Dictionary = seamstress.get("visit", {})
+	return str(v.get("state", "")) == "here" and int(v.get("day", -1)) == current_day
+
+## The hall: she walked in (coming -> here; what's earned checked again). False, with a warning, when she isn't due.
+func seamstress_arrived() -> bool:
+	if not seamstress_due():
+		push_warning("[GameManager] refuse: the seamstress isn't due in the hall (%s, day %d)" % [seamstress.get("visit"), current_day])
+		return false
+	seamstress = SeamstressRules.arrived(SeamstressRules.earned(seamstress, seamstress_data().milestones, seamstress_facts()), current_day)
+	print("[GameManager] seamstress: in the hall (day %d; she has '%s' with her)" % [current_day, SeamstressRules.gift(seamstress)])
+	return true
+
+## The hall: her first line of the evening is on screen (one visit more). True the first time an evening.
+func seamstress_met() -> bool:
+	var next := SeamstressRules.met(seamstress)
+	if next == seamstress or not seamstress_here():
+		return false
+	seamstress = next
+	return true
+
+## The panel she has with her tonight, or "" (the bridge's seamstress_gift).
+func seamstress_gift() -> String:
+	return SeamstressRules.gift(seamstress)
+
+## How many evenings she was talked to before tonight (the bridge's seamstress_visits).
+func seamstress_visits_before() -> int:
+	return SeamstressRules.visits_before(seamstress)
+
+## The hall: the panel `id` was handed over (the box closed with "given"). False when it isn't the one she holds, she
+## isn't in, or one was given tonight.
+func seamstress_give(id: String) -> bool:
+	if not seamstress_here():
+		return false
+	var next := SeamstressRules.give(seamstress, id, current_day)
+	if next == seamstress:
+		return false
+	seamstress = next
+	print("[GameManager] seamstress: '%s' hangs on the tapestry (day %d)" % [id, current_day])
+	return true
+
+## F12: she comes this evening, whatever the day. False (a warning) when she is off for the run's profile.
+func debug_seamstress_now() -> bool:
+	if not seamstress_config().enabled:
+		push_warning("[GameManager] refuse: the seamstress is off for this run's profile (%s)" % DataManager.get_profile())
+		return false
+	seamstress = SeamstressRules.earned(seamstress, seamstress_data().milestones, seamstress_facts())
+	seamstress.visit = {"day": current_day, "state": "coming", "met": false, "given": false}
+	print("[GameManager] seamstress: debug, she comes this evening (day %d)" % current_day)
+	return true
+
+func _seamstress_save_data() -> Dictionary:
+	return {"seamstress": SeamstressRules.for_save(seamstress)}
+
+## The saved state, read defensively (junk dropped with a warning; an older save: empty). A visit of another day isn't
+## kept (current_day is loaded first).
+func _load_seamstress_data(data: Dictionary) -> void:
+	var r := SeamstressRules.from_save(data.get("seamstress"))
+	if str(r.warning) != "":
+		push_warning(r.warning)
+	seamstress = r.state
+	var v: Dictionary = seamstress.visit
+	if not v.is_empty() and int(v.get("day", -1)) != current_day:
+		push_warning("[GameManager] load: the seamstress's visit is day %d's, not today's (%d); none" % [int(v.day), current_day])
+		seamstress.visit = {}
+
+func _reset_seamstress_state() -> void:
+	seamstress = SeamstressRules.empty()
+	_seamstress_warnings = 0
+
 # === THE DAY CLOCK (Story 3.7; decision log K-14…K-19) ===
 # The time of day is GameManager's (day_clock_minutes: minutes since midnight of the day's start, 6:00 = 360, 2:00 the
 # next morning = 1560; saved, CL-9). The persistent DayClock node (scripts/game/day_clock.gd, this node's child) ticks it
@@ -3423,6 +3560,7 @@ func advance_day():
 	_advance_demo_ending()    # Story 10.7: a due ending's morning: the King's messenger comes today (before the roll below)
 	_advance_disturbances()   # Story 14.4: yesterday's event settled, today's rolled
 	_advance_bard()           # Epic 9: yesterday's visit settled, today's rolled (none on a visitor's day: K-20)
+	_advance_seamstress()     # Story 28.4: what she has earned; her evening on her days (none on the messenger's or the Bard's)
 	
 	# Show daily status if beer shortage is active
 	if beer_shortage_days > 0:
@@ -3738,6 +3876,7 @@ func get_save_data() -> Dictionary:
 	data.merge(_disturbance_save_data())   # today's tavern disturbance and the cooldown (Story 14.4)
 	data.merge(_demo_ending_save_data())   # the demo's ending (Story 10.7; "ended" saved as "waiting")
 	data.merge(_bard_save_data())   # the Bard's visit (Epic 9)
+	data.merge(_seamstress_save_data())   # Story 28.4: her panels and her evening
 	data.merge(_mail_save_data())   # the guild's unread mail (2026-11-30)
 	data.merge(_hall_save_data())   # this evening's pints (Story 28.1; the seats and tints are on the roster's records)
 	data.merge(_minds_save_data())   # Story 28.2: what happened, the spent quirks, the empty seats (the minds are on the records)
@@ -3816,6 +3955,7 @@ func load_save_data(data: Dictionary):
 	_load_disturbance_data(data)   # Story 14.4 (an older save: none)
 	_load_demo_ending_data(data)   # Story 10.7 (an older save: none, then re-evaluated silently)
 	_load_bard_data(data)   # Epic 9 (an older save: no visit)
+	_load_seamstress_data(data)   # Story 28.4 (an older save: nothing earned, nothing woven)
 	_load_mail_data(data)   # 2026-11-30 (an older save: no mail)
 	_load_hall_data(data)   # Story 28.1 (an older save: no evening; records without a seat get one in the hall)
 	_load_minds_data(data)   # Story 28.2 (after the roster and the day; an older save: the records healed, the day chosen)
@@ -4251,6 +4391,7 @@ func reset_game_state():
 	_reset_disturbance_state()   # Story 14.4
 	_reset_demo_ending_state()   # Story 10.7
 	_reset_bard_state()   # Epic 9
+	_reset_seamstress_state()   # Story 28.4
 	_reset_mail_state()   # 2026-11-30: no mail
 	_reset_hall_state()   # Story 28.1
 	_reset_minds_state()   # Story 28.2: nothing happened yet

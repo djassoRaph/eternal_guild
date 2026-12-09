@@ -1,0 +1,137 @@
+# Story 28.4: Tamsin, the village seamstress, in the hall. Raphael read the lines and kept them (2026-12-09). The hall opens ~ visit on
+# the evening's first E (scripts/game/seamstress.gd), the gift's own title while she still holds it (Esc before the
+# hand-over), and one of ~ short_N in turn on every E after. bridge.seamstress_visits is how many evenings she has been
+# talked to before this one (0: they meet); bridge.seamstress_gift is the panel she has with her ("" when the guild hasn't
+# moved since her last one). do bridge.choose("given") just before a gift's last line is the hand-over: when the box
+# closes the panel hangs on the bard stage's curtain. A new milestone in seamstress.json needs its gift_<id> here and a
+# line in ~ visit's list (without one it opens gift_any).
+# The rule for every line (Raphael, 2026-12-04, warmer on his "Yes" 2026-12-08): she teases and lingers and the player
+# may answer in kind, but what is between them stays under the surface. Nobody names it and nothing happens. She talks
+# about the hall. No line says what the guild master is (no sir, no he or she); she says "keeper", as the Bard does.
+# Game state only through `bridge` (scripts/dialogue/dialogue_bridge.gd).
+
+~ visit
+if bridge.seamstress_visits == 0
+	Seamstress: So this is the inside. I've walked past that door for years and never once found a reason.
+	Seamstress: I'm Tamsin. I sew, down in the village. Curtains, mostly. Hems, when somebody's grown.
+	Seamstress: That curtain behind your stage is bare, keeper. A hall should say what happened in it.
+	- It's a new guild. Give it time.
+		Seamstress: Time I have. It's the excuses to come back up the hill I'm short of.
+	- Then you'll have to come back and see.
+		Seamstress: Will I. Well. Somebody has to keep an eye on that curtain.
+	- (Say nothing.)
+		Seamstress: You listen. That's rarer than you'd think, in a tavern. I'll remember it.
+elif bridge.day_phase == "dusk"
+	Seamstress: Still light out. I told myself I'd wait till dark. I didn't get very far with that.
+else
+	Seamstress: Evening, keeper. Your fire's better than mine. So's the company, but don't let it go to your head.
+if bridge.seamstress_gift == ""
+	=> no_gift
+elif bridge.seamstress_gift == "first_hire"
+	=> gift_first_hire
+elif bridge.seamstress_gift == "first_job"
+	=> gift_first_job
+elif bridge.seamstress_gift == "first_tax"
+	=> gift_first_tax
+elif bridge.seamstress_gift == "first_staff"
+	=> gift_first_staff
+elif bridge.seamstress_gift == "known"
+	=> gift_known
+=> gift_any
+
+~ gift_first_hire
+Seamstress: I heard you took someone on. The whole village heard. I made them tell me twice.
+Seamstress: So I made the first one. A door, and somebody coming through it.
+- You made this for the guild?
+	Seamstress: For the curtain. The curtain happens to be yours. I didn't plan that part. Much.
+- Your work is beautiful.
+	Seamstress: Careful, keeper. Say that twice and I'll start believing you.
+- (Say nothing.)
+	Seamstress: Hang it where you'll pass it. That's all I ask of anything I make.
+do bridge.choose("given")
+Seamstress: There. Now the curtain has a beginning.
+=> END
+
+~ gift_first_job
+Seamstress: One of yours went out and came back. People were counting. So was I.
+Seamstress: This one's a road. It goes both ways. I was careful about that.
+- Not all of them will come back.
+	Seamstress: No. I've sewn for those too. This one's for the ones who do.
+- You were counting?
+	Seamstress: I count stitches. It's a habit. It's spread to your door, apparently.
+- (Say nothing.)
+	Seamstress: Mm. Look at it when one of them leaves. Then look at the door.
+do bridge.choose("given")
+Seamstress: It's starting to look like somewhere a person would stay.
+=> END
+
+~ gift_first_tax
+Seamstress: The tax rider left with a full purse and nothing to say. That doesn't happen here.
+Seamstress: So: a coin. I made it smaller than the King's seal. It seemed right.
+- It took every coin I had.
+	Seamstress: I know what it takes. I've seen the ones who couldn't. Their signs come down.
+- You worry about this place.
+	Seamstress: Somebody ought to. You're too busy keeping it standing to do it yourself.
+- (Say nothing.)
+	Seamstress: Still here, then. Good. I'd have missed the walk up the hill.
+do bridge.choose("given")
+Seamstress: It suits the curtain. Don't tell the rider.
+=> END
+
+~ gift_first_staff
+Seamstress: Somebody else behind your bar tonight. I had to look twice.
+Seamstress: An apron, on a hook. It means you can sit down now. Not that you will.
+- I don't sit much.
+	Seamstress: I noticed. I notice most things in this hall. Don't read anything into it.
+- Only if you sit with me.
+	Seamstress: Now there's an offer. Ask me again when the fire's low.
+- (Say nothing.)
+	Seamstress: No. I thought not. Stubborn, the pair of us.
+do bridge.choose("given")
+Seamstress: Hang it low. Aprons go low.
+=> END
+
+~ gift_known
+Seamstress: They say the guild's name in the market now, without explaining it first.
+Seamstress: So this one's the sign over your door. It has more gold thread than it should.
+- More than it should?
+	Seamstress: It was put by for something else. This is better. Don't ask me what.
+- What do they say about us?
+	Seamstress: That the lights are on late. That it's worth the hill. I could have told them that.
+- (Say nothing.)
+	Seamstress: You never ask what a thing cost me. I can't decide if I mind.
+do bridge.choose("given")
+Seamstress: There. You can see it from the door. I made sure of that.
+=> END
+
+~ gift_any
+Seamstress: I made you another. Look at it when I've gone, not while I'm watching.
+do bridge.choose("given")
+Seamstress: It goes at the end of the row, next to the last one. As if it had been waiting.
+=> END
+
+~ no_gift
+Seamstress: I came with empty hands. I like to see a thing before I sew it.
+- It's been a hard few days.
+	Seamstress: Then I'll stand here with the curtain as it is a while. It isn't going anywhere. Neither am I.
+- You came anyway.
+	Seamstress: I did, didn't I. Don't make a fuss about it.
+- (Say nothing.)
+	Seamstress: Next time, maybe. There's always a next time, up here.
+=> END
+
+~ short_1
+Seamstress: Go on. You've a hall to run. I'm only looking at my own stitching.
+=> END
+
+~ short_2
+Seamstress: That corner's crooked. Mine, not yours. I'll put it right next time. It gives me a reason.
+=> END
+
+~ short_3
+Seamstress: I'll see myself out when the fire's low. Not before.
+=> END
+
+~ short_4
+Seamstress: My work's on the curtain, keeper. You keep looking over here.
+=> END
