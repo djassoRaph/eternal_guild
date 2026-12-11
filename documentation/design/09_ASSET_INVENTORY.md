@@ -490,7 +490,7 @@ started); Story 10.1's story panels, `placeholder` since 2026-11-07 (`assets/ui/
 `the_inheritance_stranger` (the opening's three pages; `in game` since 2026-11-29 as AI-generated inked art,
 `assets/ui/panels/panel_the_inheritance_<tavern|pillar|stranger>.png`, 1920x1080, Gemini Nano Banana 2.1 through the n8n
 v2 pipeline, jobs `panel_the_inheritance_<page>`, picked by Raphael; their placeholders stay as the rollback), `the_kings_request` (the King's panel), `the_first_death`
-(shipped off); the New Game intro's six slides (the Priors, the Forgetting, you, the letter, the road, the map):
+(shipped off); since Story 5.1 (2026-12-09) the tutorial's three stops, `tutorial_bar` (a bar counter with tankards), `tutorial_fireplace` (the hearth, two empty stools) and `tutorial_entrance` (the front door open on daylight): Pillow placeholders (`python tools/ui/make_placeholder_panels.py tutorial_bar tutorial_fireplace tutorial_entrance`), swapped the same way; the New Game intro's six slides (the Priors, the Forgetting, you, the letter, the road, the map):
 `in game` since 2026-11-28 as AI-generated inked art (`assets/ui/panels/intro_<id>.png`, 1920x1080, Gemini Nano Banana
 2.1 through the n8n v2 pipeline, jobs `intro_<id>`; source and disclosure in that folder's LICENSE-SOURCE.md); the
 2026-11-07 placeholders (`placeholder_intro_<id>.png`, `tools/ui/make_placeholder_intro.py`) stay as the rollback; its words
@@ -558,6 +558,21 @@ Don't remake these unless the game starts using them. If a wave needs one (for e
 
 ---
 
+## 8.1 Audio placeholders (Stories 24.1-24.3, 2026-12-09)
+
+19 sounds in `assets/audio/placeholder/` (`placeholder_*.wav`, PCM16 mono 22050 Hz, loops with a `smpl` chunk), all **made in
+code** by `tools/audio/gen_placeholder_audio.py` (seeded: the same files every run) and **project-owned** (`LICENSE-SOURCE.md`
+there). Each is a key in `data/sound_manifest.json` with `placeholder: true` and its recipe as the source: five ambience layers
+(room tone, fire, murmur, rain/wind, the pillar's hum), seven music beds (morning, day, evening, late night, reveal, menu,
+exterior) and seven reveal cues (open, success, failed, wounded, the death's sting, the held death tone, the new day). A real
+recording or score replaces one by its manifest path; no code changes (Story 25.24). Raphael's music reference: Caves of Qud.
+
+**The Bard's first real song (2026-12-09):** `assets/audio/music/bard_tavern_last_song.ogg`, "The Tavern's Last Song",
+**AI-generated with Suno** from a prompt written here, downloaded as MP3 by Raphael, cut into a loop (the whole song, a
+3 s rest, `loop=true`). Played through `data/narrative/bard.json` `music_path` (not the manifest: the Bard's own key).
+**Licence: non-commercial until Raphael confirms the plan it was made on** (`LICENSE-SOURCE.md` there). Remake or
+replace it before a public demo or the Kickstarter; declare the AI audio in Steam's content survey.
+
 ## 9. Sources unknown (ART-6)
 
 *Added 2026-09-24 (Story 25.1).* Every third-party pack folder now has a `LICENSE-SOURCE.md`. KayKit
@@ -573,6 +588,6 @@ AI-content disclosure).
 | `stonefireplace.jpg` | `environment/furniture` | no | |
 | `barbarian.jpg`, `drow-girl.jpg`, `fighter-girl.jpg`, `healer.jpg`, `mage portrait.jpg`, `rogue.jpg`, `unnamed.jpg`, `fighter.png`, `healer.png`, `mage.png`, `rogue.png` | `portraits` | the PNGs, via `portrait_socket.gd` | JPGs carry Picasa metadata |
 | `fighter.png`, `knight.png`, `mage.png`, `rogue.png` | `characters/portraits` | no | |
-| `coins.mp3`, `cointinkle.wav` | `audio/sfx` | yes (`sfx_manager.gd`) | |
+| `coins.mp3`, `cointinkle.wav` | `audio/sfx` | yes (`sfx_manager.gd`, through `data/sound_manifest.json` since Story 24.3) | still unknown (2026-12-09): the manifest says source unknown, placeholder |
 | `tavernbackgroundimage.png` | `ui` | no (MainMenu used it until 2026-11-30) | replaced by `main_menu_background.png` (N11, §6) |
 | `fire/log.png` | `ui` | yes (fire minigame) | |
