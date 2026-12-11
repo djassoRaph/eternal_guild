@@ -197,7 +197,8 @@ const DEN_FA_ONE_SHOTS := ["Point", "StandUp", "SitDown"]
 const DEN_FA_STATES := ["Sit", "SitDown", "StandUp", "Idle", "Walk", "Point"]
 const KNIGHT_TOP := 2.315          # KayKit Knight head top, the tallest of the chibi cast
 const FIRE_ANCHOR := Vector3(-2.970, 0.100, -9.300)   # the Hearth's interact_point, world (MainTavern)
-const CAT_WORLD := Vector3(-2.277, 0.160, -6.935)   # 2026-11-29: slid 0.66 m along the hearth front (was (-2.937, -6.895)) so Den Fa's walk clears her basket
+const CAT_WORLD := Vector3(-2.277, 0.160, -6.935)   # 2026-11-29: slid 0.66 m along the hearth front (was (-2.937, -6.895)) so Den Fa's walk clears her basket. Her place by the hearth until 2026-12-11 (now on the round bar's counter): the E tests keep it as the crowded case (fire, Den Fa and her a step apart)
+const CAT_COUNTER_TOP := 1.12   # the round bar's top over its origin (b2_round_bar.gltf bar_ring), where she sleeps since 2026-12-11
 const BAR_SPOT := Vector3(3.95, 0.10, -7.55)            # between Stool03 and Stool04
 const STAFF_DATA_PATH := "res://data/characters/staff.json"          # Story 25.13
 const BARTENDER_PATH := "res://assets/characters/custom/g12_bartender_real.glb"       # Story 25.31: the realistic body (route RL)
@@ -2957,9 +2958,9 @@ static func _villager_spot_problem(hf: Dictionary, p: Vector2, buildings: Array,
 
 # --- Test 17: The Cat (Story 25.15) ---
 # One cat on her own small rig with three looping clips and a one-shot Pet; pettable (decision F0:
-# a small script and a PetZone, still no autoload, no name, no story entry); asleep in a basket by
-# the hearth, where tending the fire puts you beside her, without her zone overlapping another E
-# zone; in town, a baked stroll that stays on clear ground and away from the villagers' paths.
+# a small script and a PetZone, still no autoload, no name, no story entry); asleep on the round bar's
+# counter (2026-12-11, Raphael: by the hearth the chairs hid her; her basket stays there), without her
+# zone overlapping another E zone; in town, a baked stroll that stays on clear ground and away from the villagers' paths.
 func test_the_cat() -> void:
 	print("[Test 17] The Cat")
 	for p in [CAT_PATH, CAT_BASKET_PATH, CAT_SCENE_PATH, CAT_SCRIPT_PATH]:
@@ -3010,14 +3011,19 @@ func test_the_cat() -> void:
 	check(cats.size() == 1, "one cat in the tavern (%d)" % cats.size())
 	if cats.size() == 1:
 		var o: Vector3 = (tav[cats[0]].world as Transform3D).origin
-		var d := Vector2(o.x, o.z).distance_to(Vector2(HEARTH_INTERACT.x, HEARTH_INTERACT.z))
-		check(d <= 2.5, "she sleeps by the hearth, %.2f m from where the fire is tended" % d)
+		# 2026-12-11 (Raphael: "move the cat onto the counter instead of behind the chair"): she sleeps on the round bar's
+		# counter, on its front to the camera; her basket stays by the hearth.
+		var bars := tav.keys().filter(func(k): return str(k).ends_with("/Architecture/RoundBar"))
+		var bar_o: Vector3 = (tav[bars[0]].world as Transform3D).origin if bars.size() == 1 else Vector3.INF
+		var ring := Vector2(o.x - bar_o.x, o.z - bar_o.z).length()
+		check(bars.size() == 1 and ring >= 2.5 and ring <= 2.95 and absf(o.y - (bar_o.y + CAT_COUNTER_TOP)) < 0.03,
+			"she sleeps on the round bar's counter: %.2f m from its centre (its top's ring 2.5 to 2.95), %.2f m over its foot" % [ring, o.y - bar_o.y])
 		var baskets := []
 		for k in tav:
 			var bo: Vector3 = (tav[k].world as Transform3D).origin
-			if tav[k].instance == CAT_BASKET_PATH and Vector2(bo.x, bo.z).distance_to(Vector2(o.x, o.z)) < 0.35:
+			if tav[k].instance == CAT_BASKET_PATH and Vector2(bo.x, bo.z).distance_to(Vector2(HEARTH_INTERACT.x, HEARTH_INTERACT.z)) <= 2.5:
 				baskets.append(k)
-		check(baskets.size() == 1, "in her basket (B20)")
+		check(baskets.size() == 1, "her basket (B20) stays by the hearth")
 		var overrides := tav.keys().filter(func(k): return str(k) == str(cats[0]) + "/AnimationPlayer")
 		check(overrides.is_empty() or str(tav[overrides[0]].props.get("autoplay", "Sleep")) == "Sleep",
 			"the tavern doesn't override her Sleep")

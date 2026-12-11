@@ -2,7 +2,7 @@
 #
 # The one thing she does for you: stand beside her, press E, and she lets you pet her. Usually she
 # pushes her head into your hand and purrs, sits a moment, then goes back to what she was doing (asleep
-# in her basket, or her stroll through town). Sometimes she only says "mrrp." and carries on.
+# on the round bar's counter, or her stroll through town). Sometimes she only says "mrrp." and carries on.
 # No autoload, no name, no story entry (FR-112, AR D11, decision F0): she is a static scene element
 # with this small script. In town a parent CatStroll's AnimationPlayer walks her; petting pauses it.
 #

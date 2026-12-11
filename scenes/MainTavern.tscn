@@ -1447,7 +1447,7 @@ zone_path = NodePath("../../Interactive/BarArea")
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.26, 0.134378, -7.06)
 
 [node name="TheCat" parent="SubViewportContainer/SubViewport/TavernNavigation/Furniture" instance=ExtResource("s2515_cat")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.29, 0.194378, -6.94)
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 9.67127, 1.25438, -6.27515)
 
 [node name="DenFa" parent="SubViewportContainer/SubViewport/TavernNavigation/Furniture" instance=ExtResource("s2510_den")]
 transform = Transform3D(-0.422618, 0, 0.906308, 0, 1, 0, -0.906308, 0, -0.422618, -3.72531, 0.13438, -7.21017)
