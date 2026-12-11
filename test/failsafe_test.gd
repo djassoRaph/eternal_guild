@@ -32742,6 +32742,43 @@ func test_music_and_phases() -> void:
 	var none_on: Array = d.state()["music"]["players"].filter(func(p): return p["playing"])
 	check(none_on.is_empty() and d.state()["music"]["key"] == "" and d.state()["layers"]["amb_room_tone"]["playing"],
 		"fallen (a game over in the hall): the music fades to silence and stops; the hall's sound stays")
+	# 2026-12-11 (Raphael: "On pause music must stop"): the Esc menu holds the music where it is; the ambience goes on.
+	d.feed({"context": "tavern", "phase": "day"})
+	d.tick(4.0)
+	var menu := CanvasLayer.new()
+	menu.add_to_group("pause_menu")
+	menu.visible = false
+	root.add_child(menu)
+	var shut_closed: bool = d.menu_open()
+	menu.visible = true
+	var shut_open: bool = d.menu_open()
+	d.hold_music(true)
+	var h_on: Array = d.state()["music"]["players"].filter(func(p): return p["playing"])
+	var h_held: bool = d.state()["music"]["held"]
+	var h_paused: bool = h_on.all(func(p): return p["paused"])   # a stopped player has nothing to pause (Godot keeps it false)
+	var h_ok: bool = h_on.size() == 1 and h_held and h_paused
+	d.feed({"phase": "evening"})   # the clock is frozen under the menu; if a track changes anyway it waits
+	d.tick(4.0)
+	var h_still: bool = d.state()["music"]["players"].filter(func(p): return p["key"] == "music_day" and p["playing"])[0]["volume_db"] == -10.0
+	var h_new: Array = d.state()["music"]["players"].filter(func(p): return p["key"] == "music_evening" and p["playing"])
+	var h_amb: bool = d.state()["layers"]["amb_room_tone"]["playing"]
+	check(not shut_closed and shut_open and h_ok and h_still and h_new.size() == 1 and h_new[0]["paused"] and h_amb
+		and d.log_lines.has("[Audio] music held (pause menu)"),
+		"the Esc menu up: every playing music player paused where it is, its level frozen, a track asked meanwhile starts paused; the hall's sound goes on %s"
+		% [[not shut_closed, shut_open, h_ok, h_still, h_new.size(), h_amb]])
+	d.hold_music(false)
+	d.tick(4.0)
+	var r_st: Dictionary = d.state()["music"]
+	var r_on: Array = r_st["players"].filter(func(p): return p["playing"])
+	check(not r_st["held"] and r_st["players"].all(func(p): return not p["paused"]) and r_on.size() == 1 and r_on[0]["key"] == "music_evening"
+		and d.log_lines.has("[Audio] music resumed"),
+		"the menu closed: the music resumes from where it was, then follows the clock (evening)")
+	root.remove_child(menu)
+	menu.free()
+	var pm_src := _code_lines(FileAccess.get_file_as_string("res://scripts/menus/pause_menu.gd"))
+	var ad_src := _code_lines(FileAccess.get_file_as_string(AU_DIRECTOR))
+	check(pm_src.contains("add_to_group(\"pause_menu\")") and ad_src.contains("hold_music(menu)"),
+		"the pause menu joins the group 'pause_menu'; the director's frame checks it and holds the music")
 	root.remove_child(d)
 	d.free()
 	# The source: the clock's getter, never TavernLighting; never a bus volume.

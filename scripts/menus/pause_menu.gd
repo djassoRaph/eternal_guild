@@ -34,6 +34,7 @@ func _ready():
 	# Start hidden
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	add_to_group("pause_menu")   # 2026-12-11: the AudioDirector holds the music while a member is visible
 	if get_node_or_null("VBoxContainer") == null:
 		_build_buttons()
 	main_menu_button = get_node_or_null("VBoxContainer/MainMenuButton")
