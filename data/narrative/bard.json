@@ -16,7 +16,7 @@
 			"scale": 1.0
 		},
 		"indicator": "♪",
-		"music_path": "",
+		"music_path": "res://assets/audio/music/bard_tavern_last_song.ogg",
 		"music_volume_db": -10.0
 	},
 	"text": {

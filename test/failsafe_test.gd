@@ -20537,11 +20537,16 @@ func _check_t40_hall(gm, dm, nm) -> void:
 	for i in 5:
 		await physics_frame
 	var at_spot: bool = v.mode == "performing" and Vector2(v.global_position.x - 3.0, v.global_position.z).length() < 0.4 and absf(wrapf(v.rotation.y - deg_to_rad(90.0), -PI, PI)) < 0.05
-	var music_ok: bool = v.music != null and v.music.playing and v.music.stream is AudioStreamWAV and v.music.bus in ["Music", "Master"]
+	var music_ok: bool = v.music != null and v.music.playing and v.music.stream is AudioStream and v.music.bus in ["Music", "Master"]
 	var sign_ok: bool = v.indicator != null and v.indicator.visible and v.indicator.text == "♪" and v.indicator.no_depth_test and v.indicator.render_priority >= 1
 	var clip_ok: bool = v._anim != null and v._anim.current_animation == "Interact"
 	check(at_spot and v.lute_pose == "play" and music_ok and sign_ok and clip_ok,
 		"at his spot he plays: facing its yaw, the perform clip, the lute in his hands, the sign over his head (drawn over the ink pass), his music on the Music bus")
+	# bard.json's music_path (a real song since 2026-12-09): it loads, and an Ogg one loops (its import's loop=true)
+	var song_path := str(c.data.bard.get("music_path", ""))
+	var song = load(song_path) if song_path != "" and ResourceLoader.exists(song_path) else null
+	check(song_path == "" or (song is AudioStream and (not (song is AudioStreamOggVorbis) or song.loop) and v.music.stream == song),
+		"bard.json's music_path (%s) loads, loops and is what he plays" % song_path)
 	# listen: two songs, never the same twice in a row; nothing changes
 	var titles := []
 	for i in 2:
