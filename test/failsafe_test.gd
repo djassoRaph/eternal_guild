@@ -11609,6 +11609,30 @@ func _check_t29_panel(gm) -> void:
 	gm.daily_recruits = []
 	popup.build_hire_content(box)
 	check(box.find_child("NoApplicants", true, false) is Label and box.find_children("Applicant_*", "", true, false).is_empty(), "no applicants: the empty line")
+	# 2026-12-11 (Raphael: "the display is too small to see through the entire roster"): the guild list takes the desk's
+	# free height, two cards a row; with no applicants a full guild of 8 shows whole at the desk's size.
+	var t29_roster: Array = gm.adventurers
+	var t29_eight: Array = []
+	for k in 8:
+		t29_eight.append({"id": 7190 + k, "name": "Rook%d" % k, "class": "Fighter", "strength": 5, "dexterity": 5,
+			"intelligence": 5, "endurance": 5, "status": AdventurerStatus.Status.READY})
+	gm.adventurers = t29_eight
+	var t29_desk := VBoxContainer.new()
+	t29_desk.add_theme_constant_override("separation", 10)
+	root.add_child(t29_desk)
+	t29_desk.size = Vector2(popup.PANEL_SIZE) - Vector2(20, 20)   # the panel less its stylebox's margins
+	popup.build_hire_content(t29_desk)
+	await process_frame
+	var t29_gscroll = t29_desk.find_child("GuildScroll", true, false)
+	var t29_grid = t29_desk.find_child("Guild", true, false)
+	var t29_need: float = t29_grid.get_combined_minimum_size().y if t29_grid is Control else 0.0
+	check(t29_grid is GridContainer and t29_grid.columns == 2 and t29_grid.get_child_count() == 8
+		and (t29_gscroll.size_flags_vertical & Control.SIZE_EXPAND) != 0 and t29_gscroll.size.y >= t29_need and t29_gscroll.size.y > 140.0,
+		"no applicants: the guild list fills the desk (%.0f px) and a guild of 8 fits whole, two a row (%.0f px)" % [t29_gscroll.size.y if t29_gscroll else -1.0, t29_need])
+	root.remove_child(t29_desk)
+	t29_desk.free()
+	gm.adventurers = t29_roster
+	popup.build_hire_content(box)
 	# Review P13: the pick is highlighted, and a new pick moves the highlight. Review P6: the confirm bar's row is there
 	# with or without a pick, at one height, so the desk never grows when the bar appears.
 	gm.gold = 100

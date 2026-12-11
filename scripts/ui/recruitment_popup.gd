@@ -16,6 +16,8 @@ const CARD_WIDTH := 170.0                   # the height follows tarot_card.json
 const BELOW_CARD := 209.0                   # a column's lines and button under its card
 const CONFIRM_ROW_HEIGHT := 52.0            # the confirm bar's row is kept even when empty, so the desk never grows (review P6)
 const COLUMN_WIDTH := 190
+const GUILD_MIN_HEIGHT := 140.0             # the guild list's least height; it takes the desk's free height (2026-12-11)
+const GUILD_COLUMNS := 2                    # two roster cards a row, so a full guild fits when no one applies
 const GOLD := Color(0.95, 0.82, 0.45)
 const TRAIT_COLOR := Color(0.85, 0.75, 1.0)
 const COLUMN_BG := Color(0.12, 0.10, 0.09, 0.95)
@@ -118,12 +120,16 @@ func build_hire_content(container: Control) -> void:
 	container.add_child(_label("GuildHeader", "Your guild (%d/%d)" % [roster.size(), GameManager.get_max_adventurers()], 16, Color.ORANGE))
 	var guild_scroll := ScrollContainer.new()
 	guild_scroll.name = "GuildScroll"
-	guild_scroll.custom_minimum_size = Vector2(PANEL_SIZE.x - 40, 140)
+	guild_scroll.custom_minimum_size = Vector2(PANEL_SIZE.x - 40, GUILD_MIN_HEIGHT)
+	guild_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL   # 2026-12-11 (Raphael): all the desk's free height
+	guild_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	container.add_child(guild_scroll)
-	var guild := VBoxContainer.new()
+	var guild := GridContainer.new()
 	guild.name = "Guild"
+	guild.columns = GUILD_COLUMNS
 	guild.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	guild.add_theme_constant_override("separation", 8)
+	guild.add_theme_constant_override("h_separation", 10)
+	guild.add_theme_constant_override("v_separation", 8)
 	guild_scroll.add_child(guild)
 	if roster.is_empty():
 		guild.add_child(_label("NoGuild", "No adventurers hired yet.", 13, Color.GRAY))
@@ -301,8 +307,9 @@ func _get_adventurer_level(adventurer: Dictionary) -> int:
 	elif mc < 40: return 5
 	else: return 6
 
-func _create_adventurer_card(adventurer: Dictionary, parent: VBoxContainer):
+func _create_adventurer_card(adventurer: Dictionary, parent: Container):
 	var card = PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # the two columns share the width
 	parent.add_child(card)
 
 	var card_style = StyleBoxFlat.new()
