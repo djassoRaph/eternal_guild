@@ -11633,6 +11633,17 @@ func _check_t29_panel(gm) -> void:
 	t29_desk.free()
 	gm.adventurers = t29_roster
 	popup.build_hire_content(box)
+	# 2026-12-11: the Quest Dealer's line while the desk is open goes on its top line (her bubble fell behind the desk).
+	var t29_said = box.find_child("DealerLine", true, false)
+	var t29_quiet: bool = t29_said is Label and t29_said.text == "" and t29_said.get_parent().name == "TopLine"
+	popup.show_dealer_line("Sign here.")
+	var t29_shown: String = (box.find_child("DealerLine", true, false) as Label).text
+	popup.build_hire_content(box)
+	var t29_kept: String = (box.find_child("DealerLine", true, false) as Label).text
+	popup.dealer_line = ""
+	popup.build_hire_content(box)
+	check(t29_quiet and t29_shown == "The Quest Dealer: \u201cSign here.\u201d" and t29_kept == t29_shown,
+		"the Quest Dealer's line: none on the top line, then hers there ('%s'), kept when the desk rebuilds" % t29_shown)
 	# Review P13: the pick is highlighted, and a new pick moves the highlight. Review P6: the confirm bar's row is there
 	# with or without a pick, at one height, so the desk never grows when the bar appears.
 	gm.gold = 100

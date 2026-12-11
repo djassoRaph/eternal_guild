@@ -320,6 +320,14 @@ func can_drive() -> bool:
 func pose_for(work: String) -> String:
 	return _state_for(work)
 
+## 2026-12-11 (Raphael's hire desk screenshot): her line as the desk opened was a bubble in the hall, under the desk.
+## While the hire desk is up, her lines go on its top line (recruitment_popup.gd show_dealer_line) instead.
+func say(line: String) -> void:
+	if line != "" and _popup and is_instance_valid(_popup) and _popup.get("visible") and _popup.has_method("show_dealer_line"):
+		_popup.show_dealer_line(line)
+		return
+	super.say(line)
+
 ## The BRIEFING bark's rule (25.13): a line as a screen opens, at most one per BARK_GAP.
 func brief_bark() -> void:
 	if _bark_cd <= 0.0:

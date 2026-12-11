@@ -29,11 +29,12 @@ var selected_id = null     # the applicant the confirm bar asks about (their id)
 var last_reason := ""      # why the last confirm was refused ("" = none); the bar itself always says the current reason
 var _content: Control = null   # the container build_hire_content last filled
 var _refresh_queued := false   # a live refresh is already waiting for the end of the frame (review P7)
+var dealer_line := ""   # the Quest Dealer's last line while the desk is open (quest_dealer.gd say); "" = none
 
 func _ready():
 	add_to_group("blocks_player")
 	var bg := StyleBoxFlat.new()   # opaque, so the cards read over the hall (the theme's panel is see-through)
-	bg.bg_color = Color(0.09, 0.075, 0.065, 0.97)
+	bg.bg_color = Color(0.09, 0.075, 0.065, 1.0)   # 2026-12-11: fully opaque (the Quest Dealer's bark showed through)
 	bg.set_border_width_all(2)
 	bg.border_color = COLUMN_EDGE
 	bg.set_content_margin_all(10)
@@ -64,9 +65,23 @@ func open_recruitment_desk():
 	GameManager.ensure_hire_pool()
 	selected_id = null
 	last_reason = ""
+	dealer_line = ""
 	send_log_message("\"Welcome, Guildmaster! These brave souls seek to join your guild.\"")
 	build_hire_content(main_container)
 	popup_centered(PANEL_SIZE)
+
+
+## The Quest Dealer speaks while the desk is open (2026-12-11): her line on the top line, right of the gold.
+func show_dealer_line(line: String) -> void:
+	dealer_line = line
+	var l = _content.find_child("DealerLine", true, false) if _content != null and is_instance_valid(_content) else null
+	if l is Label:
+		l.text = dealer_text(line)
+
+
+## Her line as the desk shows it (DRAFT words); "" for none.
+static func dealer_text(line: String) -> String:
+	return "" if line == "" else "The Quest Dealer: \u201c%s\u201d" % line
 
 
 ## Fill `container` (a VBoxContainer) with the desk: the top line, the applicants' columns, the confirm bar when one is
@@ -86,8 +101,14 @@ func build_hire_content(container: Control) -> void:
 	top.add_theme_constant_override("separation", 30)
 	container.add_child(top)
 	top.add_child(_label("Title", "The hire desk", 18, GOLD))
+	var said := _label("DealerLine", dealer_text(dealer_line), 14, Color(0.80, 0.74, 0.62))
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	said.clip_text = true
 	top.add_child(_label("StatusLine", "Gold %d · Roster %d/%d" % [GameManager.get_gold(), GameManager.get_adventurer_count(),
 		GameManager.get_max_adventurers()], 14, Color.LIGHT_GRAY))
+	top.add_child(said)
 
 	container.add_child(_label("ApplicantsHeader", "Looking for work today", 16, Color(0.6, 0.85, 0.95)))
 	if recruits.is_empty():
