@@ -4,13 +4,13 @@ extends Node
 
 const SETTINGS_PATH := "user://settings.cfg"
 
-const DEFAULT_VOLUMES := {"Master": 1.0, "Music": 1.0, "SFX": 1.0}  # linear 0.0–1.0
+const DEFAULT_VOLUMES := {"Master": 1.0, "Music": 1.0, "Ambient": 1.0, "SFX": 1.0}  # linear 0.0–1.0 (Ambient: Story 24.1)
 const DEFAULT_FULLSCREEN := false
 
 ## Player-rebindable actions (engine ui_* actions are intentionally excluded)
 const REBINDABLE_ACTIONS := ["move_forward", "move_backward", "move_left", "move_right", "jump", "interact"]
 
-var _volumes := {"Master": 1.0, "Music": 1.0, "SFX": 1.0}
+var _volumes := {"Master": 1.0, "Music": 1.0, "Ambient": 1.0, "SFX": 1.0}
 var _fullscreen := false
 var _keybinds := {}          # action -> physical_keycode (loaded from settings.cfg)
 var _default_events := {}    # action -> Array[InputEvent] (snapshot of project defaults)

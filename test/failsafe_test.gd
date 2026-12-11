@@ -428,6 +428,9 @@ func _initialize() -> void:
 	await test_hall_evening()   # Story 28.5: they have an evening
 	await test_seamstress()   # Story 28.4: the seamstress and the tapestry
 	await test_town_talk()   # Story 10.8: the town remembers
+	await test_ambient_soundscape()   # Story 24.1: the hall's ambience
+	await test_music_and_phases()   # Story 24.2: the music follows the day
+	await test_reveal_audio()   # Story 24.3: the reveal's cues, the death beat
 
 	_finish()
 
@@ -27070,7 +27073,7 @@ const T79_GM := "res://scripts/GameManager.gd"
 const T79_RATION_SHA := "3fc12cb07dcc914d19b693b770725d6b11ab814b7fba29b8f311fc3eb1045b9b"
 const T79_PICK_SHA := "fd24e8260c57f6267a8693cd09e565aff641cf1949d4500be6c9eac701b89e9b"
 const T79_BUILD_SHA := "e895633ecd035e3259f40b1a24388be403bc436446a0c0918e23a962a118f237"
-const T79_AUTOLOADS := 18
+const T79_AUTOLOADS := 19   # 18 + AudioDirector (Story 24.1: the one autoload Epic 24 adds)
 const T79_VISITOR_GROUPS := ["patrons", "disturbance_npc", "royal_messenger", "bard"]
 const T79_LISTS := {"brave": ["StageTable7"], "greedy": ["Stool"], "lucky": ["StageTable3"]}
 const T79_SEATS := ["StageTable7Chair1", "StageTable7Chair2", "Stool07", "Stool08", "FiresideArmchairWest", "StageTable3Chair1",
@@ -32148,5 +32151,829 @@ func _check_t83_sources() -> void:
 			if src.contains(fn):
 				callers.append("%s: %s" % [p, fn])
 	check(buses.is_empty() and callers.is_empty(), "no new signal on any bus; only the villagers ask for a drop and tell it %s %s" % [buses, callers])
+
+
+# --- Test 60: Ambient soundscape (Story 24.1) ------------------------------------------------------------------------
+# The placeholder files (their RIFF parsed here: the import compresses them to QOA), the manifest and its loader, the
+# Ambient bus and its slider, audio_rules' ambience statics, a manual AudioDirector (loaded by path), the source rule
+# (no volume from a literal), the autoload in the suite. Headless runs the Dummy driver: the checks read what the
+# director asked for (state()), the streams, buses and dB, never `playing`. Never saves settings or the game.
+const AU_MANIFEST := "res://scripts/audio/sound_manifest.gd"
+const AU_RULES := "res://scripts/audio/audio_rules.gd"
+const AU_DIRECTOR := "res://scripts/autoload/audio_director.gd"
+const AU_LAYERS := ["amb_room_tone", "amb_fire", "amb_murmur", "amb_weather", "amb_pillar_hum"]
+const AU_FILES := [   # key, file (placeholder_<file>.wav), loop: the generator's TABLE
+	["amb_room_tone", "room_tone", true], ["amb_fire", "fire", true], ["amb_murmur", "murmur", true],
+	["amb_weather", "rain_wind", true], ["amb_pillar_hum", "pillar_hum", true],
+	["music_morning", "music_morning", true], ["music_day", "music_day", true], ["music_evening", "music_evening", true],
+	["music_late_night", "music_late_night", true], ["music_reveal", "music_reveal", true],
+	["music_menu", "music_menu", true], ["music_exterior", "music_exterior", true],
+	["cue_reveal_open", "cue_reveal_open", false], ["cue_reveal_success", "cue_success", false],
+	["cue_reveal_failed", "cue_failed", false], ["cue_reveal_wounded", "cue_wounded", false],
+	["cue_death_sting", "cue_death_sting", false], ["cue_death_tone", "cue_death_tone", true],
+	["cue_new_day", "cue_new_day", false],
+]
+
+
+func test_ambient_soundscape() -> void:
+	print("\n[Test 60] Ambient soundscape (Story 24.1)")
+	var t0 := Time.get_ticks_msec()
+	_au_files()
+	print("  (the files: %d ms)" % (Time.get_ticks_msec() - t0))
+	var man = load(AU_MANIFEST) if ResourceLoader.exists(AU_MANIFEST) else null
+	var rules = load(AU_RULES) if ResourceLoader.exists(AU_RULES) else null
+	var director = load(AU_DIRECTOR) if ResourceLoader.exists(AU_DIRECTOR) else null
+	check(man != null and rules != null and director != null,
+		"the loader, the rules and the director are there (%s, %s, %s)" % [man != null, rules != null, director != null])
+	_au_bus()
+	if man == null or rules == null or director == null:
+		return
+	_au_manifest(man)
+	_au_rules(rules)
+	await _au_director(director, man)
+	_au_source_rule()
+	_au_autoload()
+	man.reload()
+
+
+## The draft audio_mix of the story, as a fixture: the checks never depend on Raphael's tuning of the real file.
+static func _au_mix() -> Dictionary:
+	return {
+		"fade_seconds": 2.5, "room_tone_db": -26.0, "pillar_hum_db": -30.0,
+		"fire_db_by_band": {"out": -80.0, "dying": -24.0, "low": -18.0, "high": -14.0},
+		"murmur_db_by_seated": [-80.0, -24.0, -21.0, -19.0, -17.0, -16.0, -15.0, -14.5, -14.0],
+		"weather": "none", "weather_db": {"none": -80.0, "rain": -22.0, "wind": -22.0},
+		"scene_contexts": {"res://scenes/MainMenu.tscn": "menu", "res://scenes/ui/IntroSequence.tscn": "menu",
+			"res://scenes/world/NewRunMap.tscn": "exterior", "res://scenes/MainTavern.tscn": "tavern",
+			"res://scenes/world/ExteriorWorld.tscn": "exterior"},
+	}
+
+
+## A WAV file's chunks: fmt, the PCM bytes, the smpl loop (if any) and the file's size.
+static func _au_riff(path: String) -> Dictionary:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {}
+	var out := {"size": f.get_length()}
+	var riff := f.get_buffer(4).get_string_from_ascii()
+	f.get_32()
+	if riff != "RIFF" or f.get_buffer(4).get_string_from_ascii() != "WAVE":
+		return out
+	while f.get_position() + 8 <= f.get_length():
+		var id := f.get_buffer(4).get_string_from_ascii()
+		var n := f.get_32()
+		var at := f.get_position()
+		if id == "fmt ":
+			out["format"] = f.get_16()
+			out["channels"] = f.get_16()
+			out["rate"] = f.get_32()
+			f.get_32()
+			f.get_16()
+			out["bits"] = f.get_16()
+		elif id == "data":
+			out["data"] = f.get_buffer(n)
+		elif id == "smpl":
+			f.seek(at + 28)
+			out["loops"] = f.get_32()
+			f.get_32()
+			if out["loops"] > 0:
+				f.get_32()
+				out["loop_type"] = f.get_32()
+				out["loop_start"] = f.get_32()
+				out["loop_end"] = f.get_32()
+		f.seek(at + n + (n & 1))
+	return out
+
+
+## Peak, the quietest 1 s window (0.1 s steps), the seam (first/last 50 ms RMS ratio, the wrap step, the median step).
+static func _au_stats(data: PackedByteArray, loop: bool) -> Dictionary:
+	var n := data.size() / 2
+	var peak := 0
+	var sq := PackedFloat64Array()
+	sq.resize(n + 1)
+	var acc := 0.0
+	var diffs := PackedInt32Array()
+	if loop:
+		diffs.resize(n - 1)
+	var prev := 0
+	for i in n:
+		var s := data.decode_s16(i * 2)
+		var a := absi(s)
+		if a > peak:
+			peak = a
+		acc += s * s
+		sq[i + 1] = acc
+		if loop and i > 0:
+			diffs[i - 1] = absi(s - prev)
+		prev = s
+	var out := {"peak_db": linear_to_db(maxf(peak, 1.0) / 32768.0)}
+	if loop:
+		var w := 22050
+		var quiet := INF
+		var i := 0
+		while i + w <= n:
+			quiet = minf(quiet, sqrt((sq[i + w] - sq[i]) / w))
+			i += 2205
+		out["quiet_db"] = linear_to_db(maxf(quiet, 1e-9) / 32768.0)
+		var e := 1102
+		var first := sqrt(sq[e] / e)
+		var last := sqrt((sq[n] - sq[n - e]) / e)
+		out["seam_db"] = linear_to_db(maxf(first, 1e-9) / maxf(last, 1e-9))
+		out["step"] = absi(data.decode_s16((n - 1) * 2) - data.decode_s16(0))
+		diffs.sort()
+		out["median"] = float(diffs[(n - 1) / 2])
+	return out
+
+
+func _au_files() -> void:
+	var total := 0
+	var fmt_bad: Array = []
+	var loop_bad: Array = []
+	var peak_bad: Array = []
+	var quiet_bad: Array = []
+	var seam_bad: Array = []
+	var size_bad: Array = []
+	var load_bad: Array = []
+	for row in AU_FILES:
+		var path := "res://assets/audio/placeholder/placeholder_%s.wav" % row[1]
+		var w := _au_riff(path)
+		total += int(w.get("size", 0))
+		if int(w.get("size", 0)) > 1500000:
+			size_bad.append(row[1])
+		if not (w.get("format") == 1 and w.get("channels") == 1 and w.get("rate") == 22050 and w.get("bits") == 16 and w.has("data")):
+			fmt_bad.append(row[1])
+			continue
+		var frames: int = w["data"].size() / 2
+		if row[2]:
+			if not (w.get("loops") == 1 and w.get("loop_type") == 0 and w.get("loop_start") == 0 and w.get("loop_end") == frames - 1):
+				loop_bad.append(row[1])
+		elif w.has("loops"):
+			loop_bad.append(row[1])
+		var st := _au_stats(w["data"], row[2])
+		if st["peak_db"] < -12.0 or st["peak_db"] > -0.9:
+			peak_bad.append("%s %.2f" % [row[1], st["peak_db"]])
+		if row[2]:
+			if st["quiet_db"] < -55.0:
+				quiet_bad.append("%s %.1f" % [row[1], st["quiet_db"]])
+			if absf(st["seam_db"]) > 3.0 or st["step"] > maxf(200.0, 3.0 * st["median"]):
+				seam_bad.append("%s %.2f dB, step %d (median %d)" % [row[1], st["seam_db"], st["step"], st["median"]])
+		if not (load(path) is AudioStream):
+			load_bad.append(row[1])
+	check(fmt_bad.is_empty(), "the %d placeholders are RIFF/WAVE PCM 16-bit mono 22050 Hz %s" % [AU_FILES.size(), fmt_bad])
+	check(loop_bad.is_empty(), "a loop carries one forward smpl loop over the whole file; a one-shot carries none %s" % [loop_bad])
+	check(peak_bad.is_empty(), "every peak is in [-12, -0.9] dBFS %s" % [peak_bad])
+	check(quiet_bad.is_empty(), "no loop has a second quieter than -55 dBFS %s" % [quiet_bad])
+	check(seam_bad.is_empty(), "every loop's seam: first and last 50 ms within 3 dB, the wrap an ordinary step %s" % [seam_bad])
+	check(size_bad.is_empty() and total <= 10000000, "each file is at most 1.5 MB and all of them %.2f MB (at most 10) %s" % [total / 1e6, size_bad])
+	check(load_bad.is_empty(), "each one loads as an AudioStream (imported) %s" % [load_bad])
+
+
+func _au_manifest(man) -> void:
+	man.reload()
+	var m: Dictionary = man.manifest()
+	var problems: Array = man.validate(m)
+	check(not m.is_empty() and problems.is_empty() and str(m.get("_comment", "")) != "",
+		"data/sound_manifest.json parses, has its _comment, and validate() finds nothing %s" % [problems])
+	check(m.get("buses", {}) == {"ambience": "Ambient", "music": "Music", "cue": "Music", "sfx": "SFX"},
+		"buses: ambience on Ambient, music and cues on Music, sfx on SFX")
+	var wrong: Array = []
+	for row in AU_FILES:
+		var e: Dictionary = man.entry(row[0])
+		var kind := "ambience" if row[0].begins_with("amb_") else ("music" if row[0].begins_with("music_") else "cue")
+		if e.get("kind") != kind or e.get("path") != "res://assets/audio/placeholder/placeholder_%s.wav" % row[1] \
+				or e.get("loop") != row[2] or e.get("placeholder") != true or str(e.get("source", "")) == "" or str(e.get("licence", "")) == "":
+			wrong.append(row[0])
+	check(wrong.is_empty() and man.keys().size() - man.keys("sfx").size() == AU_FILES.size(),   # + 24.3's coin sounds (kind sfx)
+		"every key of the generator's table is in the manifest: kind, its placeholder_* path, loop, source, licence %s" % [wrong])
+	check(man.keys("ambience") == ["amb_fire", "amb_murmur", "amb_pillar_hum", "amb_room_tone", "amb_weather"], "keys('ambience') are the five layers")
+	var broken := {"buses": {"ambience": "Ambient"}, "sounds": {
+		"a": {"kind": "noise", "path": "x.wav", "loop": "yes", "placeholder": true, "source": "", "licence": "x"},
+		"b": {"kind": "music", "path": "res://b.ogg", "loop": true, "placeholder": false, "source": "s", "licence": "l"}}}
+	var found: Array = man.validate(broken)
+	check(found.size() == 5 and man.validate({}).size() == 2 and man.validate([]).size() == 1,
+		"validate() names each problem: a kind, a path, a loop, a source, a kind with no bus %s" % [found])
+	# The loader: one warning per key, however often it's asked.
+	var w0: int = man.warnings
+	var s1 = man.stream("no_such_sound")
+	var s2 = man.stream("no_such_sound")
+	check(s1 == null and s2 == null and man.warnings == w0 + 1, "an unknown key: null, and one warning however often it's asked (%d)" % (man.warnings - w0))
+	man._manifest = {"buses": {"ambience": "Ambient"}, "sounds": {"ghost": {"kind": "ambience",
+		"path": "res://assets/audio/placeholder/no_such_file.wav", "loop": true, "placeholder": true, "source": "s", "licence": "l"}}}
+	w0 = man.warnings
+	var g1 = man.stream("ghost")
+	var g2 = man.stream("ghost")
+	check(g1 == null and g2 == null and man.warnings == w0 + 1, "a path that doesn't load: null and one warning (%d)" % (man.warnings - w0))
+	man.reload()
+	# apply_loop, whatever the format.
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 22050
+	var pcm := PackedByteArray()
+	pcm.resize(44100)
+	wav.data = pcm
+	man.apply_loop(wav, true)
+	var fresh_ok: bool = wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_begin == 0 and wav.loop_end == 22050
+	var set_wav := AudioStreamWAV.new()
+	set_wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	set_wav.loop_begin = 100
+	set_wav.loop_end = 200
+	man.apply_loop(set_wav, true)
+	var shot := AudioStreamWAV.new()
+	shot.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	man.apply_loop(shot, false)
+	var ogg := AudioStreamOggVorbis.new()
+	ogg.loop = false
+	man.apply_loop(ogg, true)
+	var mp3 := AudioStreamMP3.new()
+	mp3.loop = false
+	man.apply_loop(mp3, true)
+	check(fresh_ok and set_wav.loop_begin == 100 and set_wav.loop_end == 200 and shot.loop_mode == AudioStreamWAV.LOOP_DISABLED and ogg.loop and mp3.loop,
+		"apply_loop: a WAV loops forward over its frames (1 s -> 0..22050), a loop the import set is kept, a one-shot doesn't loop, Ogg and MP3 loop")
+	# stream(): a duplicate, the cached resource untouched.
+	var a: AudioStream = man.stream("amb_fire")
+	var b: AudioStream = man.stream("amb_fire")
+	var cached = man._cache.get("amb_fire")
+	var looped: bool = a is AudioStreamWAV and a.loop_mode == AudioStreamWAV.LOOP_FORWARD
+	if a is AudioStreamWAV:
+		a.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	check(a != null and a != b and a != cached and looped and cached is AudioStreamWAV and cached.loop_mode != AudioStreamWAV.LOOP_DISABLED,
+		"stream() hands out a looped duplicate; changing it leaves the loaded one as it was")
+	var cue = man.stream("cue_new_day")
+	check(cue is AudioStreamWAV and cue.loop_mode == AudioStreamWAV.LOOP_DISABLED, "a cue comes back as a one-shot")
+	# bus_for and its fallback (AU-5), with a bus list injected.
+	check(man.bus_for("amb_fire", ["Master", "Music", "SFX", "Ambient"]) == "Ambient" and man.bus_for("amb_fire", ["Master", "SFX"]) == "SFX"
+		and man.bus_for("amb_fire", ["Master"]) == "Master" and man.bus_for("music_day", ["Master", "SFX"]) == "Master"
+		and man.bus_for("cue_new_day", ["Master", "Music"]) == "Music" and man.bus_for("amb_fire") == "Ambient",
+		"bus_for: Ambient, else SFX, else Master; Music, else Master; with AudioServer's buses the ambience goes to Ambient")
+
+
+func _au_bus() -> void:
+	var i := AudioServer.get_bus_index("Ambient")
+	check(i >= 0 and AudioServer.get_bus_send(i) == &"Master", "AudioServer has the bus Ambient, sending to Master")
+	var sm = root.get_node_or_null("SettingsManager")
+	check(sm != null and sm.DEFAULT_VOLUMES.get("Ambient") == 1.0 and sm._volumes.has("Ambient"),
+		"SettingsManager knows Ambient (default 1.0, so a settings file from before loads it full)")
+	var menu = load("res://scripts/menus/settings_menu.gd").new()
+	root.add_child(menu)
+	var rows: Array = []
+	for s in menu.find_children("*", "HSlider", true, false):
+		var label = s.get_parent().get_child(0)
+		if label is Label:
+			rows.append(label.text)
+	check(rows == ["Master", "Music", "Ambient", "SFX"], "the settings menu has four volume rows: Master, Music, Ambient, SFX %s" % [rows])
+	root.remove_child(menu)
+	menu.free()   # never through Back: that saves the settings
+
+
+func _au_rules(rules) -> void:
+	var mix := _au_mix()
+	var warn: Array = []
+	var fire := [rules.fire_db(0.0, mix, warn), rules.fire_db(10.0, mix, warn), rules.fire_db(30.0, mix, warn), rules.fire_db(80.0, mix, warn)]
+	check(fire == [-80.0, -24.0, -18.0, -14.0] and warn.is_empty(), "the fire: fuel 0 / 10 / 30 / 80 -> out -80, dying -24, low -18, high -14 dB %s" % [fire])
+	var murmur := [rules.murmur_db(0, mix, warn), rules.murmur_db(1, mix, warn), rules.murmur_db(3, mix, warn), rules.murmur_db(99, mix, warn)]
+	check(murmur == [-80.0, -24.0, -19.0, -14.0] and warn.is_empty(), "the murmur: 0 / 1 / 3 / 99 seated -> -80, -24, -19, -14 dB %s" % [murmur])
+	var weather := [rules.weather_db("none", mix, warn), rules.weather_db("rain", mix, warn)]
+	var unknown_warn: Array = []
+	var snow: float = rules.weather_db("snow", mix, unknown_warn)
+	check(weather == [-80.0, -22.0] and snow == rules.SILENT_DB and unknown_warn.size() == 1 and "snow" in unknown_warn[0],
+		"the weather: none -80, rain -22; an unknown weather is silent and named in a warning %s" % [unknown_warn])
+	var empty_warn: Array = []
+	var off := [rules.fire_db(80.0, {}, empty_warn), rules.murmur_db(3, {}, empty_warn), rules.level({}, "room_tone_db", empty_warn),
+		rules.level({}, "pillar_hum_db", empty_warn), rules.weather_db("rain", {}, empty_warn)]
+	var named := true
+	for key in ["fire_db_by_band", "murmur_db_by_seated", "room_tone_db", "pillar_hum_db", "weather_db"]:
+		named = named and empty_warn.any(func(t): return key in t)
+	check(off == [-80.0, -80.0, -80.0, -80.0, -80.0] and empty_warn.size() == 5 and named and rules.fade_seconds({}, empty_warn) == 0.0,
+		"a config without the keys: every layer off, each missing key named once %s" % [empty_warn])
+	check(rules.level(mix, "room_tone_db") == -26.0 and rules.level(mix, "pillar_hum_db") == -30.0 and rules.fade_seconds(mix) == 2.5,
+		"room tone -26, pillar hum -30, fades of 2.5 s from the config")
+	check(is_equal_approx(rules.faded(-80.0, -14.0, 1.25, 2.5), -47.0) and rules.faded(-80.0, -14.0, 2.5, 2.5) == -14.0
+		and rules.faded(-80.0, -14.0, 9.0, 2.5) == -14.0 and rules.faded(-80.0, -14.0, 0.0, 0.0) == -14.0,
+		"a fade is linear in dB: half-way at half the time, there at the end, at once when the time is 0")
+	# Who sits and talks.
+	var states: Dictionary = load("res://scripts/npcs/RealisticPatron.gd").get_script_constant_map()["PatronState"]
+	var gs := GDScript.new()
+	gs.source_code = "extends Node\nvar current_state = 0\n"
+	gs.reload()
+	var hall_gs := GDScript.new()
+	hall_gs.source_code = "extends Node\nfunc seated_count() -> int:\n\treturn 5\n"
+	hall_gs.reload()
+	var fixtures: Array = []
+	for name in states:
+		var p: Node = gs.new()
+		p.current_state = states[name]
+		fixtures.append(p)
+	fixtures.append(Node.new())   # not a patron: no current_state
+	var hall: Node = hall_gs.new()
+	var alone: int = rules.seated_count(fixtures)
+	var with_hall: int = rules.seated_count(fixtures, hall)
+	check(states.size() == 5 and alone == 3 and with_hall == 8,
+		"seated: one patron in each of the %d states -> 3 (seated, waiting for service, drinking); with a hall that seats 5 -> %d" % [states.size(), with_hall])
+	for p in fixtures:
+		p.free()
+	hall.free()
+	check(load("res://scripts/game/hall_presence.gd").get_script_method_list().any(func(m): return m["name"] == "seated_count"),
+		"the hall (28.1's HallPresence) answers seated_count()")
+	# The context (24.2's map, here since 24.1).
+	var ctx := [rules.context_for("res://scenes/MainTavern.tscn", false, mix), rules.context_for("res://scenes/MainTavern.tscn", true, mix),
+		rules.context_for("res://scenes/world/ExteriorWorld.tscn", false, mix), rules.context_for("res://scenes/MainMenu.tscn", true, mix),
+		rules.context_for("", false, mix), rules.context_for("res://scenes/dev/whatever.tscn", false, mix)]
+	check(ctx == ["tavern", "fallen", "exterior", "menu", "none", "none"] and rules.ambience_on("tavern") and rules.ambience_on("fallen")
+		and not rules.ambience_on("exterior") and not rules.ambience_on("none"),
+		"contexts: the hall is tavern (fallen at a game over), outside exterior, the menu menu, no scene none; the hall's sound plays in tavern and fallen %s" % [ctx])
+	var real = root.get_node("DataManager").get_config("audio_mix", {})
+	var have: Array = []
+	for key in ["_comment", "fade_seconds", "room_tone_db", "pillar_hum_db", "fire_db_by_band", "murmur_db_by_seated", "weather", "weather_db", "scene_contexts"]:
+		if real is Dictionary and real.has(key):
+			have.append(key)
+	var paths_ok := true
+	if real is Dictionary and real.get("scene_contexts") is Dictionary:
+		for p in real["scene_contexts"]:
+			paths_ok = paths_ok and ResourceLoader.exists(p)
+	check(have.size() == 9 and paths_ok, "game_config.json › audio_mix has every key the ambience reads, and every scene it names exists %s" % [have])
+
+
+func _au_director(director_script, man) -> void:
+	var d: Node = director_script.new()
+	d.set_manual(true)
+	d.mix_override = _au_mix()
+	root.add_child(d)
+	await process_frame
+	d.feed({"context": "tavern", "fuel": 0.0, "seated": 0, "phase": "day"})
+	d.tick(0.0)
+	var players: Array = d.find_children("*", "AudioStreamPlayer", false, false)
+	var names := {}
+	var wrong: Array = []
+	for k in AU_LAYERS:
+		var p = d.player_for(k)
+		var st: Dictionary = d.state()["layers"].get(k, {})
+		if p == null or p.bus != &"Ambient" or not (p.stream is AudioStreamWAV) or st.get("stream") != man.entry(k).get("path") or st.get("bus") != "Ambient":
+			wrong.append(k)
+		names[p] = true
+	var amb_players: Array = players.filter(func(p): return str(p.name) in AU_LAYERS)
+	check(amb_players.size() == 5 and names.size() == 5 and wrong.is_empty() and players.all(func(p): return p is AudioStreamPlayer),
+		"in the tavern the director has five ambience players of its own (beside 24.2's two for the music), on Ambient, each with its manifest sound %s" % [wrong])
+	var st0: Dictionary = d.state()
+	check(st0["context"] == "tavern" and st0["layers"]["amb_room_tone"]["target_db"] == -26.0 and st0["layers"]["amb_pillar_hum"]["target_db"] == -30.0
+		and st0["layers"]["amb_room_tone"]["playing"] and not st0["layers"]["amb_fire"]["playing"] and not st0["layers"]["amb_murmur"]["playing"]
+		and not st0["layers"]["amb_weather"]["playing"],
+		"the hall, fire out, nobody sat, no weather: room tone (-26) and the pillar's hum (-30) start; fire, murmur and weather stay off")
+	d.tick(2.5)
+	d.feed({"fuel": 80.0})
+	var lit_log: bool = d.log_lines.has("[Audio] ambience: fire high -> -14 dB")
+	d.tick(1.25)
+	var half: float = d.state()["layers"]["amb_fire"]["volume_db"]
+	d.tick(1.25)
+	var fire: Dictionary = d.state()["layers"]["amb_fire"]
+	check(fire["playing"] and is_equal_approx(half, -47.0) and fire["volume_db"] == -14.0 and lit_log,
+		"fuel 80: the fire starts from the floor, half-way in dB at half the fade (%.1f), at -14 after 2.5 s; the log says so" % half)
+	check(d.player_for("amb_fire").volume_db == -14.0 and d.player_for("amb_room_tone").volume_db == -26.0, "the players carry those levels")
+	d.feed({"seated": 3})
+	d.set_weather("rain")
+	d.tick(2.5)
+	var st1: Dictionary = d.state()["layers"]
+	check(st1["amb_murmur"]["volume_db"] == -19.0 and st1["amb_murmur"]["playing"] and st1["amb_weather"]["volume_db"] == -22.0 and st1["amb_weather"]["playing"],
+		"3 seated: the murmur at -19; set_weather('rain'): the bleed at -22")
+	d.feed({"context": "exterior"})
+	d.tick(1.0)
+	var leaving: bool = d.state()["layers"]["amb_fire"]["playing"]
+	d.tick(1.5)
+	var out_ok := true
+	for k in AU_LAYERS:
+		var s: Dictionary = d.state()["layers"][k]
+		out_ok = out_ok and s["volume_db"] == -80.0 and not s["playing"] and not d.player_for(k).playing
+	check(leaving and out_ok, "outside: every layer fades out over 2.5 s, then sits at the floor, stopped")
+	d.feed({"context": "tavern"})
+	var back_on: bool = d.state()["layers"]["amb_room_tone"]["playing"]
+	d.tick(2.5)
+	var st2: Dictionary = d.state()["layers"]
+	check(back_on and st2["amb_room_tone"]["volume_db"] == -26.0 and st2["amb_fire"]["volume_db"] == -14.0 and st2["amb_weather"]["volume_db"] == -22.0,
+		"back in the hall they fade in again to the same levels")
+	# A config without audio_mix: every layer off, one warning per missing key, not one per frame.
+	d.mix_override = {}
+	var w0: int = d.warnings
+	d.feed({"fuel": 50.0})
+	d.tick(2.5)
+	var after_one: int = d.warnings - w0
+	d.feed({"seated": 4})
+	d.tick(2.5)
+	var off := true
+	for k in AU_LAYERS:
+		off = off and not d.state()["layers"][k]["playing"]
+	check(off and after_one >= 5 and d.warnings - w0 == after_one,
+		"no audio_mix: every layer off, each missing key warned once (%d), not again on the next change" % after_one)
+	root.remove_child(d)
+	d.free()
+
+
+func _au_source_rule() -> void:
+	var re := RegEx.new()
+	re.compile("(volume_db|_db)\\s*[-+*/:]?=\\s*-?[0-9]")
+	var bad: Array = []
+	for p in [AU_DIRECTOR, AU_RULES]:
+		for line in _code_lines(FileAccess.get_file_as_string(p)).split("\n"):
+			if re.search(line) != null and not line.contains("SILENT_DB"):
+				bad.append(line.strip_edges())
+	check(bad.is_empty(), "no level is a number in audio_director.gd or audio_rules.gd (the floor SILENT_DB aside) %s" % [bad])
+
+
+func _au_autoload() -> void:
+	var a = root.get_node_or_null("AudioDirector")
+	check(a != null and a.process_mode == Node.PROCESS_MODE_ALWAYS, "the autoload AudioDirector is there and runs while paused")
+	if a == null:
+		return
+	var st: Dictionary = a.state()
+	var on: Array = []
+	for k in st.get("layers", {}):
+		if st["layers"][k]["playing"]:
+			on.append(k)
+	check(st.get("context") == "none" and on.is_empty(), "in the suite (no current scene) the context is none and nothing plays %s" % [on])
+
+
+# --- Test 61: Music and day phases (Story 24.2) ----------------------------------------------------------------------
+# The seven beds through the manifest, audio_rules' music statics (contexts, phase -> track), a manual AudioDirector
+# (by path): the equal-power crossfade, a change mid-crossfade, no restart, the reveal's hold, the Bard's duck, fallen;
+# the phase source (the clock's getter, never TavernLighting); the Music slider. Headless: what the director asked for.
+const AU_MUSIC := ["music_morning", "music_day", "music_evening", "music_late_night", "music_reveal", "music_menu", "music_exterior"]
+
+
+static func _au_music_mix() -> Dictionary:
+	var mix := _au_mix()
+	mix.merge({"music_db": -10.0, "music_crossfade_seconds": 4.0, "bard_duck_db": -10.0,
+		"music_by_phase": {"morning": "music_morning", "day": "music_day", "dusk": "music_evening", "evening": "music_evening",
+			"late_night": "music_late_night", "dawn": "music_morning"},
+		"music_by_context": {"menu": "music_menu", "exterior": "music_exterior"},
+		"reveal_music": "music_reveal", "reveal_in_seconds": 0.8}, true)
+	return mix
+
+
+func test_music_and_phases() -> void:
+	print("\n[Test 61] Music and day phases (Story 24.2)")
+	var man = load(AU_MANIFEST)
+	var rules = load(AU_RULES)
+	var director = load(AU_DIRECTOR)
+	man.reload()
+	# The beds: looping streams on Music.
+	var bad: Array = []
+	for k in AU_MUSIC:
+		var s = man.stream(k)
+		if not (s is AudioStreamWAV and s.loop_mode == AudioStreamWAV.LOOP_FORWARD and man.entry(k).get("kind") == "music" and man.bus_for(k) == "Music"):
+			bad.append(k)
+	check(bad.is_empty(), "the seven beds resolve to looping streams on the Music bus %s" % [bad])
+	# Contexts and tracks.
+	var mix := _au_music_mix()
+	var ctx := [rules.context_for("res://scenes/MainMenu.tscn", false, mix), rules.context_for("res://scenes/ui/IntroSequence.tscn", false, mix),
+		rules.context_for("res://scenes/MainTavern.tscn", false, mix), rules.context_for("res://scenes/world/ExteriorWorld.tscn", false, mix),
+		rules.context_for("res://scenes/world/NewRunMap.tscn", false, mix), rules.context_for("res://scenes/dev/a_test_room.tscn", false, mix),
+		rules.context_for("res://scenes/MainTavern.tscn", true, mix)]
+	var on_disk := true
+	for p in mix["scene_contexts"]:
+		on_disk = on_disk and ResourceLoader.exists(p)
+	check(ctx == ["menu", "menu", "tavern", "exterior", "exterior", "none", "fallen"] and on_disk,
+		"contexts: main menu and intro menu, the hall tavern, outside and the map table exterior, a dev scene none, a game over in the hall fallen %s" % [ctx])
+	var warn: Array = []
+	var by_phase := {}
+	for ph in ["morning", "day", "dusk", "evening", "late_night", "dawn", "reveal"]:
+		by_phase[ph] = rules.music_key_for("tavern", ph, false, mix, warn)
+	check(by_phase == {"morning": "music_morning", "day": "music_day", "dusk": "music_evening", "evening": "music_evening",
+		"late_night": "music_late_night", "dawn": "music_morning", "reveal": "music_late_night"} and warn.is_empty(),
+		"the hall by phase: morning and dawn the morning bed, day, dusk and evening the evening bed, late night; 'reveal' is late night's %s" % [by_phase])
+	var odd: String = rules.music_key_for("tavern", "teatime", false, mix, warn)
+	check(odd == "music_day" and warn.size() == 1 and "teatime" in warn[0], "an unknown phase: the day's track and one warning naming it %s" % [warn])
+	check(rules.music_key_for("menu", "day", false, mix) == "music_menu" and rules.music_key_for("exterior", "evening", false, mix) == "music_exterior"
+		and rules.music_key_for("fallen", "day", false, mix) == "" and rules.music_key_for("none", "day", false, mix) == ""
+		and rules.music_key_for("tavern", "day", true, mix) == "music_reveal",
+		"menu the menu theme, exterior the exterior theme, fallen and none silence; an open reveal the reveal track")
+	check(is_equal_approx(rules.music_gain_db(PI / 4.0), linear_to_db(sin(PI / 4.0))) and rules.music_gain_db(PI / 2.0) == 0.0 and rules.music_gain_db(0.0) == rules.SILENT_DB,
+		"equal power: half-way each player is %.2f dB under full" % rules.music_gain_db(PI / 4.0))
+	# A manual director.
+	var d: Node = director.new()
+	d.set_manual(true)
+	d.mix_override = _au_music_mix()
+	root.add_child(d)
+	await process_frame
+	d.feed({"context": "tavern", "phase": "day", "fuel": 0.0, "seated": 0, "bard": false})
+	d.tick(4.0)
+	var st: Dictionary = d.state()["music"]
+	var day_on: Array = st["players"].filter(func(p): return p["playing"])
+	check(st["key"] == "music_day" and day_on.size() == 1 and day_on[0]["key"] == "music_day" and day_on[0]["volume_db"] == -10.0 and day_on[0]["bus"] == "Music",
+		"in the hall by day: the day bed on one player, on Music, at music_db (-10)")
+	var a_name: String = day_on[0]["name"]
+	d.feed({"phase": "evening"})
+	var logged: bool = d.log_lines.has("[Audio] music: music_day -> music_evening (4.0 s)")
+	d.tick(2.0)
+	var half: Dictionary = {}
+	for p in d.state()["music"]["players"]:
+		half[p["key"]] = p["volume_db"]
+	check(logged and absf(half.get("music_day", 0.0) - (-13.0)) <= 0.5 and absf(half.get("music_evening", 0.0) - (-13.0)) <= 0.5,
+		"the evening: a 4 s crossfade, logged; half-way both at 3 dB (±0.5) under -10 %s" % [half])
+	d.tick(2.0)
+	var after: Array = d.state()["music"]["players"]
+	var old_p: Dictionary = after.filter(func(p): return p["name"] == a_name)[0]
+	var new_p: Dictionary = after.filter(func(p): return p["name"] != a_name)[0]
+	check(not old_p["playing"] and not d.player_for(a_name).playing and new_p["playing"] and new_p["key"] == "music_evening" and new_p["volume_db"] == -10.0,
+		"after 4 s the day bed is stopped and the evening's at -10")
+	# A third change mid-crossfade: the outgoing never rises; the same track again: no restart.
+	d.feed({"phase": "late_night"})
+	d.tick(1.0)
+	d.feed({"phase": "morning"})   # mid-crossfade: the evening bed is on its way out
+	var levels: Array = []
+	var rose := false
+	var last := 0.0
+	for i in 8:
+		var ev = d.state()["music"]["players"].filter(func(p): return p["key"] == "music_evening" and p["playing"])
+		if not ev.is_empty():
+			if i > 0 and ev[0]["volume_db"] > last + 0.001:
+				rose = true
+			last = ev[0]["volume_db"]
+			levels.append(snappedf(last, 0.1))
+		d.tick(0.5)
+	check(not rose and d.state()["music"]["key"] == "music_morning", "a change mid-crossfade: the track on its way out only falls %s" % [levels])
+	d.tick(4.0)
+	var morning_p = d.state()["music"]["players"].filter(func(p): return p["key"] == "music_morning" and p["playing"])
+	var pos_before: float = morning_p[0]["position"] if not morning_p.is_empty() else -1.0
+	var logs_before: int = d.log_lines.size()
+	d.feed({"phase": "morning"})
+	d.feed({"phase": "dawn"})   # the same bed
+	check(not morning_p.is_empty() and d.log_lines.size() == logs_before and d.state()["music"]["players"].filter(func(p): return p["key"] == "music_morning" and p["playing"]).size() == 1,
+		"asking for the playing track again (morning, then dawn: the same bed) changes nothing: no restart")
+	# The Bard's duck.
+	d.feed({"bard": true})
+	d.tick(4.0)
+	var ducked: float = d.state()["music"]["players"].filter(func(p): return p["playing"])[0]["volume_db"]
+	d.feed({"bard": false})
+	d.tick(4.0)
+	var back: float = d.state()["music"]["players"].filter(func(p): return p["playing"])[0]["volume_db"]
+	check(ducked == -20.0 and back == -10.0, "the Bard playing ducks the bed by 10 dB (%.1f), back when he stops (%.1f)" % [ducked, back])
+	# The reveal: open -> the reveal bed from 0; the phase can't move the music while it's open.
+	d.feed({"phase": "morning"}, false)   # the clock's "morning" this frame: not polled yet
+	d.reveal_beat("open", {"count": 2})
+	d.feed({})                             # the next poll
+	var rv: Dictionary = d.state()["music"]
+	var rv_on: Array = rv["players"].filter(func(p): return p["key"] == "music_reveal" and p["playing"])
+	var opened: Array = d.log_lines.filter(func(l): return l.begins_with("[Audio] music:")).slice(-1)
+	# from its start: under 0.1 s (the mix thread may have moved a just-started player on: exactly 0.0 failed 1 run in 2)
+	var rv_pos: float = float(rv_on[0]["position"]) if rv_on.size() == 1 else -1.0
+	check(rv["reveal"] and rv["key"] == "music_reveal" and rv_on.size() == 1 and rv_pos >= 0.0 and rv_pos < 0.1 and opened == ["[Audio] music: music_morning -> music_reveal (0.8 s)"],
+		"'open': the reveal bed from its start (%.3f s) over 0.8 s; the morning sent the same frame doesn't move the music %s" % [rv_pos, [rv["reveal"], rv["key"], rv_on.size(), opened]])
+	d.tick(0.8)
+	d.feed({"phase": "day"})
+	d.tick(1.0)
+	check(d.state()["music"]["key"] == "music_reveal", "a phase change while the reveal is open leaves the music alone")
+	d.reveal_beat("close", {"aborted": true})
+	d.tick(4.0)
+	check(d.state()["music"]["key"] == "music_day" and not d.state()["music"]["reveal"], "an aborted close gives the phase its bed back")
+	# Fallen: silence, stopped; the ambience stays.
+	d.feed({"context": "fallen"})
+	d.tick(4.0)
+	var none_on: Array = d.state()["music"]["players"].filter(func(p): return p["playing"])
+	check(none_on.is_empty() and d.state()["music"]["key"] == "" and d.state()["layers"]["amb_room_tone"]["playing"],
+		"fallen (a game over in the hall): the music fades to silence and stops; the hall's sound stays")
+	root.remove_child(d)
+	d.free()
+	# The source: the clock's getter, never TavernLighting; never a bus volume.
+	var src := _code_lines(FileAccess.get_file_as_string(AU_DIRECTOR))
+	check(src.contains("day_clock_phase") and not src.contains("TavernLighting") and not src.contains("tavern_light") and not src.contains("set_bus_volume"),
+		"the director reads the clock's day_clock_phase(), names no TavernLighting and sets no bus volume")
+	# The Music slider scales every track (the director never writes bus volumes).
+	var sm = root.get_node("SettingsManager")
+	var was: float = sm.get_bus_volume("Music")
+	var i := AudioServer.get_bus_index("Music")
+	sm.set_bus_volume("Music", 0.5)
+	var moved: float = AudioServer.get_bus_volume_db(i)
+	sm.set_bus_volume("Music", was)
+	check(is_equal_approx(moved, linear_to_db(0.5)) and is_equal_approx(sm.get_bus_volume("Music"), was),
+		"the Music slider moves the Music bus (0.5 -> %.1f dB), restored after, never saved" % moved)
+	man.reload()
+
+
+# --- Test 62: Reveal audio (Story 24.3) ------------------------------------------------------------------------------
+# The briefing's beats (GameBus.reveal_beat: facts, never sounds), audio_rules.outcome_for, a manual AudioDirector
+# through a whole reveal (open, the outcomes, the death beat, the gap, the new day, an aborted close), the new-day cue
+# once a morning, a cue swapped through the manifest, SfxManager on the manifest, the suite's autoload ignoring beats.
+# Never handle_adventurer_death, load_save_data or a codex write; has_pending_briefing restored.
+static func _au_reveal_mix() -> Dictionary:
+	var mix := _au_music_mix()
+	mix.merge({"reveal_cue_db": -8.0, "reveal_out_seconds": 1.5,
+		"reveal_cues": {"open": "cue_reveal_open", "success": "cue_reveal_success", "failed": "cue_reveal_failed",
+			"wounded": "cue_reveal_wounded", "dead": "cue_death_sting"},
+		"death_tone": "cue_death_tone", "death_bed_db": -38.0, "death_fade_seconds": 1.5, "death_tone_db": -12.0,
+		"death_tone_in_seconds": 1.2, "death_tone_out_seconds": 1.0, "death_silence_seconds": 1.2,
+		"new_day_cue": "cue_new_day", "new_day_lead_seconds": 1.5}, true)
+	return mix
+
+
+func test_reveal_audio() -> void:
+	print("\n[Test 62] Reveal audio (Story 24.3)")
+	var gm = root.get_node("GameManager")
+	var bus = root.get_node("GameBus")
+	var rules = load(AU_RULES)
+	check(bus.has_signal("reveal_beat") and FileAccess.get_file_as_string("res://scripts/buses/GameBus.gd").contains("signal reveal_beat(beat: String, detail: Dictionary)"),
+		"GameBus has reveal_beat(beat, detail)")
+	var outcomes := [rules.outcome_for("solo", "returned", true), rules.outcome_for("solo", "returned", false),
+		rules.outcome_for("solo", "wounded", true), rules.outcome_for("solo", "dead", false), rules.outcome_for("party", "returned", true),
+		rules.outcome_for("party", "dead", true), rules.outcome_for("listen", "returned", true), rules.outcome_for("solo", "eaten_by_a_grue", true)]
+	check(outcomes == ["success", "failed", "wounded", "dead", "success", "dead", "", ""],
+		"outcome_for: returned and won success, returned and lost failed, wounded, dead; a listener's return and an unknown fate nothing %s" % [outcomes])
+	var pending_was: bool = gm.has_pending_briefing
+	var narrated_was: bool = gm.bard_narrates_reveal
+	await _t62_briefing(gm, bus)
+	gm.has_pending_briefing = pending_was
+	gm.bard_narrates_reveal = narrated_was
+	await _t62_director()
+	_t62_sfx()
+	var a = root.get_node_or_null("AudioDirector")
+	check(a != null and a.cue_log.is_empty() and not a.state()["reveal"]["active"],
+		"the suite's own AudioDirector (context none) heard those beats and asked for no cue")
+	gm.has_pending_briefing = pending_was
+
+
+func _t62_briefing(gm, bus) -> void:
+	var beats: Array = []
+	var phases: Array = []
+	var spy := func(beat: String, detail: Dictionary): beats.append([beat, detail.duplicate()])
+	var phase_spy := func(p: String): phases.append(p)
+	bus.reveal_beat.connect(spy)
+	bus.day_phase_changed.connect(phase_spy)
+	gm.bard_narrates_reveal = false
+	var rep := func(n: String, extra: Dictionary) -> Dictionary:
+		var r := {"type": "solo", "mission_name": n, "adventurer_name": "Ash", "adventurer_class": "Fighter", "alive": true,
+			"injured": false, "success": true, "reward": 5, "roll": 20, "success_chance": 60, "loot": null}
+		r.merge(extra, true)
+		return r
+	var reports := [rep.call("T62 Win", {}), rep.call("T62 Loss", {"success": false}), rep.call("T62 Hurt", {"injured": true}),
+		{"type": "listen", "mission_name": "T62 Ears", "adventurer_name": "Wren", "adventurer_class": "Rogue", "place": "Millbrook", "leads": []},
+		rep.call("T62 Fallen", {"alive": false, "success": false})]
+	var b = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(b)
+	b.show_reports(reports)
+	var opened: bool = beats.size() == 1 and beats[0][0] == "open" and beats[0][1].get("count") == 5 and b._intro_mode
+	var got: Array = []
+	for i in 5:
+		b._guard_until_ms = 0
+		b._on_continue_pressed()
+		var last = beats.back()
+		got.append([last[0], int(last[1].get("index", -1)), str(last[1].get("type", "")), str(last[1].get("fate", "")), last[1].get("success")])
+	check(opened, "'open' {count 5} as the briefing starts, before the opening line; the opening line itself has no beat")
+	check(beats.size() == 6 and got == [["report", 0, "solo", "returned", true], ["report", 1, "solo", "returned", false], ["report", 2, "solo", "wounded", true],
+		["report", 3, "listen", "returned", false], ["report", 4, "solo", "dead", false]],
+		"a 'report' beat per panel shown, with its index, type, fate and success %s" % [got])
+	var locked: bool = b._death_pause_active
+	b._on_continue_pressed()
+	var ignored: bool = beats.size() == 6 and b.current_report_index == 4
+	await create_timer(float(root.get_node("DataManager").get_config("reveal_death_pause_seconds", 2.0)) + 0.1).timeout
+	b._on_continue_pressed()
+	var closed: bool = beats.size() == 7 and beats[6][0] == "close" and beats[6][1].get("aborted") == false and b.is_queued_for_deletion()
+	await process_frame
+	check(locked and ignored and closed and beats.size() == 7,
+		"the dead panel's lock still ignores a press; after it, 'Begin the Day': one 'close' {aborted false}, none more as it leaves")
+	# zero reports: no beat; freed after two panels: one aborted close
+	beats.clear()
+	var q = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(q)
+	q.show_reports([])
+	await process_frame
+	var none_ok: bool = beats.is_empty()
+	var c = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(c)
+	c.show_reports(reports)
+	c._on_continue_pressed()
+	c._guard_until_ms = 0
+	c._on_continue_pressed()
+	c.free()
+	var aborts: Array = beats.filter(func(x): return x[0] == "close")
+	check(none_ok and aborts.size() == 1 and aborts[0][1].get("aborted") == true and phases.is_empty(),
+		"no report: no beat; freed after two panels: one 'close' {aborted true}; the briefing sent no phase %s" % [phases])
+	bus.reveal_beat.disconnect(spy)
+	bus.day_phase_changed.disconnect(phase_spy)
+	var src := _code_lines(FileAccess.get_file_as_string(BRIEFING_SCRIPT))
+	check(not src.contains("res://assets/audio") and not src.contains("AudioStreamPlayer") and not src.contains("AudioDirector") and src.count("GameBus.reveal_beat.emit(") == 1,
+		"the briefing names no sound, path or player: it only sends its beats")
+
+
+func _t62_director() -> void:
+	var man = load(AU_MANIFEST)
+	var d: Node = load(AU_DIRECTOR).new()
+	d.set_manual(true)
+	d.mix_override = _au_reveal_mix()
+	root.add_child(d)
+	await process_frame
+	d.feed({"context": "tavern", "phase": "morning", "day": 5, "briefing_pending": true})
+	d.tick(4.0)
+	var bed := func() -> float:
+		var on: Array = d.state()["music"]["players"].filter(func(p): return p["playing"] and p["key"] == "music_reveal")
+		return on[0]["volume_db"] if not on.is_empty() else -999.0
+	var cues := func() -> Array: return d.cue_log.map(func(c): return c["key"])
+	d.reveal_beat("open", {"count": 6})
+	d.tick(0.8)
+	check(d.state()["music"]["key"] == "music_reveal" and cues.call() == ["cue_reveal_open"] and d.cue_log[0]["db"] == -8.0 and bed.call() == -10.0,
+		"'open': the reveal bed, and the open cue at reveal_cue_db (-8)")
+	for o in [["success", "solo", "returned", true], ["wounded", "solo", "wounded", true], ["failed", "solo", "returned", false]]:
+		d.reveal_beat("report", {"index": 0, "type": o[1], "fate": o[2], "success": o[3]})
+		d.tick(0.5)
+	d.reveal_beat("report", {"index": 3, "type": "listen", "fate": "returned", "success": false})
+	d.tick(0.5)
+	check(cues.call() == ["cue_reveal_open", "cue_reveal_success", "cue_reveal_wounded", "cue_reveal_failed"] and bed.call() == -10.0,
+		"success, wounded and failed each play their own cue; a listener's return plays none; the bed never moves %s" % [cues.call()])
+	# the death beat
+	d.reveal_beat("report", {"index": 4, "type": "solo", "fate": "dead", "success": false})
+	d.tick(0.75)
+	var bed_half: float = bed.call()
+	d.tick(0.75)
+	var bed_down: float = bed.call()
+	d.tick(0.5)
+	var tone: Dictionary = d.state()["layers"]["death_tone"]
+	check(absf(bed_half - (-24.0)) < 0.1 and bed_down == -38.0 and cues.call().count("cue_death_sting") == 1 and tone["playing"] and tone["volume_db"] == -12.0
+		and d.player_for("death_tone").stream is AudioStreamWAV and d.player_for("death_tone").stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+		"a death: the bed falls to near-silence (half-way %.1f, then %.1f), the sting once, the hollow tone looping at -12: never full silence" % [bed_half, bed_down])
+	d.reveal_beat("report", {"index": 5, "type": "solo", "fate": "dead", "success": false})
+	var dipped := false
+	for i in 6:
+		d.tick(0.25)
+		dipped = dipped or d.state()["layers"]["death_tone"]["volume_db"] < -12.0
+	check(cues.call().count("cue_death_sting") == 2 and not dipped and bed.call() == -38.0, "a second death: the sting again, the tone carries on without a dip")
+	d.reveal_beat("report", {"index": 6, "type": "solo", "fate": "returned", "success": true})
+	d.tick(1.0)
+	var tone_out: Dictionary = d.state()["layers"]["death_tone"]
+	d.tick(1.1)
+	var still_down: float = bed.call()
+	d.tick(2.1)
+	var rising: float = bed.call()
+	check(tone_out["volume_db"] == -80.0 and not tone_out["playing"] and still_down == -38.0 and rising > -38.0 and rising < -10.0,
+		"the next beat: the tone gone after 1 s, the bed still down through the silence (%.1f), then rising (%.1f)" % [still_down, rising])
+	# a death, then the close: the gap, the new day's cue, then the morning's bed
+	d.reveal_beat("report", {"index": 7, "type": "solo", "fate": "dead", "success": false})
+	d.tick(2.0)
+	var before: int = cues.call().count("cue_new_day")
+	d.reveal_beat("close", {"aborted": false})
+	d.tick(2.1)
+	var in_gap: int = cues.call().count("cue_new_day")
+	var reveal_gone: bool = d.state()["music"]["players"].filter(func(p): return p["playing"] and p["key"] == "music_reveal").is_empty()
+	d.tick(0.2)
+	var after_gap: int = cues.call().count("cue_new_day")
+	d.tick(1.3)
+	var no_bed_yet: bool = d.state()["music"]["key"] == ""
+	d.tick(0.2)
+	check(before == 0 and in_gap == 0 and reveal_gone and after_gap == 1 and no_bed_yet and d.state()["music"]["key"] == "music_morning" and not d.state()["reveal"]["active"],
+		"the close after a death: nothing in the gap, the reveal bed gone, then the new day's cue, and the morning's bed only 1.5 s after it")
+	# an aborted close: no cue, the bed back
+	d.tick(4.0)
+	var n_cues: int = d.cue_log.size()
+	d.reveal_beat("open", {"count": 1})
+	d.tick(1.0)
+	d.reveal_beat("close", {"aborted": true})
+	d.tick(4.0)
+	check(d.cue_log.size() == n_cues + 1 and d.state()["music"]["key"] == "music_morning" and not d.state()["reveal"]["active"],
+		"an aborted close: no new-day cue (only the open's), the phase's bed back")
+	# the new day's cue once a morning
+	d.feed({"day": 6, "briefing_pending": false})
+	d.on_day_phase("morning")
+	d.on_day_phase("morning")
+	var day6: int = cues.call().count("cue_new_day")
+	d.feed({"day": 7, "briefing_pending": true})
+	d.on_day_phase("morning")
+	var day7_wait: int = cues.call().count("cue_new_day")
+	d.reveal_beat("open", {"count": 1})
+	d.reveal_beat("close", {"aborted": false})
+	d.tick(0.1)
+	d.on_day_phase("morning")
+	var day7: int = cues.call().count("cue_new_day")
+	check(day6 == 2 and day7_wait == 2 and day7 == 3,
+		"a morning with no briefing: the new day's cue, once; with one pending: none until its close, then one (%d, %d, %d)" % [day6, day7_wait, day7])
+	# a cue swapped through the manifest, no code changed
+	man.reload()
+	var swapped: Dictionary = man.manifest().duplicate(true)
+	swapped["sounds"]["cue_reveal_success"]["path"] = "res://assets/audio/placeholder/placeholder_cue_new_day.wav"
+	man._manifest = swapped
+	d.reveal_beat("open", {"count": 1})
+	d.reveal_beat("report", {"index": 0, "type": "solo", "fate": "returned", "success": true})
+	var last: Dictionary = d.cue_log.back()
+	check(last["key"] == "cue_reveal_success" and last["path"] == "res://assets/audio/placeholder/placeholder_cue_new_day.wav" and d.last_cue_player().stream != null,
+		"a manifest that points cue_reveal_success at another file: that file plays, no code changed")
+	man.reload()
+	# outside the hall the beats do nothing
+	d.reveal_beat("close", {"aborted": true})
+	d.feed({"context": "exterior"})
+	var n: int = d.cue_log.size()
+	d.reveal_beat("open", {"count": 2})
+	d.reveal_beat("report", {"index": 0, "type": "solo", "fate": "dead", "success": false})
+	check(d.cue_log.size() == n and not d.state()["reveal"]["active"], "outside the hall a beat does nothing")
+	root.remove_child(d)
+	d.free()
+	var src := _code_lines(FileAccess.get_file_as_string(AU_DIRECTOR))
+	check(not src.contains("res://assets") and not src.contains(".wav") and not src.contains(".ogg"), "the director names no sound file: keys from audio_mix, paths from the manifest")
+
+
+func _t62_sfx() -> void:
+	var man = load(AU_MANIFEST)
+	var src := _code_lines(FileAccess.get_file_as_string("res://scripts/autoload/sfx_manager.gd"))
+	var sfx = root.get_node_or_null("SfxManager")
+	check(not src.contains("SFX_PATHS") and not src.contains("res://assets") and not src.contains(".mp3") and not src.contains(".wav")
+		and man.keys("sfx") == ["coins", "cointinkle"] and sfx != null and sfx._streams.has("coins") and sfx._streams.has("cointinkle"),
+		"SfxManager reads its sounds from the manifest (coins, cointinkle): no path of its own")
+	var w0: int = sfx.warnings
+	sfx.play("no_such_sfx")
+	sfx.play("no_such_sfx")
+	check(sfx.warnings == w0 + 1, "a missing sfx is a silent no-op with one warning")
 
 

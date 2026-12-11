@@ -35,6 +35,7 @@ McpInteractionServer="*res://mcp_interaction_server.gd"
 SettingsManager="*res://scripts/autoload/settings_manager.gd"
 NotificationManager="*res://scripts/autoload/notification_manager.gd"
 SfxManager="*res://scripts/autoload/sfx_manager.gd"
+AudioDirector="*res://scripts/autoload/audio_director.gd"
 
 [dialogue_manager]
 

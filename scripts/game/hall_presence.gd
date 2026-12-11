@@ -337,6 +337,17 @@ func reserved_now() -> Array:
 	return Rules.reserved(GameManager.adventurers, _empty_seats())
 
 
+## Story 24.1 (AU-12): how many of the hired sit in the hall now (a chair, sitting down, or on the floor); the murmur
+## counts them with the seated patrons.
+func seated_count() -> int:
+	var n := 0
+	for id in bodies:
+		var b = bodies[id]
+		if is_instance_valid(b) and str(b.get("mode")) in ["seated", "sitting", "on_floor"]:
+			n += 1
+	return n
+
+
 func _minds() -> Node:
 	return GameManager.hall_minds() if GameManager.has_method("hall_minds") else null
 

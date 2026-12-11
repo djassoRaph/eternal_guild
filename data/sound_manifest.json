@@ -1,0 +1,179 @@
+{
+	"_comment": "Story 24.1 (AU-2): one path per sound. Code asks AudioDirector / scripts/audio/sound_manifest.gd by key, never by path. Replacing a sound: drop the file in (.ogg, .mp3 or .wav), edit its path, source, licence and placeholder:false; the loader applies the loop. buses: the bus each kind plays on (a bus missing from the layout falls back: Ambient -> SFX -> Master, Music -> Master, SFX -> Master). The placeholders are made by tools/audio/gen_placeholder_audio.py (assets/audio/placeholder/LICENSE-SOURCE.md).",
+	"buses": {
+		"ambience": "Ambient",
+		"music": "Music",
+		"cue": "Music",
+		"sfx": "SFX"
+	},
+	"sounds": {
+		"amb_room_tone": {
+			"kind": "ambience",
+			"path": "res://assets/audio/placeholder/placeholder_room_tone.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › room tone, seed 2401",
+			"licence": "project-owned (generated in code)"
+		},
+		"amb_fire": {
+			"kind": "ambience",
+			"path": "res://assets/audio/placeholder/placeholder_fire.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › fire crackle, seed 2402",
+			"licence": "project-owned (generated in code)"
+		},
+		"amb_murmur": {
+			"kind": "ambience",
+			"path": "res://assets/audio/placeholder/placeholder_murmur.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › patron murmur, seed 2403",
+			"licence": "project-owned (generated in code)"
+		},
+		"amb_weather": {
+			"kind": "ambience",
+			"path": "res://assets/audio/placeholder/placeholder_rain_wind.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › rain and wind through the walls, seed 2404",
+			"licence": "project-owned (generated in code)"
+		},
+		"amb_pillar_hum": {
+			"kind": "ambience",
+			"path": "res://assets/audio/placeholder/placeholder_pillar_hum.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › pillar hum, seed 2405",
+			"licence": "project-owned (generated in code)"
+		},
+		"music_morning": {
+			"kind": "music",
+			"path": "res://assets/audio/placeholder/placeholder_music_morning.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › morning bed, seed 2411",
+			"licence": "project-owned (generated in code)"
+		},
+		"music_day": {
+			"kind": "music",
+			"path": "res://assets/audio/placeholder/placeholder_music_day.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › day bed, seed 2412",
+			"licence": "project-owned (generated in code)"
+		},
+		"music_evening": {
+			"kind": "music",
+			"path": "res://assets/audio/placeholder/placeholder_music_evening.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › evening bed, seed 2413",
+			"licence": "project-owned (generated in code)"
+		},
+		"music_late_night": {
+			"kind": "music",
+			"path": "res://assets/audio/placeholder/placeholder_music_late_night.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › late night bed, seed 2414",
+			"licence": "project-owned (generated in code)"
+		},
+		"music_reveal": {
+			"kind": "music",
+			"path": "res://assets/audio/placeholder/placeholder_music_reveal.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › reveal bed, seed 2415",
+			"licence": "project-owned (generated in code)"
+		},
+		"music_menu": {
+			"kind": "music",
+			"path": "res://assets/audio/placeholder/placeholder_music_menu.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › menu theme, seed 2416",
+			"licence": "project-owned (generated in code)"
+		},
+		"music_exterior": {
+			"kind": "music",
+			"path": "res://assets/audio/placeholder/placeholder_music_exterior.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › exterior theme, seed 2417",
+			"licence": "project-owned (generated in code)"
+		},
+		"cue_reveal_open": {
+			"kind": "cue",
+			"path": "res://assets/audio/placeholder/placeholder_cue_reveal_open.wav",
+			"loop": false,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › reveal open cue, seed 2421",
+			"licence": "project-owned (generated in code)"
+		},
+		"cue_reveal_success": {
+			"kind": "cue",
+			"path": "res://assets/audio/placeholder/placeholder_cue_success.wav",
+			"loop": false,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › reveal success cue, seed 2422",
+			"licence": "project-owned (generated in code)"
+		},
+		"cue_reveal_failed": {
+			"kind": "cue",
+			"path": "res://assets/audio/placeholder/placeholder_cue_failed.wav",
+			"loop": false,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › reveal failed cue, seed 2423",
+			"licence": "project-owned (generated in code)"
+		},
+		"cue_reveal_wounded": {
+			"kind": "cue",
+			"path": "res://assets/audio/placeholder/placeholder_cue_wounded.wav",
+			"loop": false,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › reveal wounded cue, seed 2424",
+			"licence": "project-owned (generated in code)"
+		},
+		"cue_death_sting": {
+			"kind": "cue",
+			"path": "res://assets/audio/placeholder/placeholder_cue_death_sting.wav",
+			"loop": false,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › death sting, seed 2425",
+			"licence": "project-owned (generated in code)"
+		},
+		"cue_death_tone": {
+			"kind": "cue",
+			"path": "res://assets/audio/placeholder/placeholder_cue_death_tone.wav",
+			"loop": true,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › death tone (held), seed 2426",
+			"licence": "project-owned (generated in code)"
+		},
+		"cue_new_day": {
+			"kind": "cue",
+			"path": "res://assets/audio/placeholder/placeholder_cue_new_day.wav",
+			"loop": false,
+			"placeholder": true,
+			"source": "generated: tools/audio/gen_placeholder_audio.py › new day cue, seed 2427",
+			"licence": "project-owned (generated in code)"
+		},
+		"coins": {
+			"kind": "sfx",
+			"path": "res://assets/audio/sfx/coins.mp3",
+			"loop": false,
+			"placeholder": true,
+			"source": "unknown (assets/audio/sfx/LICENSE-SOURCE.md; 09_ASSET_INVENTORY › Sources unknown): replace or find before ship",
+			"licence": "unknown"
+		},
+		"cointinkle": {
+			"kind": "sfx",
+			"path": "res://assets/audio/sfx/cointinkle.wav",
+			"loop": false,
+			"placeholder": true,
+			"source": "unknown (assets/audio/sfx/LICENSE-SOURCE.md; 09_ASSET_INVENTORY › Sources unknown): replace or find before ship",
+			"licence": "unknown"
+		}
+	}
+}

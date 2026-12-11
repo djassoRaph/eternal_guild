@@ -46,6 +46,8 @@ var _intro_lines: Dictionary = {}
 var _narrated := false             # this morning is the Bard's (taken from GameManager in show_reports)
 var _intro_mode := false           # the opening line is on the panel
 var _guard_until_ms := 0
+var _beat_opened := false          # Story 24.3: "open" was sent (so one "close" follows, aborted or not)
+var _beat_closed := false
 
 func _ready():
 	layer = 100
@@ -189,6 +191,7 @@ func show_reports(mission_reports: Array):
 		queue_free()   # Story 3.7: no phase here (the day clock sends "day" at 9:00; the briefing only holds it)
 		return
 
+	_beat("open", {"count": reports.size()})   # Story 24.3: before the opening line (it plays over the reveal's music)
 	title_label.text = "MORNING BRIEFING — Day " + str(GameManager.get_day())
 	_show_intro()
 
@@ -294,6 +297,7 @@ func _show_next_report():
 
 	if current_report_index >= reports.size():
 		GameManager.log_message("Morning briefing complete. Time to manage the guild.")
+		_beat("close", {"aborted": false})   # Story 24.3
 		queue_free()   # Story 3.7: the clock runs on from 6:00 now; it sends "day" at 9:00
 		return
 
@@ -397,6 +401,9 @@ func _show_listen(report: Dictionary) -> void:
 ## The report's counter and its button: "Next Report →" or "Begin the Day", held back by the death pause (Story 7.3)
 ## when `fate` is "dead". (2026-11-30: moved out of _display_report, so a listener's report ends the same way.)
 func _report_footer(fate: String) -> void:
+	var shown: Dictionary = reports[current_report_index] if current_report_index >= 0 and current_report_index < reports.size() else {}
+	_beat("report", {"index": current_report_index, "type": str(shown.get("type", "solo")), "fate": fate,
+		"success": shown.get("success", false) == true})   # Story 24.3: every report ends here
 	report_counter.text = "Report " + str(current_report_index + 1) + " of " + str(reports.size())
 
 	if current_report_index < reports.size() - 1:
@@ -570,3 +577,22 @@ func _input(event):
 		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_E]:
 			_on_continue_pressed()
 			get_viewport().set_input_as_handled()
+
+
+## Story 24.3 (RV-1): an opened briefing that leaves unfinished still ends its beats ("close" {aborted: true}).
+func _exit_tree() -> void:
+	_beat("close", {"aborted": true})
+
+
+## Story 24.3 (RV-1): the reveal's beats on GameBus, facts only (AudioDirector turns them into sound). One "open", one
+## "close" after it (never one without the other).
+func _beat(beat: String, detail: Dictionary) -> void:
+	if beat == "open":
+		_beat_opened = true
+	elif beat == "close":
+		if _beat_closed or not _beat_opened:
+			return
+		_beat_closed = true
+	elif not _beat_opened or _beat_closed:
+		return
+	GameBus.reveal_beat.emit(beat, detail)

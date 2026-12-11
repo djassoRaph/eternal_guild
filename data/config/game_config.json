@@ -224,6 +224,36 @@
 		"arrival_phases": ["dusk", "evening"]
 	},
 
+	"audio_mix": {
+		"_comment": "DRAFT (Stories 24.1-24.3). Player volume_db per layer, track and cue; -80 = off. The buses (Master/Music/Ambient/SFX) are the player's sliders on top. Files are normalised, so these numbers are the mix. Times in seconds. fire_db_by_band: by hearth.gd's band; murmur_db_by_seated: by how many sit and talk (patrons at a table + the hired sitting in the hall), the last entry for more; weather: what the walls let through (none/rain/wind). scene_contexts: scene path -> context (24.2's map; the ambience plays in tavern, and in fallen = a game over in the hall). Music (24.2): music_db the beds' level, ducked by bard_duck_db while the Bard plays; music_by_phase the hall's bed by the clock's phase; music_by_context the menu's and outside's; reveal_music from the briefing's open, over reveal_in_seconds. The reveal (24.3): reveal_cues by outcome at reveal_cue_db; a death drops the bed to death_bed_db over death_fade_seconds and holds death_tone at death_tone_db (in/out times); the bed comes back death_silence_seconds after the tone; at the close new_day_cue, then the phase's bed new_day_lead_seconds later; the reveal's bed leaves over reveal_out_seconds. Levels tuned 2026-12-09 on the D13 capture: the fire -6 dB (its crackle hid the voices), the murmur +5, the weather +7, the death tone -34 (it was louder than the music it replaces).",
+		"fade_seconds": 2.5,
+		"room_tone_db": -26,
+		"pillar_hum_db": -30,
+		"fire_db_by_band": {"out": -80, "dying": -30, "low": -24, "high": -20},
+		"murmur_db_by_seated": [-80, -19, -16, -14, -12, -11, -10, -9.5, -9],
+		"weather": "none",
+		"weather_db": {"none": -80, "rain": -15, "wind": -15},
+		"music_db": -10,
+		"music_crossfade_seconds": 4.0,
+		"bard_duck_db": -10,
+		"music_by_phase": {"morning": "music_morning", "day": "music_day", "dusk": "music_evening", "evening": "music_evening", "late_night": "music_late_night", "dawn": "music_morning"},
+		"music_by_context": {"menu": "music_menu", "exterior": "music_exterior"},
+		"reveal_music": "music_reveal",
+		"reveal_in_seconds": 0.8,
+		"reveal_cue_db": -8,
+		"reveal_out_seconds": 1.5,
+		"reveal_cues": {"open": "cue_reveal_open", "success": "cue_reveal_success", "failed": "cue_reveal_failed", "wounded": "cue_reveal_wounded", "dead": "cue_death_sting"},
+		"death_tone": "cue_death_tone",
+		"death_bed_db": -38,
+		"death_fade_seconds": 1.5,
+		"death_tone_db": -34,
+		"death_tone_in_seconds": 1.2,
+		"death_tone_out_seconds": 1.0,
+		"death_silence_seconds": 1.2,
+		"new_day_cue": "cue_new_day",
+		"new_day_lead_seconds": 1.5,
+		"scene_contexts": {"res://scenes/MainMenu.tscn": "menu", "res://scenes/ui/IntroSequence.tscn": "menu", "res://scenes/GuildNaming.tscn": "menu", "res://scenes/world/NewRunMap.tscn": "exterior", "res://scenes/MainTavern.tscn": "tavern", "res://scenes/world/ExteriorWorld.tscn": "exterior"}
+	},
 	"profiles": {
 		"_comment": "Story 14.6 (DP-1): per-profile values. DataManager.get_config(key) returns profiles.<profile>.<key> when the active profile's block has the key, else the top-level value: the top level is the full game. A block replaces a key's whole value (lists and objects are never merged). Every key in a block also exists at the top level; profile and profiles are never in a block. Keys tools read straight from this file can't be overridden: anime_look_preset(s), tavern_light_*, autosave_interval_seconds. The demo's other switches are top-level demo-only keys: demo_start_staff, demo_party_missions.",
 		"demo": {

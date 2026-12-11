@@ -2,47 +2,47 @@ extends Node
 ## SfxManager — pooled one-shot sound playback, routed to the "SFX" audio bus (Epic 2),
 ## so every SFX automatically respects the player's SFX volume slider.
 ##
-## Loads streams at runtime and NO-OPS if a file is missing, so the game never crashes
-## on a missing/unimported sound. Reuse this for beer-pour, fire-feed, door, etc. —
-## do not bolt one-off AudioStreamPlayers onto individual scenes.
+## Its sounds are the manifest's entries of kind "sfx" (data/sound_manifest.json, Story 24.3 RV-6: one path table for
+## every sound); a new SFX is a new manifest entry, never a path here. Loads them at start and NO-OPS (one warning per
+## name) on a sound it doesn't have, so the game never crashes on a missing/unimported sound. Reuse this for beer-pour,
+## fire-feed, door, etc. — do not bolt one-off AudioStreamPlayers onto individual scenes.
 ##
 ## Usage:  SfxManager.play("coins")
 
-const BUS_NAME := "SFX"
+const Manifest := preload("res://scripts/audio/sound_manifest.gd")
 const POOL_SIZE := 8
 
-# name -> resource path. Add new SFX here.
-const SFX_PATHS := {
-	"coins": "res://assets/audio/sfx/coins.mp3",
-	"cointinkle": "res://assets/audio/sfx/cointinkle.wav",
-}
+var warnings := 0             # how many missing-sound warnings it has given (tests)
 
 var _players: Array[AudioStreamPlayer] = []
 var _streams := {}
+var _warned := {}
 var _next: int = 0
 
 func _ready() -> void:
-	var bus := BUS_NAME if AudioServer.get_bus_index(BUS_NAME) != -1 else "Master"
+	var bus := Manifest.bus_of_kind("sfx")   # "SFX", or Master when the layout has no SFX bus
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.bus = bus
 		add_child(p)
 		_players.append(p)
 
-	# Preload whatever exists; warn (don't crash) on anything missing/unimported.
-	for key in SFX_PATHS:
-		var path: String = SFX_PATHS[key]
-		if ResourceLoader.exists(path):
-			_streams[key] = load(path)
-		else:
-			push_warning("SfxManager: sfx '%s' not found/imported at %s" % [key, path])
+	# Load whatever the manifest lists; the loader warns (doesn't crash) on anything missing/unimported.
+	for key in Manifest.keys("sfx"):
+		var s := Manifest.stream(key)
+		if s != null:
+			_streams[key] = s
 
 	print("SfxManager ready — bus '%s', %d sound(s) loaded" % [bus, _streams.size()])
 
 ## Play a one-shot SFX by name. pitch_variation adds a small random pitch so repeats
-## don't sound robotic. Silent no-op if the sound isn't loaded.
+## don't sound robotic. Silent no-op if the sound isn't loaded (one warning per name).
 func play(sfx_name: String, pitch_variation: float = 0.08) -> void:
 	if not _streams.has(sfx_name):
+		if not _warned.has(sfx_name):
+			_warned[sfx_name] = true
+			warnings += 1
+			push_warning("[Audio] sfx: no sound '%s' (data/sound_manifest.json, kind sfx)" % sfx_name)
 		return
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()

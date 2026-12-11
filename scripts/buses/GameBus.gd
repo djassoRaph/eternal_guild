@@ -16,3 +16,8 @@ signal day_phase_changed(phase: String)
 ## The day clock's whole minute changed (Story 3.7): minutes since midnight of the day's start (6:00 = 360, 2:00 = 1560).
 ## Sent by the day clock as it runs, jumps and starts a new day; never on load or on entering a scene.
 signal day_clock_changed(minutes: int)
+## The morning reveal's beats (Story 24.3, RV-1): facts, never sounds. Sent only by the briefing
+## (scenes/ui/script/morning_briefing.gd): "open" {count} as it starts with at least one report, before the opening
+## line; "report" {index, type, fate, success} as each panel shows; "close" {aborted: false} at its end, or
+## {aborted: true} when it leaves the tree opened and unfinished. AudioDirector listens (in the hall only).
+signal reveal_beat(beat: String, detail: Dictionary)

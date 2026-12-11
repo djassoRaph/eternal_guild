@@ -51,7 +51,7 @@ func _ready() -> void:
 
 	# --- Audio ---
 	vbox.add_child(_section_label("Audio"))
-	for bus_name in ["Master", "Music", "SFX"]:
+	for bus_name in ["Master", "Music", "Ambient", "SFX"]:
 		vbox.add_child(_make_volume_row(bus_name))
 
 	# --- Display ---
