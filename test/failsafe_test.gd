@@ -19399,6 +19399,19 @@ func _check_t70_patrons(gm, dm, gb, nm, pc) -> void:
 	var open_yes: bool = sp.can_spawn_patron()
 	hold.add_to_group("day_clock_hold")
 	var held_again: bool = not sp.can_spawn_patron()
+	# 2026-12-11 (5.6's deferred fix): a first try the hold stopped waits for the clock's first running minute, once.
+	sp.first_try_waits = true
+	var t70_beer = gm.beer_stock
+	gm.beer_stock = 0   # the try is made, but nobody comes in this fixture
+	sp._on_clock_minute(600)
+	var t70_waits_held: bool = sp.first_try_waits
+	hold.remove_from_group("day_clock_hold")
+	sp._on_clock_minute(601)
+	var t70_tried: bool = not sp.first_try_waits
+	hold.add_to_group("day_clock_hold")
+	gm.beer_stock = t70_beer
+	check(t70_waits_held and t70_tried and sp.clock_held(),
+		"a first guest the hold stopped: the try waits while the clock is held, then runs once at its first running minute")
 	var plain := Node3D.new()
 	plain.name = "T70NotADayScene"
 	root.add_child(plain)
@@ -19592,7 +19605,7 @@ func _check_t70_sources() -> void:
 		and _func_body(ext, "_enter_tree").contains("add_to_group(\"day_clock_scene\")") and _func_body(ext, "_add_status_bar").contains("HUD_STATS") and _func_body(ext, "_ready").contains("_add_status_bar()"),
 		"the hall and the exterior are day scenes (joined in _enter_tree); the hall's and the exterior's status bars show the clock")
 	check(bed.contains("func start_sleep_sequence(reason := \"bed\")") and _func_body(bed, "start_sleep_sequence").contains("if reason != NOD_OFF:")
-		and _func_body(bed, "_ready").contains("add_to_group(\"bedroom\")") and _func_body(spn, "can_spawn_patron").contains("is_running()")
+		and _func_body(bed, "_ready").contains("add_to_group(\"bedroom\")") and _func_body(spn, "can_spawn_patron").contains("clock_held()") and _func_body(spn, "clock_held").contains("is_running()")
 		and bus.contains("signal day_phase_changed(phase: String)") and bus.contains("signal day_clock_changed(minutes: int)"),
 		"the bedroom: a reason (only 'bed' can be refused), in group bedroom; the spawner asks the clock; GameBus has day_phase_changed and day_clock_changed")
 

@@ -35,6 +35,10 @@ var seats: Array = []
 var active_patrons: Array = []
 var occupied_tables: Dictionary = {}  # table_index: patron
 var spawn_timer: Timer
+## 2026-12-11 (5.6's deferred fix): the first try (2 s after the hall loads) fell while "The Inheritance" held the
+## clock, and the timer's next try was a whole interval away (40 s in the morning): it waits for the clock instead
+## and runs once, at its first running minute (_on_clock_minute).
+var first_try_waits := false
 
 # --- Eavesdropping (Story 8.5) ---
 var eavesdrop_timer: Timer
@@ -108,6 +112,8 @@ func _ready():
 		restore_patrons(saved)
 	elif can_spawn_patron():
 		spawn_patron()
+	elif follows_clock and clock_held():
+		first_try_waits = true
 	if follows_clock and DayClockRules.is_closing(GameManager.day_clock_minutes, GameManager.day_clock_config()):
 		close_for_night()   # a load past closing time: the restored guests not yet served go home
 
@@ -156,6 +162,15 @@ func _on_day_phase(p: String) -> void:
 func _on_clock_minute(m: int) -> void:
 	if DayClockRules.is_closing(float(m), GameManager.day_clock_config()):
 		close_for_night()
+	if first_try_waits and not clock_held():
+		first_try_waits = false
+		if can_spawn_patron():
+			spawn_patron()
+
+## The day clock is held (Story 3.7, CL-5): a panel, a screen, a conversation, the night.
+func clock_held() -> bool:
+	var clock = GameManager.day_clock_node() if GameManager.has_method("day_clock_node") else null
+	return clock != null and not clock.is_running()
 
 ## Closing time (Story 3.7, CL-6): every guest not served yet goes home unpaid (RealisticPatron.leave_unserved);
 ## drinkers finish and pay. One event banner a day when anyone left. Returns how many left.
@@ -173,10 +188,8 @@ func close_for_night() -> int:
 
 func can_spawn_patron() -> bool:
 	"""Check if we can spawn a new patron"""
-	if follows_clock:
-		var clock = GameManager.day_clock_node() if GameManager.has_method("day_clock_node") else null
-		if clock != null and not clock.is_running():
-			return false   # Story 3.7 (CL-5): nobody walks in while the clock is held (or a night is under way)
+	if follows_clock and clock_held():
+		return false   # Story 3.7 (CL-5): nobody walks in while the clock is held (or a night is under way)
 	if active_patrons.size() >= max_patrons:
 		print("Max patrons reached (", active_patrons.size(), "/", max_patrons, ")")
 		return false
