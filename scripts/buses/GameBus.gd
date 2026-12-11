@@ -21,3 +21,8 @@ signal day_clock_changed(minutes: int)
 ## line; "report" {index, type, fate, success} as each panel shows; "close" {aborted: false} at its end, or
 ## {aborted: true} when it leaves the tree opened and unfinished. AudioDirector listens (in the hall only).
 signal reveal_beat(beat: String, detail: Dictionary)
+## The tutorial moved (Epic 5, Story 5.1): `step_id` (a step of the run's path in data/tutorial/tutorial_paths.json) is
+## "started", "done" or "skipped". Sent only by GameManager (start_tutorial, tutorial_step_done, tutorial_skip_step):
+## the run's first step as the naming screen starts the tutorial, then each step as it ends and the next as it starts;
+## never on load or New Game (read GameManager.tutorial_current_step()).
+signal tutorial_step_changed(step_id: String, state: String)

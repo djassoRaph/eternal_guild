@@ -30,6 +30,8 @@ var _overlay: ColorRect
 var _panel: PanelContainer
 var _title: Label
 var _reason: Label
+## Story 5.1: the guild's name under the title (the run's summary, frozen at the fall).
+var guild_label: Label
 var _stats := {}            # stat key -> its value Label
 var _stat_names := {}       # stat key -> its name Label
 var new_run_button: Button
@@ -119,6 +121,13 @@ func _build() -> void:
 	_title.add_theme_color_override("font_color", Color(0.92, 0.82, 0.6))
 	v.add_child(_title)
 
+	guild_label = Label.new()
+	guild_label.name = "GuildName"
+	guild_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	guild_label.add_theme_font_size_override("font_size", 26)
+	guild_label.add_theme_color_override("font_color", Color(0.75, 0.7, 0.62))
+	v.add_child(guild_label)
+
 	_reason = Label.new()
 	_reason.name = "Reason"
 	_reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -168,6 +177,8 @@ func _fill() -> void:
 	_title.text = line("", "title")
 	_reason.text = reason_line(cause)
 	var summary: Dictionary = GameManager.last_run_summary
+	var named = summary.get("guild_name")
+	guild_label.text = str(named) if named is String and str(named) != "" else GameManager.guild_display_name()
 	for key in STAT_KEYS:
 		_stat_names[key].text = line("stats", key)
 		var n = summary.get(key, 0)

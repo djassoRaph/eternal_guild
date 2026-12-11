@@ -1041,6 +1041,38 @@ func _open_detail_panel(rec: Dictionary) -> void:
 	_update_chance_and_accept()
 
 
+## Story 5.5 (SO-3), the tutorial's contract: where the dispatch step's callouts point, in the board's global (screen)
+## coordinates. `marker`: a square MARKER_HIT_RADIUS round one open contract's marker (Story 6.10's first-board contract
+## when it is on the map, else the first; never a deployed one, a town or an errand); `scroll`: the open contract scroll
+## as drawn (it grows out of its marker: read it every frame); `send`: its Send button as drawn. Each null when there is
+## none (a town's Listen scroll and a deployed scroll have neither). Read-only: it changes nothing and emits nothing.
+func tutorial_anchors() -> Dictionary:
+	var out := {"marker": null, "scroll": null, "send": null}
+	var at = null
+	for m in _markers:
+		if not (m is Dictionary and m.get("pos") is Vector2):
+			continue
+		var rec := _record_by_id(str(m.get("hex_id", "")))
+		var mission = rec.get("active_mission")
+		if not (mission is Dictionary) or GameManager.is_hex_taken(rec) or LISTEN_RULES.is_town(rec) or LISTEN_RULES.is_errand(mission):
+			continue
+		if at == null or mission.get("first_board") == true:
+			at = m.pos
+			if mission.get("first_board") == true:
+				break
+	if at is Vector2:
+		var r := Vector2(MARKER_HIT_RADIUS, MARKER_HIT_RADIUS)
+		out.marker = Rect2(at - r, r * 2.0)
+	var panel: Control = null
+	if _detail_panel != null and is_instance_valid(_detail_panel) and not _panel_read_only and not _panel_mission.is_empty():
+		panel = _detail_panel.get_node_or_null("Scroll") as Control
+	if panel != null:
+		out.scroll = panel.get_global_transform() * Rect2(Vector2.ZERO, panel.size)
+		if _accept_btn != null and is_instance_valid(_accept_btn):
+			out.send = _accept_btn.get_global_transform() * Rect2(Vector2.ZERO, _accept_btn.size)
+	return out
+
+
 ## Where `hex_id`'s marker is drawn (its resting place), or (-1, -1) when it has none.
 func _marker_pos(hex_id: String) -> Vector2:
 	for m in _markers:

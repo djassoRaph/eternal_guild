@@ -684,7 +684,10 @@ func can_be_served_by(player_position: Vector3) -> bool:
 func is_waiting_for_service() -> bool:
 	return current_state == PatronState.WAITING_SERVICE and not has_been_served
 
-func serve_patron():
+## The drink handed over: one pint (GameManager.consume_beer_pints), then drinking (the payment comes when they finish).
+## `server` says who served: "player" (player.gd's E / Space, the default) or "bartender" (bartender_ai.gd). Story 5.2
+## (SV-2): EconomyBus.drink_served(server) once on success, never on a refusal (not waiting, no beer).
+func serve_patron(server := "player"):
 	if current_state != PatronState.WAITING_SERVICE:
 		print("Patron is not waiting for service.")
 		return false
@@ -706,6 +709,7 @@ func serve_patron():
 	empty_timer.start()
 
 	print("", patron_name, " is now drinking")
+	EconomyBus.drink_served.emit(server)   # Story 5.2: once, after the pint, before the cheer
 	_play_cheer_then_settle()  # fire-and-forget, same pattern as the chatter call below
 	_start_ambient_chatter()  # Story 8.4 — a floating one-liner while they drink
 	return true

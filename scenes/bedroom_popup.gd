@@ -183,9 +183,21 @@ func update_button_availability():
 	sleep_button.disabled = block != ""
 	sleep_button.text = block if block != "" else _sleep_text
 
-## "" when the guildmaster may go to bed now, else the line the Sleep button shows (Story 3.7: the day clock's hour).
+## "" when the guildmaster may go to bed now, else the line the Sleep button shows: the day clock's hour first (Story
+## 3.7), then the tutorial's serve gate (Story 5.2: the hall's director in group "tutorial"; none, no block).
 func sleep_block() -> String:
+	var line := _clock_block()
+	if line != "":
+		return line
+	return _tutorial_block()
+
+func _clock_block() -> String:
 	return GameManager.day_clock_sleep_block() if GameManager.has_method("day_clock_sleep_block") else ""
+
+## Story 5.2 (SV-3): the hall's tutorial director's day_end_block ("" = none; it never blocks the nod-off, which doesn't ask).
+func _tutorial_block() -> String:
+	var t = get_tree().get_first_node_in_group("tutorial") if is_inside_tree() else null
+	return str(t.day_end_block()) if t != null and t.has_method("day_end_block") else ""
 
 func purchase_firewood(bundles: int, cost: int):
 	"""Attempt to purchase firewood"""
@@ -200,7 +212,10 @@ func start_sleep_sequence(reason := "bed"):
 	if reason != NOD_OFF:
 		var block := sleep_block()
 		if block != "":
-			print("[DayClock] refuse: sleep at %s (%s)" % [DayClockRules.format_time(GameManager.day_clock_minutes), block])
+			if _clock_block() != "":
+				print("[DayClock] refuse: sleep at %s (%s)" % [DayClockRules.format_time(GameManager.day_clock_minutes), block])
+			else:
+				print("[Tutorial] block: sleep (%s)" % block)   # Story 5.2: the serve gate is still open
 			return   # Story 3.7: a second guard behind the disabled button
 	var clock = GameManager.day_clock_node() if GameManager.has_method("day_clock_node") else null
 	if reason == NOD_OFF:
@@ -251,7 +266,7 @@ func _on_fade_complete():
 		return
 
 	print("New day started through bedroom sequence")
-	GameManager.log_message("A new day dawns at the Eternal Guild!")
+	GameManager.log_message("A new day dawns at %s!" % GameManager.guild_display_name())   # Story 5.1: the guild's name
 	var clock = GameManager.day_clock_node() if GameManager.has_method("day_clock_node") else null
 	if clock != null:
 		clock.begin_day()   # Story 3.7: "morning" from the clock (advance_day put it at 6:00); the briefing holds it there

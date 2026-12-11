@@ -1,0 +1,130 @@
+{
+	"_comment": "DRAFT (Story 5.1; Epic 5, decisions TU-2 and TU-10): every word here is a placeholder Raphael rewrites. The tutorial's paths, one per profile: game_config.json tutorial_path names the active one (\"demo\" in profiles.demo; \"\" at the top level: the full game has no path yet). Read by scripts/tutorial/tutorial_rules.gd parse_paths with Godot's JSON parser; a broken file or key means no tutorial (or that step or stop skipped) with one [Tutorial] warning, never a crash. look: the tutorial card's style (card_width and margin in px from the screen's top-left, title_size, text_size, objective_size, objective_color as #RRGGBB); a bad value keeps the built-in one. naming: the guild naming screen's words (title, checkbox, confirm, back) and the Ledger's first line (ledger_heading; {guild} is the guild's name). paths.<id>.steps, in order. A step: id (a-z, 0-9, _), kind (discovery, serve, recruit, dispatch, reveal: Stories 5.1-5.5), after (an earlier step's id, or \"\" from the start), min_day (optional), card {title, text, objective}, closing (a line once the step is done; \"\" none), blocks_day_end (the serve step's Sleep block text; \"\" never). A discovery step's stops, in order: id, panel (a data/narrative/panels.json id; \"\" none), fallback_text (shown in the card when the panel can't show), objective, target (a NodePath from the hall's root: where the ring stands and the distance is measured from), offset [x, y, z] (metres in the target's own frame), radius (metres, flat), zone (optional: the Area3D whose E prompt already lights the hall's own ring there; the tutorial's ring goes dark while it does). The bar and fireplace stops stand on the hall's own rune rings (their E spots, measured 2026-12-09); the door's stop is 1.1 m inside the front door. A serve step (Story 5.2): count (the player's drinks to serve, a whole number >= 1; else 2), the card's objective with {n} (served so far) and {count}, waiting_objective (no guest in yet), no_beer {text, objective, and its ring: target, offset, zone} (beer at 0 while the bar can still buy some), closing_target {target, offset, zone} (the ring while the closing line shows), skipped_text (the line when the gate is skipped because the bar can't earn: no beer and less gold than a pint). A recruit step (Story 5.4): target, offset, zone (its ring, at the hire desk's own rune cue; dark while the desk's E ring is lit), the card (when someone can be hired: the ring stands), note (the hire desk's note on one applicant's column: {wage} their gold a day, {drink} their drink_phrases line), drink_phrases (by drink_preference; none is no preference; an id with none: 'drinks <id>'), cant_afford {text, objective} (no one the guild can afford: no ring), no_applicants {text, objective} (no one in today's pool, or the deck dealt), affordable_objective (gold came the same day: the objective, the ring back), closing (the line after the hire), closing_seated (the same with 28.1's hall, where the hire walks in and sits). Nothing blocks the day during it. look.note_color: the desk note's colour and its column's edge. A reveal step (Story 5.3), the first morning briefing with a contract's report: pre_line (on the briefing's opening line), callouts {portrait, outcome, loot, flavor} (on the first contract report, for game_config tutorial_callout_seconds; loot only when it found some), death_line (on a death, by where the advance button comes back), final_line (by the button on the last report); a line missing or not text: that line skipped, with a warning. Nothing blocks the day; the briefing's close ends it.",
+	"look": {
+		"card_width": 400,
+		"margin": 24,
+		"title_size": 24,
+		"text_size": 18,
+		"objective_size": 18,
+		"objective_color": "#7a2216",
+		"note_color": "#ff9e4d"
+	},
+	"naming": {
+		"title": "Name your guild",
+		"checkbox": "Walk me through the first day",
+		"confirm": "Found the guild",
+		"back": "Back",
+		"ledger_heading": "The book of {guild}."
+	},
+	"paths": {
+		"demo": {
+			"steps": [
+				{
+					"id": "discovery",
+					"kind": "discovery",
+					"after": "",
+					"card": {"title": "Your tavern", "text": "Look around before the first guest comes in.", "objective": ""},
+					"closing": "",
+					"blocks_day_end": "",
+					"stops": [
+						{
+							"id": "bar",
+							"panel": "tutorial_bar",
+							"fallback_text": "This is your bar. Guests pay for every pint: press E at the counter to check your stock.",
+							"objective": "Walk to the bar.",
+							"target": "SubViewportContainer/SubViewport/TavernNavigation/Furniture/BarRuneCue",
+							"offset": [0, 0, 0],
+							"radius": 2.0,
+							"zone": "SubViewportContainer/SubViewport/TavernNavigation/Interactive/BarArea"
+						},
+						{
+							"id": "fireplace",
+							"panel": "tutorial_fireplace",
+							"fallback_text": "The fire keeps your guests warm, and warm guests tip better. Firewood is bought in your room.",
+							"objective": "Walk to the fireplace.",
+							"target": "SubViewportContainer/SubViewport/TavernNavigation/Furniture/FireRuneCue",
+							"offset": [0, 0, 0],
+							"radius": 2.0,
+							"zone": "SubViewportContainer/SubViewport/TavernNavigation/Interactive/FireplaceArea"
+						},
+						{
+							"id": "entrance",
+							"panel": "tutorial_entrance",
+							"fallback_text": "Adventurers and patrons come in through here. You're ready. The first day begins.",
+							"objective": "Walk to the front door.",
+							"target": "SubViewportContainer/SubViewport/TavernNavigation/Architecture/Shell/FrontDoor",
+							"offset": [0, 0.1, -1.1],
+							"radius": 1.5,
+							"zone": ""
+						}
+					]
+				},
+				{
+					"id": "serve",
+					"kind": "serve",
+					"after": "discovery",
+					"count": 2,
+					"card": {"title": "Your first guest", "text": "A guest has arrived. Beer is what they want — and gold is what you'll get.", "objective": "Serve {count} guests: stand by one who's waiting and press E ({n}/{count})"},
+					"waiting_objective": "Guests will come in soon.",
+					"no_beer": {
+						"text": "You're out of beer. Buy some at the bar: stand at the counter and press E.",
+						"objective": "Buy beer at the bar.",
+						"target": "SubViewportContainer/SubViewport/TavernNavigation/Furniture/BarRuneCue",
+						"offset": [0, 0, 0],
+						"zone": "SubViewportContainer/SubViewport/TavernNavigation/Interactive/BarArea"
+					},
+					"closing": "Well done. The more comfortable your tavern, the better the tips. That fireplace over there? Worth keeping lit.",
+					"closing_target": {
+						"target": "SubViewportContainer/SubViewport/TavernNavigation/Furniture/FireRuneCue",
+						"offset": [0, 0, 0],
+						"zone": "SubViewportContainer/SubViewport/TavernNavigation/Interactive/FireplaceArea"
+					},
+					"blocks_day_end": "Serve your guests first — the day isn't done yet.",
+					"skipped_text": "Out of beer and coin: the day can end."
+				},
+				{
+					"id": "recruit",
+					"kind": "recruit",
+					"after": "serve",
+					"card": {"title": "Your guild needs adventurers", "text": "Your guild needs adventurers. Find someone worth hiring.", "objective": "Hire an adventurer at the guild desk."},
+					"target": "SubViewportContainer/SubViewport/TavernNavigation/Furniture/DeskRuneCue",
+					"offset": [0, 0, 0],
+					"zone": "SubViewportContainer/SubViewport/TavernNavigation/Interactive/RecruitmentDesk",
+					"note": "This one costs {wage} gold a day and {drink} — your drink stock shapes who shows up.",
+					"drink_phrases": {"beer": "prefers beer", "mead": "prefers mead", "cider": "prefers cider", "none": "doesn't drink"},
+					"cant_afford": {"text": "No gold for a hire today. Serve more beer, earn more gold — they'll be back tomorrow.", "objective": "Hire an adventurer when you can afford one."},
+					"no_applicants": {"text": "No one is looking for work today. They'll be back tomorrow.", "objective": "Hire an adventurer tomorrow."},
+					"affordable_objective": "You can afford someone now. Hire at the guild desk.",
+					"closing": "Good. Keep them alive — replacing them costs gold and reputation.",
+					"closing_seated": "Good. They'll find a seat in the hall. Keep them alive — replacing them costs gold and reputation.",
+					"blocks_day_end": ""
+				},
+				{
+					"id": "dispatch",
+					"kind": "dispatch",
+					"after": "recruit",
+					"card": {"title": "Send them out", "text": "Your adventurer is ready. The world map is waiting — send them out.", "objective": "Open the World Map at the notice board."},
+					"target": "SubViewportContainer/SubViewport/TavernNavigation/Furniture/BoardRuneCue",
+					"offset": [0, 0, 0],
+					"zone": "SubViewportContainer/SubViewport/TavernNavigation/Interactive/MissionBoard",
+					"callouts": {"location": "A place with work. Click it to read the contract.", "contract": "The contract: what it pays, its danger, and your odds.", "send": "Choose who goes, then send them."},
+					"waiting_objective": "Wait until an adventurer is ready.",
+					"empty_objective": "No work on the board today. Look again tomorrow.",
+					"closing": "They're on their way. Check the morning reveal when they return. That's the loop.",
+					"blocks_day_end": ""
+				},
+				{
+					"id": "reveal",
+					"kind": "reveal",
+					"after": "dispatch",
+					"pre_line": "This is the morning reveal. Every adventurer you send out will appear here when they return — or don't.",
+					"callouts": {"portrait": "This is your adventurer.", "outcome": "What happened to them.", "loot": "What they brought back.", "flavor": "Their story, in brief."},
+					"death_line": "When an adventurer falls, you take a moment. That's not optional.",
+					"final_line": "Every morning starts here. Learn to read it.",
+					"closing": "",
+					"blocks_day_end": ""
+				}
+			]
+		}
+	}
+}

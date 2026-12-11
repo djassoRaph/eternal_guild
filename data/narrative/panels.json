@@ -41,6 +41,28 @@
 			"illustration": "res://assets/ui/panels/placeholder_panel_the_first_death.png",
 			"trigger": {"type": "day_end"},
 			"conditions": {"min_deaths": 1}
+		},
+		"tutorial_bar": {
+			"_comment": "Story 5.1: the tutorial's first stop (data/tutorial/tutorial_paths.json, path demo, step discovery), played by the tutorial director when the player reaches the bar. DRAFT.",
+			"title": "Your Bar",
+			"text": "This is your bar. Beer comes from here: guests pay for every pint. Stand at the counter and press E to check your stock and buy more.",
+			"illustration": "res://assets/ui/panels/placeholder_panel_tutorial_bar.png",
+			"trigger": {"type": "event"}
+		},
+		"tutorial_fireplace": {
+			"_comment": "Story 5.1: the tutorial's second stop, at the fireplace. DRAFT.",
+			"title": "The Hearth",
+			"text": "This fireplace keeps your guests warm, and warm guests tip better. Firewood is bought in your room, up the stairs at the back.",
+			"illustration": "res://assets/ui/panels/placeholder_panel_tutorial_fireplace.png",
+			"trigger": {"type": "event"}
+		},
+		"tutorial_entrance": {
+			"_comment": "Story 5.1: the tutorial's last stop, inside the front door; its button lets the first guest in. DRAFT.",
+			"title": "The Door",
+			"text": "Adventurers and patrons come in through here.\nYou're ready. The first day begins.",
+			"illustration": "res://assets/ui/panels/placeholder_panel_tutorial_entrance.png",
+			"button": "Begin the day",
+			"trigger": {"type": "event"}
 		}
 	}
 }

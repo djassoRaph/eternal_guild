@@ -154,7 +154,8 @@ func _on_drink_handed(_at: Vector3) -> void:
 	if not _waiting(target):
 		_handed = true                     # nothing to hand over: his serve ends as it is
 		return
-	if target.serve_patron():
+	# Story 5.2: the drink is his ("bartender" on EconomyBus.drink_served): the tutorial's serve gate counts the player's
+	if target.serve_patron("bartender"):
 		_handed = true                     # the pint is theirs; SERVING ends with his serve
 	else:
 		go("dry")                          # the beer ran out between the pour and the release

@@ -1,7 +1,8 @@
 # intro_sequence.gd — the New Game intro (Raphael 2026-11-07: a "power point" introduction to the lore, played "during
-# the loading of the world map"). Every new run passes through it: GameManager.NEW_RUN_SCENE is this scene (the main
-# menu's New Game and the fall screen's New Run both go there), and it hands over to GameManager.WORLD_MAP_SCENE, which
-# loads on a thread while the slides play.
+# the loading of the world map"). Every new run passes through it: the main menu's New Game and the fall screen's New
+# Run go to GameManager.NEW_RUN_SCENE, the guild naming screen (scenes/GuildNaming.tscn, Story 5.1), which hands over
+# here (GameManager.INTRO_SCENE); it hands over to GameManager.WORLD_MAP_SCENE, which loads on a thread while the
+# slides play.
 #
 # The slides are data/narrative/intro.json (art path + one line each; every word DRAFT). Each fades up from black, its
 # art pushing in slowly (a Ken Burns move) while its line writes itself out; it holds, then fades to black. Click,

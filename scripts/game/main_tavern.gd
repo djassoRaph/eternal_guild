@@ -20,6 +20,8 @@ const GUILD_TAPESTRY := "res://scripts/game/guild_tapestry.gd"   # Story 28.4: h
 const HALL_PRESENCE := "res://scripts/game/hall_presence.gd"   # Story 28.1: the hired sit in the hall (loaded by path)
 const KITCHEN_DOOR := "res://scripts/game/kitchen_door.gd"
 const STORY_PANELS := "res://scripts/narrative/story_panels.gd"   # Story 10.1: the story panel director (loaded by path)
+const TUTORIAL_DIRECTOR := "res://scripts/tutorial/tutorial_director.gd"   # Story 5.1: the first day's tutorial (loaded by path)
+const TUTORIAL_RULES := preload("res://scripts/tutorial/tutorial_rules.gd")   # Story 5.1: the Ledger's heading
 const DAY_CLOCK_RULES := preload("res://scripts/game/day_clock_rules.gd")   # Story 3.7: the HUD clock's words
 
 
@@ -53,6 +55,7 @@ func _ready():
 	await get_tree().process_frame
 	_init_zone_prompts()
 	_fix_welcome_tax_line()   # Story 14.6: the welcome text states the active profile's tax
+	_fix_welcome_heading()   # Story 5.1: the Ledger opens with the guild's name
 	_add_mail()   # 2026-11-30: before anything that can post (the Day 1 tax warning below)
 	var director = load(DISTURBANCE_DIRECTOR).new()   # Story 14.4: today's tavern disturbance, shown in the day phase
 	director.name = "DisturbanceDirector"
@@ -105,6 +108,11 @@ func _ready():
 	add_child(story_panels)
 	if new_run:
 		story_panels.open_run_start_window()   # "The Inheritance": once, on a new run's first hall load
+	# Story 5.1 (Epic 5): the first day's tutorial (data/tutorial/tutorial_paths.json), when the run has one: it waits for
+	# the opening panel above, then walks the player round the hall with the clock held. Nothing without a tutorial.
+	var tutorial = load(TUTORIAL_DIRECTOR).new()
+	tutorial.name = "TutorialDirector"
+	add_child(tutorial)
 
 
 ## 2026-11-30 (the HUD): the mail on the right edge (GameUI/MailStack, under the popups), the Ledger button on the bar
@@ -294,6 +302,14 @@ func _fix_welcome_tax_line() -> void:
 		if lines[i].begins_with("- Tax day comes every"):
 			lines[i] = GameManager.tax_rule_line(GameManager.tax_config(), GameManager.tax_due_day, GameManager.current_day)
 	game_log.text = "\n".join(lines)
+
+## Story 5.1: the welcome text's first line ("Welcome to the Adventurer's Guild Management Game!") becomes the Ledger's
+## heading, tutorial_paths.json naming.ledger_heading with the guild's name ("The book of {guild}.").
+func _fix_welcome_heading() -> void:
+	if not (game_log is RichTextLabel):
+		return
+	var heading := str(GameManager.tutorial_paths().naming.ledger_heading).replace("{guild}", GameManager.guild_display_name())
+	game_log.text = TUTORIAL_RULES.ledger_heading(game_log.text, heading)
 
 # === LOGGING SYSTEM ===
 ## One line in the hall's log, stamped with the clock's time in the top bar's steps (2026-11-30: the log panel keeps

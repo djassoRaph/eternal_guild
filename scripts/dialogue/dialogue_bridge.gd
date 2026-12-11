@@ -21,6 +21,13 @@ var reputation: int:
 	set(_v):
 		_read_only("reputation")
 
+## The guild's name as the game shows it (Story 5.1: GameManager.guild_display_name(), the default until it is named).
+var guild_name: String:
+	get:
+		return GameManager.guild_display_name()
+	set(_v):
+		_read_only("guild_name")
+
 ## The current reputation tier's label ("Unknown", "Known", "Trusted", "Respected", "Honored").
 var reputation_tier: String:
 	get:

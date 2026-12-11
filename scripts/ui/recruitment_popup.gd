@@ -173,6 +173,14 @@ func _applicant_column(recruit: Dictionary) -> Control:
 	box.add_child(_label("StatsLine", "STR %d · DEX %d · INT %d · END %d" % [int(recruit.get("strength", 0)), int(recruit.get("dexterity", 0)),
 		int(recruit.get("intelligence", 0)), int(recruit.get("endurance", 0))], 12, Color.LIGHT_GRAY))
 	box.add_child(_label("CostLine", "%d gold to hire · %d a day" % [int(recruit.get("hiring_cost", 10)), GameManager.wage_of(recruit)], 13, Color.YELLOW))
+	var note := _tutorial_note(recruit)   # Story 5.4: the tutorial's note on one applicant, its column edged in its colour
+	if not note.is_empty():
+		var note_line := _label("TutorialNote", str(note[0]), 12, note[1])
+		note_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note_line.custom_minimum_size = Vector2(COLUMN_WIDTH - 16, 0)
+		box.add_child(note_line)
+		if not _is_selected(rid):
+			style.border_color = note[1]
 
 	var why: String = GameManager.hire_block_reason(recruit)
 	var hire := Button.new()
@@ -184,6 +192,16 @@ func _applicant_column(recruit: Dictionary) -> Control:
 		hire.pressed.connect(_select.bind(rid))
 	box.add_child(hire)
 	return column
+
+
+## Story 5.4 (RC-4): the tutorial's note on this applicant as [text, colour]; [] none. The hall's director (group
+## tutorial) gives it while its recruit step runs; never asked off-tree (Test 29 builds the desk off-tree).
+func _tutorial_note(recruit: Dictionary) -> Array:
+	var t = get_tree().get_first_node_in_group("tutorial") if is_inside_tree() else null
+	if t == null or not t.has_method("hire_note"):
+		return []
+	var text := str(t.hire_note(recruit, self))
+	return [text, t.note_color() if t.has_method("note_color") else GOLD] if text != "" else []
 
 
 ## The bar under the cards that asks before any gold moves (or says why it can't).

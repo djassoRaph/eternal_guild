@@ -5,6 +5,10 @@ signal beer_changed(new_amount: int)
 signal firewood_changed(new_amount: int)
 signal fireplace_fuel_changed(new_percentage: float)
 signal drink_requested
+## Story 5.2 (SV-2): a drink was served. RealisticPatron.serve_patron(server) emits it once on success, after the pint is
+## taken and before the cheer; never on a refusal. server: "player" (E or Space beside a waiting guest: player.gd, the
+## default) or "bartender" (Story 16.3's brain, bartender_ai.gd). The tutorial's serve gate counts the player's.
+signal drink_served(server: String)
 
 # The tax cycle (Story 13.1). GameManager emits them each morning from check_tax_deadline() / handle_tax_payment();
 # the numbers come from game_config.json's tax_* keys. NotificationManager shows a banner for each.

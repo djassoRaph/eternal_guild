@@ -15,7 +15,7 @@ func _ready():
 	
 	# Create sleep message
 	sleep_text = Label.new()
-	sleep_text.text = "Resting at the Eternal Guild..."
+	sleep_text.text = _resting_line()
 	sleep_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sleep_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	sleep_text.add_theme_font_size_override("font_size", 24)
@@ -30,6 +30,7 @@ func _ready():
 func start_sleep_fade():
 	"""Begin the sleep transition"""
 	visible = true
+	sleep_text.text = _resting_line()   # Story 5.1: the guild's name, as it is tonight
 	
 	var tween = create_tween()
 
@@ -43,3 +44,8 @@ func start_sleep_fade():
 func complete_fade():
 	visible = false
 	fade_complete.emit()
+
+
+## "Resting at <the guild's name>..." (Story 5.1).
+func _resting_line() -> String:
+	return "Resting at %s..." % GameManager.guild_display_name()

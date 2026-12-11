@@ -221,7 +221,7 @@ func _build_tab_state(parent: VBoxContainer) -> void:
 
 	var keys := [
 		"gold", "beer", "firewood", "fuel",
-		"day", "clock", "tax_due_day", "tax", "disturbance", "demo_ending", "bard",
+		"day", "clock", "tax_due_day", "tax", "disturbance", "demo_ending", "bard", "tutorial",
 		"adventurers_count", "active_missions_count",
 		"tier_unlocked", "reputation",
 		"beer_shortage_days", "total_missions_completed"
@@ -280,6 +280,7 @@ func _refresh_state_tab() -> void:
 	_sl("disturbance",             disturbance_line(gm.pending_disturbance, gm.last_disturbance_day))   # Story 14.4
 	_sl("demo_ending",             demo_ending_line(gm.demo_ending, gm.demo_ending_config(), gm.tavern_reputation, gm.taxes_paid_count))   # Story 10.7
 	_sl("bard",                    bard_line(gm.bard_visit, gm.bard_last_visit_day))   # Epic 9
+	_sl("tutorial",                tutorial_line(gm.tutorial, gm.tutorial_current_step(), gm.tutorial_progress()))   # Story 5.6
 	_sl("adventurers_count",       str(gm.adventurers.size()) + " / " + str(gm.max_adventurers))
 	_sl("active_missions_count",   str(gm.active_missions.size()) + " active")
 	_sl("tier_unlocked",           "Tier " + str(gm.mission_tier_unlocked))
@@ -362,6 +363,17 @@ static func clock_line(minutes: float, phase: String, speed: float, hold: String
 	var sp := str(int(speed)) if is_equal_approx(speed, roundf(speed)) else str(speed)
 	return "%s %s · x%s · %s" % [t, phase, sp, state]
 
+## Story 5.6 (SK-6): the run's tutorial as the State tab shows it: "off" (none this run), "demo · serve 1/2 · done
+## discovery" (the path, the current step and its progress, the steps done or skipped), "complete".
+static func tutorial_line(state: Dictionary, current: String, progress: String) -> String:
+	if state.is_empty():
+		return "off"
+	if current == "":
+		return "complete"
+	var done: Array = state.get("done", []) if state.get("done") is Array else []
+	return "%s · %s%s · done %s" % [str(state.get("path", "?")), current, (" " + progress) if progress != "" else "",
+		", ".join(done.map(func(d): return str(d))) if not done.is_empty() else "none"]
+
 ## Story 14.4: today's disturbance as the State tab shows it.
 static func disturbance_line(ev: Dictionary, last_day: int) -> String:
 	if ev.is_empty():
@@ -411,6 +423,8 @@ func _build_tab_economy(parent: VBoxContainer) -> void:
 	_btn_full(parent, "Queue a thief now",          func(): GameManager.debug_queue_disturbance("thief", "guilty"))   # Story 14.4
 	_btn_full(parent, "Demo ending now",            func(): GameManager.debug_demo_ending_now())   # Story 10.7 (demo only)
 	_btn_full(parent, "The Bard visits now",        func(): _debug_bard_call(true))   # Epic 9 (with a quest hook; NPCs tab: the Bard's own section)
+	_btn_full(parent, "Tutorial: skip the rest",    func(): GameManager.debug_tutorial_skip_rest())   # Story 5.6 (no codex write)
+	_btn_full(parent, "Tutorial: restart this run", func(): GameManager.debug_tutorial_restart())   # Story 5.6 (the hall picks it up)
 
 	parent.add_child(HSeparator.new())
 	_h(parent, "DAY CLOCK (Story 3.7: forward only; the panel holds the clock while open)")

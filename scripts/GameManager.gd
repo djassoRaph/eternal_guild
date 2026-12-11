@@ -2274,6 +2274,201 @@ func _reset_demo_ending_state() -> void:
 	demo_ending = {}
 	_demo_ending_warnings = 0
 
+# === THE GUILD'S NAME AND THE TUTORIAL (Epic 5, Story 5.1) ===
+# The guild's name (guild_name: what the player typed on the naming screen, cleaned; "" = game_config
+# guild_name_default, so an older save and a run begun before 5.1 read as the default) and the tutorial's run state
+# (tutorial: {} = none this run, else {path, done, stops, served, hired, dispatched}; decisions TU-6, TU-9). Both are
+# saved with the run and cleared by New Game. The rules are pure, in scripts/tutorial/tutorial_rules.gd; the steps are
+# data, in data/tutorial/tutorial_paths.json (game_config tutorial_path names the profile's path; "" = none). The
+# hall's director (scripts/tutorial/tutorial_director.gd) runs the steps and calls tutorial_step_done / tutorial_note;
+# GameBus.tutorial_step_changed tells the rest (a load and New Game are silent).
+const TutorialRules := preload("res://scripts/tutorial/tutorial_rules.gd")
+var guild_name: String = ""
+var tutorial: Dictionary = {}
+var _guild_name_warnings: int = 0      # a bad guild_name config is warned about once a run (New Game re-arms it)
+var _tutorial_paths: Dictionary = {}   # the parsed path file (tutorial_rules.parse_paths), read once a session
+
+## The name as typed, cleaned (tutorial_rules.clean_guild_name: one space between words, no [ ] or control characters,
+## guild_name_max_length at most); an empty one is the default. Returns the name the game will show.
+func set_guild_name(raw) -> String:
+	guild_name = TutorialRules.clean_guild_name(raw, "", int(_guild_name_config().max_length))
+	return guild_display_name()
+
+## The name the game shows: the guild's, else game_config guild_name_default.
+func guild_display_name() -> String:
+	return guild_name if guild_name != "" else str(_guild_name_config().default)
+
+## The longest name the naming screen takes (game_config guild_name_max_length).
+func guild_name_max_length() -> int:
+	return int(_guild_name_config().max_length)
+
+func _guild_name_config() -> Dictionary:
+	var cfg := TutorialRules.name_config(DataManager.get_config("guild_name_default"), DataManager.get_config("guild_name_max_length"))
+	if not (cfg.warnings as Array).is_empty() and _guild_name_warnings == 0:
+		_guild_name_warnings += 1
+		for w in cfg.warnings:
+			push_warning(w)
+	return cfg
+
+## The parsed path file ({paths, look, naming, warnings}), read on first use.
+func tutorial_paths() -> Dictionary:
+	if _tutorial_paths.is_empty():
+		use_tutorial_paths(null)
+	return _tutorial_paths
+
+## Test seam and loader: parse `data` (a path file's object) or, for null, read data/tutorial/tutorial_paths.json (its
+## warnings pushed).
+func use_tutorial_paths(data) -> void:
+	var from_file: bool = data == null
+	_tutorial_paths = TutorialRules.parse_paths(TutorialRules.load_paths() if from_file else data)
+	if from_file:
+		for w in _tutorial_paths.warnings:
+			push_warning("[Tutorial] %s" % w)
+
+## The profile's tutorial path (game_config tutorial_path) when the path file has it; "" = no tutorial for this profile.
+func tutorial_path_id() -> String:
+	var v = DataManager.get_config("tutorial_path", "")
+	var pid := str(v) if v is String else ""
+	if pid != "" and not (tutorial_paths().paths as Dictionary).has(pid):
+		push_warning("[Tutorial] fallback: game_config tutorial_path '%s' is not a path of %s: no tutorial" % [pid, TutorialRules.PATHS_FILE])
+		return ""
+	return pid
+
+## Story 5.6 (TU-8, SK-1..SK-5): whether the naming screen's box starts ticked: the profile has a path, and codex.dat
+## says this player hasn't finished a run nor the tutorial (tutorial_rules.should_offer), or features.json forces it
+## (force_tutorial: a developer's local switch, never committed). The player may change the box either way.
+func tutorial_offered() -> bool:
+	if tutorial_path_id() == "":
+		return false
+	return TutorialRules.should_offer(SaveSystem.codex_data, DataManager.get_feature("force_tutorial"))
+
+## The naming screen's box (TU-6): the run's tutorial on the profile's path when `enabled`, else none; its first step
+## "started".
+func start_tutorial(enabled: bool) -> void:
+	var pid := tutorial_path_id() if enabled else ""
+	tutorial = TutorialRules.new_state(pid) if pid != "" else {}
+	var first := tutorial_current_step()
+	if first != "":
+		GameBus.tutorial_step_changed.emit(first, "started")
+
+## The steps of the run's path ([] = no tutorial, or its path is no longer in the file).
+func tutorial_steps() -> Array:
+	if tutorial.is_empty():
+		return []
+	return ((tutorial_paths().paths as Dictionary).get(str(tutorial.get("path", "")), {}) as Dictionary).get("steps", [])
+
+## The step now: "" = no tutorial this run, or every step done.
+func tutorial_current_step() -> String:
+	return TutorialRules.current_step(tutorial_steps(), tutorial.get("done", []))
+
+func tutorial_active() -> bool:
+	return tutorial_current_step() != ""
+
+## The step `id` done ("done", then the next step "started"); a step already done is silent.
+func tutorial_step_done(id: String) -> void:
+	_tutorial_end_step(id, "done")
+
+## The step `id` skipped (Story 5.6's Skip): "skipped", then the next step "started".
+func tutorial_skip_step(id: String) -> void:
+	_tutorial_end_step(id, "skipped")
+
+func _tutorial_end_step(id: String, how: String) -> void:
+	if tutorial.is_empty() or (tutorial.done as Array).has(id):
+		return
+	if TutorialRules.step_by_id(tutorial_steps(), id).is_empty():
+		push_warning("[Tutorial] ignore: '%s' is not a step of path '%s'" % [id, str(tutorial.get("path", ""))])
+		return
+	var before := tutorial_current_step()
+	(tutorial.done as Array).append(id)
+	GameBus.tutorial_step_changed.emit(id, how)
+	var next := tutorial_current_step()
+	if next != "" and next != before:
+		GameBus.tutorial_step_changed.emit(next, "started")
+	if next == "" and before != "" and how == "done":
+		_record_tutorial_complete()
+
+
+## Story 5.6 (SK-2): the path's last step done (not skipped): codex.dat records a finished tutorial, so the next New
+## Game's box starts unticked. Only in a live run (SaveSystem.run_active); nothing else in codex.dat changes.
+func _record_tutorial_complete() -> void:
+	if not SaveSystem.run_active:
+		print("[Tutorial] complete: no live run, codex.dat unchanged")
+		return
+	SaveSystem.set_codex("tutorial_completed", true)
+	SaveSystem.save_codex()
+	print("[Tutorial] complete: codex.dat records it")
+
+
+## F12's progress within the current step ("1/3" stops; "" when the step's kind says nothing, or no tutorial).
+func tutorial_progress() -> String:
+	return TutorialRules.step_progress(TutorialRules.step_by_id(tutorial_steps(), tutorial_current_step()), tutorial)
+
+
+## Story 5.6: every remaining step skipped, in order: the pause menu's Skip Tutorial (2026-12-10) and F12. No codex
+## write: a skip is not a finish, so the next New Game still offers the tutorial. The count.
+func tutorial_skip_rest(who: String = "the player") -> int:
+	var n := 0
+	for i in tutorial_steps().size():
+		var id := tutorial_current_step()
+		if id == "":
+			break
+		tutorial_skip_step(id)
+		n += 1
+	print("[Tutorial] %s: %d step(s) skipped" % [who, n])
+	return n
+
+
+## F12 (Story 5.6, SK-6): tutorial_skip_rest, logged as F12's.
+func debug_tutorial_skip_rest() -> int:
+	return tutorial_skip_rest("F12")
+
+
+## F12 (Story 5.6, SK-6): the tutorial again from its first step, this run (the hall's director picks it up and holds
+## the clock from where it is). False when the profile has no path.
+func debug_tutorial_restart() -> bool:
+	start_tutorial(true)
+	print("[Tutorial] F12: restarted (%s)" % ("on" if tutorial_active() else "no path"))
+	return tutorial_active()
+
+## A note the steps read (Stories 5.1-5.5): stops (a discovery stop's id, once), served (a count), hired and dispatched
+## (true/false). Nothing without a tutorial.
+func tutorial_note(key: String, value) -> void:
+	if tutorial.is_empty():
+		return
+	match key:
+		"stops":
+			if not (tutorial.stops as Array).has(str(value)):
+				(tutorial.stops as Array).append(str(value))
+		"served":
+			tutorial.served = maxi(0, int(value))
+		"hired", "dispatched":
+			tutorial[key] = value == true
+		_:
+			push_warning("[Tutorial] ignore: '%s' is not a tutorial note" % key)
+
+## The naming screen's Back: the new run never began (no first save when a hall loads; Continue loads the disk's run).
+func cancel_new_run() -> void:
+	pending_new_game_save = false
+	guild_name = ""
+	tutorial = {}
+
+func _tutorial_save_data() -> Dictionary:
+	return {"guild_name": guild_name, "tutorial": tutorial.duplicate(true)}
+
+## The saved name (cleaned again; junk or none: the default) and tutorial (tutorial_rules.from_save: junk or a path the
+## file no longer has -> none, with a warning; an older save -> none, silent).
+func _load_tutorial_data(data: Dictionary) -> void:
+	guild_name = TutorialRules.clean_guild_name(data.get("guild_name"), "", int(_guild_name_config().max_length))
+	var r := TutorialRules.from_save(data.get("tutorial"), (tutorial_paths().paths as Dictionary).keys())
+	if str(r.warning) != "":
+		push_warning(r.warning)
+	tutorial = r.state
+
+func _reset_tutorial_state() -> void:
+	guild_name = ""
+	tutorial = {}
+	_guild_name_warnings = 0
+
 # === THE BARD (Epic 9, Stories 9.1-9.5) ===
 # A travelling bard visits some days. The morning (advance_day, after the disturbance roll) rolls today's visit
 # (bard_visit: {day, state, hook, arrive_minute, wait_until}; saved): a schedule entry (profiles.demo: day 3), else the
@@ -3832,10 +4027,11 @@ var saved_player_scene: String = ""
 # Day-2 autosave -> Continue restores the fresh game instead of stale state from the prior run.
 var pending_new_game_save: bool = false
 
-## Story 13.4 (DG-5): where a new run starts. Since 2026-11-07 the New Game intro (scenes/ui/IntroSequence.tscn, its
-## slides in data/narrative/intro.json) plays first and hands over to WORLD_MAP_SCENE; Story 5.1 puts the guild naming
-## screen in front.
-const NEW_RUN_SCENE := "res://scenes/ui/IntroSequence.tscn"
+## Story 13.4 (DG-5): where a new run starts. Since Story 5.1 it is the guild naming screen (scripts/menus/guild_naming.gd:
+## the name, the tutorial box), which hands over to INTRO_SCENE; the intro hands over to WORLD_MAP_SCENE.
+const NEW_RUN_SCENE := "res://scenes/GuildNaming.tscn"
+## Story 5.1: where the naming screen hands over: the New Game intro (its slides in data/narrative/intro.json).
+const INTRO_SCENE := "res://scenes/ui/IntroSequence.tscn"
 ## Where the intro hands over: the world map, where the player confirms the tavern's place. Since 2026-11-08 it is the
 ## map table (scripts/world/map_table.gd, new_run) with a World Gen v2 world; HexMapTest still draws the hall's map.
 const WORLD_MAP_SCENE := "res://scenes/world/NewRunMap.tscn"
@@ -3949,6 +4145,7 @@ func get_save_data() -> Dictionary:
 	data.merge(_mail_save_data())   # the guild's unread mail (2026-11-30)
 	data.merge(_hall_save_data())   # this evening's pints (Story 28.1; the seats and tints are on the roster's records)
 	data.merge(_minds_save_data())   # Story 28.2: what happened, the spent quirks, the empty seats (the minds are on the records)
+	data.merge(_tutorial_save_data())   # Story 5.1: the guild's name and the tutorial
 
 	print("   Saved: ", data.keys().size(), " fields")
 	print("   Day: ", data.current_day, ", Gold: ", data.gold)
@@ -4029,6 +4226,7 @@ func load_save_data(data: Dictionary):
 	_load_mail_data(data)   # 2026-11-30 (an older save: no mail)
 	_load_hall_data(data)   # Story 28.1 (an older save: no evening; records without a seat get one in the hall)
 	_load_minds_data(data)   # Story 28.2 (after the roster and the day; an older save: the records healed, the day chosen)
+	_load_tutorial_data(data)   # Story 5.1 (an older save: the default name, no tutorial)
 
 	# World map (restore hex grid so mission board works after load) + the Latest News rumours (Story 11.2)
 	var world_data = data.get("world_data", {})
@@ -4362,7 +4560,7 @@ func run_summary(cause: String) -> Dictionary:
 	return {"cause": cause, "ending": "fall", "end_day": current_day, "days_survived": maxi(0, current_day - 1),
 		"adventurers_lost": deaths_this_run, "adventurers_hired": adventurers_hired_this_run, "survivors": alive,
 		"gold_peak": maxi(gold_peak, gold), "gold_at_end": gold, "missions_completed": total_missions_completed,
-		"taxes_paid": taxes_paid_count, "reputation": tavern_reputation, "legacy_adventurer": null,
+		"taxes_paid": taxes_paid_count, "reputation": tavern_reputation, "legacy_adventurer": null, "guild_name": guild_name,
 		"timestamp": Time.get_unix_time_from_system()}
 
 ## Story 13.4: a saved gold_peak, never below the loaded gold nor the run's starting gold (review P12: an old save could
@@ -4403,7 +4601,7 @@ func _check_soft_lock() -> void:
 	if is_soft_locked(alive, hireable, can_earn_at_bar(beer_stock, gold, price), deck_exhausted()):
 		log_message("[GameManager] warn: soft-lock condition detected on day %d" % current_day)
 		log_message("The guild cannot recover. No adventurers, no funds, no prospects.")
-		trigger_game_over("soft_lock", "The Eternal Guild fades into history — abandoned and forgotten.")
+		trigger_game_over("soft_lock", "%s fades into history — abandoned and forgotten." % guild_display_name())
 	elif alive <= 0 and hireable <= 0 and gold < _save_int(DataManager.get_config("soft_lock_gold_below", 8), 8):
 		log_message("[GameManager] warn: low gold (%d) and no one to send on day %d; the bar can still earn" % [gold, current_day])
 
@@ -4466,6 +4664,7 @@ func reset_game_state():
 	_reset_mail_state()   # 2026-11-30: no mail
 	_reset_hall_state()   # Story 28.1
 	_reset_minds_state()   # Story 28.2: nothing happened yet
+	_reset_tutorial_state()   # Story 5.1: no name yet (the naming screen sets it), no tutorial
 	_reset_day_clock()   # Story 3.7: 6:00
 
 	# Game state

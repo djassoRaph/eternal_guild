@@ -1,4 +1,5 @@
-# pause_menu.gd - the pause menu: Main Menu, Load, Save, Save & Exit, Quit (+ Settings, Codex built in code)
+# pause_menu.gd - the pause menu: Main Menu, Load, Save, Save & Exit, Quit (+ Settings, Codex, Skip Tutorial built in
+# code; Skip Tutorial shows only while the run's tutorial runs, Story 5.6)
 # MainTavern's scene has it with its buttons (PauseMenu CanvasLayer); main_tavern.gd opens and closes it (Esc, and
 # its SubViewport freeze). A scene without one (ExteriorWorld, Story 11.3) adds this script to a bare CanvasLayer:
 # the buttons are built here, and with `handles_escape` the menu reads Esc itself and pauses the tree.
@@ -8,9 +9,11 @@ const SAVE_FAILED_TEXT := "Save failed — please check disk space"
 const SAVED_BANNER_TEXT := "Game saved"   # DRAFT text
 const PAPER_STYLE := preload("res://scripts/ui/paper_style.gd")
 const TITLE_TEXT := "Paused"   # DRAFT text
+const SKIP_TUTORIAL_ASK := "Skip the rest of the tutorial?\nIt won't come back this run."   # DRAFT text
 ## The buttons top to bottom (node name, words); a rule goes before the first of the ways out (Save & Exit).
 const BUTTON_ORDER := [["Resume", "Resume"], ["Save", "Save Game"], ["Load", "Load Game"], ["Codex", "Codex"],
-	["Settings", "Settings"], ["Save&Exit", "Save & Exit"], ["MainMenuButton", "Main Menu"], ["QuitButton", "Quit Game"]]
+	["Settings", "Settings"], ["SkipTutorial", "Skip Tutorial"], ["Save&Exit", "Save & Exit"],
+	["MainMenuButton", "Main Menu"], ["QuitButton", "Quit Game"]]
 const SHEET_PAD := Vector2(34.0, 26.0)   # the paper around the buttons
 ## Over the hall's HUD (GameUI and its prompts at 100), under the map board (105), the dialogue box (110) and the
 ## settings and the Codex (128). Outside, _build_buttons() sets 110 as before.
@@ -25,6 +28,7 @@ var save_button: Button
 var save_exit_button: Button
 var quit_button: Button
 var resume_button: Button
+var skip_tutorial_button: Button
 
 func _ready():
 	# Start hidden
@@ -85,6 +89,15 @@ func _ready():
 	$VBoxContainer.add_child(codex_button)
 	if quit_button:
 		$VBoxContainer.move_child(codex_button, quit_button.get_index())
+
+	# Story 5.6 (2026-12-10): Skip Tutorial, shown each time the menu opens while the run's tutorial runs
+	skip_tutorial_button = Button.new()
+	skip_tutorial_button.name = "SkipTutorial"
+	skip_tutorial_button.text = "Skip Tutorial"
+	skip_tutorial_button.pressed.connect(_on_skip_tutorial_pressed)
+	$VBoxContainer.add_child(skip_tutorial_button)
+	visibility_changed.connect(_refresh_skip_tutorial)
+	_refresh_skip_tutorial()
 
 	_dress()
 	print("Pause menu initialized with all buttons")
@@ -286,6 +299,20 @@ func _on_codex_pressed():
 	book.opened_from = "pause_menu"
 	var host: Node = get_tree().current_scene if get_tree().current_scene != null else self
 	host.add_child(book)
+
+## Story 5.6: the button only while the run's tutorial runs (checked each time the menu shows).
+func _refresh_skip_tutorial() -> void:
+	if skip_tutorial_button != null:
+		skip_tutorial_button.visible = GameManager.tutorial_active()
+
+## Asks first; Yes skips every remaining step (no codex write: the next New Game still offers it; the hall's director
+## lets go of the clock, the ring and the card) and closes the menu.
+func _on_skip_tutorial_pressed() -> void:
+	show_confirmation(SKIP_TUTORIAL_ASK, _skip_tutorial)
+
+func _skip_tutorial() -> void:
+	GameManager.tutorial_skip_rest()
+	close_menu()
 
 func _return_to_main_menu():
 	"""Actually return to main menu"""

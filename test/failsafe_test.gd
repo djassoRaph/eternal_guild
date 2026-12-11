@@ -431,6 +431,12 @@ func _initialize() -> void:
 	await test_ambient_soundscape()   # Story 24.1: the hall's ambience
 	await test_music_and_phases()   # Story 24.2: the music follows the day
 	await test_reveal_audio()   # Story 24.3: the reveal's cues, the death beat
+	await test_guild_naming()   # Story 5.1: the guild's name, the tavern's first walk-through
+	await test_tutorial_skip()   # Story 5.6: who is walked through the first day; codex.dat's tutorial_completed; F12
+	await test_serve_gate()   # Story 5.2: the serve gate (the first two beers; the Sleep block)
+	await test_recruit_gate()   # Story 5.4: the recruit gate (the first hire; the desk's note)
+	await test_dispatch_gate()   # Story 5.5: the dispatch gate (the first contract sent; the World Map's callouts)
+	await test_reveal_gate()   # Story 5.3: the reveal gate (the first morning reveal's notes)
 
 	_finish()
 
@@ -9013,7 +9019,8 @@ const D1_GM_FIELDS := ["gold", "beer_stock", "current_day", "tax_due_day", "adve
 	"bard_visit", "bard_last_visit_day", "_bard_warnings",   # Story 9.1: the Bard's visit
 	"bard_performed_today", "bard_tips_today", "bard_narrates_reveal",   # Story 9.2: his performance
 	"quest_hooks",   # Story 9.4: the leads from his songs
-	"first_board_posted", "_first_board_warned", "_first_board_warnings"]   # Story 6.10: the first board's slime job
+	"first_board_posted", "_first_board_warned", "_first_board_warnings",   # Story 6.10: the first board's slime job
+	"guild_name", "tutorial", "_guild_name_warnings"]   # Story 5.1: the guild's name and the tutorial
 
 
 func test_load_and_resume() -> void:
@@ -13831,7 +13838,7 @@ func _check_t35_space_serve(gm, eb) -> void:
 	check(body.contains("try_serve_nearby_patron()") and not body.contains("serve_customer_beer"),
 		"player.gd's ui_accept path serves through try_serve_nearby_patron() only (no serve_customer_beer)")
 	var fix := GDScript.new()
-	fix.source_code = "extends \"res://scripts/npcs/RealisticPatron.gd\"\nvar t_served := 0\nfunc _ready() -> void:\n\tadd_to_group(\"patrons\")\nfunc _physics_process(_d: float) -> void:\n\tpass\nfunc can_be_served_by(_p: Vector3) -> bool:\n\treturn t_served == 0\nfunc serve_patron():\n\tif not Engine.get_main_loop().root.get_node(\"GameManager\").consume_beer_pints(1):\n\t\treturn false\n\tt_served += 1\n\treturn true\n"
+	fix.source_code = "extends \"res://scripts/npcs/RealisticPatron.gd\"\nvar t_served := 0\nfunc _ready() -> void:\n\tadd_to_group(\"patrons\")\nfunc _physics_process(_d: float) -> void:\n\tpass\nfunc can_be_served_by(_p: Vector3) -> bool:\n\treturn t_served == 0\nfunc serve_patron(_server := \"player\"):\n\tif not Engine.get_main_loop().root.get_node(\"GameManager\").consume_beer_pints(1):\n\t\treturn false\n\tt_served += 1\n\treturn true\n"
 	fix.reload()
 	var world := Node3D.new()
 	root.add_child(world)
@@ -13850,7 +13857,7 @@ func _check_t35_space_serve(gm, eb) -> void:
 	await process_frame
 
 
-const T35_PATRON_SRC := "extends Node3D\nvar waiting := false\nvar served := 0\nfunc is_waiting_for_service() -> bool:\n\treturn waiting\nfunc serve_patron() -> bool:\n\tif not waiting:\n\t\treturn false\n\tif not Engine.get_main_loop().root.get_node(\"GameManager\").consume_beer_pints(1):\n\t\treturn false\n\twaiting = false\n\tserved += 1\n\treturn true\n"
+const T35_PATRON_SRC := "extends Node3D\nvar waiting := false\nvar served := 0\nfunc is_waiting_for_service() -> bool:\n\treturn waiting\nfunc serve_patron(_server := \"player\") -> bool:\n\tif not waiting:\n\t\treturn false\n\tif not Engine.get_main_loop().root.get_node(\"GameManager\").consume_beer_pints(1):\n\t\treturn false\n\twaiting = false\n\tserved += 1\n\treturn true\n"
 
 
 ## A fixture patron (group patrons) at `at`, with the fixture's is_waiting_for_service / serve_patron.
@@ -21594,9 +21601,10 @@ func _check_t57_data(dm) -> void:
 	check(parsed_ok and str(data.get("_comment", "")).contains("DRAFT"), "panels.json parses with Godot's parser; its _comment says DRAFT")
 	var r: Dictionary = load(T57_DIRECTOR).parse_panels(data)
 	var p: Dictionary = r.panels
-	check((r.warnings as Array).is_empty() and p.keys() == ["the_inheritance", "the_kings_request", "the_first_death"],
-		"the three shipped panels parse without a warning, in file order %s %s" % [p.keys(), r.warnings])
-	if p.size() != 3:
+	check((r.warnings as Array).is_empty() and p.keys() == ["the_inheritance", "the_kings_request", "the_first_death",
+		"tutorial_bar", "tutorial_fireplace", "tutorial_entrance"],
+		"the six shipped panels (Story 5.1's three tutorial stops last) parse without a warning, in file order %s %s" % [p.keys(), r.warnings])
+	if not p.has("the_inheritance") or not p.has("the_kings_request") or not p.has("the_first_death"):
 		return
 	var inh: Dictionary = p.the_inheritance
 	var king: Dictionary = p.the_kings_request
@@ -21615,7 +21623,7 @@ func _check_t57_data(dm) -> void:
 		for pg in p[id].pages:
 			arts.append(pg.illustration)
 	var bad := arts.filter(func(a): return not (ResourceLoader.exists(a) and load(a) is Texture2D))
-	check(bad.is_empty() and arts.size() == 6, "every panel's and page's illustration loads as a Texture2D %s" % [bad])
+	check(bad.is_empty() and arts.size() == 9, "every panel's and page's illustration loads as a Texture2D (nine) %s" % [bad])
 	check(is_equal_approx(float(dm.get_config("story_panel_hard_gate_seconds", -1.0)), 3.0)
 		and is_equal_approx(float(dm.get_config("story_panel_input_grace_seconds", -1.0)), 0.3),
 		"game_config: story_panel_hard_gate_seconds 3.0, story_panel_input_grace_seconds 0.3")
@@ -32982,3 +32990,2848 @@ func _t62_sfx() -> void:
 	check(sfx.warnings == w0 + 1, "a missing sfx is a silent no-op with one warning")
 
 
+# --- Test 63: guild naming and tavern discovery (Story 5.1) ---
+const T63_RULES := "res://scripts/tutorial/tutorial_rules.gd"
+const T63_DIRECTOR := "res://scripts/tutorial/tutorial_director.gd"
+const T63_CARD := "res://scripts/ui/tutorial_card.gd"
+const T63_NAMING_SCENE := "res://scenes/GuildNaming.tscn"
+const T63_NAMING := "res://scripts/menus/guild_naming.gd"
+const T63_PATHS := "res://data/tutorial/tutorial_paths.json"
+const T63_PANELS := "res://data/narrative/panels.json"
+const T63_BRIDGE := "res://scripts/dialogue/dialogue_bridge.gd"
+const T63_FALL := "res://scenes/game_over_screen.gd"
+const T63_MENU := "res://scenes/MainMenu.tscn"
+const T63_DAY_CLOCK := "res://scripts/game/day_clock.gd"
+## Every GameManager field Test 63 may change; restored after.
+const T63_GM_FIELDS := ["guild_name", "tutorial", "_guild_name_warnings", "_tutorial_paths", "pending_new_game_save",
+	"current_day", "day_clock_minutes", "beer_stock", "gold", "dialogue_flags", "game_over_active", "last_run_summary"]
+## The game_config keys Test 63 sets; restored after.
+const T63_CONFIG_KEYS := ["tutorial_run_start_wait_seconds", "tutorial_card_closing_seconds"]
+
+
+## AC 1-7 (Story 5.1): the guild's name (cleaning, the run, save/load/reset, the summary, the bridge, the fall screen,
+## the Ledger), the path data and its parser, the tutorial's state and signal, the naming screen, the director in a
+## stand-in hall (the clock's hold, the opening wait, the stops, the panels and their fallbacks, the release, a resume),
+## the card and the beacon, and the source checks. Never touches the real save or codex; no hire, death, load or save.
+func test_guild_naming() -> void:
+	print("[Test 63] Guild naming and tavern discovery (Story 5.1)")
+	var gm = root.get_node_or_null("GameManager")
+	var dm = root.get_node_or_null("DataManager")
+	var gb = root.get_node_or_null("GameBus")
+	if gm == null or dm == null or gb == null:
+		check(false, "the GameManager, DataManager and GameBus autoloads")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := {}
+	for f in T63_GM_FIELDS:
+		var v = gm.get(f)
+		snap[f] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	var cfg_snap := {}
+	for k in T63_CONFIG_KEYS:
+		cfg_snap[k] = [dm.game_config.has(k), dm.game_config.get(k)]
+	var profile_before: String = dm.run_profile
+	var scene_before = current_scene
+	var paused_before := paused
+	paused = false
+	gm.game_over_active = false
+	# Story 5.6: the naming screen's box follows codex.dat and a finished path writes tutorial_completed in a live run:
+	# Test 63 plays a first run (a fixture codex at a redirected path) with no live run, restored after.
+	var ss = root.get_node("SaveSystem")
+	var ss_saved := [ss.codex_path, (ss.codex_data as Dictionary).duplicate(true), ss.run_active]
+	var features_before: Dictionary = (dm.features as Dictionary).duplicate(true)
+	ss.codex_path = "user://failsafe_t63/codex.dat"
+	ss.codex_data = ss._default_codex()
+	ss.run_active = false
+	dm.features.erase("force_tutorial")
+	var ready_a: bool = ResourceLoader.exists(T63_RULES) and gm.has_method("set_guild_name") and gm.has_method("start_tutorial") \
+		and gm.has_method("use_tutorial_paths")
+	check(ready_a, "tutorial_rules.gd and GameManager's guild name and tutorial API exist (Story 5.1)")
+	if ready_a:
+		_check_t63_name_rules()
+		_check_t63_name_in_run(gm)
+		_check_t63_data(dm)
+		_check_t63_paths_parser()
+		_check_t63_state(gm, dm, gb)
+		await _check_t63_naming(gm, dm)
+		await _check_t63_director(gm, dm, gb)
+		_check_t63_sources()
+	for f in T63_GM_FIELDS:
+		gm.set(f, snap[f])
+	for k in T63_CONFIG_KEYS:
+		if cfg_snap[k][0]:
+			dm.game_config[k] = cfg_snap[k][1]
+		else:
+			dm.game_config.erase(k)
+	dm.run_profile = profile_before
+	ss.codex_path = ss_saved[0]
+	ss.codex_data = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	dm.features = features_before
+	paused = paused_before
+	_d1_set_scene(scene_before)
+	await process_frame
+	check(not FileAccess.file_exists("user://failsafe_t63/codex.dat"), "Test 63 wrote no codex (no live run)")
+	check(get_nodes_in_group("tutorial").is_empty() and get_nodes_in_group("day_clock_hold").is_empty()
+		and get_nodes_in_group("story_panels").is_empty() and get_nodes_in_group("patron_spawner").is_empty(),
+		"Test 63 left no director, clock hold, story-panel or spawner fixture behind")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 63 never touched the real save or codex")
+	print("")
+
+
+## AC 1 (TU-9): clean_guild_name's table, name_config, the Ledger's heading.
+func _check_t63_name_rules() -> void:
+	var R = load(T63_RULES)
+	var rows := [
+		["The Ember Lanterns", "The Ember Lanterns"], ["  The  Ember\tLanterns ", "The Ember Lanterns"],
+		["The\nEmber\r\nLanterns", "The Ember Lanterns"], ["[b]x[/b]", "bx/b"],
+		["a" + String.chr(7) + "b" + String.chr(127) + "c" + String.chr(0x85), "abc"],
+		["a".repeat(31), "a".repeat(30)], ["a".repeat(30), "a".repeat(30)], ["a", "a"], ["", "FB"], ["   \t ", "FB"],
+		["Ælfrida Ōta 東京の星", "Ælfrida Ōta 東京の星"],
+		["abcdefghijklmnopqrstuvwxyz abcd efgh", "abcdefghijklmnopqrstuvwxyz abc"], [5, "FB"], [null, "FB"],
+	]
+	var wrong: Array = []
+	for row in rows:
+		var got: String = R.clean_guild_name(row[0], "FB", 30)
+		if got != row[1]:
+			wrong.append([row[0], got])
+	check(wrong.is_empty() and R.clean_guild_name("abcd efgh", "FB", 5) == "abcd",
+		"clean_guild_name: whitespace runs to one space, ends trimmed, control characters and [ ] dropped, cut to 30 (no space left at the cut), empty -> the fallback, other scripts kept %s" % [wrong])
+	var good: Dictionary = R.name_config("The Eternal Guild", 30)
+	var junk: Dictionary = R.name_config(5, "x")
+	var blank: Dictionary = R.name_config("  [ ] ", 0)
+	var short: Dictionary = R.name_config("Long", 3)
+	check(good.default == "The Eternal Guild" and good.max_length == 30 and (good.warnings as Array).is_empty()
+		and junk.default == "The Eternal Guild" and junk.max_length == 30 and (junk.warnings as Array).size() == 2
+		and blank.default == "The Eternal Guild" and (blank.warnings as Array).size() == 2 and short.default == "Lon" and short.max_length == 3,
+		"name_config: the config's default and length; junk takes the built-in ones with a warning each")
+	var log_text := "Welcome to the Adventurer's Guild Management Game!\n- Tax day comes every 7 days."
+	check(R.ledger_heading(log_text, "The book of The Ember Lanterns.") == "The book of The Ember Lanterns.\n- Tax day comes every 7 days."
+		and R.ledger_heading("- Tax day comes every 7 days.", "X") == "- Tax day comes every 7 days.",
+		"the Ledger's heading replaces the old welcome line (the rest kept); a text without it is unchanged")
+
+
+## AC 1: the name in the run: set, shown, saved, loaded, reset, summarised, read by the bridge and the fall screen.
+func _check_t63_name_in_run(gm) -> void:
+	var R = load(T63_RULES)
+	gm.use_tutorial_paths(null)
+	gm.guild_name = ""
+	var dflt: String = gm.guild_display_name()
+	var set_to: String = gm.set_guild_name("  The  Ember\tLanterns ")
+	check(dflt == "The Eternal Guild" and set_to == "The Ember Lanterns" and gm.guild_name == "The Ember Lanterns"
+		and gm.guild_display_name() == "The Ember Lanterns", "set_guild_name cleans and keeps the name; guild_display_name is it, else the default")
+	check(gm.set_guild_name("   ") == "The Eternal Guild", "an empty name is the default name")
+	gm.set_guild_name("The Ember Lanterns")
+	gm.tutorial = R.new_state("demo")
+	gm.tutorial.done = ["discovery"]
+	gm.tutorial.stops = ["bar", "fireplace", "entrance"]
+	gm.tutorial.served = 1
+	var want: Dictionary = gm.tutorial.duplicate(true)
+	var saved: Dictionary = gm._tutorial_save_data()
+	var back = JSON.parse_string(JSON.stringify(saved))
+	gm.guild_name = ""
+	gm.tutorial = {}
+	gm._load_tutorial_data(back)
+	check(saved.get("guild_name") == "The Ember Lanterns" and saved.has("tutorial") and gm.guild_name == "The Ember Lanterns" and gm.tutorial == want,
+		"save -> JSON -> load: the name and the tutorial come back as they were")
+	gm._load_tutorial_data({})
+	var old_ok: bool = gm.guild_name == "" and gm.tutorial == {}
+	gm._load_tutorial_data({"guild_name": 5, "tutorial": "x"})
+	var junk_ok: bool = gm.guild_name == "" and gm.tutorial == {}
+	gm._load_tutorial_data({"guild_name": "  A  [b]B ", "tutorial": {"path": "nope"}})
+	var clean_ok: bool = gm.guild_name == "A bB" and gm.tutorial == {}
+	check(old_ok and junk_ok and clean_ok, "an older save: no name, no tutorial; junk: the same; a saved name is cleaned; an unknown path: no tutorial")
+	gm.guild_name = "The Ember Lanterns"
+	gm.tutorial = R.new_state("demo")
+	gm._reset_tutorial_state()
+	check(gm.guild_name == "" and gm.tutorial == {}, "the reset: no name, no tutorial")
+	var unnamed_summary = gm.run_summary("test").get("guild_name", null)
+	gm.guild_name = "The Ember Lanterns"
+	check(str(gm.run_summary("test").get("guild_name", "")) == "The Ember Lanterns" and unnamed_summary == "",
+		"run_summary carries the name into codex.dat's guild_history; an unnamed run's is \"\" (not the default) %s" % [unnamed_summary])
+	check(D1_GM_FIELDS.has("guild_name") and D1_GM_FIELDS.has("tutorial") and D1_GM_FIELDS.has("_guild_name_warnings"),
+		"Test 26's D1_GM_FIELDS has guild_name, tutorial and _guild_name_warnings")
+	var b = load(T63_BRIDGE).new()
+	var read_ok: bool = str(b.get("guild_name")) == "The Ember Lanterns"
+	b.set("guild_name", "Other")
+	check(read_ok and str(b.get("guild_name")) == "The Ember Lanterns" and gm.guild_name == "The Ember Lanterns",
+		"the dialogue bridge's guild_name: the guild's name, read-only (a write is refused)")
+	var summary_before = gm.last_run_summary
+	gm.last_run_summary = {"guild_name": "The Ember Lanterns", "days_survived": 3}
+	var fall = load(T63_FALL).new()
+	root.add_child(fall)
+	fall.cause = "soft_lock"
+	fall._fill()
+	var fall_ok: bool = fall.get("guild_label") is Label and fall.guild_label.text == "The Ember Lanterns"
+	var name_before: String = gm.guild_name
+	gm.guild_name = ""
+	gm.last_run_summary = {"guild_name": "", "days_survived": 3}
+	fall._fill()
+	var unnamed_fall: String = fall.guild_label.text
+	gm.guild_name = name_before
+	fall.free()
+	gm.last_run_summary = summary_before
+	check(fall_ok and unnamed_fall == "The Eternal Guild", "the fall screen names the guild under its title; an unnamed run's shows the default ('%s')" % unnamed_fall)
+
+
+## AC 4: the shipped data: the path file, its stops in the real hall, the naming words, the panels, the config.
+func _check_t63_data(dm) -> void:
+	var R = load(T63_RULES)
+	var j := JSON.new()
+	var ok := j.parse(FileAccess.get_file_as_string(T63_PATHS)) == OK and j.data is Dictionary
+	var r: Dictionary = R.parse_paths(j.data if ok else null)
+	check(ok and str(j.data.get("_comment", "")).contains("DRAFT") and (r.warnings as Array).is_empty(),
+		"tutorial_paths.json parses with Godot's parser, its _comment says DRAFT, no warning %s" % [r.warnings])
+	var steps: Array = r.paths.get("demo", {}).get("steps", [])
+	check(steps.size() >= 1 and steps[0].id == "discovery" and steps[0].kind == "discovery" and steps[0].after == ""
+		and steps[0].blocks_day_end == "" and steps.all(func(s): return R.KINDS.has(s.kind)),
+		"the demo path starts with discovery (no Sleep block); every step's kind is one the code knows")
+	var stops: Array = steps[0].get("stops", []) if steps.size() > 0 else []
+	check(stops.map(func(s): return s.id) == ["bar", "fireplace", "entrance"]
+		and stops.map(func(s): return s.panel) == ["tutorial_bar", "tutorial_fireplace", "tutorial_entrance"]
+		and stops.all(func(s): return s.target != "" and s.radius > 0.0 and s.objective != "" and s.fallback_text != ""),
+		"three stops in order (bar, fireplace, entrance), each with its panel, target, radius, objective and fallback text")
+	var hall: Node = load("res://scenes/MainTavern.tscn").instantiate()
+	var missing: Array = []
+	for s in stops:
+		if not (hall.get_node_or_null(NodePath(s.target)) is Node3D):
+			missing.append(s.target)
+		if s.zone != "" and not (hall.get_node_or_null(NodePath(s.zone)) is Area3D):
+			missing.append(s.zone)
+	hall.free()
+	check(missing.is_empty(), "every stop's target is a 3D node in MainTavern.tscn, every zone an Area3D %s" % [missing])
+	check(r.naming.title == "Name your guild" and r.naming.checkbox == "Walk me through the first day" and r.naming.confirm == "Found the guild"
+		and r.naming.back == "Back" and str(r.naming.ledger_heading).contains("{guild}"), "the naming words (DRAFT) and the Ledger's heading")
+	var pj = JSON.parse_string(FileAccess.get_file_as_string(T63_PANELS))
+	var P: Dictionary = load("res://scripts/narrative/story_panels.gd").parse_panels(pj).panels
+	var ids := ["tutorial_bar", "tutorial_fireplace", "tutorial_entrance"]
+	var shape_ok := ids.all(func(id): return P.has(id) and P[id].trigger.type == "event" and P[id].enabled and not P[id].repeatable and P[id].skippable)
+	var art_ok := ids.all(func(id): return P.has(id) and ResourceLoader.exists(P[id].illustration) and load(P[id].illustration) is Texture2D)
+	var door: Dictionary = P.get("tutorial_entrance", {})
+	check(shape_ok and art_ok and door.get("button", "") == "Begin the day" and str(door.get("text", "")).contains("You're ready"),
+		"panels.json: the three tutorial panels (event, skippable, once a run), their placeholder art loads; the door's says 'You're ready' over 'Begin the day'")
+	var c: Dictionary = dm.game_config
+	var demo = (c.get("profiles", {}) as Dictionary).get("demo", {})
+	check(c.get("tutorial_path") == "" and demo is Dictionary and demo.get("tutorial_path") == "demo"
+		and is_equal_approx(float(c.get("tutorial_card_closing_seconds", -1)), 6.0) and is_equal_approx(float(c.get("tutorial_callout_seconds", -1)), 3.0)
+		and is_equal_approx(float(c.get("tutorial_run_start_wait_seconds", -1)), 5.0) and c.get("guild_name_default") == "The Eternal Guild"
+		and int(c.get("guild_name_max_length", 0)) == 30 and c.has("_tutorial_comment") and c.has("_guild_name_comment"),
+		"game_config: tutorial_path \"\" (the full game) and \"demo\" in profiles.demo; the card's 6 s, the callouts' 3 s, the opening's 5 s; the default name, 30 characters")
+
+
+## AC 4 (robustness): parse_paths with fixtures never fails; skips, defaults and warnings.
+func _check_t63_paths_parser() -> void:
+	var R = load(T63_RULES)
+	var none: Dictionary = R.parse_paths(null)
+	check(none.paths.is_empty() and (none.warnings as Array).size() == 1 and str(none.warnings[0]).begins_with("fallback:")
+		and none.naming.title == "Name your guild" and none.look.has("card_width"),
+		"a missing tutorial_paths.json: no paths, one fallback warning, the built-in words and look")
+	var fx := {"look": {"card_width": -3, "objective_color": "nope", "title_size": 30}, "naming": {"title": 5, "back": "Go back"},
+		"paths": {
+			"t": {"steps": [
+				{"id": "a", "kind": "discovery", "stops": [
+					{"id": "s1", "target": "A", "radius": 2}, {"id": "s2", "radius": 2}, {"id": "s3", "target": "C"},
+					{"id": "s1", "target": "D", "radius": 1}, {"id": "s4", "target": "E", "radius": 1, "offset": [1, 2], "panel": 7}]},
+				{"id": "b", "kind": "teleport", "after": "a"},
+				{"id": "c", "kind": "serve", "after": "zz"},
+				{"id": "d", "kind": "serve", "after": "a", "blocks_day_end": "Serve first.", "target_count": 2, "min_day": 1.5},
+				{"id": "d", "kind": "recruit"},
+				{"id": "Bad-Id", "kind": "recruit"},
+				{"id": "e", "kind": "discovery", "after": "d", "stops": [{"id": "x"}]},
+				"junk"]},
+			"empty": {"steps": [{"id": "q", "kind": "nope"}]},
+			"nolist": {"steps": 5}}}
+	var r: Dictionary = R.parse_paths(fx)
+	var w := "\n".join(r.warnings)
+	var steps: Array = r.paths.get("t", {}).get("steps", [])
+	check(r.paths.keys() == ["t"] and steps.map(func(s): return s.id) == ["a", "d"],
+		"an unknown kind, an `after` naming no earlier step, a bad or repeated id, a discovery with no stop left, junk: skipped; a path with no step left dropped %s" % [steps.map(func(s): return s.id)])
+	var a: Dictionary = steps[0] if steps.size() > 0 else {}
+	var a_stops: Array = a.get("stops", [])
+	check(a_stops.map(func(s): return s.id) == ["s1", "s4"] and a_stops.size() == 2 and a_stops[1].offset == Vector3.ZERO and a_stops[1].panel == ""
+		and a.card == {"title": "", "text": "", "objective": ""} and a.closing == "" and a.blocks_day_end == "" and a.min_day == 0 and a.after == "",
+		"a stop without a target or radius, or repeating an id, is skipped; bad or missing optional keys take their defaults")
+	var d: Dictionary = steps[1] if steps.size() > 1 else {}
+	check(d.get("blocks_day_end") == "Serve first." and d.get("target_count") == 2 and d.get("min_day") == 0 and d.get("after") == "a",
+		"a later story's own keys are kept as they are; a bad min_day takes the default")
+	check(r.look.card_width == 400 and r.look.title_size == 30 and r.naming.title == "Name your guild" and r.naming.back == "Go back",
+		"a bad look or naming value keeps the built-in one; a good one is used")
+	check(w.contains("teleport") and w.contains("zz") and w.contains("Bad-Id") and w.contains("repeats") and w.contains("nolist")
+		and w.contains("empty") and w.contains("offset") and w.contains("panel") and w.contains("min_day") and w.contains("card_width")
+		and w.contains("objective_color") and w.contains("naming: title"), "each problem is named in a warning")
+
+
+## AC 3: start_tutorial, the state's API and signal, from_save, the current step, the Sleep block's rule.
+func _check_t63_state(gm, dm, gb) -> void:
+	var R = load(T63_RULES)
+	gm.use_tutorial_paths(null)
+	var spy: Array = []
+	var cb := func(id, st): spy.append([id, st])
+	gb.tutorial_step_changed.connect(cb)
+	dm.run_profile = "demo"
+	gm.start_tutorial(true)
+	check(gm.tutorial == R.new_state("demo") and gm.tutorial_active() and gm.tutorial_current_step() == "discovery"
+		and gm.tutorial_path_id() == "demo" and spy == [["discovery", "started"]],
+		"start_tutorial(true) on the demo profile: {path demo, nothing done}, active at discovery, one 'started' %s" % [spy])
+	spy.clear()
+	gm.start_tutorial(false)
+	check(gm.tutorial == {} and not gm.tutorial_active() and gm.tutorial_current_step() == "" and spy.is_empty(), "start_tutorial(false): no tutorial, no signal")
+	dm.run_profile = "full"
+	gm.start_tutorial(true)
+	check(gm.tutorial == {} and gm.tutorial_path_id() == "" and spy.is_empty(), "the full game's profile (tutorial_path \"\"): no tutorial even when asked")
+	dm.run_profile = "demo"
+	gm.use_tutorial_paths({"paths": {"t": {"steps": [{"id": "a", "kind": "discovery", "stops": [{"id": "s", "target": "X", "radius": 1}]},
+		{"id": "b", "kind": "serve", "after": "a"}, {"id": "c", "kind": "recruit", "after": "b"}]}}})
+	gm.tutorial = R.new_state("t")
+	gm.tutorial_step_done("a")
+	gm.tutorial_step_done("a")
+	var after_a: String = gm.tutorial_current_step()
+	gm.tutorial_skip_step("b")
+	gm.tutorial_note("served", 2)
+	gm.tutorial_note("hired", true)
+	gm.tutorial_note("stops", "s")
+	gm.tutorial_note("stops", "s")
+	check(spy == [["a", "done"], ["b", "started"], ["b", "skipped"], ["c", "started"]] and after_a == "b" and gm.tutorial.done == ["a", "b"]
+		and gm.tutorial.served == 2 and gm.tutorial.hired == true and gm.tutorial.stops == ["s"] and gm.tutorial_current_step() == "c",
+		"done once (a second call is silent), the next step 'started'; skipped; the notes (a count, a flag, a stop once) %s" % [spy])
+	gm.tutorial_step_done("c")
+	check(gm.tutorial_current_step() == "" and not gm.tutorial_active() and spy.back() == ["c", "done"],
+		"every step done: the tutorial is finished (not active), nothing 'started' after the last")
+	gb.tutorial_step_changed.disconnect(cb)
+	var known := ["demo"]
+	var full_state := {"path": "demo", "done": ["discovery"], "stops": ["bar"], "served": 1, "hired": true, "dispatched": false}
+	var rows := [
+		[null, {}, false], [{}, {}, false], ["x", {}, true], [{"path": "nope"}, {}, true], [{"path": "demo", "done": "x"}, {}, true],
+		[{"path": "demo", "served": -1}, {}, true], [{"path": "demo", "hired": "yes"}, {}, true], [{"path": "demo", "stops": [1]}, {}, true],
+		[{"path": "demo", "done": ["discovery"], "stops": ["bar"], "served": 1.0, "hired": true, "dispatched": false}, full_state, false],
+		[{"path": "demo"}, R.new_state("demo"), false],
+	]
+	var wrong: Array = []
+	for row in rows:
+		var got: Dictionary = R.from_save(row[0], known)
+		if got.state != row[1] or (str(got.warning) != "") != row[2]:
+			wrong.append([row[0], got])
+	check(wrong.is_empty(), "from_save: missing or {} -> none, silent; junk, an unknown path or a wrong type -> none with a warning; good -> a clean copy %s" % [wrong])
+	var st := [{"id": "a", "after": ""}, {"id": "b", "after": "a"}, {"id": "c", "after": "b"}]
+	check(R.current_step(st, []) == "a" and R.current_step(st, ["a"]) == "b" and R.current_step(st, ["a", "b"]) == "c"
+		and R.current_step(st, ["a", "b", "c"]) == "" and R.current_step(st, ["b"]) == "a",
+		"current_step: the first step not done whose `after` is done")
+	var blk := {"blocks_day_end": "Serve first."}
+	check(R.day_end_block(blk, true, "day") == "Serve first." and R.day_end_block(blk, false, "day") == ""
+		and R.day_end_block(blk, true, "late_night") == "" and R.day_end_block({"blocks_day_end": ""}, true, "day") == "",
+		"the Sleep block's rule: its text while the bar can earn and it isn't late night; never otherwise")
+	gm.use_tutorial_paths(null)
+
+
+## AC 2: the naming screen, headless: the default selected, Found, Enter, Back, Esc, a profile with no path.
+func _check_t63_naming(gm, dm) -> void:
+	var have: bool = ResourceLoader.exists(T63_NAMING_SCENE) and ResourceLoader.exists(T63_NAMING) and gm.has_method("cancel_new_run")
+	var consts: Dictionary = gm.get_script().get_script_constant_map()
+	check(have and consts.get("NEW_RUN_SCENE") == T63_NAMING_SCENE and consts.get("INTRO_SCENE") == "res://scenes/ui/IntroSequence.tscn",
+		"GameManager.NEW_RUN_SCENE is the naming screen; INTRO_SCENE is the intro; cancel_new_run exists")
+	if not have:
+		return
+	gm.use_tutorial_paths(null)
+	dm.run_profile = "demo"
+	gm.guild_name = ""
+	gm.tutorial = {}
+	var routes: Array = []
+	var a = _t63_naming(routes)
+	await _t57_frames(3)
+	var naming: Dictionary = gm.tutorial_paths().naming
+	check(a.field.text == "The Eternal Guild" and a.field.max_length == 30 and a.field.has_focus() and a.field.get_selected_text() == "The Eternal Guild"
+		and a.checkbox.visible and a.checkbox.button_pressed and a.title_label.text == naming.title and a.checkbox.text == naming.checkbox
+		and a.confirm_button.text == naming.confirm and a.back_button.text == naming.back,
+		"the naming screen: the default name in the field, focused and selected, 30 characters at most; the box ticked (the demo has a path); the words from the data")
+	a.field.text = "  The  Ember\tLanterns "
+	a.confirm()
+	a.confirm()
+	var intro: String = str(consts.get("INTRO_SCENE"))
+	check(gm.guild_name == "The Ember Lanterns" and gm.tutorial.get("path") == "demo" and routes == [intro] and load(intro) is PackedScene,
+		"Found: the name cleaned and kept, the tutorial started (the box ticked), on to the intro (once; the intro loads) %s" % [routes])
+	a.queue_free()
+	routes.clear()
+	gm.tutorial = {}
+	var b = _t63_naming(routes)
+	await _t57_frames(2)
+	b.checkbox.button_pressed = false
+	b.field.text = "Second"
+	b.field.text_submitted.emit(b.field.text)
+	check(gm.guild_name == "Second" and gm.tutorial == {} and routes == [intro], "Enter in the field is Found; the box unticked: no tutorial")
+	b.queue_free()
+	routes.clear()
+	gm.pending_new_game_save = true
+	var c = _t63_naming(routes)
+	await _t57_frames(2)
+	c.back()
+	check(not gm.pending_new_game_save and routes == [T63_MENU], "Back: the new run is cancelled (no pending first save), the main menu")
+	c.queue_free()
+	routes.clear()
+	gm.pending_new_game_save = true
+	var e = _t63_naming(routes)
+	await _t57_frames(2)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	e._input(esc)
+	check(not gm.pending_new_game_save and routes == [T63_MENU], "Esc: the same as Back")
+	e.queue_free()
+	routes.clear()
+	dm.run_profile = "full"
+	var f = _t63_naming(routes)
+	await _t57_frames(2)
+	var hidden: bool = not f.checkbox.visible
+	f.confirm()
+	check(hidden and gm.tutorial == {} and routes == [intro], "a profile with no tutorial path: the box hidden; Found: no tutorial")
+	f.queue_free()
+	dm.run_profile = "demo"
+	await process_frame
+
+
+func _t63_naming(routes: Array) -> Control:
+	var n: Control = load(T63_NAMING_SCENE).instantiate()
+	n.scene_changer = func(p): routes.append(p)
+	root.add_child(n)
+	return n
+
+
+func _t63_script(src: String) -> GDScript:
+	var s := GDScript.new()
+	s.source_code = src
+	s.reload()
+	return s
+
+
+## AC 5: the director in a stand-in hall: nothing without a tutorial; the hold, the opening wait, the stops (radius,
+## the panel and its `finished`, a seen panel, a refused one's fallback), the card under a modal, the release and the
+## first guest, day_end_block, a resume, the spawner refusing, the opening's timeout.
+func _check_t63_director(gm, dm, gb) -> void:
+	if not ResourceLoader.exists(T63_DIRECTOR) or not ResourceLoader.exists(T63_CARD):
+		check(false, "tutorial_director.gd and tutorial_card.gd exist")
+		return
+	var R = load(T63_RULES)
+	var DC = load(T63_DAY_CLOCK)
+	dm.run_profile = "demo"
+	dm.game_config["tutorial_run_start_wait_seconds"] = 0.4
+	dm.game_config["tutorial_card_closing_seconds"] = 0.3
+	gm.use_tutorial_paths({"paths": {"t": {"steps": [
+		{"id": "discovery", "kind": "discovery", "card": {"title": "Your tavern", "text": "Look around.", "objective": ""}, "stops": [
+			{"id": "bar", "panel": "p_bar", "fallback_text": "FB bar", "objective": "O bar", "target": "Bar", "radius": 2.0, "zone": "BarZone"},
+			{"id": "fire", "panel": "p_fire", "fallback_text": "FB fire", "objective": "O fire", "target": "Fire", "radius": 2.0},
+			{"id": "door", "panel": "p_door", "fallback_text": "FB door", "objective": "O door", "target": "Door", "offset": [0, 0.1, 0], "radius": 2.0}]},
+		{"id": "serve", "kind": "serve", "after": "discovery", "blocks_day_end": "Serve first."}]}}})
+	var hall := Node3D.new()
+	hall.name = "T63Hall"
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	for spot in [["Bar", Vector3(0, 0, 0)], ["Fire", Vector3(10, 0, 0)], ["Door", Vector3(20, 0, 0)]]:
+		var t := Node3D.new()
+		t.name = spot[0]
+		hall.add_child(t)
+		t.position = spot[1]
+	var zone := Area3D.new()
+	zone.name = "BarZone"
+	hall.add_child(zone)
+	var player := Node3D.new()
+	player.name = "T63Player"
+	player.add_to_group("player")
+	hall.add_child(player)
+	player.position = Vector3(0, 0, 30)
+	var spawner: Node = _t63_script("extends Node\nvar can := true\nvar spawned := 0\nvar asked := 0\nfunc can_spawn_patron() -> bool:\n\tasked += 1\n\treturn can\nfunc spawn_patron() -> void:\n\tspawned += 1\n").new()
+	spawner.add_to_group("patron_spawner")
+	hall.add_child(spawner)
+	var sp: Node = _t63_script("extends Node\nvar panels := {}\nvar reasons := {}\nvar played: Array = []\nvar last: Node = null\nvar overlay: GDScript\nfunc why_not(id: String) -> String:\n\treturn str(reasons.get(id, \"\"))\nfunc context() -> Dictionary:\n\treturn {}\nfunc play(id: String) -> Node:\n\tplayed.append(id)\n\tlast = overlay.new()\n\tadd_child(last)\n\treturn last\n").new()
+	sp.overlay = _t63_script("extends Node\nsignal finished\n")
+	sp.add_to_group("story_panels")
+	hall.add_child(sp)
+	var spy: Array = []
+	var cb := func(id, st): spy.append([id, st])
+	gb.tutorial_step_changed.connect(cb)
+	# no tutorial this run: nothing at all
+	gm.tutorial = {}
+	var d0 = _t63_director(hall)
+	await _t57_frames(4)
+	check(d0.is_in_group("tutorial") and not d0.is_in_group("day_clock_hold") and d0.card == null and d0.beacon == null and d0.get_child_count() == 0,
+		"no tutorial this run: the director is in group tutorial and does nothing (no hold, no card, no beacon)")
+	d0.free()
+	# the opening (a run_start panel due) holds discovery back; the clock is held from the start
+	gm.tutorial = R.new_state("t")
+	sp.panels = {"t_open": {"enabled": true, "trigger": {"type": "run_start"}, "repeatable": false, "conditions": {}}}
+	var d = _t63_director(hall)
+	await _t57_frames(5)
+	var held: bool = d.is_in_group("day_clock_hold") and str(DC.hold_reason(self)).contains("TutorialDirector")
+	var waits: bool = d.state == "opening" and sp.played.is_empty() and not d.card.panel.visible
+	var blk_disc: String = d.day_end_block()
+	sp.reasons["t_open"] = "seen this run"
+	await _t57_frames(4)
+	check(held and waits and blk_disc == "" and d.state == "discovery" and d.card.panel.visible and d.card.objective_label.text == "O bar"
+		and d.card.title_label.text == "Your tavern" and d.beacon != null and d.beacon.is_inside_tree()
+		and d.beacon.global_position.distance_to(Vector3(0, 0, 0)) < 0.05,
+		"the clock held by the director from the start (hold_reason names it); nothing while the opening panel is due; then the card ('Walk to the bar') and the ring at the bar; no Sleep block in discovery")
+	check(d.card.layer == 102 and d.card.find_children("*", "Control", true, false).all(func(n): return n.mouse_filter == Control.MOUSE_FILTER_IGNORE),
+		"the card: layer 102 (over the HUD at 100, under the map at 105), every control ignores the mouse")
+	# Stage D 2026-12-09: the card's first show was screen-tall (its wrapped lines measured before it had a width)
+	var cp: PanelContainer = d.card.panel
+	var fit_first := [cp.size, cp.get_combined_minimum_size(), d.card.text_label.get_line_count()]
+	d.card.show_card("Your tavern", "A long line that wraps over several lines of the card, one word after another, until it is three or four lines tall.", "O bar")
+	await _t57_frames(3)
+	var tall_h: float = cp.size.y
+	d.card.show_card("Your tavern", "Look around.", "O bar")
+	await _t57_frames(3)
+	check(absf(fit_first[0].y - fit_first[1].y) < 1.0 and fit_first[2] == 1 and is_equal_approx(fit_first[0].x, 400.0)
+		and tall_h > fit_first[0].y + 20.0 and absf(cp.size.y - fit_first[0].y) < 1.0,
+		"the card hugs its words: on its first show its height is its minimum and the short line is one line, 400 wide; a long text grows it, a short one shrinks it back (%s, %.0f, %.0f)" % [fit_first, tall_h, cp.size.y])
+	check(d.beacon.prompt_ui != null and d.beacon.prompt_ui.owns_e(d.beacon.zone) and d.beacon.zone != zone,
+		"the beacon: the floor rune ring on its own stand-in (lit), never the hall's zone")
+	# the radius, the panel, its finished
+	player.position = Vector3(0, 0, 2.1)
+	await _t57_frames(4)
+	var outside: bool = sp.played.is_empty()
+	player.position = Vector3(0, 0, 1.9)
+	await _t57_frames(4)
+	var played_bar: bool = sp.played == ["p_bar"] and d.state == "panel" and not d.card.panel.visible
+	if sp.last != null:
+		sp.last.finished.emit()
+	await _t57_frames(4)
+	check(outside and played_bar and gm.tutorial.stops == ["bar"] and d.card.objective_label.text == "O fire"
+		and d.beacon.global_position.distance_to(Vector3(10, 0, 0)) < 0.05,
+		"at radius + 0.1 nothing; at radius - 0.1 the bar's panel plays (the card steps aside); its finished: the stop noted, 'Walk to the fireplace', the ring moves")
+	# a panel already seen (a Continue): noted at once, not played
+	sp.reasons["p_fire"] = "seen this run"
+	player.position = Vector3(10, 0, 1)
+	await _t57_frames(4)
+	check(sp.played == ["p_bar"] and gm.tutorial.stops == ["bar", "fire"] and d.card.objective_label.text == "O door",
+		"a stop whose panel was seen this run: noted at once, the panel not played again")
+	# the card under a modal screen
+	var modal := Control.new()
+	modal.add_to_group("blocks_player")
+	root.add_child(modal)
+	await _t57_frames(2)
+	var hid: bool = not d.card.panel.visible
+	modal.free()
+	await _t57_frames(2)
+	check(hid and d.card.panel.visible, "the card hides under a modal screen and comes back after it")
+	# a panel that can't show: the fallback text, then the stop counts; the last stop ends discovery
+	sp.reasons["p_door"] = "disabled"
+	player.position = Vector3(20, 0, 1)
+	await _t57_frames(3)
+	var fb: bool = d.card.text_label.text == "FB door" and not gm.tutorial.stops.has("door") and sp.played == ["p_bar"]
+	await create_timer(0.5).timeout
+	await _t57_frames(3)
+	check(fb and gm.tutorial.stops == ["bar", "fire", "door"] and gm.tutorial.done == ["discovery"] and not d.is_in_group("day_clock_hold")
+		and spawner.spawned == 1 and spy.has(["discovery", "done"]),
+		"a panel that can't show: its fallback text in the card for the closing seconds, then the stop counts; the last stop: discovery done, the hold released, the first guest let in once %s" % [[fb, gm.tutorial, spawner.spawned]])
+	gm.beer_stock = 5
+	gm.day_clock_minutes = 600.0
+	var blk_serve: String = d.day_end_block()
+	gm.beer_stock = 0
+	gm.gold = 0
+	var blk_broke: String = d.day_end_block()
+	gm.beer_stock = 5
+	gm.day_clock_minutes = 1410.0
+	var blk_late: String = d.day_end_block()
+	check(blk_serve == "Serve first." and blk_broke == "" and blk_late == "",
+		"day_end_block: the current step's block while the bar can earn; none when it can't, none at late night")
+	d.free()
+	# a resume (Continue): the next unvisited stop; every stop noted: done at once; the spawner refusing: nobody in
+	sp.panels = {}
+	sp.reasons = {}
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.stops = ["bar"]
+	spawner.can = false
+	var spawned_before: int = spawner.spawned
+	var d2 = _t63_director(hall)
+	await _t57_frames(4)
+	var resumed: bool = d2.state == "discovery" and d2.card.objective_label.text == "O fire" and d2.is_in_group("day_clock_hold")
+	gm.tutorial.stops = ["bar", "fire", "door"]
+	await _t57_frames(4)
+	check(resumed and gm.tutorial.done == ["discovery"] and not d2.is_in_group("day_clock_hold") and spawner.spawned == spawned_before and spawner.asked > 0,
+		"a resume starts at the next unvisited stop, held again; every stop already noted: discovery done at once; a spawner that refuses lets nobody in")
+	d2.free()
+	# the opening never clears: discovery starts after the wait
+	gm.tutorial = R.new_state("t")
+	sp.panels = {"t_open": {"enabled": true, "trigger": {"type": "run_start"}, "repeatable": false, "conditions": {}}}
+	var d3 = _t63_director(hall)
+	await _t57_frames(3)
+	var still: bool = d3.state == "opening"
+	await create_timer(0.6).timeout
+	await _t57_frames(2)
+	check(still and d3.state == "discovery", "an opening panel that never clears: discovery starts after tutorial_run_start_wait_seconds of a free screen")
+	d3.free()
+	gb.tutorial_step_changed.disconnect(cb)
+	_d1_set_scene(null)
+	hall.free()
+	await process_frame
+
+
+func _t63_director(hall: Node) -> Node:
+	var d: Node = load(T63_DIRECTOR).new()
+	d.name = "TutorialDirector"
+	hall.add_child(d)
+	return d
+
+
+## AC 1, 5, 6: the source checks (the strings, the save wiring, the hall's director, the spawner's side, the card).
+func _check_t63_sources() -> void:
+	var gmsrc := FileAccess.get_file_as_string("res://scripts/GameManager.gd")
+	var bed := FileAccess.get_file_as_string("res://scenes/bedroom_popup.gd")
+	var fade := FileAccess.get_file_as_string("res://scripts/ui/fade_to_black.gd")
+	check(not gmsrc.contains("Eternal Guild") and not bed.contains("Eternal Guild") and not fade.contains("Eternal Guild")
+		and gmsrc.contains("guild_display_name()") and bed.contains("guild_display_name()") and fade.contains("guild_display_name()"),
+		"no 'Eternal Guild' literal left in GameManager, the bedroom's new-day line or the sleep fade: they say the guild's name")
+	check(_lm_in_func(gmsrc, "get_save_data", "_tutorial_save_data()") and _lm_in_func(gmsrc, "load_save_data", "_load_tutorial_data(")
+		and _lm_in_func(gmsrc, "reset_game_state", "_reset_tutorial_state()") and _lm_in_func(gmsrc, "run_summary", "guild_name"),
+		"GameManager saves, loads and resets the name and the tutorial; run_summary carries the name")
+	var mt := FileAccess.get_file_as_string("res://scripts/game/main_tavern.gd")
+	var ready_at := mt.find("func _ready")
+	var sp_at := mt.find("open_run_start_window()", ready_at)
+	var tut_at := mt.find("TUTORIAL_DIRECTOR", sp_at)
+	check(_lm_in_func(mt, "_ready", "_fix_welcome_heading()") and sp_at > 0 and tut_at > sp_at and _lm_in_func(mt, "_ready", "\"TutorialDirector\""),
+		"the hall heads the Ledger with the guild's name and adds the TutorialDirector after 10.1's opening window")
+	var ps := FileAccess.get_file_as_string("res://scripts/npcs/PatronSpawner.gd")
+	check(ps.contains("add_to_group(\"patron_spawner\")") and _lm_in_func(ps, "can_spawn_patron", "clock_held()") and _lm_in_func(ps, "clock_held", "is_running()"),
+		"PatronSpawner (unchanged): in group patron_spawner, nobody walks in while the clock isn't running")
+	var card := FileAccess.get_file_as_string(T63_CARD)
+	var dir := FileAccess.get_file_as_string(T63_DIRECTOR)
+	check(not card.contains("func _input") and not card.contains("func _unhandled_input") and not dir.contains("func _input")
+		and not dir.contains("func _unhandled_input") and not dir.contains("/root/"),
+		"the card and the director take no input and name no /root/ path (NFR-9)")
+	var intro := FileAccess.get_file_as_string("res://scripts/ui/intro_sequence.gd")
+	var mm := FileAccess.get_file_as_string("res://scripts/menus/main_menu.gd")
+	var fall := FileAccess.get_file_as_string(T63_FALL)
+	check(intro.substr(0, 1200).contains("GuildNaming") and _lm_in_func(mm, "_start_new_game", "GameManager.NEW_RUN_SCENE")
+		and _lm_in_func(fall, "_start_new_run", "GameManager.NEW_RUN_SCENE"),
+		"New Game and New Run still go to NEW_RUN_SCENE (now the naming screen); the intro's header says who calls it")
+
+
+# =====================================================================================================================
+# Test 68: Tutorial skip logic (Story 5.6)
+# =====================================================================================================================
+const T68_DIR := "user://failsafe_t68"
+const T68_CODEX := "user://failsafe_t68/codex.dat"
+const T68_FEATURES := "res://data/config/features.json"
+const T68_PANEL := "res://scenes/ui/debug_panel.gd"
+## Every GameManager field Test 68 may change; restored after.
+const T68_GM_FIELDS := ["guild_name", "tutorial", "_tutorial_paths", "_guild_name_warnings", "pending_new_game_save"]
+
+
+## AC 1-7 (Story 5.6): who is offered the tutorial (should_offer's table, tutorial_offered, a missing or broken codex,
+## force_tutorial and its release guard), the naming screen's box, the completion record in codex.dat (once, only in a
+## live run, never after F12's skip), a returning run (the director does nothing), F12's line and its two buttons (the
+## hall's director lets go on a skip and picks up a restart). The codex is a fixture: SaveSystem.codex_path redirected
+## and codex_data replaced, both restored after; the real save and codex are hashed before and after.
+func test_tutorial_skip() -> void:
+	print("[Test 68] Tutorial skip logic (Story 5.6)")
+	var gm = root.get_node_or_null("GameManager")
+	var dm = root.get_node_or_null("DataManager")
+	var gb = root.get_node_or_null("GameBus")
+	var ss = root.get_node_or_null("SaveSystem")
+	if gm == null or dm == null or gb == null or ss == null:
+		check(false, "the GameManager, DataManager, GameBus and SaveSystem autoloads")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := {}
+	for f in T68_GM_FIELDS:
+		var v = gm.get(f)
+		snap[f] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	var ss_saved := [ss.codex_path, (ss.codex_data as Dictionary).duplicate(true), ss.run_active]
+	var features_before: Dictionary = (dm.features as Dictionary).duplicate(true)
+	var profile_before: String = dm.run_profile
+	var scene_before = current_scene
+	ss.codex_path = T68_CODEX
+	ss.run_active = false
+	dm.features.erase("force_tutorial")
+	_t68_fresh_dir()
+	var R = load(T63_RULES)
+	var have: bool = R.has_method("should_offer") and R.has_method("step_progress") and gm.has_method("tutorial_offered") \
+		and gm.has_method("debug_tutorial_skip_rest") and gm.has_method("debug_tutorial_restart")
+	check(have, "tutorial_rules.should_offer / step_progress and GameManager's tutorial_offered, debug_tutorial_skip_rest, debug_tutorial_restart exist (Story 5.6)")
+	if have:
+		_check_t68_rule(R)
+		_check_t68_offered(gm, dm, ss)
+		await _check_t68_naming(gm, dm, ss)
+		_check_t68_codex_file(gm, dm, ss)
+		_check_t68_record(gm, dm, ss, gb, R)
+		await _check_t68_pause_skip(gm, dm, ss, R)
+		await _check_t68_director(gm, dm, ss, gb)
+		_check_t68_release_guard()
+		_check_t68_debug(R)
+	for f in T68_GM_FIELDS:
+		gm.set(f, snap[f])
+	ss.codex_path = ss_saved[0]
+	ss.codex_data = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	dm.features = features_before
+	dm.run_profile = profile_before
+	_d1_set_scene(scene_before)
+	_t68_clear_dir()
+	await process_frame
+	check(get_nodes_in_group("tutorial").is_empty() and get_nodes_in_group("day_clock_hold").is_empty(),
+		"Test 68 left no director or clock hold behind")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 68 never touched the real save or codex")
+	print("")
+
+
+## AC 1 (SK-3): should_offer for every combination of total_runs, tutorial_completed and force; runs_started is not the rule.
+func _check_t68_rule(R) -> void:
+	# [the value, offered by it alone]; "-" = the key missing
+	var runs := [[0, true], [1, false], [2, false], [1.0, false], ["3", true], ["-", true]]
+	var done := [[true, false], [false, true], ["yes", true], ["-", true]]
+	var wrong: Array = []
+	var n := 0
+	for r in runs:
+		for c in done:
+			for force in [true, false]:
+				var codex := {}
+				if not (r[0] is String and r[0] == "-"):
+					codex["total_runs"] = r[0]
+				if not (c[0] is String and c[0] == "-"):
+					codex["tutorial_completed"] = c[0]
+				var want: bool = force or (r[1] and c[1])
+				n += 1
+				if R.should_offer(codex, force) != want:
+					wrong.append([codex, force, want])
+	var started_ok: bool = R.should_offer({"total_runs": 0, "runs_started": 16}, false) == true
+	check(wrong.is_empty() and n == 48 and started_ok,
+		"should_offer, %d combinations: offered when forced, or with no finished run (0, junk or missing; 1, 1.0 and 2 count) and no finished tutorial (only true counts); runs_started 16 with no fall is still offered %s" % [n, wrong])
+
+
+## AC 1, 4: tutorial_offered under the demo profile with fixture codexes, forced, and under a profile with no path.
+func _check_t68_offered(gm, dm, ss) -> void:
+	gm.use_tutorial_paths(null)
+	dm.run_profile = "demo"
+	ss.codex_data = ss._default_codex()
+	var first: bool = gm.tutorial_offered()
+	ss.codex_data = {"total_runs": 1, "runs_started": 16}
+	var fallen: bool = gm.tutorial_offered()
+	ss.codex_data = {"total_runs": 0, "tutorial_completed": true}
+	var finished: bool = gm.tutorial_offered()
+	dm.features["force_tutorial"] = true
+	var forced: bool = gm.tutorial_offered()
+	dm.run_profile = "full"
+	var full_forced: bool = gm.tutorial_offered()
+	dm.features.erase("force_tutorial")
+	dm.run_profile = "demo"
+	ss.codex_data = ss._default_codex()
+	check(first and not fallen and not finished and forced and not full_forced,
+		"tutorial_offered: a first run yes; after a fall or a finished tutorial no; force_tutorial (in memory) yes whatever the codex; a profile with no path never, even forced %s" % [[first, fallen, finished, forced, full_forced]])
+
+
+## AC 2 (SK-4): the naming screen's box follows tutorial_offered; the player may change it either way; hidden with no path.
+func _check_t68_naming(gm, dm, ss) -> void:
+	gm.use_tutorial_paths(null)
+	dm.run_profile = "demo"
+	var routes: Array = []
+	ss.codex_data = ss._default_codex()
+	var a = _t63_naming(routes)
+	await _t57_frames(2)
+	var first_box := [a.checkbox.visible, a.checkbox.button_pressed]
+	a.queue_free()
+	ss.codex_data = {"total_runs": 1}
+	var b = _t63_naming(routes)
+	await _t57_frames(2)
+	var back_box := [b.checkbox.visible, b.checkbox.button_pressed]
+	gm.tutorial = {"path": "x"}
+	b.confirm()
+	var back_tutorial: Dictionary = (gm.tutorial as Dictionary).duplicate(true)
+	b.queue_free()
+	var c = _t63_naming(routes)
+	await _t57_frames(2)
+	c.checkbox.button_pressed = true
+	c.confirm()
+	var again: bool = gm.tutorial.get("path") == "demo" and gm.tutorial_current_step() == "discovery"
+	c.queue_free()
+	dm.features["force_tutorial"] = true
+	var e = _t63_naming(routes)
+	await _t57_frames(2)
+	var forced_box: bool = e.checkbox.button_pressed
+	e.queue_free()
+	dm.features.erase("force_tutorial")
+	dm.run_profile = "full"
+	ss.codex_data = ss._default_codex()
+	var f = _t63_naming(routes)
+	await _t57_frames(2)
+	var hidden: bool = not f.checkbox.visible
+	f.queue_free()
+	dm.run_profile = "demo"
+	gm.tutorial = {}
+	await process_frame
+	check(first_box == [true, true] and back_box == [true, false] and back_tutorial == {} and again and forced_box and hidden,
+		"the naming screen's box: ticked on a first run; unticked for a returning player (Found: no tutorial); ticked again by hand: the tutorial; ticked by force_tutorial; hidden with no path %s" % [[first_box, back_box, back_tutorial, again, forced_box, hidden]])
+
+
+## AC 7: a missing codex.dat and a corrupted one both load as the default: offered.
+func _check_t68_codex_file(gm, dm, ss) -> void:
+	dm.run_profile = "demo"
+	_t68_fresh_dir()
+	ss.codex_data = {"total_runs": 5}
+	ss._load_codex()
+	var missing_ok: bool = int(ss.codex_data.get("total_runs", -1)) == 0 and gm.tutorial_offered()
+	var fh := FileAccess.open(T68_CODEX, FileAccess.WRITE)
+	fh.store_string("}{ this is not a codex")
+	fh.close()
+	ss.codex_data = {"total_runs": 5}
+	ss._load_codex()
+	var broken_ok: bool = int(ss.codex_data.get("total_runs", -1)) == 0 and gm.tutorial_offered()
+	check(missing_ok and broken_ok, "a missing codex.dat loads as the default (no fall) and is offered; a corrupted one the same %s" % [[missing_ok, broken_ok]])
+	ss.codex_data = ss._default_codex()
+
+
+## AC 3 (SK-2): the path's last step done in a live run writes tutorial_completed into codex.dat once (total_runs
+## untouched); no live run, nothing; every step skipped by F12, nothing. F12's restart starts the path again.
+func _check_t68_record(gm, dm, ss, gb, R) -> void:
+	dm.run_profile = "demo"
+	gm.use_tutorial_paths({"paths": {"demo": {"steps": [
+		{"id": "a", "kind": "discovery", "stops": [{"id": "s", "target": "X", "radius": 1}]},
+		{"id": "b", "kind": "serve", "after": "a"}]}}})
+	_t68_fresh_dir()
+	ss.codex_data = ss._default_codex()
+	ss.run_active = true
+	gm.tutorial = R.new_state("demo")
+	gm.tutorial_step_done("a")
+	var mid_written: bool = FileAccess.file_exists(T68_CODEX)
+	gm.tutorial_step_done("b")
+	var on_disk: Dictionary = _t68_codex_on_disk()
+	var recorded: bool = on_disk.get("tutorial_completed") == true and ss.codex_data.get("tutorial_completed") == true
+	var runs_kept: bool = int(ss.codex_data.get("total_runs", -1)) == 0 and int(on_disk.get("total_runs", -1)) == 0
+	_t68_fresh_dir()
+	gm.tutorial_step_done("b")
+	var once: bool = not FileAccess.file_exists(T68_CODEX)
+	check(not mid_written and recorded and runs_kept and once,
+		"the path's last step done in a live run: codex.dat gets tutorial_completed (in memory and on disk), total_runs untouched; nothing before the last step; a second call writes nothing %s" % [[mid_written, on_disk, once]])
+	ss.run_active = false
+	ss.codex_data = ss._default_codex()
+	gm.tutorial = R.new_state("demo")
+	gm.tutorial_step_done("a")
+	gm.tutorial_step_done("b")
+	check(gm.tutorial_current_step() == "" and not ss.codex_data.has("tutorial_completed") and not FileAccess.file_exists(T68_CODEX),
+		"no live run (SaveSystem.run_active false): the tutorial finishes, codex.dat is not written")
+	ss.run_active = true
+	ss.codex_data = ss._default_codex()
+	gm.tutorial = R.new_state("demo")
+	var spy: Array = []
+	var cb := func(id, st): spy.append([id, st])
+	gb.tutorial_step_changed.connect(cb)
+	var skipped: int = gm.debug_tutorial_skip_rest()
+	var again_none: int = gm.debug_tutorial_skip_rest()
+	check(skipped == 2 and again_none == 0 and gm.tutorial_current_step() == "" and gm.tutorial.done == ["a", "b"]
+		and spy == [["a", "skipped"], ["b", "started"], ["b", "skipped"]]
+		and not ss.codex_data.has("tutorial_completed") and not FileAccess.file_exists(T68_CODEX),
+		"F12 'skip the rest': every remaining step skipped (then nothing left), no codex write %s" % [spy])
+	spy.clear()
+	gm.tutorial.stops = ["s"]
+	var restarted: bool = gm.debug_tutorial_restart()
+	check(restarted and gm.tutorial == R.new_state("demo") and spy == [["a", "started"]],
+		"F12 'restart this run': the path from its first step again, nothing noted, one 'started' %s" % [spy])
+	gb.tutorial_step_changed.disconnect(cb)
+	ss.run_active = false
+	ss.codex_data = ss._default_codex()
+	gm.tutorial = {}
+	gm.use_tutorial_paths(null)
+
+
+## The pause menu's Skip Tutorial (added 2026-12-10, Raphael: "Yes, add it"): shown only while the tutorial runs; it
+## asks first (Cancel changes nothing); Yes skips every remaining step (no codex write: the next New Game still offers
+## it) and closes the menu through its owner (the hall's world runs again); with no tutorial left the button is hidden.
+func _check_t68_pause_skip(gm, dm, ss, R) -> void:
+	dm.run_profile = "demo"
+	gm.use_tutorial_paths({"paths": {"demo": {"steps": [
+		{"id": "a", "kind": "discovery", "stops": [{"id": "s", "target": "X", "radius": 1}]},
+		{"id": "b", "kind": "serve", "after": "a"}]}}})
+	_t68_fresh_dir()
+	ss.codex_data = ss._default_codex()
+	ss.run_active = true
+	gm.tutorial = R.new_state("demo")
+	var owner_script := GDScript.new()
+	owner_script.source_code = "extends Node3D\nvar calls := 0\nvar menu: Node\nfunc toggle_pause_menu():\n\tcalls += 1\n\tmenu.visible = not menu.visible\n"
+	owner_script.reload()
+	var hall := Node3D.new()
+	hall.set_script(owner_script)
+	hall.scene_file_path = TAVERN_SCENE_PATH
+	hall.add_to_group("player_scene")
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	var menu := _d1_pause_menu_probe()
+	hall.menu = menu
+	hall.add_child(menu)
+	await process_frame
+	var btn := menu.get_node_or_null("VBoxContainer/SkipTutorial") as Button
+	menu.open_menu()
+	check(btn != null and btn.visible and btn.text == "Skip Tutorial" and menu.visible and gm.has_method("tutorial_skip_rest"),
+		"the pause menu has a 'Skip Tutorial' button, shown while the tutorial runs (GameManager.tutorial_skip_rest)")
+	if btn != null:
+		btn.pressed.emit()
+		var dlg := _t68_confirm(menu)
+		var asked: bool = dlg != null and gm.tutorial_current_step() == "a"
+		if dlg != null:
+			dlg.hide()   # as the dialog's own Cancel does, before it says so
+			dlg.canceled.emit()
+		var kept: bool = gm.tutorial_current_step() == "a" and menu.visible and hall.calls == 1
+		btn.pressed.emit()
+		dlg = _t68_confirm(menu)
+		if dlg != null:
+			dlg.hide()
+			dlg.confirmed.emit()
+		var skipped: bool = gm.tutorial_current_step() == "" and gm.tutorial.get("done") == ["a", "b"] \
+			and not ss.codex_data.has("tutorial_completed") and not FileAccess.file_exists(T68_CODEX)
+		var closed: bool = not menu.visible and hall.calls == 2
+		check(asked and kept and skipped and closed,
+			"Skip Tutorial asks first (Cancel: nothing changes, the menu stays); Yes: every remaining step skipped, nothing in codex.dat, the menu closed through its owner %s" % [[asked, kept, skipped, closed, gm.tutorial.get("done")]])
+		menu.open_menu()
+		var hidden_after: bool = not btn.visible
+		menu.close_menu()
+		gm.tutorial = {}
+		menu.open_menu()
+		var hidden_none: bool = not btn.visible
+		menu.close_menu()
+		check(hidden_after and hidden_none, "Skip Tutorial is hidden once the tutorial is over, and in a run without one %s" % [[hidden_after, hidden_none]])
+	_d1_free_dialogs(menu)
+	_d1_set_scene(null)
+	hall.free()
+	ss.run_active = false
+	ss.codex_data = ss._default_codex()
+	gm.tutorial = {}
+	gm.use_tutorial_paths(null)
+	await process_frame
+
+
+## The pause menu's open confirmation (not one already closing).
+func _t68_confirm(menu: Node) -> ConfirmationDialog:
+	for c in menu.get_children():
+		if c is ConfirmationDialog and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+## AC 2, 5: a returning run's director does nothing; F12's restart in the hall: the director picks it up (the clock held
+## from where it is); F12's skip: it lets go (no hold, no ring, the card hidden).
+func _check_t68_director(gm, dm, ss, gb) -> void:
+	dm.run_profile = "demo"
+	gm.use_tutorial_paths({"paths": {"demo": {"steps": [
+		{"id": "discovery", "kind": "discovery", "card": {"title": "T68", "text": "Look.", "objective": ""}, "stops": [
+			{"id": "bar", "panel": "", "fallback_text": "", "objective": "O bar", "target": "Bar", "radius": 1.0}]}]}}})
+	var hall := Node3D.new()
+	hall.name = "T68Hall"
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	var bar := Node3D.new()
+	bar.name = "Bar"
+	hall.add_child(bar)
+	var player := Node3D.new()   # far from the stop: the screen counts as free only with a player in the hall
+	player.name = "T68Player"
+	player.add_to_group("player")
+	hall.add_child(player)
+	player.position = Vector3(0, 0, 30)
+	gm.start_tutorial(false)
+	var d = _t63_director(hall)
+	await _t57_frames(3)
+	var quiet: bool = gm.tutorial == {} and not d.is_in_group("day_clock_hold") and d.card == null and d.beacon == null \
+		and d.get_child_count() == 0 and d.day_end_block() == "" and d.state == "idle"
+	check(quiet, "a returning run (the box unticked): no tutorial; the hall's director joins no clock hold, makes no card and no ring; no Sleep block")
+	gm.debug_tutorial_restart()
+	await _t57_frames(4)
+	var picked: bool = d.is_in_group("day_clock_hold") and d.state == "discovery" and d.card != null and d.card.panel.visible \
+		and d.beacon != null and d.beacon.is_inside_tree()
+	check(picked, "F12 'restart this run' in the hall: the director picks it up (the clock held, the card, the ring at the first stop) [%s]" % d.state)
+	ss.run_active = true
+	gm.debug_tutorial_skip_rest()
+	await _t57_frames(3)
+	var let_go: bool = not d.is_in_group("day_clock_hold") and d.state == "idle" and (d.beacon == null or not is_instance_valid(d.beacon)) \
+		and not d.card.panel.visible and not ss.codex_data.has("tutorial_completed")
+	ss.run_active = false
+	check(let_go, "F12 'skip the rest' mid-discovery: the director lets go (no clock hold, no ring, the card hidden), nothing in codex.dat [%s]" % d.state)
+	gm.debug_tutorial_restart()
+	await _t57_frames(3)
+	var again: bool = d.is_in_group("day_clock_hold") and d.state == "discovery"
+	d.free()
+	await process_frame
+	check(again and get_nodes_in_group("day_clock_hold").is_empty(), "restarted after a skip: held again; the director gone, no hold left")
+	_d1_set_scene(null)
+	hall.free()
+	gm.tutorial = {}
+	gm.use_tutorial_paths(null)
+	await process_frame
+
+
+## AC 4 (SK-5): the committed features.json never forces the tutorial.
+func _check_t68_release_guard() -> void:
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(T68_FEATURES))
+	check(parsed is Dictionary and (not (parsed as Dictionary).has("force_tutorial") or parsed.force_tutorial == false),
+		"release guard: data/config/features.json has no force_tutorial (or it is false)")
+
+
+## AC 5 (SK-6): F12's State line (a static) for off, mid-path and complete; the step's progress; the two Events buttons.
+func _check_t68_debug(R) -> void:
+	var P = load(T68_PANEL)
+	var off: String = P.tutorial_line({}, "", "")
+	var mid: String = P.tutorial_line({"path": "demo", "done": ["discovery"]}, "serve", "1/2")
+	var first: String = P.tutorial_line({"path": "demo", "done": []}, "discovery", "1/3")
+	var plain: String = P.tutorial_line({"path": "demo", "done": ["discovery"]}, "recruit", "")
+	var done: String = P.tutorial_line({"path": "demo", "done": ["discovery"]}, "", "")
+	check(off == "off" and mid == "demo · serve 1/2 · done discovery" and first == "demo · discovery 1/3 · done none"
+		and plain == "demo · recruit · done discovery" and done == "complete",
+		"F12's tutorial line: 'off', 'demo · serve 1/2 · done discovery', 'demo · discovery 1/3 · done none', 'complete' %s" % [[off, mid, first, plain, done]])
+	var stp := {"kind": "discovery", "stops": [{"id": "a"}, {"id": "b"}, {"id": "c"}]}
+	check(R.step_progress(stp, {"stops": ["a"]}) == "1/3" and R.step_progress(stp, {"stops": []}) == "0/3"
+		and R.step_progress(stp, {"stops": ["a", "zz"]}) == "1/3" and R.step_progress({"kind": "serve"}, {}) == "" and R.step_progress({}, {}) == "",
+		"step_progress: discovery counts its noted stops (only its own); other kinds say nothing yet")
+	var src := FileAccess.get_file_as_string(T68_PANEL)
+	check(src.contains("\"Tutorial: skip the rest\"") and src.contains("\"Tutorial: restart this run\"")
+		and _lm_in_func(src, "_build_tab_economy", "GameManager.debug_tutorial_skip_rest()")
+		and _lm_in_func(src, "_build_tab_economy", "GameManager.debug_tutorial_restart()")
+		and _lm_in_func(src, "_refresh_state_tab", "tutorial_line(") and _lm_in_func(src, "_build_tab_state", "\"tutorial\""),
+		"F12: the State tab's tutorial line, and the Events buttons 'Tutorial: skip the rest' and 'Tutorial: restart this run'")
+	var naming := FileAccess.get_file_as_string(T63_NAMING)
+	check(naming.contains("GameManager.tutorial_offered()"), "the naming screen's box is ticked by GameManager.tutorial_offered()")
+
+
+func _t68_codex_on_disk() -> Dictionary:
+	if not FileAccess.file_exists(T68_CODEX):
+		return {}
+	var v = JSON.parse_string(FileAccess.get_file_as_string(T68_CODEX))
+	return v if v is Dictionary else {}
+
+
+func _t68_clear_dir() -> void:
+	var dir := ProjectSettings.globalize_path(T68_DIR)
+	if DirAccess.dir_exists_absolute(dir):
+		for f in DirAccess.get_files_at(dir):
+			DirAccess.remove_absolute(dir + "/" + f)
+		DirAccess.remove_absolute(dir)
+
+
+func _t68_fresh_dir() -> void:
+	_t68_clear_dir()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(T68_DIR))
+
+
+# =====================================================================================================================
+# Test 64: The serve gate (Story 5.2)
+# =====================================================================================================================
+const T64_EB := "res://scripts/buses/EconomyBus.gd"
+const T64_CODEX := "user://failsafe_t64/codex.dat"
+## Every GameManager field Test 64 may change; restored after.
+const T64_GM_FIELDS := ["guild_name", "tutorial", "_guild_name_warnings", "_tutorial_paths", "pending_new_game_save",
+	"current_day", "day_clock_minutes", "beer_stock", "gold", "pending_night"]
+## The game_config keys Test 64 sets; restored after.
+const T64_CONFIG_KEYS := ["tutorial_card_closing_seconds", "tutorial_run_start_wait_seconds"]
+## A guest for the gate (group patrons): waiting or not, served or not (RealisticPatron's is_waiting_for_service and
+## has_been_served; service_indicator, the beer emote).
+const T64_GUEST_SRC := "extends Node3D\nvar waiting := false\nvar has_been_served := false\nvar service_indicator: Node3D = null\nfunc is_waiting_for_service() -> bool:\n\treturn waiting and not has_been_served\n"
+## A stand-in director for the bedroom (group tutorial): its day_end_block says what the test sets.
+const T64_BLOCKER_SRC := "extends Node\nvar block := \"\"\nvar asked := 0\nfunc _ready() -> void:\n\tadd_to_group(\"tutorial\")\nfunc day_end_block() -> String:\n\tasked += 1\n\treturn block\n"
+
+
+## AC 1-6 (Story 5.2): EconomyBus.drink_served from a real patron's serve (and the Bartender's), the serve step's data,
+## the director's gate in a stand-in hall (the waiting line, the card and the arrow, the count, no beer, the closing
+## ring, a Continue, a drink served before the gate), day_end_block's escapes, the bedroom's Sleep block, the sources.
+## Never touches the real save or codex; no night is slept through, no day advances.
+func test_serve_gate() -> void:
+	print("[Test 64] The serve gate (Story 5.2)")
+	var gm = root.get_node_or_null("GameManager")
+	var dm = root.get_node_or_null("DataManager")
+	var gb = root.get_node_or_null("GameBus")
+	var eb = root.get_node_or_null("EconomyBus")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	if gm == null or dm == null or gb == null or eb == null or ss == null or nm == null:
+		check(false, "the GameManager, DataManager, GameBus, EconomyBus, SaveSystem and NotificationManager autoloads")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := {}
+	for f in T64_GM_FIELDS:
+		var v = gm.get(f)
+		snap[f] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	var cfg_snap := {}
+	for k in T64_CONFIG_KEYS:
+		cfg_snap[k] = [dm.game_config.has(k), dm.game_config.get(k)]
+	var profile_before: String = dm.run_profile
+	var scene_before = current_scene
+	var ss_saved := [ss.codex_path, (ss.codex_data as Dictionary).duplicate(true), ss.run_active]
+	ss.codex_path = T64_CODEX   # the path's last step done records a finished tutorial only in a live run: none here
+	ss.run_active = false
+	paused = false
+	dm.run_profile = "demo"
+	dm.game_config["tutorial_card_closing_seconds"] = 0.3
+	dm.game_config["tutorial_run_start_wait_seconds"] = 0.2
+	var t0 := Time.get_ticks_msec()
+	var has_sig: bool = eb.has_signal("drink_served")
+	check(has_sig, "EconomyBus has drink_served(server) (Story 5.2)")
+	var world: Node = null
+	if has_sig:
+		world = await _check_t64_signal(gm, eb)
+	_check_t64_data()
+	if has_sig:
+		await _check_t64_director(gm, gb, eb)
+	await _check_t64_block(gm, gb)
+	await _check_t64_bedroom(gm, gb, nm)
+	_check_t64_sources()
+	# the real patrons' cheer (1.7 s) and chatter (1.5-3 s) run out before they go
+	var left := 3.3 - float(Time.get_ticks_msec() - t0) / 1000.0
+	if left > 0.0:
+		await create_timer(left).timeout
+	if world != null and is_instance_valid(world):
+		world.free()
+	for f in T64_GM_FIELDS:
+		gm.set(f, snap[f])
+	for k in T64_CONFIG_KEYS:
+		if cfg_snap[k][0]:
+			dm.game_config[k] = cfg_snap[k][1]
+		else:
+			dm.game_config.erase(k)
+	dm.run_profile = profile_before
+	ss.codex_path = ss_saved[0]
+	ss.codex_data = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	nm.clear_banners()
+	_d1_set_scene(scene_before)
+	await process_frame
+	check(not FileAccess.file_exists(T64_CODEX), "Test 64 wrote no codex (no live run)")
+	check(get_nodes_in_group("tutorial").is_empty() and get_nodes_in_group("patrons").is_empty() and get_nodes_in_group("day_clock_hold").is_empty()
+		and get_nodes_in_group("bedroom").is_empty(), "Test 64 left no director, guest, clock hold or bedroom behind")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 64 never touched the real save or codex")
+	print("")
+
+
+## AC 1 (SV-2): a real patron's serve sends drink_served once ("player" by default, "bartender" when the Bartender
+## serves) and takes the pint; a refusal (not waiting, no beer) sends nothing. The patrons leave group patrons at once
+## (the director checks count guests) and are freed at the end of the test, once their cheer and chatter are over.
+func _check_t64_signal(gm, eb) -> Node:
+	var world := Node3D.new()
+	world.name = "T64PatronWorld"
+	root.add_child(world)
+	var made := []
+	for i in 3:
+		var p = (load("res://scenes/npcs/RealisticPatron.tscn") as PackedScene).instantiate()
+		p.set_physics_process(false)
+		world.add_child(p)
+		p.set_physics_process(false)
+		p.entrance_position = Vector3(8.7, 0.0, 3.3)
+		made.append(p)
+	await process_frame
+	for p in made:
+		p.remove_from_group("patrons")
+		p.current_state = 4   # RealisticPatron.PatronState.WAITING_SERVICE
+		p.wants_service = true
+	var sent: Array = []
+	var spy := func(s): sent.append(s)
+	eb.drink_served.connect(spy)
+	gm.beer_stock = 5
+	var ok1: bool = made[0].serve_patron() == true
+	var after1 := [sent.duplicate(), gm.beer_stock]
+	var again: bool = made[0].serve_patron() == false   # drinking now: not waiting
+	var after2 := sent.duplicate()
+	var ok2: bool = made[1].serve_patron("bartender") == true
+	var after3 := [sent.duplicate(), gm.beer_stock]
+	gm.beer_stock = 0
+	var dry: bool = made[2].serve_patron() == false
+	var after4 := [sent.duplicate(), gm.beer_stock, made[2].current_state]
+	eb.drink_served.disconnect(spy)
+	check(ok1 and after1 == [["player"], 4] and again and after2 == ["player"] and ok2 and after3 == [["player", "bartender"], 3]
+		and dry and after4 == [["player", "bartender"], 0, 4],
+		"a real patron's serve: drink_served('player') once by default, the pint taken (5 -> 4); served again: refused, nothing sent; serve_patron('bartender') sends 'bartender'; no beer: refused, nothing sent %s" % [[after1, after2, after3, after4]])
+	return world
+
+
+## AC 2: the demo path's serve step (its words DRAFT; the bar's and the fireplace's rings) and the parser's count.
+func _check_t64_data() -> void:
+	var R = load(T63_RULES)
+	var parsed: Dictionary = R.parse_paths(R.load_paths())
+	var steps: Array = ((parsed.paths as Dictionary).get("demo", {}) as Dictionary).get("steps", [])
+	var sv: Dictionary = R.step_by_id(steps, "serve")
+	var card: Dictionary = sv.get("card") if sv.get("card") is Dictionary else {}
+	var nb: Dictionary = sv.get("no_beer") if sv.get("no_beer") is Dictionary else {}
+	var ct: Dictionary = sv.get("closing_target") if sv.get("closing_target") is Dictionary else {}
+	var furn := "SubViewportContainer/SubViewport/TavernNavigation/Furniture/"
+	var inter := "SubViewportContainer/SubViewport/TavernNavigation/Interactive/"
+	check((parsed.warnings as Array).is_empty() and steps.size() >= 2 and str(steps[1].get("id", "")) == "serve" and sv.get("kind") == "serve"
+		and sv.get("after") == "discovery" and sv.get("count") is int and int(sv.get("count")) == 2 and str(card.get("title", "")) != ""
+		and str(card.get("text", "")) != "" and str(card.get("objective", "")).contains("{n}") and str(card.get("objective", "")).contains("{count}")
+		and str(sv.get("waiting_objective", "")) != "" and str(nb.get("text", "")) != "" and str(nb.get("objective", "")) != ""
+		and str(nb.get("target", "")) == furn + "BarRuneCue" and str(nb.get("zone", "")) == inter + "BarArea" and str(sv.get("closing", "")) != ""
+		and str(ct.get("target", "")) == furn + "FireRuneCue" and str(ct.get("zone", "")) == inter + "FireplaceArea"
+		and str(sv.get("blocks_day_end", "")) != "" and str(sv.get("skipped_text", "")) != "",
+		"tutorial_paths.json: the demo's serve step after discovery: count 2, the card (an objective with {n}/{count}), the waiting line, no beer (the bar's ring), the closing (the fireplace's ring), the Sleep block, the skipped line; no warning %s" % [parsed.warnings])
+	var counts := []
+	var warned := []
+	for c in [0, 2.5, "3", -1, 3, null]:
+		var st := {"id": "serve", "kind": "serve", "after": ""}
+		if c != null:
+			st["count"] = c
+		var r: Dictionary = R.parse_paths({"paths": {"t": {"steps": [st]}}})
+		var s0: Dictionary = (r.paths.t.steps as Array)[0] if (r.paths as Dictionary).has("t") else {}
+		counts.append(s0.get("count"))
+		warned.append((r.warnings as Array).any(func(w): return str(w).contains("count")))
+	check(counts == [2, 2, 2, 2, 3, 2] and warned == [true, true, true, true, false, false],
+		"parse_paths: a serve step's count is a whole number >= 1: 0, 2.5, '3', -1 -> 2 with a warning; 3 kept; none -> 2, silent %s %s" % [counts, warned])
+	var junk: Dictionary = R.parse_paths({"paths": {"t": {"steps": [{"id": "serve", "kind": "serve", "after": "", "no_beer": "bar", "closing_target": 4}]}}})
+	var js: Dictionary = (junk.paths.t.steps as Array)[0] if (junk.paths as Dictionary).has("t") else {}
+	var jnb = js.get("no_beer")
+	var jct = js.get("closing_target")
+	check(jnb is Dictionary and str(jnb.get("target", "x")) == "" and jct is Dictionary and str(jct.get("target", "x")) == "" and (junk.warnings as Array).size() == 2,
+		"parse_paths: a no_beer or closing_target that isn't an object: no ring, one warning each %s" % [junk.warnings])
+
+
+## The serve gate's fixture path: a one-stop discovery, then the serve step with short words.
+func _t64_paths() -> Dictionary:
+	return {"paths": {"t": {"steps": [
+		{"id": "discovery", "kind": "discovery", "card": {"title": "Your tavern", "text": "Look.", "objective": ""}, "stops": [
+			{"id": "bar", "panel": "", "fallback_text": "", "objective": "O bar", "target": "Bar", "radius": 2.0}]},
+		{"id": "serve", "kind": "serve", "after": "discovery", "count": 2,
+			"card": {"title": "First guest", "text": "A guest.", "objective": "Serve {count}: {n}/{count}"},
+			"waiting_objective": "Soon.", "no_beer": {"text": "No beer.", "objective": "Buy beer.", "target": "Bar"},
+			"closing": "Well done.", "closing_target": {"target": "Fire"}, "blocks_day_end": "Serve first.", "skipped_text": "Skipped."}]}}}
+
+
+func _t64_guest(hall: Node, at: Vector3, waiting: bool) -> Node3D:
+	var g := Node3D.new()
+	g.set_script(_t63_script(T64_GUEST_SRC))
+	g.name = "T64Guest"
+	g.add_to_group("patrons")
+	hall.add_child(g)
+	g.position = at
+	g.waiting = waiting
+	return g
+
+
+## The director's card line `part` ("title", "text", "objective") when the card is up and the line shows; "" otherwise.
+func _t64_line(d: Node, part: String) -> String:
+	var c = d.get("card")
+	if c == null or not c.panel.visible:
+		return ""
+	var l: Label = c.get(part + "_label")
+	return l.text if l != null and l.visible else ""
+
+
+func _t64_arrow_on(d: Node, guest: Node) -> bool:
+	var a = d.get("arrow")
+	return a != null and is_instance_valid(a) and a.get_parent() == guest and a.visible
+
+
+func _t64_ring_at(d: Node, at: Vector3) -> bool:
+	var b = d.get("beacon")
+	return b != null and is_instance_valid(b) and b.visible and b.global_position.distance_to(at) < 0.05 and d.beacon_lit()
+
+
+## AC 3 (SV-1, SV-4, SV-5): the gate in a stand-in hall: the waiting line; a guest in: the card and the arrow over them;
+## the player's drinks counted (not the Bartender's); the arrow's guest served: the nearest waiting guest has it, that
+## one gone: the next; no beer: the no-beer card and the bar's ring; the count saved; a Continue; at the count: done
+## once, the arrow gone, the closing line with the fireplace's ring, then nothing; a drink served before the gate.
+func _check_t64_director(gm, gb, eb) -> void:
+	var R = load(T63_RULES)
+	gm.use_tutorial_paths(_t64_paths())
+	var hall := Node3D.new()
+	hall.name = "T64Hall"
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	for spot in [["Bar", Vector3(0, 0, -10)], ["Fire", Vector3(10, 0, -10)]]:
+		var t := Node3D.new()
+		t.name = spot[0]
+		hall.add_child(t)
+		t.position = spot[1]
+	var player := Node3D.new()
+	player.name = "T64Player"
+	player.add_to_group("player")
+	hall.add_child(player)
+	var spy: Array = []
+	var cb := func(id, st): spy.append([id, st])
+	gb.tutorial_step_changed.connect(cb)
+	gm.beer_stock = 5
+	gm.gold = 10
+	gm.day_clock_minutes = 600.0
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["discovery"]
+	var d = _t63_director(hall)
+	await _t57_frames(3)
+	check(d.state == "serve" and _t64_line(d, "title") == "First guest" and _t64_line(d, "objective") == "Soon." and _t64_line(d, "text") == ""
+		and d.get("arrow") == null and d.beacon == null and not d.is_in_group("day_clock_hold"),
+		"the gate open, no guest yet: the card's waiting line, no arrow, no ring, the clock not held [%s '%s']" % [d.state, _t64_line(d, "objective")])
+	var a := _t64_guest(hall, Vector3(0, 0, 6), false)   # walking in: not waiting yet
+	await _t57_frames(3)
+	var ar = d.get("arrow")
+	check(_t64_line(d, "text") == "A guest." and _t64_line(d, "objective") == "Serve 2: 0/2" and _t64_arrow_on(d, a) and ar is Label3D
+		and ar.no_depth_test and ar.billboard == BaseMaterial3D.BILLBOARD_ENABLED and ar.position.y > 2.0,
+		"the first guest in: the card (its line, 'Serve 2: 0/2') and the arrow over them (a Label3D, billboard, drawn over everything, above the head)")
+	eb.drink_served.emit("bartender")
+	await _t57_frames(2)
+	var bart_ok: bool = int(gm.tutorial.served) == 0 and _t64_line(d, "objective") == "Serve 2: 0/2"
+	eb.drink_served.emit("player")
+	await _t57_frames(2)
+	check(bart_ok and int(gm.tutorial.served) == 1 and _t64_line(d, "objective") == "Serve 2: 1/2" and d.state == "serve",
+		"a drink the Bartender serves changes nothing; the player's: served 1, 'Serve 2: 1/2'")
+	a.has_been_served = true
+	var near := _t64_guest(hall, Vector3(1, 0, 0), false)
+	var b := _t64_guest(hall, Vector3(3, 0, 0), true)
+	var c := _t64_guest(hall, Vector3(8, 0, 0), true)
+	await _t57_frames(3)
+	var on_b: bool = _t64_arrow_on(d, b) and a.get_node_or_null("TutorialArrow") == null
+	b.free()
+	await _t57_frames(3)
+	check(on_b and _t64_arrow_on(d, c), "the arrow's guest served: the nearest WAITING guest has it (a nearer one not yet waiting doesn't); that guest gone: the next one")
+	# Stage D (2026-12-10): on a bar stool the beer emote (centre up to 2.34 m, 0.29 m radius) could reach the arrow at 2.5 m
+	var emote := Node3D.new()
+	c.add_child(emote)
+	c.service_indicator = emote
+	var ys: Array = []
+	for ey in [2.34, 1.80]:
+		emote.position.y = ey
+		await _t57_frames(2)
+		ys.append(snappedf(d.arrow.position.y, 0.001))
+	emote.visible = false
+	await _t57_frames(2)
+	ys.append(snappedf(d.arrow.position.y, 0.001))
+	c.service_indicator = null
+	emote.free()
+	check(absf(ys[0] - (2.34 + 0.55)) < 0.002 and ys[1] >= 2.42 and ys[1] <= 2.58 and ys[2] >= 2.42 and ys[2] <= 2.58,
+		"the arrow rides 0.55 m over a showing beer emote (a stool's 2.34 m: %.2f); over a low one or a hidden one, its own 2.5 m (%.2f, %.2f)" % [ys[0], ys[1], ys[2]])
+	gm.beer_stock = 0   # gold 10: beer can be bought
+	await _t57_frames(3)
+	var nb_ok: bool = (_t64_line(d, "text") == "No beer." and _t64_line(d, "objective") == "Buy beer." and _t64_ring_at(d, Vector3(0, 0, -10))
+		and not _t64_arrow_on(d, c) and gm.tutorial.done == ["discovery"])
+	gm.beer_stock = 5
+	await _t57_frames(3)
+	check(nb_ok and _t64_line(d, "objective") == "Serve 2: 1/2" and _t64_line(d, "text") == "A guest." and (d.beacon == null or not is_instance_valid(d.beacon))
+		and _t64_arrow_on(d, c),
+		"beer 0 (gold to buy some): the no-beer card and the ring on the bar, no arrow, the step still open; beer back: the serve card, the ring gone, the arrow back")
+	var blob := JSON.stringify(gm._tutorial_save_data())
+	gm.tutorial = {}
+	gm._load_tutorial_data(JSON.parse_string(blob))
+	var loaded: bool = int(gm.tutorial.get("served", -1)) == 1 and gm.tutorial.get("done") == ["discovery"]
+	d.free()
+	await process_frame
+	var dropped: bool = c.get_node_or_null("TutorialArrow") == null
+	var d2 = _t63_director(hall)
+	await _t57_frames(3)
+	check(loaded and dropped and d2.state == "serve" and _t64_line(d2, "objective") == "Serve 2: 1/2" and _t64_arrow_on(d2, c),
+		"the count survives the save (JSON); a Continue mid-gate: the card again at 'Serve 2: 1/2', the arrow on the waiting guest; the old director took its arrow with it")
+	spy.clear()
+	eb.drink_served.emit("player")
+	await _t57_frames(3)
+	var done_ok: bool = (spy.count(["serve", "done"]) == 1 and gm.tutorial.done == ["discovery", "serve"] and d2.state == "closing"
+		and d2.get("arrow") == null and c.get_node_or_null("TutorialArrow") == null and _t64_line(d2, "text") == "Well done."
+		and _t64_ring_at(d2, Vector3(10, 0, -10)))
+	await create_timer(0.45).timeout
+	await _t57_frames(2)
+	check(done_ok and d2.state == "idle" and _t64_line(d2, "title") == "" and (d2.beacon == null or not is_instance_valid(d2.beacon))
+		and spy.count(["serve", "done"]) == 1 and gm.tutorial_current_step() == "",
+		"two served: the step done once, the arrow gone, the closing line with the ring at the fireplace for the closing seconds; then the card and the ring go %s" % [spy])
+	d2.free()
+	for n in [a, near, c]:
+		n.free()
+	gm.tutorial = R.new_state("t")
+	player.position = Vector3(0, 0, 30)   # far from the bar's stop
+	var d3 = _t63_director(hall)
+	await _t57_frames(3)
+	var disc: bool = d3.state == "discovery"
+	eb.drink_served.emit("player")
+	eb.drink_served.emit("bartender")
+	var early: bool = int(gm.tutorial.served) == 1
+	gm.tutorial.stops = ["bar"]
+	await _t57_frames(4)
+	var opened: bool = gm.tutorial.done == ["discovery"] and d3.state == "serve" and _t64_line(d3, "objective") == "Soon."
+	var e := _t64_guest(hall, Vector3(2, 0, 0), true)
+	await _t57_frames(3)
+	check(disc and early and opened and _t64_line(d3, "objective") == "Serve 2: 1/2" and _t64_arrow_on(d3, e),
+		"a drink the player serves during discovery counts (the Bartender's doesn't); discovery done: the gate opens at 1/2 [%s %s]" % [d3.state, gm.tutorial])
+	d3.free()
+	e.free()
+	gb.tutorial_step_changed.disconnect(cb)
+	_d1_set_scene(null)
+	hall.free()
+	await process_frame
+
+
+## AC 4 (SV-3, TU-4): day_end_block: the reason while the gate is open and the bar can earn (beer, or the gold to buy
+## it); none and the gate skipped once (its line in the card) when it can't; none once done; none at late night with
+## the step still open; the gate running with no beer and no gold skips itself.
+func _check_t64_block(gm, gb) -> void:
+	var R = load(T63_RULES)
+	gm.use_tutorial_paths(_t64_paths())
+	var hall := Node3D.new()
+	hall.name = "T64BlockHall"
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	var player := Node3D.new()
+	player.add_to_group("player")
+	hall.add_child(player)
+	var spy: Array = []
+	var cb := func(id, st): spy.append([id, st])
+	gb.tutorial_step_changed.connect(cb)
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["discovery"]
+	gm.day_clock_minutes = 600.0
+	gm.beer_stock = 5
+	gm.gold = 10
+	var d = _t63_director(hall)
+	var open: String = d.day_end_block()
+	gm.beer_stock = 0
+	var buy: String = d.day_end_block()
+	gm.gold = 0
+	var broke: String = d.day_end_block()
+	var skipped_once: bool = spy.count(["serve", "skipped"]) == 1 and (gm.tutorial.done as Array).has("serve")
+	var again: String = d.day_end_block()
+	await _t57_frames(2)
+	check(open == "Serve first." and buy == "Serve first." and broke == "" and skipped_once and again == "" and spy.count(["serve", "skipped"]) == 1
+		and _t64_line(d, "text") == "Skipped.",
+		"day_end_block: the gate open and the bar able to earn: 'Serve first.'; no beer but the gold to buy some: still; no beer and no gold: none, the gate skipped once (its line in the card), none after [%s|%s|%s %s]" % [open, buy, broke, spy])
+	await create_timer(0.45).timeout
+	d.free()
+	spy.clear()
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["discovery", "serve"]
+	gm.beer_stock = 5
+	gm.gold = 10
+	var d_done = _t63_director(hall)
+	var none_done: String = d_done.day_end_block()
+	d_done.free()
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["discovery"]
+	gm.day_clock_minutes = 1410.0
+	var dl = _t63_director(hall)
+	var late: String = dl.day_end_block()
+	await _t57_frames(2)
+	check(none_done == "" and late == "" and spy.is_empty() and gm.tutorial.done == ["discovery"] and dl.state == "serve",
+		"day_end_block: none once the gate is done; none at late night (23:30) with the gate open and the bar able to earn, and the step NOT skipped (it waits for the morning) %s" % [spy])
+	gm.day_clock_minutes = 600.0
+	gm.beer_stock = 0
+	gm.gold = 0
+	await _t57_frames(3)
+	check(spy.count(["serve", "skipped"]) == 1 and dl.state == "closing" and _t64_line(dl, "text") == "Skipped." and dl.get("arrow") == null,
+		"the gate running with no beer and no gold to buy any: it skips itself once, its line in the card (never a soft-lock) %s" % [spy])
+	await create_timer(0.45).timeout
+	await _t57_frames(2)
+	check(dl.state == "idle" and _t64_line(dl, "title") == "" and spy.count(["serve", "skipped"]) == 1,
+		"the skipped line goes after the closing seconds; nothing after")
+	dl.free()
+	gb.tutorial_step_changed.disconnect(cb)
+	_d1_set_scene(null)
+	hall.free()
+	await process_frame
+
+
+## AC 4: the bedroom's Sleep (the real bedroom_popup.gd on Test 70's stand-in tree): the hour's line first (the director
+## isn't asked), then the hall's director (group tutorial; a stand-in here); a blocked Sleep is disabled with the reason
+## and refused (nothing sent); the nod-off is never refused; unblocked or no director: the scene's own text.
+func _check_t64_bedroom(gm, gb, nm) -> void:
+	var pc = gm.day_clock_node() if gm.has_method("day_clock_node") else null
+	if pc == null or root.get_node_or_null("Node3D") != null:
+		check(false, "the day clock node, and no /root/Node3D left by another test (the bedroom's fade path)")
+		return
+	var hall = _t70_scene("T64BedHall", true)
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	pc.set_process(false)   # the persistent clock, driven by hand
+	var stub_root := Node.new()
+	stub_root.name = "Node3D"
+	var overlay := Node.new()
+	overlay.name = "UIOverlay"
+	stub_root.add_child(overlay)
+	var fade := Control.new()
+	fade.name = "FadeToBlack"
+	fade.set_script(_t63_script("extends Control\nsignal fade_complete\nvar started := 0\nfunc start_sleep_fade() -> void:\n\tstarted += 1\n"))
+	overlay.add_child(fade)
+	root.add_child(stub_root)
+	var popup = _t70_bedroom_popup()
+	root.add_child(popup)
+	var blocker: Node = _t63_script(T64_BLOCKER_SRC).new()
+	blocker.name = "T64Blocker"
+	blocker.block = "Serve first."
+	root.add_child(blocker)
+	await process_frame
+	var sent: Array = []
+	var spy := func(p): sent.append(p)
+	gb.day_phase_changed.connect(spy)
+	gm.day_clock_minutes = 1205.0
+	pc.reset_session()
+	popup.update_button_availability()
+	var blocked: bool = popup.sleep_button.disabled and popup.sleep_button.text == "Serve first." and popup.sleep_block() == "Serve first."
+	popup.start_sleep_sequence()
+	var refused: bool = sent.is_empty() and pc.held_reason() != "the night" and gm.day_clock_minutes == 1205.0 and fade.started == 0
+	check(blocked and refused, "20:05, the gate open: Sleep disabled with the tutorial's line, and refused behind it (no late_night, no night, no fade) [%s '%s']" % [sent, popup.sleep_button.text])
+	gm.day_clock_minutes = 600.0
+	pc.reset_session()
+	var asked0: int = blocker.asked
+	popup.update_button_availability()
+	check(popup.sleep_button.disabled and popup.sleep_button.text == "It's too early to sleep. (from 20:00)" and blocker.asked == asked0,
+		"10:00: the hour's line, not the tutorial's (the director isn't even asked)")
+	blocker.block = ""
+	gm.day_clock_minutes = 1205.0
+	pc.reset_session()
+	popup.update_button_availability()
+	var free_ok: bool = not popup.sleep_button.disabled and popup.sleep_button.text == "Sleep until morning" and blocker.asked > asked0
+	blocker.free()
+	popup.update_button_availability()
+	var none_ok: bool = not popup.sleep_button.disabled and popup.sleep_button.text == "Sleep until morning"
+	check(free_ok and none_ok, "unblocked, or no director at all: Sleep enabled with the scene's own text")
+	blocker = _t63_script(T64_BLOCKER_SRC).new()
+	blocker.block = "Serve first."
+	root.add_child(blocker)
+	await process_frame
+	sent.clear()
+	popup.start_sleep_sequence("nod_off")
+	var nod: bool = sent == ["late_night"] and pc.held_reason() == "the night"
+	await create_timer(0.45).timeout
+	check(nod and fade.started == 1, "the 2:00 nod-off with the gate open: never refused (the night starts, then the fade) %s" % [sent])
+	gb.day_phase_changed.disconnect(spy)
+	blocker.free()
+	popup.free()
+	stub_root.free()
+	_d1_set_scene(null)
+	hall.free()
+	gm.day_clock_minutes = 360.0
+	pc.reset_session()
+	pc.set_process(true)
+	nm.clear_banners()
+
+
+## AC 1, 4 and the story's risk: the two servers name themselves (player.gd, no argument: "player"; the Bartender's
+## brain: "bartender"), nobody else serves; the signal after the pint and before the cheer; the bedroom asks the hour,
+## then the tutorial; the director listens and records.
+func _check_t64_sources() -> void:
+	var calls := []
+	for f in _t35_gd_files("res://scripts") + _t35_gd_files("res://scenes"):
+		var src := FileAccess.get_file_as_string(f)
+		var at := src.find(".serve_patron(")
+		while at >= 0:
+			var ls := src.rfind("\n", at) + 1
+			var le := src.find("\n", at)
+			var line := src.substr(ls, (le - ls) if le > 0 else -1).strip_edges()
+			if not line.begins_with("#"):   # a comment names it, never calls it
+				calls.append("%s: %s" % [f.get_file(), line])
+			at = src.find(".serve_patron(", at + 1)
+	calls.sort()
+	check(calls == ["bartender_ai.gd: if target.serve_patron(\"bartender\"):", "player.gd: var success = closest.serve_patron()"],
+		"serve_patron's callers: player.gd (no argument: the player) and bartender_ai.gd ('bartender'), nobody else %s" % [calls])
+	var pat := FileAccess.get_file_as_string(PATRON_SCRIPT_PATH)
+	var body := _func_body(pat, "serve_patron")
+	var e := body.find("EconomyBus.drink_served.emit(server)")
+	check(pat.contains("func serve_patron(server := \"player\")") and body.count("drink_served.emit(") == 1 and body.find("consume_beer_pints(1)") > 0
+		and e > body.find("consume_beer_pints(1)") and e < body.find("_play_cheer_then_settle()"),
+		"RealisticPatron.serve_patron(server := \"player\"): drink_served once, after the pint is taken, before the cheer")
+	var bus := FileAccess.get_file_as_string(T64_EB)
+	var sig := bus.find("signal drink_served(server: String)")
+	var before := bus.substr(0, maxi(sig, 0)).strip_edges(false, true)
+	check(sig > 0 and before.substr(before.rfind("\n") + 1).strip_edges().begins_with("##"), "EconomyBus.drink_served(server: String), documented")
+	var bed := FileAccess.get_file_as_string("res://scenes/bedroom_popup.gd")
+	var sb := _func_body(bed, "sleep_block")
+	var tb := _func_body(bed, "_tutorial_block")
+	var seq := _func_body(bed, "start_sleep_sequence")
+	check(sb.find("_clock_block()") > 0 and sb.find("_tutorial_block()") > sb.find("_clock_block()") and tb.contains("\"tutorial\"") and tb.contains("day_end_block")
+		and seq.contains("[Tutorial] block: sleep (") and seq.contains("NOD_OFF"),
+		"bedroom_popup.gd: sleep_block asks the hour first, then the hall's director (group tutorial); a refusal by it logs '[Tutorial] block: sleep (...)'; the nod-off never asks")
+	var dir := FileAccess.get_file_as_string(T63_DIRECTOR)
+	check(dir.contains("EconomyBus.drink_served.connect(") and dir.contains("EconomyBus.drink_served.disconnect(")
+		and _lm_in_func(dir, "_on_drink_served", "tutorial_note(\"served\"") and not dir.contains("/root/"),
+		"the director listens to drink_served (and lets go of it) and records the player's drinks through tutorial_note; no /root/ path")
+
+
+# =====================================================================================================================
+# Test 66: The recruit gate (Story 5.4)
+# =====================================================================================================================
+const T66_CODEX := "user://failsafe_t66/codex.dat"
+## Every GameManager field Test 66 may change; restored after. No hire_adventurer: a hire is the bus signal and a roster
+## set by hand.
+const T66_GM_FIELDS := ["guild_name", "tutorial", "_guild_name_warnings", "_tutorial_paths", "pending_new_game_save",
+	"current_day", "day_clock_minutes", "beer_stock", "gold", "gold_peak", "pending_night", "adventurers", "daily_recruits",
+	"recruit_refresh_day", "max_adventurers", "active_missions", "hired_tarot_cards"]
+## The game_config keys Test 66 sets; restored after.
+const T66_CONFIG_KEYS := ["tutorial_card_closing_seconds", "tutorial_run_start_wait_seconds"]
+## 28.1's hall coordinator, a stand-in (group hall_presence): the closing line says they'll find a seat (RC-6).
+const T66_PRESENCE_SRC := "extends Node\nfunc _ready() -> void:\n\tadd_to_group(\"hall_presence\")\n"
+
+
+## AC 1-5 (Story 5.4): the recruit step's data and its pure rules (the drink phrases, the note's applicant, the card's
+## variant), the director's gate in a stand-in hall (a hire before it, the can't-afford card, the gold to hire, a new
+## morning, no applicants, the hire, 28.1's closing line, F12), the hire desk's note (built off-tree and in the tree),
+## the sources. Never hire_adventurer; never the real save or codex; no night is slept through.
+func test_recruit_gate() -> void:
+	print("[Test 66] The recruit gate (Story 5.4)")
+	var gm = root.get_node_or_null("GameManager")
+	var dm = root.get_node_or_null("DataManager")
+	var gb = root.get_node_or_null("GameBus")
+	var ab = root.get_node_or_null("AdventurerBus")
+	var eb = root.get_node_or_null("EconomyBus")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	if gm == null or dm == null or gb == null or ab == null or eb == null or ss == null or nm == null:
+		check(false, "the GameManager, DataManager, GameBus, AdventurerBus, EconomyBus, SaveSystem and NotificationManager autoloads")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := {}
+	for f in T66_GM_FIELDS:
+		var v = gm.get(f)
+		snap[f] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	var cfg_snap := {}
+	for k in T66_CONFIG_KEYS:
+		cfg_snap[k] = [dm.game_config.has(k), dm.game_config.get(k)]
+	var profile_before: String = dm.run_profile
+	var scene_before = current_scene
+	var ss_saved := [ss.codex_path, (ss.codex_data as Dictionary).duplicate(true), ss.run_active]
+	ss.codex_path = T66_CODEX   # the path's last step done records a finished tutorial only in a live run: none here
+	ss.run_active = false
+	paused = false
+	dm.run_profile = "demo"
+	dm.game_config["tutorial_card_closing_seconds"] = 0.3
+	dm.game_config["tutorial_run_start_wait_seconds"] = 0.2
+	gm.active_missions = []
+	gm.hired_tarot_cards = []
+	_check_t66_data()
+	_check_t66_rules()
+	await _check_t66_director(gm, gb, ab, eb)
+	await _check_t66_desk(gm)
+	_check_t66_sources()
+	for f in T66_GM_FIELDS:
+		gm.set(f, snap[f])
+	for k in T66_CONFIG_KEYS:
+		if cfg_snap[k][0]:
+			dm.game_config[k] = cfg_snap[k][1]
+		else:
+			dm.game_config.erase(k)
+	dm.run_profile = profile_before
+	ss.codex_path = ss_saved[0]
+	ss.codex_data = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	nm.clear_banners()
+	_d1_set_scene(scene_before)
+	await process_frame
+	check(not FileAccess.file_exists(T66_CODEX), "Test 66 wrote no codex (no live run)")
+	check(get_nodes_in_group("tutorial").is_empty() and get_nodes_in_group("hall_presence").is_empty() and get_nodes_in_group("morning_briefing").is_empty()
+		and get_nodes_in_group("day_clock_hold").is_empty() and get_nodes_in_group("blocks_player").is_empty(),
+		"Test 66 left no director, hall stand-in, briefing blocker, clock hold or hire desk behind")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 66 never touched the real save or codex")
+	print("")
+
+
+func _t66_has(script, fname: String) -> bool:
+	return script != null and script.get_script_method_list().any(func(m): return m.name == fname)
+
+
+## A fixture applicant (Test 29's record) with its own cost, drink and wage.
+func _t66_app(id: int, adv_name: String, cost: int, drink: String, wage: int) -> Dictionary:
+	var a := _t29_applicant(id, adv_name, "Fighter", cost, "", "")
+	a["drink_preference"] = drink
+	a["daily_wage"] = wage
+	return a
+
+
+## The recruit gate's fixture path: a one-drink serve gate, then the recruit step with short words (and a Sleep block
+## the director must ignore: RC-3, nothing blocks the day).
+func _t66_paths() -> Dictionary:
+	return {"paths": {"t": {"steps": [
+		{"id": "serve", "kind": "serve", "after": "", "count": 1, "card": {"title": "Serve", "text": "A guest.", "objective": "{n}/{count}"},
+			"closing": "Served."},
+		{"id": "recruit", "kind": "recruit", "after": "serve", "card": {"title": "Hire", "text": "Hire one.", "objective": "Hire at the desk."},
+			"target": "Desk", "note": "Costs {wage} a day and {drink}.", "drink_phrases": {"beer": "prefers beer", "none": "doesn't drink"},
+			"cant_afford": {"text": "No gold.", "objective": "Later."}, "no_applicants": {"text": "No one.", "objective": "Tomorrow."},
+			"affordable_objective": "Afford now.", "closing": "Good. Keep them.", "closing_seated": "Good. A seat.", "blocks_day_end": "Hire first."}]}}}
+
+
+## The director's ring is up and lit.
+func _t66_ring(d: Node) -> bool:
+	var b = d.get("beacon")
+	return b != null and is_instance_valid(b) and b.visible and d.beacon_lit()
+
+
+## The desk's notes as "id: text", one per TutorialNote label.
+func _t66_notes(box: Node) -> Array:
+	var out: Array = []
+	for n in box.find_children("TutorialNote", "Label", true, false):
+		var col: Node = n.get_parent().get_parent()
+		out.append("%s: %s" % [str(col.name).trim_prefix("Applicant_"), (n as Label).text])
+	return out
+
+
+func _t66_edge(box: Node, id: int) -> Color:
+	var col = box.find_child("Applicant_%d" % id, true, false)
+	return ((col as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat).border_color if col is PanelContainer else Color.BLACK
+
+
+## AC 1: the demo path's recruit step (its words DRAFT; the ring on the desk's rune cue, dark while the desk's own E
+## ring is lit) and the parser's defaults.
+func _check_t66_data() -> void:
+	var R = load(T63_RULES)
+	var parsed: Dictionary = R.parse_paths(R.load_paths())
+	var steps: Array = ((parsed.paths as Dictionary).get("demo", {}) as Dictionary).get("steps", [])
+	var rc: Dictionary = R.step_by_id(steps, "recruit")
+	var card: Dictionary = rc.get("card") if rc.get("card") is Dictionary else {}
+	var ca: Dictionary = rc.get("cant_afford") if rc.get("cant_afford") is Dictionary else {}
+	var na: Dictionary = rc.get("no_applicants") if rc.get("no_applicants") is Dictionary else {}
+	var ph: Dictionary = rc.get("drink_phrases") if rc.get("drink_phrases") is Dictionary else {}
+	var nav := "SubViewportContainer/SubViewport/TavernNavigation/"
+	check((parsed.warnings as Array).is_empty() and rc.get("kind") == "recruit" and rc.get("after") == "serve" and str(card.get("title", "")) != ""
+		and str(card.get("text", "")) != "" and str(card.get("objective", "")) != "" and str(rc.get("target", "")) == nav + "Furniture/DeskRuneCue"
+		and str(rc.get("zone", "")) == nav + "Interactive/RecruitmentDesk" and str(rc.get("note", "")).contains("{wage}") and str(rc.get("note", "")).contains("{drink}")
+		and ph.has("beer") and ph.has("mead") and ph.has("none") and str(ca.get("text", "")) != "" and str(ca.get("objective", "")) != ""
+		and str(na.get("text", "")) != "" and str(na.get("objective", "")) != "" and str(rc.get("affordable_objective", "")) != ""
+		and str(rc.get("closing", "")) != "" and str(rc.get("closing_seated", "")) != "" and str(rc.get("blocks_day_end", "x")) == ""
+		and (parsed.look as Dictionary).get("note_color") is Color,
+		"tutorial_paths.json: the demo's recruit step after serve: the card, the ring on the desk's rune cue (zone RecruitmentDesk), the note ({wage}, {drink}), the drink phrases, can't afford, no applicants, the affordable objective, the closing and the seated closing, no Sleep block; the look's note colour; no warning %s" % [parsed.warnings])
+	if not _t66_has(R, "drink_phrase"):
+		check(false, "tutorial_rules.drink_phrase (Story 5.4)")
+		return
+	var got := [R.drink_phrase("beer", ph), R.drink_phrase("mead", ph), R.drink_phrase("cider", ph), R.drink_phrase("none", ph),
+		R.drink_phrase(null, ph), R.drink_phrase("", ph), R.drink_phrase("rum", ph)]
+	check(got == ["prefers beer", "prefers mead", "prefers cider", "doesn't drink", "doesn't drink", "doesn't drink", "drinks rum"],
+		"the drink phrases: beer, mead, cider (28.1's), none / no preference: 'doesn't drink'; an unknown id: 'drinks <id>' %s" % [got])
+	var junk: Dictionary = R.parse_paths({"paths": {"t": {"steps": [{"id": "recruit", "kind": "recruit", "after": "",
+		"drink_phrases": "beer", "cant_afford": 3, "no_applicants": {"text": 4, "objective": "Tomorrow."}}]}}})
+	var js: Dictionary = (junk.paths.t.steps as Array)[0] if (junk.paths as Dictionary).has("t") else {}
+	var jph = js.get("drink_phrases")
+	check(jph is Dictionary and R.drink_phrase("mead", jph) == "prefers mead" and js.get("cant_afford") == {"text": "", "objective": ""}
+		and js.get("no_applicants") == {"text": "", "objective": "Tomorrow."} and (junk.warnings as Array).size() == 3,
+		"parse_paths: drink_phrases that aren't an object: the built-in phrases; a can't-afford that isn't an object, a line that isn't text: none; one warning each %s" % [junk.warnings])
+
+
+## AC 5: the pure rules: which applicant the desk's note goes on (RC-4), the note's words (RC-5), the card's variant (RC-3).
+func _check_t66_rules() -> void:
+	var R = load(T63_RULES)
+	if not (_t66_has(R, "note_pick") and _t66_has(R, "format_note") and _t66_has(R, "recruit_mode")):
+		check(false, "tutorial_rules.note_pick, format_note and recruit_mode (Story 5.4)")
+		return
+	var a := {"id": 3, "hiring_cost": 50}
+	var b := {"id": 5, "hiring_cost": 30}
+	var c := {"id": 4, "hiring_cost": 20}
+	var picks := [R.note_pick([a, b, c], [false, true, false]), R.note_pick([a, b, c], [false, false, false]),
+		R.note_pick([{"id": 9, "hiring_cost": 30}, {"id": 7.0, "hiring_cost": 30}, b], [true, true, false]), R.note_pick([], []),
+		R.note_pick(["junk", a], [true, false]), R.note_pick([a, b], [true])]
+	check(picks == [1, 2, 1, -1, 1, 0],
+		"the note's applicant: the cheapest the guild can hire now (not the cheapest overall); none hireable: the cheapest; a tie: the lower id (a save's float id too); none: -1; junk skipped %s" % [picks])
+	var words := [R.format_note("Costs {wage} a day and {drink}.", 3, "prefers mead"), R.recruit_mode(0, 0), R.recruit_mode(3, 0), R.recruit_mode(3, 1)]
+	check(words == ["Costs 3 a day and prefers mead.", "no_applicants", "cant_afford", "hire"],
+		"the note's {wage} and {drink} filled; the card: no one in the pool, no one affordable, someone to hire %s" % [words])
+
+
+## AC 2 (RC-1..RC-3, RC-6, TU-7): the gate in a stand-in hall.
+func _check_t66_director(gm, gb, ab, eb) -> void:
+	var R = load(T63_RULES)
+	gm.use_tutorial_paths(_t66_paths())
+	var hall := Node3D.new()
+	hall.name = "T66Hall"
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	var desk := Node3D.new()
+	desk.name = "Desk"
+	hall.add_child(desk)
+	desk.position = Vector3(7, 0, -15)
+	var player := Node3D.new()
+	player.name = "T66Player"
+	player.add_to_group("player")
+	hall.add_child(player)
+	var spy: Array = []
+	var cb := func(id, st): spy.append([id, st])
+	gb.tutorial_step_changed.connect(cb)
+	gm.beer_stock = 5
+	gm.gold = 10
+	gm.day_clock_minutes = 600.0
+	gm.current_day = 3
+	gm.recruit_refresh_day = 3   # today's pool is the fixture's (ensure_hire_pool makes none)
+	gm.max_adventurers = 8
+	gm.adventurers = []
+	gm.daily_recruits = [_t66_app(7611, "Dear", 50, "beer", 2), _t66_app(7612, "Dearer", 60, "mead", 3)]
+	# TU-7 / RC-2: a hire during the serve gate is noted; when the recruit step starts, the guild has someone: done at once
+	gm.tutorial = R.new_state("t")
+	var d = _t63_director(hall)
+	await _t57_frames(2)
+	var serving: bool = d.state == "serve"
+	var early := _t66_app(7601, "Early", 0, "beer", 1)
+	gm.adventurers = [early]
+	ab.adventurer_hired.emit(early)
+	var noted: bool = gm.tutorial.get("hired") == true and (gm.tutorial.done as Array).is_empty() and d.state == "serve"
+	eb.drink_served.emit("player")
+	await _t57_frames(3)
+	var served_line := _t64_line(d, "text")
+	await create_timer(0.45).timeout
+	await _t57_frames(3)
+	check(serving and noted and served_line == "Served." and spy.count(["recruit", "done"]) == 1 and gm.tutorial.done == ["serve", "recruit"]
+		and d.state == "closing" and _t64_line(d, "text") == "Good. Keep them." and not _t66_ring(d),
+		"a hire during the serve gate is noted (tutorial.hired) and changes nothing there; the gate's closing line, then the recruit step starts and, the guild already having someone, is done at once with its closing line (RC-2) [%s] %s" % [d.state, spy])
+	d.free()
+	var pres: Node = _t63_script(T66_PRESENCE_SRC).new()
+	hall.add_child(pres)
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["serve"]
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	check(d.state == "closing" and _t64_line(d, "text") == "Good. A seat.", "28.1's hall (its coordinator in group hall_presence): the closing line says they'll find a seat (RC-6)")
+	d.free()
+	pres.free()
+	gm.adventurers = []
+	spy.clear()
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["serve"]
+	d = _t63_director(hall)
+	await _t57_frames(3)
+	var cant := [_t64_line(d, "title"), _t64_line(d, "text"), _t64_line(d, "objective")]
+	check(d.state == "recruit" and cant == ["Hire", "No gold.", "Later."] and not _t66_ring(d) and d.day_end_block() == "" and gm.tutorial.done == ["serve"],
+		"an empty roster and no one the guild can afford (gold 10, the cheapest 50): the can't-afford card, no ring, nothing blocks the day (the step's blocks_day_end ignored) [%s] %s" % [d.state, cant])
+	gm.add_gold(45)
+	await _t57_frames(3)
+	check(_t64_line(d, "text") == "Hire one." and _t64_line(d, "objective") == "Afford now." and _t64_ring_at(d, Vector3(7, 0, -15)),
+		"the gold rises to 55, the cheapest now hireable: the affordable objective and the ring on the desk ['%s']" % _t64_line(d, "objective"))
+	var brief := Node.new()
+	brief.name = "T66Briefing"
+	brief.add_to_group("morning_briefing")
+	root.add_child(brief)
+	gm.current_day = 4
+	gm.recruit_refresh_day = 4   # the morning made its pool (advance_day's job): the fixture's
+	gm.day_changed.emit(4)
+	await _t57_frames(3)
+	var during: String = d.card.objective_label.text if d.get("card") != null else "<no card>"
+	var hidden: bool = d.get("card") != null and not d.card.panel.visible
+	brief.free()
+	await _t57_frames(3)
+	check(hidden and during == "Afford now." and _t64_line(d, "text") == "Hire one." and _t64_line(d, "objective") == "Hire at the desk."
+		and _t64_ring_at(d, Vector3(7, 0, -15)),
+		"a new morning with the step open: nothing while the briefing holds the screen; then the step's card again (its own objective), the ring on the desk ['%s' -> '%s']" % [during, _t64_line(d, "objective")])
+	gm.daily_recruits = []
+	gm.recruitment_pool_changed.emit()
+	await _t57_frames(3)
+	check(_t64_line(d, "text") == "No one." and _t64_line(d, "objective") == "Tomorrow." and not _t66_ring(d) and d.day_end_block() == "",
+		"no one in the pool today: the no-applicants line, no ring, nothing blocks the day")
+	gm.daily_recruits = [_t66_app(7613, "Fresh", 20, "none", 1)]
+	gm.current_day = 5
+	gm.recruit_refresh_day = 5
+	gm.day_changed.emit(5)
+	await _t57_frames(3)
+	var back: bool = _t64_line(d, "objective") == "Hire at the desk." and _t64_ring_at(d, Vector3(7, 0, -15))
+	gm.day_clock_minutes = 1205.0
+	var evening: String = d.day_end_block()
+	spy.clear()
+	var fresh: Dictionary = gm.daily_recruits[0]
+	gm.adventurers = [fresh]
+	var desk_open := Control.new()   # the hire desk still open after the hire (a shown node in blocks_player): no free screen
+	desk_open.name = "T66DeskOpen"
+	desk_open.add_to_group("blocks_player")
+	root.add_child(desk_open)
+	ab.adventurer_hired.emit(fresh)
+	await _t57_frames(2)
+	var after_note: String = str(d.hire_note(fresh)) if d.has_method("hire_note") else "<no hire_note>"
+	var done_ok: bool = spy.count(["recruit", "done"]) == 1 and gm.tutorial.get("hired") == true and d.state == "closing" and not _t66_ring(d) and after_note == ""
+	await create_timer(0.45).timeout   # longer than the closing seconds, the desk still open
+	await _t57_frames(2)
+	var held: bool = d.state == "closing" and d.get("card") != null and not d.card.panel.visible
+	desk_open.free()
+	await _t57_frames(2)
+	check(back and evening == "" and done_ok and held and d.state == "closing" and _t64_line(d, "text") == "Good. Keep them.",
+		"the next morning's pool: the card and the ring again; 20:05 doesn't block; a hire (adventurer_hired) with the desk open: the step done once, hired noted, the ring off, no note any more; the closing line waits while the desk holds the screen (past its seconds), then shows [%s %s] %s" % [done_ok, held, spy])
+	await create_timer(0.45).timeout
+	await _t57_frames(2)
+	check(d.state == "idle" and _t64_line(d, "title") == "" and spy.count(["recruit", "done"]) == 1, "the closing line goes after the closing seconds; nothing after")
+	d.free()
+	gm.adventurers = []
+	gm.gold = 100
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["serve"]
+	d = _t63_director(hall)
+	await _t57_frames(3)
+	var ringed: bool = _t64_ring_at(d, Vector3(7, 0, -15))
+	gm.tutorial_skip_step("recruit")
+	await _t57_frames(2)
+	var let_go_note: String = str(d.hire_note(fresh)) if d.has_method("hire_note") else "<no hire_note>"
+	check(ringed and d.state == "idle" and not _t66_ring(d) and _t64_line(d, "title") == "" and let_go_note == "",
+		"F12's skip while the step runs: the director lets go (no ring, no card, no note)")
+	d.free()
+	gb.tutorial_step_changed.disconnect(cb)
+	_d1_set_scene(null)
+	hall.free()
+	await process_frame
+
+
+## AC 3 (RC-4, RC-5): the hire desk (the real recruitment_popup.gd) with the real director: never a note off-tree (Test
+## 29's way); in the tree, one note under the chosen applicant's cost line, its column edged in the note's colour; kept
+## on that applicant through rebuilds while the desk is open; a pick's gold edge wins; chosen again after a close; no
+## director, or the step not current: 4.2's desk.
+func _check_t66_desk(gm) -> void:
+	var R = load(T63_RULES)
+	var pscript = load(RECRUITMENT_POPUP_PATH)
+	gm.use_tutorial_paths(_t66_paths())
+	var hall := Node3D.new()
+	hall.name = "T66DeskHall"
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	var player := Node3D.new()
+	player.add_to_group("player")
+	hall.add_child(player)
+	var desk := Node3D.new()
+	desk.name = "Desk"
+	hall.add_child(desk)
+	gm.adventurers = []
+	gm.max_adventurers = 8
+	gm.current_day = 6
+	gm.recruit_refresh_day = 6
+	gm.gold = 35
+	gm.daily_recruits = [_t66_app(7621, "Ann", 40, "mead", 2), _t66_app(7622, "Ben", 30, "beer", 3), _t66_app(7623, "Cid", 55, "none", 1)]
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["serve"]
+	var d = _t63_director(hall)
+	await _t57_frames(2)
+	var popup = pscript.new()
+	var box := VBoxContainer.new()
+	popup.build_hire_content(box)   # off-tree, as Test 29 builds it: the desk never asks
+	var off_tree: bool = box.find_children("TutorialNote", "", true, false).is_empty()
+	var main := VBoxContainer.new()
+	main.name = "MainContainer"   # the scene's own child (its @onready); the test fills `box`
+	popup.add_child(main)
+	root.add_child(popup)
+	popup.visible = true   # the desk open
+	popup.build_hire_content(box)
+	var ben := "7622: Costs 3 a day and prefers beer."
+	var first := _t66_notes(box)
+	var col: Node = box.find_child("Applicant_7622", true, false)
+	var lines: Node = col.get_child(0) if col != null and col.get_child_count() > 0 else null
+	var cost_line: Node = lines.find_child("CostLine", false, false) if lines != null else null
+	var note: Label = lines.find_child("TutorialNote", false, false) as Label if lines != null else null
+	var nc: Color = d.note_color() if d.has_method("note_color") else Color.BLACK
+	var edges := [_t66_edge(box, 7621), _t66_edge(box, 7622), _t66_edge(box, 7623)]
+	check(off_tree and first == [ben] and note != null and cost_line != null and note.get_index() == cost_line.get_index() + 1
+		and note.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART and is_equal_approx(note.custom_minimum_size.x, float(pscript.COLUMN_WIDTH - 16))
+		and note.get_theme_color("font_color") == nc and edges == [pscript.COLUMN_EDGE, nc, pscript.COLUMN_EDGE],
+		"the desk: off-tree no note; in the tree one note, on the cheapest applicant the guild can hire (Ben, 30 of 35 gold), right under the cost line, wrapped to the column, in the note's colour, and only that column edged in it %s" % [first])
+	gm.add_gold(30)   # the open desk rebuilds at the frame's end
+	await process_frame
+	var after_gold := _t66_notes(box)
+	gm.daily_recruits.append(_t66_app(7624, "Dot", 10, "mead", 1))
+	gm.recruitment_pool_changed.emit()
+	await process_frame
+	var after_pool := _t66_notes(box)
+	var has_dot: bool = box.find_child("Applicant_7624", true, false) != null
+	var hire_ben = box.find_child("Applicant_7622", true, false).find_child("HireButton", true, false) if box.find_child("Applicant_7622", true, false) else null
+	if hire_ben is Button:
+		(hire_ben as Button).pressed.emit()
+	var picked_edge := _t66_edge(box, 7622)
+	var picked_notes := _t66_notes(box)
+	check(after_gold == [ben] and after_pool == [ben] and has_dot and picked_edge == pscript.GOLD and picked_notes == [ben],
+		"the note stays on Ben while the desk is open: a gold change rebuilds it, a cheaper applicant arriving doesn't move it; Ben picked: the pick's gold edge wins, the note stays %s %s" % [after_gold, after_pool])
+	popup.visible = false   # the desk closed: the next open chooses again
+	popup.selected_id = null
+	popup.build_hire_content(box)
+	var reopened := _t66_notes(box)
+	check(reopened == ["7624: Costs 1 a day and prefers mead."], "the desk closed and opened again: the note on the cheapest one the guild can hire now (Dot, 10 gold) %s" % [reopened])
+	d.free()
+	popup.build_hire_content(box)
+	var no_dir := _t66_notes(box)
+	var plain_edges := [_t66_edge(box, 7621), _t66_edge(box, 7622), _t66_edge(box, 7624)]
+	gm.tutorial.done = ["serve", "recruit"]
+	var d2 = _t63_director(hall)
+	await _t57_frames(1)
+	popup.build_hire_content(box)
+	var done_notes := _t66_notes(box)
+	check(no_dir.is_empty() and plain_edges.all(func(e): return e == pscript.COLUMN_EDGE) and done_notes.is_empty(),
+		"no director, or the recruit step done: no note anywhere and every column edged as 4.2's %s %s" % [no_dir, done_notes])
+	d2.free()
+	popup.queue_free()
+	box.free()
+	_d1_set_scene(null)
+	hall.free()
+	await process_frame
+
+
+## AC 3, 2: the sources: the desk's one hook (in the tree only; under the cost line, above the Hire button), its only
+## caller; the director hears hires and lets go of them, notes them, and knows 28.1's hall by its group.
+func _check_t66_sources() -> void:
+	var pop := FileAccess.get_file_as_string(RECRUITMENT_POPUP_PATH)
+	var col := _func_body(pop, "_applicant_column")
+	var tn := _func_body(pop, "_tutorial_note")
+	check(col.contains("_tutorial_note(recruit)") and col.find("\"TutorialNote\"") > col.find("\"CostLine\"") and col.find("\"CostLine\"") > 0
+		and col.find("\"TutorialNote\"") < col.find("\"HireButton\"") and tn.contains("is_inside_tree()") and tn.contains("\"tutorial\"")
+		and tn.contains("hire_note(recruit, self)"),
+		"recruitment_popup.gd: _applicant_column's one hook (_tutorial_note), its label between the cost line and the Hire button; it asks the hall's director (group tutorial) only in the tree")
+	var calls := []
+	for f in _t35_gd_files("res://scripts") + _t35_gd_files("res://scenes"):
+		var src := FileAccess.get_file_as_string(f)
+		if src.contains(".hire_note("):
+			calls.append(f.get_file())
+	check(calls == ["recruitment_popup.gd"], "the director's hire_note has one caller, the hire desk %s" % [calls])
+	var dir := FileAccess.get_file_as_string(T63_DIRECTOR)
+	check(dir.contains("AdventurerBus.adventurer_hired.connect(") and dir.contains("AdventurerBus.adventurer_hired.disconnect(")
+		and _lm_in_func(dir, "_on_adventurer_hired", "tutorial_note(\"hired\"") and dir.contains("get_first_node_in_group(\"hall_presence\")")
+		and not dir.contains("/root/") and not dir.contains("hire_adventurer("),
+		"the director listens to adventurer_hired (and lets go of it), notes the hire through tutorial_note, knows 28.1's hall by its group; no /root/ path; it never hires")
+
+
+# --- Test 67: the dispatch gate (Story 5.5) ---
+const T67_CODEX := "user://failsafe_t67/codex.dat"
+const T67_CALLOUTS := "res://scripts/ui/tutorial_callouts.gd"
+const T67_LISTEN := "res://scripts/game/listen_rules.gd"
+## Every GameManager field Test 67 may change; restored after. No dispatch_adventurers: a dispatch is the bus signal.
+const T67_GM_FIELDS := ["guild_name", "tutorial", "_guild_name_warnings", "_tutorial_paths", "pending_new_game_save",
+	"current_day", "day_clock_minutes", "gold", "adventurers", "active_missions", "available_missions", "max_adventurers",
+	"daily_recruits", "recruit_refresh_day", "hired_tarot_cards"]
+## The game_config keys Test 67 sets; restored after.
+const T67_CONFIG_KEYS := ["tutorial_card_closing_seconds", "tutorial_run_start_wait_seconds"]
+## A stand-in World Map (groups mission_board and blocks_player, as the real one): the anchors the test sets, and a spy
+## counting the left clicks that reach its _input.
+const T67_BOARD_SRC := "extends Control\nvar anchors := {\"marker\": null, \"scroll\": null, \"send\": null}\nvar clicks := 0\nfunc _ready() -> void:\n\tadd_to_group(\"mission_board\")\n\tadd_to_group(\"blocks_player\")\nfunc tutorial_anchors() -> Dictionary:\n\treturn anchors.duplicate()\nfunc _input(e: InputEvent) -> void:\n\tif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:\n\t\tclicks += 1\n"
+
+
+## AC 1-5 (Story 5.5): the dispatch step's data and its pure rule (the card's variant), the callouts helper (5.3 shares
+## it), the World Map's anchors (a board instanced the Test 28 way), the director's gate in a stand-in hall with a
+## stand-in board (TU-7, SO-2, no one ready, an empty board, a new morning, the callouts, an errand, the dispatch, the
+## closing line held while the board is open, F12), the sources. Never dispatch_adventurers; never the real save or codex.
+func test_dispatch_gate() -> void:
+	print("[Test 67] The dispatch gate (Story 5.5)")
+	var gm = root.get_node_or_null("GameManager")
+	var dm = root.get_node_or_null("DataManager")
+	var gb = root.get_node_or_null("GameBus")
+	var ab = root.get_node_or_null("AdventurerBus")
+	var wm = root.get_node_or_null("WorldManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	if gm == null or dm == null or gb == null or ab == null or wm == null or ss == null or nm == null:
+		check(false, "the GameManager, DataManager, GameBus, AdventurerBus, WorldManager, SaveSystem and NotificationManager autoloads")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := {}
+	for f in T67_GM_FIELDS:
+		var v = gm.get(f)
+		snap[f] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	var cfg_snap := {}
+	for k in T67_CONFIG_KEYS:
+		cfg_snap[k] = [dm.game_config.has(k), dm.game_config.get(k)]
+	var map_before = wm.world_map
+	var center_before = wm.chosen_center
+	var profile_before: String = dm.run_profile
+	var scene_before = current_scene
+	var ss_saved := [ss.codex_path, (ss.codex_data as Dictionary).duplicate(true), ss.run_active]
+	ss.codex_path = T67_CODEX   # the path's last step done records a finished tutorial only in a live run: none here
+	ss.run_active = false
+	paused = false
+	dm.run_profile = "demo"
+	dm.game_config["tutorial_card_closing_seconds"] = 0.3
+	dm.game_config["tutorial_run_start_wait_seconds"] = 0.2
+	gm.active_missions = []
+	gm.hired_tarot_cards = []
+	_check_t67_data()
+	await _check_t67_callouts()
+	await _check_t67_anchors(gm, wm)
+	await _check_t67_director(gm, gb, ab, wm)
+	_check_t67_sources()
+	for f in T67_GM_FIELDS:
+		gm.set(f, snap[f])
+	for k in T67_CONFIG_KEYS:
+		if cfg_snap[k][0]:
+			dm.game_config[k] = cfg_snap[k][1]
+		else:
+			dm.game_config.erase(k)
+	wm.world_map = map_before
+	wm.chosen_center = center_before
+	dm.run_profile = profile_before
+	ss.codex_path = ss_saved[0]
+	ss.codex_data = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	nm.clear_banners()
+	_d1_set_scene(scene_before)
+	await process_frame
+	check(not FileAccess.file_exists(T67_CODEX), "Test 67 wrote no codex (no live run)")
+	check(get_nodes_in_group("tutorial").is_empty() and get_nodes_in_group("mission_board").is_empty() and get_nodes_in_group("blocks_player").is_empty()
+		and get_nodes_in_group("morning_briefing").is_empty() and get_nodes_in_group("day_clock_hold").is_empty()
+		and root.find_children("WorldMapLayer*", "CanvasLayer", false, false).is_empty(),
+		"Test 67 left no director, board, board layer, briefing blocker or clock hold behind")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 67 never touched the real save or codex")
+	print("")
+
+
+## The dispatch gate's fixture path: a recruit step, then the dispatch step with short words (and a Sleep block the
+## director must ignore: nothing blocks the day).
+func _t67_paths() -> Dictionary:
+	return {"paths": {"t": {"steps": [
+		{"id": "recruit", "kind": "recruit", "after": "", "card": {"title": "Hire", "text": "Hire one.", "objective": "Desk."},
+			"target": "Desk", "no_applicants": {"text": "No one.", "objective": "Tomorrow."}, "closing": "Hired."},
+		{"id": "dispatch", "kind": "dispatch", "after": "recruit", "card": {"title": "Send", "text": "Ready.", "objective": "Open the map."},
+			"target": "Board", "callouts": {"location": "Here.", "contract": "Read it.", "send": "Go."}, "waiting_objective": "Wait.",
+			"empty_objective": "None today.", "closing": "Off they go.", "blocks_day_end": "Send first."}]}}}
+
+
+## The director's callouts on a board: its callouts layer (a child CanvasLayer running tutorial_callouts.gd), or null.
+func _t67_layer(board: Node) -> Node:
+	if board == null or not is_instance_valid(board):
+		return null
+	for c in board.get_children():
+		if c is CanvasLayer and c.get_script() != null and (c.get_script() as Script).resource_path == T67_CALLOUTS:
+			return c
+	return null
+
+
+## The layer's notes, sorted ([] when it is gone).
+func _t67_keys(lay) -> Array:
+	if lay == null or not is_instance_valid(lay) or lay.is_queued_for_deletion() or not lay.has_method("keys"):
+		return []
+	var k: Array = lay.keys()
+	k.sort()
+	return k
+
+
+## A square MARKER_HIT_RADIUS round `hex_id`'s marker on the board, or null.
+func _t67_square(board: Node, hex_id: String):
+	for mk in board._markers:
+		if mk is Dictionary and str(mk.get("hex_id", "")) == hex_id and mk.get("pos") is Vector2:
+			var r: float = board.MARKER_HIT_RADIUS
+			return Rect2((mk.pos as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)
+	return null
+
+
+static func _t67_drawn(c: Control) -> Rect2:
+	return c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
+
+
+static func _t67_same(a, b) -> bool:
+	return a is Rect2 and b is Rect2 and (a as Rect2).position.distance_to((b as Rect2).position) < 0.5 and (a as Rect2).size.distance_to((b as Rect2).size) < 0.5
+
+
+## AC 1: the demo path's dispatch step (its words DRAFT; the ring on the notice board's rune cue, dark while the
+## board's own E ring is lit) and the parser's defaults; the card's variant (pure).
+func _check_t67_data() -> void:
+	var R = load(T63_RULES)
+	var parsed: Dictionary = R.parse_paths(R.load_paths())
+	var steps: Array = ((parsed.paths as Dictionary).get("demo", {}) as Dictionary).get("steps", [])
+	var ds: Dictionary = R.step_by_id(steps, "dispatch")
+	var card: Dictionary = ds.get("card") if ds.get("card") is Dictionary else {}
+	var co: Dictionary = ds.get("callouts") if ds.get("callouts") is Dictionary else {}
+	var nav := "SubViewportContainer/SubViewport/TavernNavigation/"
+	check((parsed.warnings as Array).is_empty() and ds.get("kind") == "dispatch" and ds.get("after") == "recruit"
+		and ["title", "text", "objective"].all(func(k): return str(card.get(k, "")) != "")
+		and str(ds.get("target", "")) == nav + "Furniture/BoardRuneCue" and str(ds.get("zone", "")) == nav + "Interactive/MissionBoard"
+		and ["location", "contract", "send"].all(func(k): return str(co.get(k, "")) != "")
+		and str(ds.get("waiting_objective", "")) != "" and str(ds.get("empty_objective", "")) != "" and str(ds.get("closing", "")) != ""
+		and str(ds.get("blocks_day_end", "x")) == "",
+		"tutorial_paths.json: the demo's dispatch step after recruit: the card, the ring on the board's rune cue (zone MissionBoard), the three callouts, the waiting and empty-board objectives, the closing line, no Sleep block; no warning %s" % [parsed.warnings])
+	var junk: Dictionary = R.parse_paths({"paths": {"t": {"steps": [{"id": "dispatch", "kind": "dispatch", "after": "",
+		"callouts": "here", "empty_objective": 5}, {"id": "d2", "kind": "dispatch", "after": "", "callouts": {"location": "Here.", "send": 3}}]}}})
+	var js: Array = (junk.paths.t.steps as Array) if (junk.paths as Dictionary).has("t") else []
+	check(js.size() == 2 and str(js[0].get("callouts")) == str({"location": "", "contract": "", "send": ""}) and str(js[0].get("empty_objective")) == ""
+		and str(js[1].get("callouts")) == str({"location": "Here.", "contract": "", "send": ""}) and (junk.warnings as Array).size() == 3,
+		"parse_paths: callouts that aren't an object: none; a line that isn't text: none; one warning each %s" % [junk.warnings])
+	if not _t66_has(R, "dispatch_mode"):
+		check(false, "tutorial_rules.dispatch_mode (Story 5.5)")
+		return
+	var modes := [R.dispatch_mode(0, 3, false), R.dispatch_mode(1, 0, false), R.dispatch_mode(1, 0, true), R.dispatch_mode(2, 1, false),
+		R.dispatch_mode(0, 0, true)]
+	check(modes == ["waiting", "empty", "send", "send", "waiting"],
+		"the card: no one ready: wait; no open contract and none posted on open: the empty board; else send them %s" % [modes])
+
+
+## AC 2 / SO-3: the callouts helper (5.3 shares it): its placement beside a rect, inside a 1920x1080 and a 1280x720 view
+## (place_note, pure: the side asked for, else its opposite, else the others); the layer as the host's child; every
+## Control ignoring the mouse; a timed note gone after its time; remove and clear.
+func _check_t67_callouts() -> void:
+	if not ResourceLoader.exists(T67_CALLOUTS):
+		check(false, "scripts/ui/tutorial_callouts.gd (Story 5.5)")
+		return
+	var C = load(T67_CALLOUTS)
+	var note := Vector2(300, 90)
+	var all_in := true
+	var sides: Array = []
+	for v in [Vector2(1920, 1080), Vector2(1280, 720)]:
+		var marker := Rect2(Vector2(v.x * 0.4, v.y * 0.5) - Vector2(36, 36), Vector2(72, 72))
+		var east := Rect2(Vector2(v.x - 60, v.y * 0.5) - Vector2(36, 36), Vector2(72, 72))
+		var scroll := Rect2(Vector2((v.x - 620) * 0.5, 120), Vector2(620, v.y - 240))
+		var send := Rect2(Vector2(v.x * 0.5 - 40, v.y - 60), Vector2(80, 32))
+		var corner := Rect2(Vector2(v.x - 20, v.y - 20), Vector2(40, 40))   # half off the view
+		for c in [[marker, "auto"], [east, "auto"], [scroll, "right"], [send, "below"], [corner, "auto"]]:
+			var got: Dictionary = C.place_note(c[0], note, v, c[1])
+			var r: Rect2 = got.get("rect", Rect2())
+			all_in = all_in and Rect2(Vector2.ZERO, v).encloses(r) and r.size == note and not r.intersects(c[0])
+			sides.append(str(got.get("side", "")))
+	var want := ["right", "left", "right", "above", "left"]
+	check(all_in and sides == want + want,
+		"place_note: beside the rect, never over it, inside 1920x1080 and 1280x720: a marker's note to its right; at the right edge to its left; a scroll's on its right; a Send button at the bottom: above; a corner: left %s" % [sides])
+	var host := Control.new()
+	host.name = "T67Host"
+	root.add_child(host)
+	var target := Control.new()
+	target.position = Vector2(10, 10)
+	target.size = Vector2(20, 20)
+	host.add_child(target)
+	var co: Node = C.new()
+	var got_layer = co.attach(host, 106)
+	co.point_rect("a", Rect2(5, 5, 10, 10), "A note.")
+	var timed: String = co.point(target, "Soon gone.", 0.2)
+	await _t57_frames(2)
+	var ctls: Array = co.find_children("*", "Control", true, false)
+	var ignore: bool = not ctls.is_empty() and ctls.all(func(c): return (c as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	var texts: Array = co.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+	var both: bool = co.has_note("a") and co.has_note(timed)
+	await create_timer(0.35).timeout
+	await _t57_frames(2)
+	var timed_gone: bool = not co.has_note(timed) and co.has_note("a")
+	co.point_rect("b", Rect2(1, 1, 2, 2), "B.")
+	co.remove("a")
+	var removed: bool = not co.has_note("a") and co.has_note("b")
+	co.clear()
+	await _t57_frames(1)
+	var cleared: bool = co.keys().is_empty() and co.find_children("*", "Label", true, false).is_empty()
+	check(got_layer == co and co.get_parent() == host and co is CanvasLayer and co.layer == 106 and ignore and texts.has("A note.")
+		and texts.has("Soon gone.") and both and timed_gone and removed and cleared,
+		"tutorial_callouts.gd: attach puts the layer (106) under its host; a note on a rect and one on a Control, every Control ignoring the mouse; the timed one gone after its seconds; remove; clear [%s %s %s %s %s] %s" % [ignore, both, timed_gone, removed, cleared, texts])
+	host.free()
+	await process_frame
+
+
+## AC 2 (SO-3): the board's anchors on a board instanced the Test 28 way: the first open contract's marker (not the
+## deployed one before it); the first board's contract (6.10) when it is on the map; a contract scroll and its Send
+## button as drawn (scaled while it grows); none for a deployed scroll or a town's Listen scroll; read-only.
+func _check_t67_anchors(gm, wm) -> void:
+	if not ResourceLoader.exists(WORLD_MAP_BOARD_PATH):
+		check(false, "WorldMapBoard.tscn present")
+		return
+	var S = AdventurerStatus.Status
+	var m := _t28_missions()
+	var ada := _t28_adv(9721, "Ada", S.READY, 8, 8)
+	var dara := _t28_adv(9724, "Dara", S.ON_MISSION, 4, 4)
+	gm.adventurers = [ada, dara]
+	gm.current_day = 5
+	var hex_d := _t28_hex("t67_d", -4, 4, m.solo.duplicate(true))
+	hex_d["locked"] = true
+	var town := _t28_hex("t67_town", -3, 1, null)
+	town["is_zone"] = true
+	town["location_name"] = "Barst"
+	var hex_a := _t28_hex("t67_a", 2, 1, m.solo.duplicate(true))
+	var hex_f := _t28_hex("t67_f", 4, 4, m.solo.duplicate(true))
+	var center := _t28_center()
+	wm.world_map = [center, hex_d, town, hex_a, hex_f]
+	wm.chosen_center = center
+	gm.active_missions = [{"adventurer": dara, "mission": hex_d.active_mission, "days_remaining": 2, "total_duration": 2,
+		"success_chance": 64, "sent_day": 4, "hex_id": "t67_d"}]
+	var board: Control = (load(WORLD_MAP_BOARD_PATH) as PackedScene).instantiate()
+	board.attach_to(root)
+	board.open_mission_board()
+	await _t57_frames(2)
+	if not board.has_method("tutorial_anchors"):
+		check(false, "world_map_board.gd tutorial_anchors() (Story 5.5)")
+		board._close()
+		await _t57_frames(2)
+		return
+	var first: Dictionary = board.tutorial_anchors()
+	var want_a = _t67_square(board, "t67_a")
+	check(first.keys().size() == 3 and _t67_same(first.get("marker"), want_a) and first.get("scroll") == null and first.get("send") == null,
+		"tutorial_anchors(): no scroll open: the marker is a square MARKER_HIT_RADIUS round the first open contract's marker (t67_a; t67_d before it is deployed), no scroll, no Send %s" % [first])
+	hex_f.active_mission["first_board"] = true
+	var fb: Dictionary = board.tutorial_anchors()
+	check(_t67_same(fb.get("marker"), _t67_square(board, "t67_f")), "with 6.10's first-board contract on the map (t67_f), the marker is round its marker %s" % [fb])
+	board._open_detail_panel(hex_a)
+	var early: Dictionary = board.tutorial_anchors()
+	var scroll_ctl := (board._detail_panel as Control).get_node_or_null("Scroll") as Control if board._detail_panel != null else null
+	var early_ok: bool = scroll_ctl != null and _t67_same(early.get("scroll"), _t67_drawn(scroll_ctl))
+	await create_timer(0.6).timeout   # the scroll flies out of its marker and unrolls (ZOOM + UNFURL)
+	await _t57_frames(2)
+	var before := [str(board._markers), board._detail_panel, str(board._assigned_ids), str(board._panel_mission), board._marker_nodes.size(),
+		board._panel_read_only, str(board._panel_rec.get("id", "")), board._accept_btn]
+	var open: Dictionary = board.tutorial_anchors()
+	var after := [str(board._markers), board._detail_panel, str(board._assigned_ids), str(board._panel_mission), board._marker_nodes.size(),
+		board._panel_read_only, str(board._panel_rec.get("id", "")), board._accept_btn]
+	var btn: Button = board._accept_btn
+	check(early_ok and scroll_ctl != null and is_instance_valid(scroll_ctl) and btn != null and _t67_same(open.get("scroll"), _t67_drawn(scroll_ctl))
+		and _t67_same(open.get("send"), _t67_drawn(btn)) and (open.scroll as Rect2).size.x > (early.scroll as Rect2).size.x and before == after,
+		"a contract scroll open: scroll = its drawn rect (read as it grows: %s, then %s), send = its Send button's; calling it changed nothing" % [early.get("scroll"), open.get("scroll")])
+	board._open_detail_panel(hex_d)
+	var deployed: Dictionary = board.tutorial_anchors()
+	board._open_listen_scroll(town)
+	var listen: Dictionary = board.tutorial_anchors()
+	check(board._panel_read_only == false and deployed.get("scroll") == null and deployed.get("send") == null and listen.get("scroll") == null
+		and listen.get("send") == null and board._detail_panel != null,
+		"a deployed contract's scroll and a town's Listen scroll: no scroll, no Send %s %s" % [deployed, listen])
+	board._close()
+	await _t57_frames(3)
+
+
+## AC 3 (SO-1..SO-5, TU-7): the gate in a stand-in hall, with stand-in boards.
+func _check_t67_director(gm, gb, ab, wm) -> void:
+	var R = load(T63_RULES)
+	var L = load(T67_LISTEN)
+	gm.use_tutorial_paths(_t67_paths())
+	var hall := Node3D.new()
+	hall.name = "T67Hall"
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	var spot := Node3D.new()
+	spot.name = "Board"
+	hall.add_child(spot)
+	spot.position = Vector3(3, 0, -18)
+	var desk := Node3D.new()
+	desk.name = "Desk"
+	hall.add_child(desk)
+	var player := Node3D.new()
+	player.name = "T67Player"
+	player.add_to_group("player")
+	hall.add_child(player)
+	var spy: Array = []
+	var cb := func(id, st): spy.append([id, st])
+	gb.tutorial_step_changed.connect(cb)
+	var S = AdventurerStatus.Status
+	var m := _t28_missions()
+	var ada := _t28_adv(9731, "Ada", S.READY, 8, 8)
+	var bram := _t28_adv(9732, "Bram", S.ON_MISSION, 4, 4)
+	var open_hex := _t28_hex("t67_a", 2, 1, m.solo.duplicate(true))
+	wm.world_map = [_t28_center(), open_hex]
+	gm.current_day = 3
+	gm.day_clock_minutes = 600.0
+	gm.gold = 0
+	gm.max_adventurers = 8
+	gm.available_missions = [open_hex.active_mission]
+	gm.active_missions = []
+	gm.daily_recruits = []
+	gm.recruit_refresh_day = 3   # today's pool is the fixture's (none): the recruit step waits
+	# TU-7: a contract sent during an earlier step is noted (the recruit gate runs on); an errand isn't
+	gm.adventurers = []
+	gm.tutorial = R.new_state("t")
+	var d = _t63_director(hall)
+	await _t57_frames(2)
+	ab.mission_dispatched.emit([ada], L.errand("Barst", "t67_town"), "t67_town")
+	var errand_noted = gm.tutorial.get("dispatched")
+	ab.mission_dispatched.emit([ada], open_hex.active_mission, "t67_a")
+	await _t57_frames(2)
+	check(errand_noted == false and gm.tutorial.get("dispatched") == true and d.state == "recruit" and spy.is_empty(),
+		"TU-7: during the recruit gate an errand (Listen for work) isn't noted, a contract dispatch is (tutorial.dispatched); the recruit gate runs on [%s] %s" % [d.state, spy])
+	d.free()
+	# SO-2: that dispatch noted, the step starts done, with its closing line
+	gm.adventurers = [ada]
+	gm.tutorial.done = ["recruit"]
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	check(spy.count(["dispatch", "done"]) == 1 and d.state == "closing" and _t64_line(d, "text") == "Off they go." and not _t66_ring(d),
+		"SO-2: a contract dispatch noted before the step: done at once, its closing line [%s] %s" % [d.state, spy])
+	d.free()
+	# SO-2: someone already out on a contract (active_missions): done at once; out on an errand only: not
+	spy.clear()
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["recruit"]
+	gm.adventurers = [ada, bram]
+	gm.active_missions = [{"adventurer": bram, "mission": L.errand("Barst", "t67_town"), "days_remaining": 1, "hex_id": "t67_town"}]
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	var errand_only: bool = d.state == "dispatch" and spy.is_empty()
+	d.free()
+	gm.active_missions = [{"adventurer": bram, "mission": m.solo.duplicate(true), "days_remaining": 1, "hex_id": "t67_x"}]
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	check(errand_only and spy.count(["dispatch", "done"]) == 1 and d.state == "closing" and _t64_line(d, "text") == "Off they go.",
+		"SO-2: someone out on a contract when the step starts: done at once; someone out listening only: the step runs [%s] %s" % [errand_only, spy])
+	d.free()
+	# No one READY: the waiting objective, no ring; Ada ready again (adventurer_roster_changed): the card and the ring
+	spy.clear()
+	gm.active_missions = []
+	ada["status"] = S.WOUNDED
+	gm.adventurers = [ada]
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["recruit"]
+	d = _t63_director(hall)
+	await _t57_frames(3)
+	var waiting := [_t64_line(d, "title"), _t64_line(d, "text"), _t64_line(d, "objective")]
+	var wait_ok: bool = d.state == "dispatch" and waiting == ["Send", "", "Wait."] and not _t66_ring(d) and d.day_end_block() == ""
+	ada["status"] = S.READY
+	gm.adventurer_roster_changed.emit()
+	await _t57_frames(3)
+	check(wait_ok and _t64_line(d, "text") == "Ready." and _t64_line(d, "objective") == "Open the map." and _t64_ring_at(d, Vector3(3, 0, -18)),
+		"no one ready: the waiting objective, no ring, nothing blocks the day; someone ready (adventurer_roster_changed): the card and the ring on the board %s" % [waiting])
+	# An empty board (the contract gone, no posting due): its objective, no ring; a posting (missions_changed): the card
+	open_hex["active_mission"] = null
+	gm.available_missions = []
+	ab.missions_changed.emit()
+	await _t57_frames(3)
+	var empty := [_t64_line(d, "text"), _t64_line(d, "objective")]
+	var empty_ok: bool = empty == ["", "None today."] and not _t66_ring(d)
+	gm.current_day = 1
+	ab.missions_changed.emit()
+	await _t57_frames(3)
+	var day1: bool = _t64_line(d, "objective") == "Open the map." and _t64_ring_at(d, Vector3(3, 0, -18))
+	gm.current_day = 3
+	open_hex["active_mission"] = m.solo.duplicate(true)
+	gm.available_missions = [open_hex.active_mission]
+	ab.missions_changed.emit()
+	await _t57_frames(3)
+	check(empty_ok and day1 and _t64_line(d, "objective") == "Open the map." and _t64_ring_at(d, Vector3(3, 0, -18)),
+		"an empty board: its objective, no ring; Day 1 with nothing posted yet (the board posts on open): the card; a posting (missions_changed): the card and the ring [%s] %s" % [day1, empty])
+	# A new morning with the step open: nothing while the briefing holds the screen; then the card again; 20:05 doesn't block
+	var brief := Node.new()
+	brief.name = "T67Briefing"
+	brief.add_to_group("morning_briefing")
+	root.add_child(brief)
+	gm.current_day = 4
+	gm.day_changed.emit(4)
+	await _t57_frames(3)
+	var hidden: bool = d.get("card") != null and not d.card.panel.visible
+	brief.free()
+	await _t57_frames(3)
+	gm.day_clock_minutes = 1205.0
+	check(hidden and _t64_line(d, "text") == "Ready." and _t64_ring_at(d, Vector3(3, 0, -18)) and d.day_end_block() == "",
+		"a new morning with the step open: nothing while the briefing holds the screen, then the card and the ring again; 20:05: nothing blocks the day (the step's blocks_day_end ignored)")
+	# The board open: the callouts on their own layer (106, the board's child): the location only; a scroll: the contract and Send
+	var BoardS := _t63_script(T67_BOARD_SRC)
+	var board: Control = BoardS.new()
+	board.name = "T67Board"
+	root.add_child(board)
+	board.anchors = {"marker": Rect2(20, 20, 12, 12), "scroll": null, "send": null}
+	await _t57_frames(3)
+	var lay = _t67_layer(board)
+	var keys1 := _t67_keys(lay)
+	var shut: bool = d.get("card") != null and not d.card.panel.visible and not d.beacon_lit()
+	board.anchors = {"marker": Rect2(20, 20, 12, 12), "scroll": Rect2(10, 5, 40, 50), "send": Rect2(25, 45, 12, 6)}
+	await _t57_frames(2)
+	var keys2 := _t67_keys(lay)
+	var one_layer: bool = _t67_layer(board) == lay and board.get_children().filter(func(c): return c is CanvasLayer).size() == 1
+	var ctls: Array = lay.find_children("*", "Control", true, false) if lay != null else []
+	var ignore: bool = not ctls.is_empty() and ctls.all(func(c): return (c as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	board.anchors = {"marker": Rect2(20, 20, 12, 12), "scroll": null, "send": null}
+	await _t57_frames(2)
+	var keys3 := _t67_keys(lay)
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = Vector2(26, 26)
+		click.global_position = click.position
+		root.push_input(click)
+	await _t57_frames(1)
+	check(lay != null and lay.get_parent() == board and lay.layer == 106 and keys1 == ["location"] and shut and keys2 == ["contract", "send"]
+		and one_layer and ignore and keys3 == ["location"] and board.clicks == 1,
+		"the board open: the card and the ring hidden; the callouts on one layer (106) under the board: the location; a scroll open: the contract and Send; closed: the location again; every Control ignores the mouse; a click on the marker reaches the board once [%s %s %s clicks %d]"
+		% [keys1, keys2, keys3, board.clicks])
+	# An errand: the step runs on, nothing noted; a contract: done once, the ring off, the callouts gone, the closing line waits for the board
+	ab.mission_dispatched.emit([ada], L.errand("Barst", "t67_town"), "t67_town")
+	await _t57_frames(2)
+	var errand_ok: bool = d.state == "dispatch" and gm.tutorial.get("dispatched") == false and spy.is_empty()
+	ab.mission_dispatched.emit([ada], open_hex.active_mission, "t67_a")
+	await _t57_frames(2)
+	var done_ok: bool = (spy.count(["dispatch", "done"]) == 1 and gm.tutorial.get("dispatched") == true and d.state == "closing" and not _t66_ring(d)
+		and _t67_keys(_t67_layer(board)).is_empty())
+	await create_timer(0.45).timeout   # longer than the closing seconds, the board still open
+	await _t57_frames(2)
+	var held: bool = d.state == "closing" and d.get("card") != null and not d.card.panel.visible
+	board.free()
+	await _t57_frames(2)
+	check(errand_ok and done_ok and held and d.state == "closing" and _t64_line(d, "text") == "Off they go." and d.day_end_block() == "",
+		"an errand sent: the step runs on, nothing noted; a contract sent (mission_dispatched): the step done once, the ring off, the callouts gone; the closing line waits while the board is open (past its seconds), then shows [%s %s %s] %s" % [errand_ok, done_ok, held, spy])
+	await create_timer(0.45).timeout
+	await _t57_frames(2)
+	check(d.state == "idle" and _t64_line(d, "title") == "" and spy.count(["dispatch", "done"]) == 1,
+		"the closing line goes after its seconds; nothing after: no more hard gates (SO-5)")
+	d.free()
+	# Each board gets its own layer; F12's skip while the step runs: the director lets go (no ring, no callouts, no card)
+	spy.clear()
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["recruit"]
+	gm.day_clock_minutes = 600.0
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	var b2: Control = BoardS.new()
+	root.add_child(b2)
+	b2.anchors = {"marker": Rect2(20, 20, 12, 12), "scroll": null, "send": null}
+	await _t57_frames(3)
+	var l2 = _t67_layer(b2)
+	var had: bool = _t67_keys(l2) == ["location"]
+	b2.free()
+	await _t57_frames(2)
+	var b3: Control = BoardS.new()
+	root.add_child(b3)
+	b3.anchors = {"marker": Rect2(20, 20, 12, 12), "scroll": null, "send": null}
+	await _t57_frames(3)
+	var l3 = _t67_layer(b3)
+	var again: bool = l3 != null and _t67_keys(l3) == ["location"]
+	gm.tutorial_skip_step("dispatch")
+	await _t57_frames(2)
+	check(had and again and d.state == "idle" and not _t66_ring(d) and _t67_keys(_t67_layer(b3)).is_empty() and _t64_line(d, "title") == "",
+		"a board closed takes its callouts with it; the next board gets a layer of its own; F12's skip: the director lets go (no ring, no callouts, no card) [%s %s %s]" % [had, again, d.state])
+	b3.free()
+	d.free()
+	gb.tutorial_step_changed.disconnect(cb)
+	_d1_set_scene(null)
+	hall.free()
+	await process_frame
+
+
+## AC 2, 3, 4: the source checks (the director's wiring, the callouts take no input, the anchors are read-only and have
+## one caller).
+func _check_t67_sources() -> void:
+	var dir := FileAccess.get_file_as_string(T63_DIRECTOR)
+	check(dir.contains("AdventurerBus.mission_dispatched.connect(") and dir.contains("AdventurerBus.mission_dispatched.disconnect(")
+		and dir.contains("AdventurerBus.missions_changed.connect(") and dir.contains("AdventurerBus.missions_changed.disconnect(")
+		and _lm_in_func(dir, "_on_mission_dispatched", "tutorial_note(\"dispatched\"") and _lm_in_func(dir, "_on_mission_dispatched", "is_errand(")
+		and dir.contains(".tutorial_anchors()") and not dir.contains("/root/") and not dir.contains("dispatch_adventurers(") and not dir.contains("send_on_mission("),
+		"the director listens to mission_dispatched and missions_changed (and lets go of them), notes a contract's dispatch (never an errand), reads the board's anchors; no /root/ path; it never sends anyone")
+	var co := FileAccess.get_file_as_string(T67_CALLOUTS)
+	check(co != "" and not ["_input(", "_unhandled_input(", "_gui_input(", "_unhandled_key_input(", "_shortcut_input("].any(func(f): return co.contains("func " + f)),
+		"tutorial_callouts.gd takes no input (no input callbacks): the host's clicks and keys stay its own")
+	var body := _func_body(FileAccess.get_file_as_string("res://scenes/world/world_map_board.gd"), "tutorial_anchors")
+	var writes: Array = RegEx.create_from_string("(?m)^\\s*_[a-z_]+\\s*[-+*/]?=[^=]").search_all(body).map(func(x): return x.get_string().strip_edges())
+	check(body != "" and writes.is_empty() and not body.contains("emit(") and not body.contains("queue_free") and not body.contains("_close")
+		and not body.contains("_build") and not body.contains("_open") and not body.contains(".append("),
+		"world_map_board.gd tutorial_anchors(): it writes no member, emits nothing, opens, closes and builds nothing (read-only) %s" % [writes])
+	var callers := []
+	for f in _t35_gd_files("res://scripts") + _t35_gd_files("res://scenes"):
+		if FileAccess.get_file_as_string(f).contains(".tutorial_anchors("):
+			callers.append(f.get_file())
+	check(callers == ["tutorial_director.gd"], "the board's anchors have one caller, the tutorial's director %s" % [callers])
+
+
+# --- Test 65: the reveal gate (Story 5.3) ---
+const T65_CODEX := "user://failsafe_t65/codex.dat"
+## Every GameManager field Test 65 may change; restored after.
+const T65_GM_FIELDS := ["guild_name", "tutorial", "_guild_name_warnings", "_tutorial_paths", "pending_new_game_save",
+	"current_day", "day_clock_minutes", "gold", "adventurers", "active_missions", "available_missions", "bard_narrates_reveal",
+	"has_pending_briefing", "hired_tarot_cards"]
+## The game_config keys Test 65 sets; restored after.
+const T65_CONFIG_KEYS := ["tutorial_card_closing_seconds", "tutorial_run_start_wait_seconds", "tutorial_callout_seconds",
+	"reveal_death_pause_seconds"]
+
+
+## AC 1-5 (Story 5.3): the reveal step's data; the director's reveal gate on real briefings (MorningBriefing.tscn under root, fixture reports): the pre-line,
+## the item callouts on the first contract report, the death line, the final line, the step done at "close"; a party's
+## report, a death, a listener's, the step not current, an abort, F12; Enter and Space still the briefing's own; the
+## sources. Never the real save or codex.
+func test_reveal_gate() -> void:
+	print("[Test 65] The reveal gate (Story 5.3)")
+	var gm = root.get_node_or_null("GameManager")
+	var dm = root.get_node_or_null("DataManager")
+	var gb = root.get_node_or_null("GameBus")
+	var ss = root.get_node_or_null("SaveSystem")
+	if gm == null or dm == null or gb == null or ss == null:
+		check(false, "the GameManager, DataManager, GameBus and SaveSystem autoloads")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := {}
+	for f in T65_GM_FIELDS:
+		var v = gm.get(f)
+		snap[f] = v.duplicate(true) if (v is Dictionary or v is Array) else v
+	var cfg_snap := {}
+	for k in T65_CONFIG_KEYS:
+		cfg_snap[k] = [dm.game_config.has(k), dm.game_config.get(k)]
+	var profile_before: String = dm.run_profile
+	var scene_before = current_scene
+	var ss_saved := [ss.codex_path, (ss.codex_data as Dictionary).duplicate(true), ss.run_active]
+	ss.codex_path = T65_CODEX   # the path's last step done records a finished tutorial only in a live run: none here
+	ss.run_active = false
+	paused = false
+	dm.run_profile = "demo"
+	dm.game_config["tutorial_card_closing_seconds"] = 0.3
+	dm.game_config["tutorial_run_start_wait_seconds"] = 0.2
+	dm.game_config["tutorial_callout_seconds"] = 0.25
+	dm.game_config["reveal_death_pause_seconds"] = 0.6
+	gm.bard_narrates_reveal = false
+	gm.active_missions = []
+	gm.hired_tarot_cards = []
+	_check_t65_data()
+	await _check_t65_director(gm, gb)
+	_check_t65_sources()
+	for f in T65_GM_FIELDS:
+		gm.set(f, snap[f])
+	for k in T65_CONFIG_KEYS:
+		if cfg_snap[k][0]:
+			dm.game_config[k] = cfg_snap[k][1]
+		else:
+			dm.game_config.erase(k)
+	dm.run_profile = profile_before
+	ss.codex_path = ss_saved[0]
+	ss.codex_data = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	_d1_set_scene(scene_before)
+	await process_frame
+	check(not FileAccess.file_exists(T65_CODEX), "Test 65 wrote no codex (no live run)")
+	check(get_nodes_in_group("tutorial").is_empty() and get_nodes_in_group("morning_briefing").is_empty()
+		and get_nodes_in_group("day_clock_hold").is_empty() and _t65_layers().is_empty(),
+		"Test 65 left no director, briefing, callouts layer or clock hold behind")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 65 never touched the real save or codex")
+	print("")
+
+
+## The reveal gate's fixture path: the dispatch step, then the reveal step with short words (and a Sleep block the
+## director must ignore: nothing blocks the day).
+func _t65_paths() -> Dictionary:
+	return {"paths": {"t": {"steps": [
+		{"id": "dispatch", "kind": "dispatch", "after": "", "card": {"title": "Send", "text": "Ready.", "objective": "Open the map."},
+			"target": "Board", "closing": ""},
+		{"id": "reveal", "kind": "reveal", "after": "dispatch", "pre_line": "Pre.",
+			"callouts": {"portrait": "Face.", "outcome": "Result.", "loot": "Loot.", "flavor": "Story."}, "death_line": "Fallen.",
+			"final_line": "Every morning.", "blocks_day_end": "Read it first."}]}}}
+
+
+## A solo contract's report (Test 62's shape) with `extra` over it.
+func _t65_rep(n: String, extra: Dictionary) -> Dictionary:
+	var r := {"type": "solo", "mission_name": n, "adventurer_name": "Ash", "adventurer_class": "Fighter", "alive": true,
+		"injured": false, "success": true, "reward": 5, "roll": 20, "success_chance": 60, "loot": null}
+	r.merge(extra, true)
+	return r
+
+
+## A real briefing under root showing `reports` (its opening line first).
+func _t65_briefing(reports: Array) -> Node:
+	var b = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(b)
+	b.show_reports(reports)
+	return b
+
+
+## Every callouts layer anywhere under root.
+func _t65_layers() -> Array:
+	return root.find_children("*", "CanvasLayer", true, false).filter(func(c): return (c.get_script() != null
+		and (c.get_script() as Script).resource_path == T67_CALLOUTS and not c.is_queued_for_deletion()))
+
+
+## The note key tutorial_callouts.gd's point() gives a Control.
+static func _t65_k(c: Object) -> String:
+	return "c%d" % c.get_instance_id()
+
+
+## The layer's notes, key -> words ({} when it is gone).
+func _t65_notes(lay) -> Dictionary:
+	var out := {}
+	if lay == null or not is_instance_valid(lay) or lay.is_queued_for_deletion():
+		return out
+	for k in lay.keys():
+		var it = lay._items.get(k)
+		var l = it.get("label") if it is Dictionary else null
+		out[str(k)] = (l as Label).text if l != null and is_instance_valid(l) else ""
+	return out
+
+
+## The layer's notes as they sit in a 1920x1080 and a 1280x720 window (the headless view is 64 px: too small to tell):
+## the briefing's panel centred, each note placed beside its control's rect (place_note, the note's own size and side):
+## each inside the view, none over what it names, none over another.
+func _t65_apart(lay, panel: Control) -> bool:
+	if lay == null or not is_instance_valid(lay) or lay.keys().is_empty():
+		return false
+	var C = load(T67_CALLOUTS)
+	var pr: Rect2 = _t67_drawn(panel)
+	for v in [Vector2(1920, 1080), Vector2(1280, 720)]:
+		var shift: Vector2 = ((v - pr.size) * 0.5).floor() - pr.position
+		var placed: Array = []
+		for k in lay.keys():
+			var it: Dictionary = lay._items[k]
+			var a: Rect2 = it.rect
+			a.position += shift
+			var r: Rect2 = C.place_note(a, (it.note as Control).get_combined_minimum_size(), v, str(it.side)).get("rect", Rect2())
+			if not Rect2(Vector2.ZERO, v).encloses(r) or r.intersects(a) or placed.any(func(o): return r.intersects(o)):
+				print("  [T65] %s in %s: %s, its control %s, the others %s" % [k, v, r, a, placed])
+				return false
+			placed.append(r)
+	return true
+
+
+## A key pressed and let go, through the root viewport (as a player's would come).
+func _t65_press(code: Key) -> void:
+	for pressed in [true, false]:
+		var k := InputEventKey.new()
+		k.keycode = code
+		k.physical_keycode = code
+		k.pressed = pressed
+		root.push_input(k)
+
+
+## AC 1: the demo path's reveal step (its words DRAFT), the path's last; the parser's defaults and warnings.
+func _check_t65_data() -> void:
+	var R = load(T63_RULES)
+	var parsed: Dictionary = R.parse_paths(R.load_paths())
+	var steps: Array = ((parsed.paths as Dictionary).get("demo", {}) as Dictionary).get("steps", [])
+	var rs: Dictionary = R.step_by_id(steps, "reveal")
+	var co: Dictionary = rs.get("callouts") if rs.get("callouts") is Dictionary else {}
+	var ids: Array = steps.map(func(s): return str(s.get("id", "")))
+	check((parsed.warnings as Array).is_empty() and rs.get("kind") == "reveal" and rs.get("after") == "dispatch" and not ids.is_empty()
+		and ids.back() == "reveal" and str(rs.get("pre_line", "")) != "" and ["portrait", "outcome", "loot", "flavor"].all(func(k): return str(co.get(k, "")) != "")
+		and str(rs.get("death_line", "")) != "" and str(rs.get("final_line", "")) != "" and str(rs.get("blocks_day_end", "x")) == "",
+		"tutorial_paths.json: the demo's last step is the reveal, after dispatch: the pre-line, the four callouts, the death line, the final line, no Sleep block; no warning %s %s" % [ids, parsed.warnings])
+	var junk: Dictionary = R.parse_paths({"paths": {"t": {"steps": [{"id": "reveal", "kind": "reveal", "after": "", "pre_line": 5,
+		"callouts": {"portrait": "P.", "outcome": 3}, "final_line": "F."}, {"id": "r2", "kind": "reveal", "after": "", "callouts": "x",
+		"pre_line": "Pre.", "death_line": "D.", "final_line": "F."}]}}})
+	var js: Array = (junk.paths.t.steps as Array) if (junk.paths as Dictionary).has("t") else []
+	check(js.size() == 2 and str(js[0].get("pre_line")) == "" and str(js[0].get("callouts")) == str({"portrait": "P.", "outcome": "", "loot": "", "flavor": ""})
+		and str(js[0].get("death_line")) == "" and str(js[0].get("final_line")) == "F."
+		and str(js[1].get("callouts")) == str({"portrait": "", "outcome": "", "loot": "", "flavor": ""}) and (junk.warnings as Array).size() == 6,
+		"parse_paths: a line that isn't text, or is missing: none (that callout skipped); callouts that aren't an object: none; one warning each %s" % [junk.warnings])
+
+
+## AC 3, 5: the gate on real briefings, in a stand-in hall.
+func _check_t65_director(gm, gb) -> void:
+	var R = load(T63_RULES)
+	gm.use_tutorial_paths(_t65_paths())
+	var hall := Node3D.new()
+	hall.name = "T65Hall"
+	root.add_child(hall)
+	_d1_set_scene(hall)
+	var spot := Node3D.new()
+	spot.name = "Board"
+	hall.add_child(spot)
+	var spy: Array = []
+	var cb := func(id, st): spy.append([id, st])
+	gb.tutorial_step_changed.connect(cb)
+	gm.adventurers = []
+	gm.current_day = 2
+	gm.day_clock_minutes = 360.0
+	# The step current: no card, no ring, nothing blocks the day; beats with no briefing make nothing
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["dispatch"]
+	var d = _t63_director(hall)
+	await _t57_frames(2)
+	var waits: bool = d.state == "reveal" and _t64_line(d, "title") == "" and not _t66_ring(d) and d.day_end_block() == ""
+	gb.reveal_beat.emit("open", {"count": 1})
+	gb.reveal_beat.emit("report", {"index": 0, "type": "solo", "fate": "dead", "success": false})
+	gb.reveal_beat.emit("close", {"aborted": false})
+	await _t57_frames(2)
+	check(waits and _t65_layers().is_empty() and spy.is_empty() and d.state == "reveal",
+		"the reveal step: no card, no ring, nothing blocks the day (its blocks_day_end ignored); beats with no briefing (a fixture's) make nothing and don't end it [%s] %s" % [d.state, spy])
+	# (a) Two solo reports, the first with loot: the pre-line on the opening line; Enter (our layer up) advances once:
+	# report 1's four callouts; gone after their seconds; Enter: report 2 (the last): the final line by the button; Enter: done
+	var b = _t65_briefing([_t65_rep("T65 Slimes", {"loot": {"id": "t65_ring", "name": "Old ring", "tier": "equipment"}}), _t65_rep("T65 Herbs", {})])
+	await _t57_frames(2)
+	var lay = _t67_layer(b)
+	var pre_ok: bool = lay != null and lay.layer == 103 and lay.get_parent() == b and _t65_notes(lay) == {_t65_k(b.panel): "Pre."} and b._intro_mode
+	var pre_apart: bool = _t65_apart(lay, b.panel)
+	_t65_press(KEY_ENTER)
+	await _t57_frames(3)
+	var once: bool = b.current_report_index == 0
+	_t65_press(KEY_ENTER)   # 9.5's guard: a press within 300 ms of leaving the opening line does nothing
+	await _t57_frames(2)
+	var guarded: bool = b.current_report_index == 0
+	var items: Dictionary = _t65_notes(lay)
+	var want := {_t65_k(b.portrait_socket): "Face.", _t65_k(b.result_label): "Result.", _t65_k(b.details_label): "Loot.", _t65_k(b.flavor_label): "Story."}
+	var apart: bool = _t65_apart(lay, b.panel)
+	check(pre_ok and pre_apart and once and guarded and items == want and apart,
+		"(a) the briefing opens: one layer (103), its child, the pre-line on the panel; Enter with it up advances exactly once, and 9.5's 300 ms guard still holds; report 1 (a contract with loot): the portrait, the outcome, the loot and the flavor callouts on the briefing's own controls; at 1920x1080 and 1280x720 inside the window, apart [%s %s %s %s %s] %s" % [pre_ok, pre_apart, once, guarded, apart, items])
+	await create_timer(0.4).timeout   # past the callouts' seconds (0.25) and the opening line's press guard (0.3)
+	await _t57_frames(2)
+	var faded: bool = _t65_notes(lay).is_empty()
+	_t65_press(KEY_ENTER)
+	await _t57_frames(3)
+	var last: Dictionary = _t65_notes(lay)
+	var last_ok: bool = b.current_report_index == 1 and last == {_t65_k(b.continue_button): "Every morning."} and b.continue_button.text == "Begin the Day"
+	_t65_press(KEY_ENTER)
+	await _t57_frames(3)
+	check(faded and last_ok and spy.count(["reveal", "done"]) == 1 and d.state == "idle" and _t65_layers().is_empty()
+		and gm.tutorial_current_step() == "" and (not is_instance_valid(b) or b.is_queued_for_deletion()),
+		"(a) the callouts gone after their seconds; report 2, the last (Begin the Day): no item callouts, the final line by the button; Enter: 'close': the step done once, nothing of ours left [%s %s] %s %s" % [faded, last_ok, last, spy])
+	d.free()
+	# (b) A party's report: the portrait callout on its group row; no loot, no loot callout; its only report is the last:
+	# the final line once the callouts are gone
+	spy.clear()
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["dispatch"]
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	var party := {"type": "party", "mission_name": "T65 Party", "party_size": 2, "party_members": ["Ash", "Bo"],
+		"members": [{"name": "Ash", "fate": "returned"}, {"name": "Bo", "fate": "returned"}], "success": true, "reward": 8, "roll": 10,
+		"success_chance": 70, "casualties": [], "injured": [], "loot": null}
+	var b2 = _t65_briefing([party])
+	await _t57_frames(1)
+	b2._on_continue_pressed()
+	await _t57_frames(2)
+	var lay2 = _t67_layer(b2)
+	var pnotes: Dictionary = _t65_notes(lay2)
+	var party_ok: bool = pnotes == {_t65_k(b2.group_row): "Face.", _t65_k(b2.result_label): "Result.", _t65_k(b2.flavor_label): "Story."}
+	await create_timer(0.4).timeout
+	await _t57_frames(2)
+	var then_final: bool = _t65_notes(lay2) == {_t65_k(b2.continue_button): "Every morning."}
+	b2._guard_until_ms = 0
+	b2._on_continue_pressed()
+	await _t57_frames(2)
+	check(party_ok and then_final and spy.count(["reveal", "done"]) == 1 and _t65_layers().is_empty(),
+		"(b) a party's report: the portrait callout on its group row, no loot callout without loot; the last report: the final line once the callouts are gone; done [%s %s] %s" % [party_ok, then_final, pnotes])
+	d.free()
+	# (c) A solo death (no loot): the death line at once, by where the button comes back, during the pause; a press in the pause does nothing;
+	# the final line waits for the button (the pause is longer than the callouts); the death line stays until the end
+	spy.clear()
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["dispatch"]
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	var b3 = _t65_briefing([_t65_rep("T65 Fallen", {"alive": false, "success": false})])
+	await _t57_frames(1)
+	b3._on_continue_pressed()
+	await _t57_frames(2)
+	var lay3 = _t67_layer(b3)
+	var dn: Dictionary = _t65_notes(lay3)
+	var dead_ok: bool = b3._death_pause_active and dn == {_t65_k(b3.portrait_socket): "Face.", _t65_k(b3.result_label): "Result.",
+		_t65_k(b3.flavor_label): "Story.", "death": "Fallen."} and _t65_apart(lay3, b3.panel)
+	b3._guard_until_ms = 0
+	_t65_press(KEY_SPACE)
+	await _t57_frames(1)
+	var held: bool = b3.current_report_index == 0 and is_instance_valid(b3) and not b3.is_queued_for_deletion() and spy.is_empty()
+	await create_timer(0.35).timeout   # the callouts' seconds (0.25) gone, the pause (0.6) not over
+	await _t57_frames(2)
+	var waits_button: bool = _t65_notes(lay3) == {"death": "Fallen."}
+	await create_timer(0.45).timeout   # the pause over: the button back
+	await _t57_frames(2)
+	var both: bool = (_t65_notes(lay3) == {"death": "Fallen.", _t65_k(b3.continue_button): "Every morning."} and b3.continue_button.visible
+		and _t65_apart(lay3, b3.panel))
+	b3._on_continue_pressed()
+	await _t57_frames(2)
+	check(dead_ok and held and waits_button and both and spy.count(["reveal", "done"]) == 1 and _t65_layers().is_empty(),
+		"(c) a death: the death line at once, by where the button comes back, with the callouts (no loot callout), apart; a press in the pause does nothing; the final line waits for the button; the death line stays to the end; done [%s %s %s %s] %s" % [dead_ok, held, waits_button, both, dn])
+	d.free()
+	# (e) The step not current: no layer at all. Current: a briefing of listening returns only: no layer, the step still
+	# current; a listener then a contract: the pre-line, nothing on the listener, the callouts on the contract; freed
+	# there (aborted after a contract report): done
+	spy.clear()
+	gm.tutorial = R.new_state("t")   # the dispatch step runs
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	var b4 = _t65_briefing([_t65_rep("T65 Other", {})])
+	await _t57_frames(2)
+	var not_current: bool = _t67_layer(b4) == null and d.state == "dispatch"
+	b4.free()
+	d.free()
+	gm.tutorial.done = ["dispatch"]
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	var listen := {"type": "listen", "mission_name": "T65 Ears", "adventurer_name": "Wren", "adventurer_class": "Rogue", "place": "Millbrook",
+		"leads": [], "success": true}
+	var b5 = _t65_briefing([listen.duplicate()])
+	await _t57_frames(1)
+	b5._on_continue_pressed()
+	await _t57_frames(1)
+	var listen_only: bool = _t67_layer(b5) == null
+	b5._guard_until_ms = 0
+	b5._on_continue_pressed()
+	await _t57_frames(2)
+	var still: bool = gm.tutorial_current_step() == "reveal" and d.state == "reveal" and spy.is_empty()
+	var b6 = _t65_briefing([listen.duplicate(), _t65_rep("T65 Slimes 2", {})])
+	await _t57_frames(2)
+	var lay6 = _t67_layer(b6)
+	var pre6: bool = _t65_notes(lay6) == {_t65_k(b6.panel): "Pre."}
+	b6._on_continue_pressed()
+	await _t57_frames(2)
+	var on_listener: bool = lay6 != null and _t65_notes(lay6).is_empty() and b6.current_report_index == 0
+	b6._guard_until_ms = 0
+	b6._on_continue_pressed()
+	await _t57_frames(2)
+	var on_contract: bool = _t65_notes(lay6) == {_t65_k(b6.portrait_socket): "Face.", _t65_k(b6.result_label): "Result.", _t65_k(b6.flavor_label): "Story."}
+	b6.free()
+	await _t57_frames(2)
+	check(not_current and listen_only and still and pre6 and on_listener and on_contract and spy.count(["reveal", "done"]) == 1
+		and d.state == "idle" and _t65_layers().is_empty(),
+		"(e) the step not current: no layer; listening returns only: no layer, the step still current; a listener then a contract: the pre-line, nothing on the listener, the callouts on the contract; freed there: done [%s %s %s %s %s %s] %s" % [not_current, listen_only, still, pre6, on_listener, on_contract, spy])
+	d.free()
+	# A briefing freed during its opening line (before any contract report): the step waits. F12's skip with a briefing up:
+	# the director lets go, its notes gone
+	spy.clear()
+	gm.tutorial = R.new_state("t")
+	gm.tutorial.done = ["dispatch"]
+	d = _t63_director(hall)
+	await _t57_frames(2)
+	var b7 = _t65_briefing([_t65_rep("T65 Later", {})])
+	await _t57_frames(2)
+	var had7: bool = _t67_layer(b7) != null
+	b7.free()
+	await _t57_frames(2)
+	var waits7: bool = had7 and spy.is_empty() and d.state == "reveal" and gm.tutorial_current_step() == "reveal" and _t65_layers().is_empty()
+	var b8 = _t65_briefing([_t65_rep("T65 Skip", {})])
+	await _t57_frames(2)
+	var had8: bool = not _t65_notes(_t67_layer(b8)).is_empty()
+	gm.tutorial_skip_step("reveal")
+	await _t57_frames(2)
+	var gone8: bool = _t65_layers().is_empty() and d.state == "idle"
+	b8.free()
+	await _t57_frames(1)
+	check(waits7 and had8 and gone8, "a briefing closed during its opening line (aborted, no contract report shown): the step waits; F12's skip with the reveal up: the director lets go, its notes gone [%s %s %s]" % [waits7, had8, gone8])
+	d.free()
+	gb.tutorial_step_changed.disconnect(cb)
+	_d1_set_scene(null)
+	hall.free()
+	await process_frame
+
+
+## AC 2-4: the sources (the director's wiring; the briefing untouched by the tutorial).
+func _check_t65_sources() -> void:
+	var dir := FileAccess.get_file_as_string(T63_DIRECTOR)
+	check(dir.contains("GameBus.reveal_beat.connect(") and dir.contains("GameBus.reveal_beat.disconnect(") and dir.contains("\"morning_briefing\"")
+		and dir.contains("REVEAL_LAYER := 103") and not dir.contains("/root/"),
+		"the director listens to the briefing's beats (and lets go of them), finds the briefing by its group, its notes on layer 103; no /root/ path")
+	var mb := FileAccess.get_file_as_string(BRIEFING_SCRIPT)
+	check(mb != "" and not mb.to_lower().contains("tutorial"),
+		"morning_briefing.gd is untouched by the tutorial (it names none): the notes ride its beats as its child")
