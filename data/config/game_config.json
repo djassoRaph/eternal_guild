@@ -243,7 +243,7 @@
 		"room_tone_db": -26,
 		"pillar_hum_db": -30,
 		"fire_db_by_band": {"out": -80, "dying": -30, "low": -24, "high": -20},
-		"murmur_db_by_seated": [-80, -19, -16, -14, -12, -11, -10, -9.5, -9],
+		"murmur_db_by_seated": [-80, -32, -30, -29, -28, -27, -26.5, -26, -25.5],
 		"weather": "none",
 		"weather_db": {"none": -80, "rain": -15, "wind": -15},
 		"music_db": -10,
