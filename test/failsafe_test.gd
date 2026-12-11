@@ -11644,6 +11644,10 @@ func _check_t29_panel(gm) -> void:
 	popup.build_hire_content(box)
 	check(t29_quiet and t29_shown == "The Quest Dealer: \u201cSign here.\u201d" and t29_kept == t29_shown,
 		"the Quest Dealer's line: none on the top line, then hers there ('%s'), kept when the desk rebuilds" % t29_shown)
+	var t29_qd := FileAccess.get_file_as_string("res://scripts/game/quest_dealer.gd")
+	var t29_mt := FileAccess.get_file_as_string("res://scripts/world/map_table.gd")
+	check(t29_qd.contains("_popup.show_dealer_line(line)") and t29_mt.contains("gm.cancel_new_run()"),
+		"source: the Quest Dealer speaks on the open desk; the map table's Back cancels a new run that never began")
 	# Review P13: the pick is highlighted, and a new pick moves the highlight. Review P6: the confirm bar's row is there
 	# with or without a pick, at one height, so the desk never grows when the bar appears.
 	gm.gold = 100

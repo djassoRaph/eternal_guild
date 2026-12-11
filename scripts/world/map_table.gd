@@ -984,6 +984,11 @@ func _on_settle_pressed(site: Dictionary = {}) -> void:
 
 
 func _on_back_pressed() -> void:
+	# 2026-12-11 (5.1's deferred bug): the new run never began, as the naming screen's Back says (cancel_new_run),
+	# else Continue would run the hall's new-run branch on the loaded run (a first save, the opening panels).
+	var gm := get_node_or_null("/root/GameManager")
+	if new_run and gm and gm.has_method("cancel_new_run"):
+		gm.cancel_new_run()
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
