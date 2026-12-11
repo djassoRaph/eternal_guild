@@ -290,8 +290,19 @@ func _on_quit_pressed():
 
 
 func _on_settings_pressed():
-	"""Open the settings overlay (works over the paused game)"""
-	add_child(preload("res://scripts/menus/settings_menu.gd").new())
+	"""Open the settings overlay (works over the paused game). 2026-12-11: the menu's own sheet hides while it is up
+	(the settings sheet is wider but not as tall: the buttons peeked out above and below it), and shows again after."""
+	var box := get_node_or_null("VBoxContainer") as CanvasItem
+	var settings: Node = preload("res://scripts/menus/settings_menu.gd").new()
+	if box != null:
+		box.visible = false
+		settings.tree_exited.connect(_show_box_again.bind(box))
+	add_child(settings)
+
+
+func _show_box_again(box: CanvasItem) -> void:
+	if is_instance_valid(box):
+		box.visible = true
 
 func _on_codex_pressed():
 	"""Open the Codex overlay (works over the paused game). Story 18.1 review P7: as the scene's LAST child, so it reads

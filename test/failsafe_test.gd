@@ -32434,6 +32434,22 @@ func _au_bus() -> void:
 		if label is Label:
 			rows.append(label.text)
 	check(rows == ["Master", "Music", "Ambient", "SFX"], "the settings menu has four volume rows: Master, Music, Ambient, SFX %s" % [rows])
+	# 2026-12-11 (Raphael: "settings menu neesd to be redone as well"): the paper look, opaque, inside 1280 x 720.
+	var st_sheet = menu.find_child("Sheet", true, false)
+	var st_paper: Color = (st_sheet.get_theme_stylebox("panel") as StyleBoxFlat).bg_color if st_sheet else Color.BLACK
+	var st_back = menu.find_child("Back", true, false)
+	var st_wax: Color = (st_back.get_theme_stylebox("normal") as StyleBoxFlat).bg_color if st_back else Color.BLACK
+	var st_fs = menu.find_child("Fullscreen", true, false)
+	var st_keys: int = menu.find_children("KeyButton", "Button", true, false).size()
+	var st_need: Vector2 = st_sheet.get_combined_minimum_size() if st_sheet else Vector2(9999, 9999)
+	var st_pct := true
+	for s in menu.find_children("Slider", "HSlider", true, false):
+		var pl = s.get_parent().find_child("Percent", false, false)
+		st_pct = st_pct and pl is Label and pl.text == menu.percent_text(s.value)
+	check(st_paper.a == 1.0 and st_wax == load("res://scripts/ui/paper_style.gd").WAX and st_fs is Button and st_fs.toggle_mode
+		and st_fs.text in ["On", "Off"] and st_keys == sm.get_rebindable_actions().size() and st_pct
+		and st_need.x <= 1240.0 and st_need.y <= 680.0,
+		"the settings sheet: opaque paper, Back in wax, Fullscreen an On/Off scroll, a key scroll per action (%d), each volume with its percent; it needs %s, inside 1280 x 720" % [st_keys, st_need])
 	root.remove_child(menu)
 	menu.free()   # never through Back: that saves the settings
 
