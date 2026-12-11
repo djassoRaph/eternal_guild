@@ -427,6 +427,7 @@ func _initialize() -> void:
 	await test_hall_talk()   # Story 28.3: they talk
 	await test_hall_evening()   # Story 28.5: they have an evening
 	await test_seamstress()   # Story 28.4: the seamstress and the tapestry
+	await test_town_talk()   # Story 10.8: the town remembers
 
 	_finish()
 
@@ -31632,3 +31633,520 @@ func _check_t82_sources() -> void:
 			if s.contains(f):
 				callers.append("%s: %s" % [p, f])
 	check(callers.is_empty(), "only the hall's controller moves her evening along (arrived, met, give) %s" % [callers])
+
+
+
+# --- Test 83: The town remembers (Story 10.8) ---
+# A villager with something to tell shows E, and E tells it: one drop of the town's past per person per day, from
+# data/narrative/town_talk.json and data/dialogue/townsfolk.dialogue (doc 17 §4), picked by scripts/game/town_talk_rules.gd,
+# kept in GameManager.town_talk ({heard, told}; saved). The data (AC 6), the rules with fixtures (AC 2, 8), the lines
+# (AC 6), the six speakers (AC 5), the saves (AC 7), GameManager on a throwaway save (AC 2, 9), a villager in a small
+# town (AC 1, 3, 4), the sources (AC 10).
+const T83_RULES := "res://scripts/game/town_talk_rules.gd"
+const T83_DATA := "res://data/narrative/town_talk.json"
+const T83_DIALOGUE := "res://data/dialogue/townsfolk.dialogue"
+const T83_SAVE_DIR := "user://failsafe_t83"
+const T83_BUBBLE := "res://scripts/fx/patron_speech_bubble.gd"
+## The 36 drops in doc 17's order: [subject, kind (the villager's variant_id), stage].
+const T83_DROPS := [
+	["before", "old_woman", 1], ["before", "farmer", 1], ["before", "guard", 1], ["before", "merchant", 2], ["before", "traveller", 2], ["before", "local", 3],
+	["glass", "farmer", 1], ["glass", "old_woman", 1], ["glass", "guard", 2], ["glass", "merchant", 2], ["glass", "traveller", 2], ["glass", "local", 2],
+	["priors", "old_woman", 1], ["priors", "farmer", 1], ["priors", "guard", 2], ["priors", "merchant", 2], ["priors", "traveller", 2], ["priors", "local", 3],
+	["dark", "farmer", 1], ["dark", "guard", 1], ["dark", "traveller", 1], ["dark", "merchant", 2], ["dark", "old_woman", 2], ["dark", "local", 3],
+	["chronicle", "guard", 1], ["chronicle", "merchant", 1], ["chronicle", "farmer", 1], ["chronicle", "old_woman", 2], ["chronicle", "traveller", 2], ["chronicle", "local", 3],
+	["tall_one", "old_woman", 2], ["tall_one", "guard", 2], ["tall_one", "merchant", 2], ["tall_one", "farmer", 3], ["tall_one", "traveller", 3], ["tall_one", "local", 3]]
+## variant_id -> [speaker id, the name the box shows, the prompt's noun]
+const T83_KINDS := {"farmer": ["farmer", "Farmer", "farmer"], "old_woman": ["old_woman", "Old Woman", "old woman"], "guard": ["guard", "Guard", "guard"],
+	"merchant": ["merchant", "Merchant", "merchant"], "traveller": ["traveller", "Traveller", "traveller"], "local": ["townsperson", "Townsperson", "townsperson"]}
+const T83_COLOURS := {"farmer": "#5a5a32", "old_woman": "#4a3f4f", "guard": "#3f4a5a", "merchant": "#6a4a2a", "traveller": "#4a5a4a", "townsperson": "#5a4a3f"}
+const T83_REASON := "townsfolk faces not drawn yet; the box draws a plate"
+const T83_OWNER := "idea A14 / Epic 26 (Story 10.8 speaks through them)"
+const T83_MAX_CHARS := 150
+## AC 6: nothing in the tall one's drops spoils the Discord (Beat 15); whole words, any case.
+const T83_BANNED := "(?i)\\b(den|fa|slip|slipped|ears|music|fiddler|song)\\b"
+## Capitalised words a line may have past a sentence's start: titles, not generated names (doc 17 §5).
+const T83_NAMES_OK := ["I", "I'd", "I've", "I'm", "I'll", "Chronicle", "Chapel", "Old", "Ones", "Mages'", "Guild", "Chasm"]
+const T83_LABELS := ["Unknown", "Known", "Trusted", "Respected", "Honored"]
+
+
+func test_town_talk() -> void:
+	print("[Test 83] The town remembers (Story 10.8)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var dmgr = root.get_node_or_null("DialogueManager")
+	var missing := [T83_RULES].filter(func(p): return not ResourceLoader.exists(p))
+	missing.append_array([T83_DATA, T83_DIALOGUE].filter(func(p): return not FileAccess.file_exists(p)))
+	if not missing.is_empty() or gm == null or wm == null or dm == null or ss == null or dmgr == null or not gm.has_method("town_drop_for"):
+		check(false, "the town's talk: its rules, data and lines %s, and GameManager.town_drop_for" % [missing])
+		print("")
+		return
+	var R = load(T83_RULES)
+	_check_t83_data(R)
+	_check_t83_rules(R)
+	await _check_t83_lines(R, dmgr)
+	_check_t83_speakers()
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T83_SAVE_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T83_SAVE_DIR + "/codex.dat"
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": []}
+	DirAccess.make_dir_recursive_absolute(T83_SAVE_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	var kept := {"talk": (gm.town_talk as Dictionary).duplicate(true), "peak": gm.reputation_peak_tier}
+	gm.game_over_active = false
+	dm.set("run_profile", "demo")
+
+	_check_t83_saves(R, gm)
+	_check_t83_manager(R, gm)
+	await _check_t83_villager(R, gm)
+	_check_t83_sources()
+
+	gm.town_talk = kept.talk
+	gm.reputation_peak_tier = kept.peak
+	gm.set("_town_talk_cfg", null)
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	await process_frame
+	check(not FileAccess.file_exists(T83_SAVE_DIR + "/eternal_guild_save.json"), "Test 83 wrote no save")
+	for f in [T83_SAVE_DIR + "/codex.dat", T83_SAVE_DIR + "/codex.dat.tmp", T83_SAVE_DIR + "/codex.dat.prev"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	DirAccess.remove_absolute(T83_SAVE_DIR)
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 83 never touched the real save or codex")
+	print("")
+
+
+## Capitalised words past a sentence's start that aren't in T83_NAMES_OK (a possessive 's is read as its word).
+static func _t83_names(s: String) -> Array:
+	var out := []
+	var start := true
+	for w in s.replace("[i]", "").replace("[/i]", "").split(" ", false):
+		var bare: String = str(w).lstrip("\"(").rstrip(".,;:!?\")")
+		var base: String = bare.trim_suffix("'s")
+		if not start and bare != "" and bare.left(1) != bare.left(1).to_lower() and not T83_NAMES_OK.has(base):
+			out.append(bare)
+		start = str(w).ends_with(".") or str(w).ends_with("?") or str(w).ends_with("!")
+	return out
+
+
+static func _t83_ids(drops) -> Array:
+	return (drops as Array).map(func(d): return str(d.get("id", ""))) if drops is Array else []
+
+
+## AC 6: town_talk.json read whole: its lines' file, Known and Trusted as the demo's tier indexes, six kinds with their
+## speaker and prompt, a 1.2 m zone, the 36 drops in doc 17's order (13, 16 and 7 at stages 1 to 3).
+func _check_t83_data(R) -> void:
+	var raw = _read_json(T83_DATA)
+	var warn: Array = []
+	var cfg: Dictionary = R.checked(raw, T83_LABELS, warn)
+	var drops: Array = cfg.get("drops", [])
+	var kinds: Dictionary = cfg.get("kinds", {})
+	var kinds_ok := kinds.size() == T83_KINDS.size()
+	for k in T83_KINDS:
+		if not kinds.has(k) or str(kinds[k].get("speaker")) != T83_KINDS[k][0] or str(kinds[k].get("prompt")) != "Press E - Talk to the %s" % T83_KINDS[k][2]:
+			kinds_ok = false
+	var rows := drops.map(func(d): return [str(d.subject), str(d.kind), d.stage])
+	var ids_ok := drops.all(func(d): return str(d.id) == "%s_%s" % [d.subject, d.kind] and d.stage is int)
+	var per_stage := [1, 2, 3].map(func(s): return drops.filter(func(d): return int(d.stage) == s).size())
+	check(raw is Dictionary and warn.is_empty() and str(cfg.get("dialogue")) == T83_DIALOGUE and cfg.get("stages") == {1: 0, 2: 1, 3: 2} and kinds_ok
+		and is_equal_approx(float(cfg.get("zone_radius", 0.0)), 1.2) and rows == T83_DROPS and ids_ok and per_stage == [13, 16, 7],
+		"town_talk.json reads whole: townsfolk.dialogue, stage 2 at Known and 3 at Trusted, six kinds (the prompt names each), a 1.2 m zone, the 36 drops in doc 17's order, ids <subject>_<kind>, %s at stages 1 to 3 %s" % [per_stage, warn])
+
+
+## AC 2 and 8 with fixtures: the stages from the tier labels; the lowest stage first, then the file's order; a heard drop;
+## one a day; two persons of one kind; a new day; an unknown kind; the fallbacks, one warning each.
+func _check_t83_rules(R) -> void:
+	var fx := {"dialogue": "res://t83.dialogue", "stages": {"2": "Known", "3": "Trusted"}, "zone_radius": 1.2,
+		"kinds": {"farmer": {"speaker": "farmer", "prompt": "Talk F"}, "old_woman": {"speaker": "old_woman", "prompt": "Talk O"}},
+		"drops": [{"id": "a_farmer", "subject": "a", "kind": "farmer", "stage": 2}, {"id": "b_farmer", "subject": "b", "kind": "farmer", "stage": 1},
+			{"id": "c_farmer", "subject": "c", "kind": "farmer", "stage": 3}, {"id": "d_farmer", "subject": "d", "kind": "farmer", "stage": 1},
+			{"id": "a_old_woman", "subject": "a", "kind": "old_woman", "stage": 1}, {"id": "b_old_woman", "subject": "b", "kind": "old_woman", "stage": 1}]}
+	var w: Array = []
+	var cfg: Dictionary = R.checked(fx, T83_LABELS, w)
+	check(w.is_empty() and cfg.get("stages") == {1: 0, 2: 1, 3: 2} and _t83_ids(cfg.get("drops")) == _t83_ids(fx.drops) and cfg.get("dialogue") == "res://t83.dialogue"
+		and (cfg.get("kinds", {}) as Dictionary).size() == 2,
+		"a good fixture reads whole, stage 2 at Known (index 1), 3 at Trusted (2) %s" % [w])
+	var E: Dictionary = R.empty()
+	var nx := func(stage: int, heard: Array) -> String:
+		return str(R.next_drop(cfg, "farmer", stage, heard).get("id", ""))
+	check([nx.call(1, []), nx.call(1, ["b_farmer"]), nx.call(1, ["b_farmer", "d_farmer"]), nx.call(2, ["b_farmer", "d_farmer"]), nx.call(2, []),
+			nx.call(3, ["b_farmer", "d_farmer", "a_farmer"]), nx.call(3, ["a_farmer", "b_farmer", "c_farmer", "d_farmer"])]
+			== ["b_farmer", "d_farmer", "", "a_farmer", "b_farmer", "c_farmer", ""],
+		"the next drop: the lowest open stage first, then the file's order; a heard one is skipped; nothing past the open stage")
+	check([R.open_stage(0, cfg), R.open_stage(1, cfg), R.open_stage(2, cfg), R.open_stage(4, cfg)] == [1, 2, 3, 3]
+			and R.checked(fx, ["Unknown", "Seen", "Known", "Liked", "Trusted"], []).get("stages") == {1: 0, 2: 2, 3: 4},
+		"the open stage from the peak tier: 1, then 2 at Known, 3 at Trusted and above; the labels are found wherever they are in the list")
+	var pick := func(state: Dictionary, person: String, kind: String, day: int, peak: int) -> String:
+		return str(R.drop_for(state, cfg, person, kind, day, peak).get("id", ""))
+	var s1: Dictionary = R.told(E, "Farmer", "b_farmer", 3)
+	check(E == R.empty() and s1 == {"heard": ["b_farmer"], "told": {"Farmer": 3}} and pick.call(E, "Farmer", "farmer", 3, 0) == "b_farmer"
+			and pick.call(s1, "Farmer", "farmer", 3, 9) == "" and pick.call(s1, "Farmer", "farmer", 4, 0) == "d_farmer",
+		"told: the id heard, the person told today, the state given untouched; nothing more from them today; the next drop tomorrow %s" % [s1])
+	var s2: Dictionary = R.told(E, "OldWoman", "a_old_woman", 3)
+	var s3: Dictionary = R.told(s2, "Neighbour", "b_old_woman", 3)
+	check(pick.call(s2, "Neighbour", "old_woman", 3, 0) == "b_old_woman" and pick.call(s2, "OldWoman", "old_woman", 3, 0) == ""
+			and pick.call(s3, "Neighbour", "old_woman", 4, 9) == "" and pick.call(s3, "OldWoman", "old_woman", 4, 9) == "",
+		"two persons of one kind share its drops: what one told, the other doesn't tell again; each tells one a day")
+	var s4: Dictionary = R.told(R.told(E, "Farmer", "b_farmer", 1), "Miller", "b_farmer", 2)
+	check(s4 == {"heard": ["b_farmer"], "told": {"Farmer": 1, "Miller": 2}} and R.drop_for(E, cfg, "Stray", "t83_nobody", 1, 9).is_empty()
+			and R.drop_for(E, {}, "Farmer", "farmer", 1, 9).is_empty(),
+		"an id is heard once; a kind the data doesn't know, or no data, tells nothing %s" % [s4])
+
+	var w0: Array = []
+	var w0b: Array = []
+	var nodialogue := fx.duplicate(true)
+	nodialogue.erase("dialogue")
+	check(R.checked(null, T83_LABELS, w0).is_empty() and w0.size() == 1 and R.checked(nodialogue, T83_LABELS, w0b).is_empty() and w0b.size() == 1,
+		"AC 8: no file, a broken one or no lines' file: nothing (nobody shows E), one warning %s %s" % [w0, w0b])
+	var w1: Array = []
+	var fb := fx.duplicate(true)
+	fb.stages = {"2": "Famous", "3": 3}
+	var w1b: Array = []
+	check(R.checked(fb, T83_LABELS, w1).get("stages") == {1: 0, 2: 1, 3: 2} and w1.size() == 1 and R.open_stage(99, R.checked(fb, ["Unknown", "Seen"], w1b)) == 1,
+		"AC 8: a bad tier label: Known and Trusted, one warning; with neither in the tiers, only stage 1 opens %s" % [w1])
+	var w2: Array = []
+	var fd := fx.duplicate(true)
+	fd.kinds["t83_mute"] = {"speaker": "", "prompt": "x"}
+	fd.zone_radius = -1
+	fd.drops = (fx.drops as Array) + [{"id": "", "subject": "e", "kind": "farmer", "stage": 1}, {"id": "x_farmer", "subject": "x", "kind": "nobody", "stage": 1},
+		{"id": "y_farmer", "subject": "y", "kind": "farmer", "stage": 4}, {"id": "a_farmer", "subject": "z", "kind": "farmer", "stage": 1},
+		{"id": "a2_farmer", "subject": "a", "kind": "farmer", "stage": 1}, "junk", {"id": "w_farmer", "subject": "w", "kind": "farmer", "stage": 2.0},
+		{"id": "v_farmer", "subject": "v", "kind": "farmer", "stage": 1.5}]
+	var c2: Dictionary = R.checked(fd, T83_LABELS, w2)
+	var last = (c2.get("drops", []) as Array).back() if not (c2.get("drops", []) as Array).is_empty() else {}
+	check(_t83_ids(c2.get("drops")) == _t83_ids(fx.drops) + ["w_farmer"] and last.get("stage") is int and not (c2.get("kinds", {}) as Dictionary).has("t83_mute")
+			and is_equal_approx(float(c2.get("zone_radius", 0.0)), 1.2) and w2.size() == 3,
+		"AC 8: a kind without a speaker or prompt, a bad radius (1.2) and the bad drops (no id, an unknown kind, stage 4 or 1.5, an id or subject and kind there twice, not an object) are dropped, one warning each kind of fault %s" % [w2])
+	var w3: Array = []
+	var w4: Array = []
+	var c3: Dictionary = R.with_titles(cfg, ["a_farmer", "b_farmer", "c_farmer", "d_farmer", "a_old_woman"], w3)
+	check(_t83_ids(c3.get("drops")) == ["a_farmer", "b_farmer", "c_farmer", "d_farmer", "a_old_woman"] and w3.size() == 1 and (cfg.drops as Array).size() == 6
+			and (R.with_titles(cfg, [], w4).get("drops", []) as Array).is_empty() and w4.size() == 1,
+		"AC 8: a drop with no title in the lines is skipped (none at all: every one), one warning; the config given untouched %s" % [w3])
+
+
+## AC 6: townsfolk.dialogue compiles and passes the lint; every drop has its title and every title a drop; each title is its
+## kind's speaker only, the "you see" line first in [i]...[/i], then one to three lines of what they say, then the end;
+## no line over 150 characters, no slot, no name a run would generate; nothing in the tall one's that spoils the Discord.
+func _check_t83_lines(R, dmgr) -> void:
+	var text := FileAccess.get_file_as_string(T83_DIALOGUE)
+	var compiled = DMCompiler.compile_string(text, T83_DIALOGUE)
+	if compiled == null or not compiled.errors.is_empty():
+		check(false, "townsfolk.dialogue compiles %s" % [compiled.errors if compiled else "nothing"])
+		return
+	var runner = load(RUNNER_SCRIPT)
+	var bridge_script = load(BRIDGE_SCRIPT)
+	var names := []
+	for p in (bridge_script as GDScript).get_script_property_list():
+		names.append(p.name)
+	for mm in (bridge_script as GDScript).get_script_method_list():
+		names.append(mm.name)
+	names = names.filter(func(n): return not str(n).begins_with("_") and not str(n).ends_with(".gd"))
+	var lint: Array = _dialogue_lint(text, names)
+	var res = runner.compile_text(text, T83_DIALOGUE)
+	var titles: Array = (res.titles as Dictionary).keys()
+	var drops: Array = R.checked(_read_json(T83_DATA), T83_LABELS, []).get("drops", [])
+	var ids := _t83_ids(drops)
+	var no_title := ids.filter(func(i): return not titles.has(i))
+	var no_drop := titles.filter(func(t): return not ids.has(t))
+	check(lint.is_empty() and no_title.is_empty() and no_drop.is_empty() and ids.size() == 36 and FileAccess.file_exists(T83_DIALOGUE + ".import"),
+		"townsfolk.dialogue: compiles, passes the lint, imported; a title for each of the 36 drops and a drop for each title %s %s %s" % [lint, no_title, no_drop])
+	var shapes := []
+	var long := {}
+	var holes := {}
+	var named := {}
+	var banned := {}
+	var rx := RegEx.create_from_string(T83_BANNED)
+	var words := 0
+	for d in drops:
+		var id := str(d.id)
+		if not titles.has(id):
+			continue
+		var who: String = T83_KINDS.get(str(d.kind), ["", "?"])[1]
+		var wk: Dictionary = await _t81_walk(dmgr, res, id, 0, runner.new_bridge())
+		var said: Array = wk.texts
+		var first := str(said[0]) if not said.is_empty() else ""
+		if not wk.ended or said.size() < 2 or said.size() > 4 or (wk.chars as Array).any(func(c): return str(c) != who) or not (wk.menus as Array).is_empty() \
+				or not first.begins_with("[i]") or not first.ends_with("[/i]") or first.count("[i]") != 1 or said.slice(1).any(func(s): return str(s).contains("[i]")):
+			shapes.append(id)
+		for s in said:
+			var t := str(s)
+			words += t.replace("[i]", "").replace("[/i]", "").split(" ", false).size()
+			if t.length() > T83_MAX_CHARS:
+				long[t] = t.length()
+			if _t81_hole(t) or t.contains("{"):
+				holes[t] = id
+			if not _t83_names(t).is_empty():
+				named[t] = _t83_names(t)
+			if str(d.subject) == "tall_one" and rx.search(t) != null:
+				banned[t] = rx.search(t).get_string()
+	check(rx.is_valid() and shapes.is_empty(),
+		"each drop is its kind's speaker only: the \"you see\" line in [i]...[/i] first, then one to three lines, then the end; no replies (%d words in all) %s" % [words, shapes])
+	check(long.is_empty() and holes.is_empty(), "no line over %d characters, no hole, no { slot %s %s" % [T83_MAX_CHARS, long, holes.keys().slice(0, 4)])
+	check(named.is_empty(), "no name a run would generate: past a sentence's start, only the titles (the Chronicle, the Chapel, the Old Ones, the Mages' Guild, the Chasm) %s" % [named])
+	check(banned.is_empty(), "the tall one's drops say nothing of Den, Fa, a slip, ears, music, a fiddler or a song (the Discord) %s" % [banned])
+
+
+## AC 5: six speakers, one per kind, each with its name, colour and portrait path; the path allowlisted (A14) until the
+## face is on disk; none of them is one of the ten talkers.
+func _check_t83_speakers() -> void:
+	var sp = _read_json("res://data/dialogue/speakers.json")
+	var rows = sp.get("speakers") if sp is Dictionary else null
+	var allow = _read_json(ASSET_ALLOWLIST_PATH)
+	var exact := {}
+	for e in (allow.get("missing_paths", []) if allow is Dictionary else []):
+		exact[str(e.get("path", ""))] = e
+	var bad := []
+	for vid in T83_KINDS:
+		var id: String = T83_KINDS[vid][0]
+		var row = rows.get(id) if rows is Dictionary else null
+		var path: String = PORTRAIT_DIR + id + ".png"
+		var e = exact.get(path)
+		var placeholder: bool = not _res_exists(path) and e is Dictionary and str(e.get("reason")) == T83_REASON and str(e.get("owner")) == T83_OWNER \
+			and row is Dictionary and not row.has("drawn") and not row.has("portrait_source")
+		var drawn: bool = _res_exists(path) and not exact.has(path)
+		if not row is Dictionary or str(row.get("name")) != T83_KINDS[vid][1] or str(row.get("colour")) != T83_COLOURS[id] or str(row.get("portrait")) != path \
+				or not (placeholder or drawn) or PORTRAITS_DRAWN.has(id):
+			bad.append(id)
+	check(bad.is_empty(), "speakers.json: farmer, old_woman, guard, merchant, traveller and townsperson with their names, colours and portraits/npc/<id>.png, each allowlisted for A14 until drawn %s" % [bad])
+
+
+## AC 7: the state through JSON (days as ints), junk dropped (an unknown id stays), an old save, GameManager's save,
+## load and reset.
+func _check_t83_saves(R, gm) -> void:
+	var st := {"heard": ["before_farmer", "glass_old_woman"], "told": {"Farmer": 2, "Neighbour": 3}}
+	var back: Dictionary = R.from_save(JSON.parse_string(JSON.stringify(R.for_save(st))))
+	var b: Dictionary = back.get("state", {})
+	check(str(back.get("warning")) == "" and b == st and b.get("told", {}).get("Farmer") is int, "the state round-trips through JSON, days as ints %s" % [b])
+	var junk: Dictionary = R.from_save({"heard": ["a", 3, "a", "", "t83_later_id"], "told": {"Farmer": 2.0, "Guard": -1, "Merchant": "x", "": 2, "Traveller": 2.5}})
+	check(junk.get("state") == {"heard": ["a", "t83_later_id"], "told": {"Farmer": 2}} and str(junk.get("warning")) != "",
+		"junk is dropped, with a warning: an id that isn't text, is empty or is there twice; a day that isn't a whole number from 1; an id no file knows stays %s" % [junk.get("state")])
+	var old: Dictionary = R.from_save(null)
+	check(old.get("state") == R.empty() and str(old.get("warning")) == "" and R.from_save({}).get("state") == R.empty() and str(R.from_save({}).get("warning")) == ""
+			and R.from_save("x").get("state") == R.empty() and str(R.from_save("x").get("warning")) != "",
+		"an old save (no block, or an empty one): empty, silently; a block that isn't one: empty, with a warning")
+	gm.town_talk = st.duplicate(true)
+	var saved: Dictionary = gm._town_talk_save_data()
+	var text := JSON.stringify(saved)
+	gm.town_talk = {}
+	gm._load_town_talk_data(JSON.parse_string(text))
+	var loaded: Dictionary = (gm.town_talk as Dictionary).duplicate(true)
+	gm._load_town_talk_data({})
+	var old_save: Dictionary = (gm.town_talk as Dictionary).duplicate(true)
+	gm.town_talk = st.duplicate(true)
+	gm._reset_town_talk_state()
+	check(saved.keys() == ["town_talk"] and loaded == st and old_save == R.empty() and gm.town_talk == R.empty(),
+		"GameManager's town_talk block: saved and loaded whole; an old save and a new run: empty %s" % [loaded])
+
+
+## AC 2 and 9 through GameManager on a throwaway save: the config of the run; the first drop; telling it changes the save's
+## town_talk block and nothing else; the next day; two townspeople; the peak tier, not today's; a load tells the same.
+func _check_t83_manager(R, gm) -> void:
+	gm._reset_town_talk_state()
+	gm.current_day = 1
+	gm.tavern_reputation = 0
+	gm.reputation_peak_tier = 0
+	var cfg: Dictionary = gm.town_talk_config()
+	check((cfg.get("drops", []) as Array).size() == 36 and cfg.get("stages") == {1: 0, 2: 1, 3: 2} and gm.town_talk == R.empty() and gm.town_talk_config() == cfg,
+		"GameManager reads town_talk.json and its titles once a run: 36 drops, Known and Trusted in the demo's tiers")
+	var d1: Dictionary = gm.town_drop_for("Farmer", "farmer")
+	check(str(d1.get("id")) == "before_farmer" and str(d1.get("prompt")) == "Press E - Talk to the farmer" and str(d1.get("dialogue")) == T83_DIALOGUE
+			and gm.town_drop_for("Local", "local").is_empty() and gm.town_drop_for("Stray", "t83_nobody").is_empty(),
+		"Day 1: the farmer has the guild before; a townsperson has nothing yet (no stage 1 drop); an unknown kind nothing %s" % [d1])
+	var keep := [gm.gold, gm.tavern_reputation, gm.day_clock_minutes, (gm.adventurers as Array).size(), gm.current_day]
+	var before = JSON.parse_string(JSON.stringify(gm.get_save_data()))
+	var told_ok: bool = gm.town_drop_told("Farmer", "before_farmer")
+	var wrong: bool = gm.town_drop_told("Farmer", "t83_not_a_drop")
+	var after = JSON.parse_string(JSON.stringify(gm.get_save_data()))
+	var differ := []
+	if before is Dictionary and after is Dictionary:
+		for k in (before as Dictionary).keys() + (after as Dictionary).keys():
+			if JSON.stringify(before.get(k)) != JSON.stringify(after.get(k)) and not differ.has(k):
+				differ.append(k)
+	check(told_ok and not wrong and gm.town_talk == {"heard": ["before_farmer"], "told": {"Farmer": 1}} and gm.town_drop_for("Farmer", "farmer").is_empty()
+			and keep == [gm.gold, gm.tavern_reputation, gm.day_clock_minutes, (gm.adventurers as Array).size(), gm.current_day],
+		"told: heard, the farmer done for today; an id that is no drop refused; gold, reputation, the clock, the roster and the day as they were %s" % [gm.town_talk])
+	check(before is Dictionary and differ == ["town_talk"], "AC 9: the save before and after a drop differ in the town_talk block and nowhere else %s" % [differ])
+	gm.current_day = 2
+	var d2: Dictionary = gm.town_drop_for("Farmer", "farmer")
+	gm.reputation_peak_tier = 1
+	var loc: Dictionary = gm.town_drop_for("Local", "local")
+	gm.town_drop_told("Local", "glass_local")
+	var mil1: Dictionary = gm.town_drop_for("Miller", "local")
+	gm.reputation_peak_tier = 2
+	gm.tavern_reputation = 0
+	var mil2: Dictionary = gm.town_drop_for("Miller", "local")
+	check(str(d2.get("id")) == "glass_farmer" and str(loc.get("id")) == "glass_local" and mil1.is_empty() and str(mil2.get("id")) == "before_local",
+		"Day 2: the farmer's next; Known opens the townsperson's stage 2, told by one, not by the other; Trusted reached once opens stage 3 though the reputation fell %s" % [[d2.get("id"), loc.get("id"), mil1, mil2.get("id")]])
+	var snap: Dictionary = gm._town_talk_save_data()
+	var live: Dictionary = gm.town_drop_for("OldWoman", "old_woman")
+	gm.town_talk = R.empty()
+	gm._load_town_talk_data(JSON.parse_string(JSON.stringify(snap)))
+	check(not live.is_empty() and gm.town_drop_for("OldWoman", "old_woman") == live, "a load tells the same drop as playing on (no dice) %s" % [live.get("id")])
+
+
+static func _t83_bubbles(v: Node) -> int:
+	var bs = load(T83_BUBBLE)
+	return v.get_children().filter(func(c): return c.get_script() == bs).size()
+
+
+## AC 1, 3, 4: a villager in a small town: the zone claimed with its kind's prompt while there is a drop, none for a kind
+## the data doesn't know; a box closed before its first line tells nothing; the first line tells it and the zone goes; no
+## bark while a box is open (and one once it closes); the next day, the next drop.
+func _check_t83_villager(R, gm) -> void:
+	gm._reset_town_talk_state()
+	gm.current_day = 1
+	gm.reputation_peak_tier = 0
+	var VS = load(VILLAGER_SCRIPT_PATH)
+	var world := Node3D.new()
+	world.name = "T83Town"
+	root.add_child(world)
+	_d1_set_scene(world)
+	var ui = load("res://scripts/game/ZonePromptUI.gd").new()
+	world.add_child(ui)
+	var player := CharacterBody3D.new()
+	player.name = "Player"
+	player.add_to_group("player")
+	world.add_child(player)
+	player.global_position = Vector3(0.0, 0.0, 40.0)
+	var vscene := load(VILLAGER_SCENE_PATH) as PackedScene
+	var people := {}
+	for pair in [["Farmer", "farmer"], ["Stray", "t83_nobody"]]:
+		var v = vscene.instantiate()
+		v.name = pair[0]
+		v.variant_id = pair[1]
+		v.set_physics_process(false)
+		world.add_child(v)
+		people[pair[0]] = v
+	await process_frame
+	var f = people.Farmer
+	var s = people.Stray
+	if not f.has_method("refresh_talk") or not f.has_method("start_talk"):
+		check(false, "villager.gd has refresh_talk() and start_talk()")
+		world.queue_free()
+		await process_frame
+		return
+	f.refresh_talk()
+	s.refresh_talk()
+	var zone = f.get("talk_zone")
+	var shape = (zone.get_child(0) as CollisionShape3D).shape if zone is Area3D and zone.get_child_count() > 0 else null
+	check(zone is Area3D and str(zone.name) == "TalkZone" and shape is SphereShape3D and is_equal_approx((shape as SphereShape3D).radius, 1.2)
+			and str(ui.connected_zones.get(zone, "")) == "Press E - Talk to the farmer" and ui._anchors.get(zone) == f
+			and str(f.talk_drop.get("id", "")) == "before_farmer" and not ui.connected_zones.has(s.get("talk_zone")) and (s.talk_drop as Dictionary).is_empty(),
+		"a villager with a drop claims a 1.2 m TalkZone, anchored on them, with their kind's prompt; one of a kind the data doesn't know claims nothing")
+	var opened: bool = f.start_talk()
+	var box = f.talk_box
+	var had_box: bool = box != null and is_instance_valid(box)
+	var released: bool = not ui.connected_zones.has(zone)
+	if had_box:
+		box.close("esc")
+	for i in 4:
+		await process_frame
+	check(opened and had_box and released and gm.town_talk == R.empty() and ui.connected_zones.has(zone) and f.talk_box == null,
+		"a box closed before its first line (Esc as it opens): nothing told, the prompt back (gone while it was open) %s" % [[opened, had_box, released, gm.town_talk, ui.connected_zones.has(zone), f.talk_box == null]])
+	# a bark heard on the way in: its bubble goes as the box opens (TR-8)
+	player.global_position = f.global_position + Vector3(0.0, 0.0, 2.0)
+	VS._speaking = 0
+	VS._quiet_left = 0.0
+	f._cooldown = 0.0
+	f._listen = 0.0
+	f._player_was_near = false
+	f._listen_for_player(0.1)
+	var before_open := _t83_bubbles(f)
+	var opened2: bool = f.start_talk()
+	var box2 = f.talk_box
+	var t0 := Time.get_ticks_msec()
+	while (gm.town_talk.heard as Array).is_empty() and Time.get_ticks_msec() - t0 < 4000:
+		await process_frame
+	var hushed := _t83_bubbles(f)
+	check(before_open == 1 and hushed == 0, "a bubble showing as the box opens goes: no bark heard over the talk (%d, then %d)" % [before_open, hushed])
+	var told_ok: bool = gm.town_talk == {"heard": ["before_farmer"], "told": {"Farmer": 1}} and not ui.connected_zones.has(zone) and (f.talk_drop as Dictionary).is_empty()
+	var held: bool = box2 != null and is_instance_valid(box2) and not box2.is_closed()
+	VS._speaking = 0
+	VS._quiet_left = 0.0
+	f._cooldown = 0.0
+	f._listen = 0.0
+	f._player_was_near = false
+	f._listen_for_player(0.1)
+	var while_open := _t83_bubbles(f)
+	if held:
+		box2.close()
+	for i in 3:
+		await process_frame
+	f._cooldown = 0.0
+	f._listen = 0.0
+	f._player_was_near = false
+	VS._speaking = 0
+	VS._quiet_left = 0.0
+	f._listen_for_player(0.1)
+	var after_close := _t83_bubbles(f)
+	check(opened2 and held and told_ok, "the first line shown tells the drop (heard, told today) and the zone goes %s" % [gm.town_talk])
+	check(while_open == 0 and after_close == 1, "no bark while a box is open; the same call barks once it has closed (%d, %d)" % [while_open, after_close])
+	gm.current_day = 2
+	f.refresh_talk()
+	check(str(f.talk_drop.get("id", "")) == "glass_farmer" and str(ui.connected_zones.get(zone, "")) == "Press E - Talk to the farmer",
+		"the next day: the farmer's next drop, the prompt back")
+	world.queue_free()
+	await process_frame
+	VS._speaking = 0
+	VS._quiet_left = 0.0
+
+
+## AC 10: the sources.
+func _check_t83_sources() -> void:
+	var rules := _code_lines(FileAccess.get_file_as_string(T83_RULES))
+	var vil_raw := FileAccess.get_file_as_string(VILLAGER_SCRIPT_PATH)
+	var vil := _code_lines(vil_raw)
+	var project := FileAccess.get_file_as_string("res://project.godot")
+	var in_autoload := false
+	var autoloads := 0
+	for line in project.split("\n"):
+		if line.begins_with("["):
+			in_autoload = line.strip_edges() == "[autoload]"
+		elif in_autoload and line.contains("=\""):
+			autoloads += 1
+	var autoload_names := ["GameManager", "DataManager", "PlayerManager", "SaveSystem", "WorldManager", "NotificationManager", "GameBus", "AdventurerBus",
+		"LegacyBus", "EconomyBus", "GuildBus", "DialogueManager"]
+	var signal_re := RegEx.create_from_string("(?m)^\\s*signal\\s")
+	check([rules, vil].all(func(c): return not str(c).begins_with("class_name") and not str(c).contains("\nclass_name") and signal_re.search(str(c)) == null and not str(c).contains("/root/"))
+			and autoload_names.all(func(n): return not rules.contains(n)) and not rules.contains("randf") and not rules.contains("randi") and autoloads == T79_AUTOLOADS
+			and not project.contains("town_talk"),
+		"the rules and villager.gd: no class_name, no signal, no /root/ path; the rules name no autoload and roll no dice; no autoload added (%d)" % autoloads)
+	var listen := _code_lines(_t82_body(vil_raw, "func _listen_for_player("))
+	check(vil.contains("static func pick_bark(") and vil.contains("static func step_toward(") and vil.contains("town_drop_for(") and vil.contains("town_drop_told(")
+			and vil.contains("owns_e(") and listen.contains("dialogue_open") and listen.find("dialogue_open") < listen.find("pick_bark("),
+		"villager.gd keeps pick_bark() and step_toward() (Test 16), asks GameManager for the drop and tells it, acts on E only when it owns E, and barks nothing while a box is open")
+	var ext := FileAccess.get_file_as_string(EXTERIOR_SCENE_PATH)
+	var gm_src := FileAccess.get_file_as_string(GAME_MANAGER_SCRIPT_PATH)
+	var saves := _code_lines(_t82_body(gm_src, "func get_save_data("))
+	var loads := _code_lines(_t82_body(gm_src, "func load_save_data("))
+	var resets := _code_lines(_t82_body(gm_src, "func reset_game_state("))
+	check(not ext.contains("TalkZone") and not ext.contains("town_talk") and saves.count("_town_talk_save_data()") == 1 and loads.count("_load_town_talk_data(") == 1
+			and resets.count("_reset_town_talk_state()") == 1,
+		"ExteriorWorld.tscn untouched (the zone is made in code); GameManager saves, loads and resets the block once each")
+	var buses := []
+	for bus in ["GameBus", "GuildBus", "AdventurerBus", "EconomyBus", "LegacyBus"]:
+		var n = root.get_node_or_null(bus)
+		var sc = n.get_script() if n != null else null
+		if sc is Script and FileAccess.get_file_as_string((sc as Script).resource_path).to_lower().contains("town_talk"):
+			buses.append(bus)
+	var callers := []
+	for p in _t80_scripts("res://scripts"):
+		if p == VILLAGER_SCRIPT_PATH or p == GAME_MANAGER_SCRIPT_PATH:
+			continue
+		var src := _code_lines(FileAccess.get_file_as_string(p))
+		for fn in ["town_drop_for(", "town_drop_told("]:
+			if src.contains(fn):
+				callers.append("%s: %s" % [p, fn])
+	check(buses.is_empty() and callers.is_empty(), "no new signal on any bus; only the villagers ask for a drop and tell it %s %s" % [buses, callers])
+
+

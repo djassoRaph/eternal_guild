@@ -2756,6 +2756,74 @@ func _reset_seamstress_state() -> void:
 	seamstress = SeamstressRules.empty()
 	_seamstress_warnings = 0
 
+# === THE TOWN REMEMBERS (Story 10.8; doc 17) ===
+# A villager in town with something to tell shows E, and E tells it: one drop of the town's past per person per day, from
+# data/narrative/town_talk.json and its lines' file (data/dialogue/townsfolk.dialogue). The state is here (town_talk:
+# {heard: [ids], told: {person: day}}; saved; a new run starts empty); the rules are pure, in
+# scripts/game/town_talk_rules.gd. The villagers (scripts/npcs/villager.gd) are the only callers of town_drop_for and
+# town_drop_told; a person is a villager's node name, their kind their variant_id. No signal.
+const TownTalkRules := preload("res://scripts/game/town_talk_rules.gd")
+const TOWN_TALK_PATH := "res://data/narrative/town_talk.json"
+const TOWN_TALK_RUNNER := "res://scripts/dialogue/dialogue_runner.gd"
+var town_talk: Dictionary = TownTalkRules.empty()   # {heard: [ids], told: {person: day}}
+var _town_talk_cfg = null   # town_talk.json checked against the run's tiers and its lines' titles, read once a run
+
+## town_talk.json, cleaned against this run's reputation tiers and the titles of its lines' file; read once a run, its
+## warnings pushed then ({} when the file is missing or broken: nobody shows E).
+func town_talk_config() -> Dictionary:
+	if _town_talk_cfg is Dictionary:
+		return _town_talk_cfg
+	var warn: Array = []
+	var raw = null
+	if FileAccess.file_exists(TOWN_TALK_PATH):
+		raw = JSON.parse_string(FileAccess.get_file_as_string(TOWN_TALK_PATH))
+	var labels: Array = reputation_tier_list(DataManager.get_config("reputation_tiers", [])).map(func(t): return str(t.get("label", "")))
+	var cfg := TownTalkRules.checked(raw, labels, warn)
+	if not cfg.is_empty():
+		var res = load(TOWN_TALK_RUNNER).load_dialogue(str(cfg.dialogue))
+		var titles = res.get("titles") if res != null else null
+		cfg = TownTalkRules.with_titles(cfg, (titles as Dictionary).keys() if titles is Dictionary else [], warn)
+	for w in warn:
+		push_warning(w)
+	_town_talk_cfg = cfg
+	return cfg
+
+## The drop `person` (a villager's node name, of `kind`, their variant_id) has to tell today: {id, subject, kind, stage,
+## prompt, dialogue}, or {} (they told one today, the data doesn't know their kind, or nothing is left at the stages the
+## run's highest tier has opened).
+func town_drop_for(person: String, kind: String) -> Dictionary:
+	var cfg := town_talk_config()
+	var d := TownTalkRules.drop_for(town_talk, cfg, person, kind, current_day, reputation_peak_tier)
+	if d.is_empty():
+		return {}
+	d["prompt"] = str(cfg.kinds[kind].prompt)
+	d["dialogue"] = str(cfg.dialogue)
+	return d
+
+## `person` told the drop `id` (its first line was shown): heard this run, and they are done for today. False (a warning)
+## for an id that is no drop of the data.
+func town_drop_told(person: String, id: String) -> bool:
+	if person == "" or not (town_talk_config().get("drops", []) as Array).any(func(d): return str(d.id) == id):
+		push_warning("[GameManager] refuse: '%s' is no drop of town_talk.json (%s)" % [id, person])
+		return false
+	town_talk = TownTalkRules.told(town_talk, person, id, current_day)
+	print("[GameManager] town talk: %s told '%s' (day %d; %d heard this run)" % [person, id, current_day, (town_talk.heard as Array).size()])
+	return true
+
+func _town_talk_save_data() -> Dictionary:
+	return {"town_talk": TownTalkRules.for_save(town_talk)}
+
+## The saved state, read defensively (junk dropped with a warning; an older save: empty).
+func _load_town_talk_data(data: Dictionary) -> void:
+	var r := TownTalkRules.from_save(data.get("town_talk"))
+	if str(r.warning) != "":
+		push_warning(r.warning)
+	town_talk = r.state
+
+func _reset_town_talk_state() -> void:
+	town_talk = TownTalkRules.empty()
+	_town_talk_cfg = null
+
 # === THE DAY CLOCK (Story 3.7; decision log K-14…K-19) ===
 # The time of day is GameManager's (day_clock_minutes: minutes since midnight of the day's start, 6:00 = 360, 2:00 the
 # next morning = 1560; saved, CL-9). The persistent DayClock node (scripts/game/day_clock.gd, this node's child) ticks it
@@ -3877,6 +3945,7 @@ func get_save_data() -> Dictionary:
 	data.merge(_demo_ending_save_data())   # the demo's ending (Story 10.7; "ended" saved as "waiting")
 	data.merge(_bard_save_data())   # the Bard's visit (Epic 9)
 	data.merge(_seamstress_save_data())   # Story 28.4: her panels and her evening
+	data.merge(_town_talk_save_data())   # Story 10.8: what the town has told this run
 	data.merge(_mail_save_data())   # the guild's unread mail (2026-11-30)
 	data.merge(_hall_save_data())   # this evening's pints (Story 28.1; the seats and tints are on the roster's records)
 	data.merge(_minds_save_data())   # Story 28.2: what happened, the spent quirks, the empty seats (the minds are on the records)
@@ -3956,6 +4025,7 @@ func load_save_data(data: Dictionary):
 	_load_demo_ending_data(data)   # Story 10.7 (an older save: none, then re-evaluated silently)
 	_load_bard_data(data)   # Epic 9 (an older save: no visit)
 	_load_seamstress_data(data)   # Story 28.4 (an older save: nothing earned, nothing woven)
+	_load_town_talk_data(data)   # Story 10.8 (an older save: nothing heard)
 	_load_mail_data(data)   # 2026-11-30 (an older save: no mail)
 	_load_hall_data(data)   # Story 28.1 (an older save: no evening; records without a seat get one in the hall)
 	_load_minds_data(data)   # Story 28.2 (after the roster and the day; an older save: the records healed, the day chosen)
@@ -4392,6 +4462,7 @@ func reset_game_state():
 	_reset_demo_ending_state()   # Story 10.7
 	_reset_bard_state()   # Epic 9
 	_reset_seamstress_state()   # Story 28.4
+	_reset_town_talk_state()   # Story 10.8
 	_reset_mail_state()   # 2026-11-30: no mail
 	_reset_hall_state()   # Story 28.1
 	_reset_minds_state()   # Story 28.2: nothing happened yet

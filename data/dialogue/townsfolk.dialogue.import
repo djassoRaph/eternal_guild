@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=15
+type="Resource"
+uid="uid://bivpftlh0wv54"
+path="res://.godot/imported/townsfolk.dialogue-3fe402f7eb0b6e5781e8db105b72434c.tres"
+
+[deps]
+
+source_file="res://data/dialogue/townsfolk.dialogue"
+dest_files=["res://.godot/imported/townsfolk.dialogue-3fe402f7eb0b6e5781e8db105b72434c.tres"]
+
+[params]
+
+defaults=true

@@ -1,0 +1,189 @@
+# DRAFT (Story 10.8, 2026-12-09): the town remembers. Claude's lines, copied from doc 17 §4
+# (documentation/design/17_TALKING_TO_THE_TOWN.md); Raphael reads and rewrites any of them, then this DRAFT line goes.
+# One title per drop of data/narrative/town_talk.json, its id <subject>_<kind> (kind: the villager's variant_id; local is
+# the townsperson). The first line is what you see, in [i]...[/i], said by the speaker so the box keeps their face
+# (dialogue_box.gd _show_speaker); then what they say, at most 150 characters a line; no replies. Doc 17 §5's rules:
+# the first words name the subject; secondhand; no generated names (the capital, the lord, the Chapel, the Mages' Guild
+# are titles); nothing about the player's guild that might be untrue; nothing in the tall one's that spoils the Discord.
+
+~ before_old_woman
+Old Woman: [i]She answers without looking up.[/i]
+Old Woman: There was a guild up there before yours. My gran sold them eggs. Paid on time, she said. Right up until nobody came down for the eggs.
+=> END
+
+~ before_farmer
+Farmer: [i]He looks up the hill longer than he needs to.[/i]
+Farmer: That last guild up the hill burned, you know. Bad winter for it. Funny thing: the roof went, and that big glass of yours didn't even crack.
+=> END
+
+~ before_guard
+Guard: [i]He says it like it's written on a board somewhere.[/i]
+Guard: Lord's records say your hall stood empty thirty years. Lord's records say a lot of things.
+=> END
+
+~ before_merchant
+Merchant: [i]She talks about it the way she talks about prices.[/i]
+Merchant: The old guild's seal still fetches silver in the capital. Odd, for a guild nobody remembers. Somebody's still buying.
+=> END
+
+~ before_traveller
+Traveller: [i]He talks like a man who never stays.[/i]
+Traveller: Every old guild I've met swears it was the first in its town. Every one is wrong. Yours too, I'd wager.
+=> END
+
+~ before_local
+Townsperson: [i]He lowers his voice, though nobody's listening.[/i]
+Townsperson: My uncle drank at the old guild, back then. Said the regulars had a tall friend who sat by the fire. Couldn't tell you his face. Said nobody could.
+=> END
+
+~ glass_farmer
+Farmer: [i]He squints, as if he could see it from here.[/i]
+Farmer: That glass up at your place glows brighter before a hard frost. My father planted by it. Never lost a crop he planted by it.
+=> END
+
+~ glass_old_woman
+Old Woman: [i]She says it like a secret everyone knows.[/i]
+Old Woman: Don't let them tell you that glass of yours is sand. Sand runs out.
+=> END
+
+~ glass_guard
+Guard: [i]He sounds like he's said this before.[/i]
+Guard: The lord sent a mason up to look at your glass once. Mason came back, packed his tools and left town.
+Guard: Lord's ruling since: tavern property. Not our business.
+=> END
+
+~ glass_merchant
+Merchant: [i]She says the sum like a prayer.[/i]
+Merchant: A buyer in the capital offered good money for a chip of that glass of yours. Nobody's ever managed a chip.
+=> END
+
+~ glass_traveller
+Traveller: [i]He has clearly counted.[/i]
+Traveller: I've seen glasses like yours all over. One in a field, one in a ruin, one in a town square. Nobody ever asks why they're there.
+=> END
+
+~ glass_local
+Townsperson: [i]He glances up the hill first.[/i]
+Townsperson: My cousin swept your floors once, before your time. Said that glass hums if you put your ear to it. Said some nights it hums lower, like it's tired.
+=> END
+
+~ priors_old_woman
+Old Woman: [i]She says it the way she'd say the weather.[/i]
+Old Woman: My gran called them the Old Ones. Said they didn't die out. Said they finished.
+=> END
+
+~ priors_farmer
+Farmer: [i]He sounds more tired of them than afraid.[/i]
+Farmer: The plough turns up the old builders' stones every spring.
+Farmer: Blue-green lines in them, like veins. Can't read them. Can't break them. We make walls of them.
+=> END
+
+~ priors_guard
+Guard: [i]He takes a moment over the last part.[/i]
+Guard: Ruins are the lord's. Whatever's in them is the lord's. Whatever comes out of them... is also the lord's.
+=> END
+
+~ priors_merchant
+Merchant: [i]She sounds sorry about it.[/i]
+Merchant: Old-world pieces sell, as long as they're small and quiet. The big ones hum. Nobody wants a hum in the house.
+=> END
+
+~ priors_traveller
+Traveller: [i]He says it like a man who's walked it.[/i]
+Traveller: Out past the last farms the old ruins get bigger, not smaller. Like whoever built them was heading somewhere.
+=> END
+
+~ priors_local
+Townsperson: [i]He waits until nobody's near.[/i]
+Townsperson: The Chapel calls the Old Ones builders. The Mages' Guild won't call them anything, and won't say why.
+=> END
+
+~ dark_farmer
+Farmer: [i]He doesn't laugh.[/i]
+Farmer: The geese went south early this year. All of them, the same morning. Geese know things.
+=> END
+
+~ dark_guard
+Guard: [i]It clearly bothers him.[/i]
+Guard: Patrols don't go past the old marker stones anymore. Nobody gave the order. They just stopped.
+=> END
+
+~ dark_traveller
+Traveller: [i]He isn't joking.[/i]
+Traveller: Out past the hills the farms are empty and the doors are shut from the outside. Folk don't do that unless they mean to come back.
+=> END
+
+~ dark_merchant
+Merchant: [i]She nearly shrugs it off.[/i]
+Merchant: Iron's dear and getting dearer. When iron goes up, somebody's expecting trouble. I just sell it.
+=> END
+
+~ dark_old_woman
+Old Woman: [i]She says it gently.[/i]
+Old Woman: When I was a girl, the dark was a story about the far side of the Chasm. It's a shorter story now.
+=> END
+
+~ dark_local
+Townsperson: [i]He doesn't smile when he says it.[/i]
+Townsperson: My brother says the dark comes where the old lights go out. Then he says he's joking.
+=> END
+
+~ chronicle_guard
+Guard: [i]He means it.[/i]
+Guard: If it's in the Chronicle, the lord reads it at breakfast. If it isn't, it didn't happen. Simpler that way.
+=> END
+
+~ chronicle_merchant
+Merchant: [i]She has worked it out on paper; you can tell.[/i]
+Merchant: Prices go up the day after the Chronicle comes. Every time. Either it reads the market or the market reads it.
+=> END
+
+~ chronicle_farmer
+Farmer: [i]He sounds almost impressed.[/i]
+Farmer: The Chronicle's printed in the capital, carted all the way here, and it still knows whose cow got out.
+=> END
+
+~ chronicle_old_woman
+Old Woman: [i]She is enjoying this.[/i]
+Old Woman: I can't read. My grandson reads me the Chronicle. It's kinder about your guild than he is.
+=> END
+
+~ chronicle_traveller
+Traveller: [i]He has been thinking about it for a few towns.[/i]
+Traveller: Every town I pass gets the same Chronicle. Same words, same day. Somebody's got very fast horses.
+=> END
+
+~ chronicle_local
+Townsperson: [i]He keeps his voice flat.[/i]
+Townsperson: The Chronicle prints what your guild will do before you do it. My wife keeps the old ones. She checks.
+=> END
+
+~ tall_one_old_woman
+Old Woman: [i]She lowers her voice for this one.[/i]
+Old Woman: There's always been someone by that fire up at the tavern, my gran said. Tall. Polite. She never once saw him eat.
+=> END
+
+~ tall_one_guard
+Guard: [i]He doesn't look at you.[/i]
+Guard: That tall fellow from the Mages' Guild goes up and down the hill road. Never shows a pass. Never gets asked for one. I don't ask either.
+=> END
+
+~ tall_one_merchant
+Merchant: [i]She still sounds puzzled by it.[/i]
+Merchant: The tall one from the Mages' Guild paid me once, in coin so old I didn't know the king on it. Good silver, mind.
+=> END
+
+~ tall_one_farmer
+Farmer: [i]It still puzzles him.[/i]
+Farmer: Passed that tall fellow on the road at dusk. My dog sat down and wouldn't move till he'd gone. Not scared. Calm. Too calm, for that dog.
+=> END
+
+~ tall_one_traveller
+Traveller: [i]He has decided not to worry about it.[/i]
+Traveller: Saw a tall man in a mask at court, three towns back, the same night a fellow here swears he was by your fire. Must be two of them.
+=> END
+
+~ tall_one_local
+Townsperson: [i]He laughs, but only once.[/i]
+Townsperson: Ask anyone what the tall one at your fire looks like. Go on, ask them. They'll tell you he's tall.
+=> END

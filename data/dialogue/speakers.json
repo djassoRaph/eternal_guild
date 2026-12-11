@@ -89,6 +89,36 @@
 			"portrait": "res://assets/characters/portraits/npc/seamstress.png",
 			"drawn": true,
 			"colour": "#8a4a3c"
+		},
+		"farmer": {
+			"name": "Farmer",
+			"portrait": "res://assets/characters/portraits/npc/farmer.png",
+			"colour": "#5a5a32"
+		},
+		"old_woman": {
+			"name": "Old Woman",
+			"portrait": "res://assets/characters/portraits/npc/old_woman.png",
+			"colour": "#4a3f4f"
+		},
+		"guard": {
+			"name": "Guard",
+			"portrait": "res://assets/characters/portraits/npc/guard.png",
+			"colour": "#3f4a5a"
+		},
+		"merchant": {
+			"name": "Merchant",
+			"portrait": "res://assets/characters/portraits/npc/merchant.png",
+			"colour": "#6a4a2a"
+		},
+		"traveller": {
+			"name": "Traveller",
+			"portrait": "res://assets/characters/portraits/npc/traveller.png",
+			"colour": "#4a5a4a"
+		},
+		"townsperson": {
+			"name": "Townsperson",
+			"portrait": "res://assets/characters/portraits/npc/townsperson.png",
+			"colour": "#5a4a3f"
 		}
 	}
 }

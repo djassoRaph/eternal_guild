@@ -2,14 +2,22 @@
 #
 # Stands at a post (no waypoints) or walks a loop of waypoints, pausing at each stop. When the player
 # passes close, says one line of the Villager's Voice (narrative-design.md: the ambient Social Mirror)
-# in the patrons' speech bubble. Overheard, never addressed: no prompt, no input. The body is a
-# townsfolk variant from data/characters/townsfolk.json (MOD-3), the same bodies patrons use.
+# in the patrons' speech bubble: overheard, never addressed. The body is a townsfolk variant from
+# data/characters/townsfolk.json (MOD-3), the same bodies patrons use.
 # MVP per the narrative: "static placement or simple scripted paths" (NPCPresenceManager is V2).
+# Story 10.8 (the town remembers, doc 17): a villager with something to tell shows E, and E tells it. GameManager
+# says what this person (the node's name, of the kind variant_id) has to tell today (town_drop_for); while there is
+# one, a talk zone (TalkZone, 1.2 m) is claimed from the scene's ZonePromptUI with the kind's prompt. E, when this zone
+# owns E, opens the drop in the dialogue box; its first line shown tells it (town_drop_told) and the zone goes until
+# tomorrow. A walker with a drop stops while the player is in the zone, and turns to face them. No bark while any box
+# is open: a bubble still showing as one opens goes.
 extends CharacterBody3D
 
 const BARKS_PATH := "res://data/dialogue/villager_barks.json"
 const REGISTERS := ["grievance", "mirror", "paranoia"]   # escalating; weights live in the data
 const BUBBLE_SCRIPT := preload("res://scripts/fx/patron_speech_bubble.gd")
+const RUNNER := preload("res://scripts/dialogue/dialogue_runner.gd")   # Story 10.8
+const ZONE_UI := preload("res://scripts/game/ZonePromptUI.gd")         # Story 10.8
 const GRAVITY := 9.8
 const HEAR_RADIUS := 6.0        # the player overhears within this distance
 const ARRIVE_DIST := 0.3
@@ -45,6 +53,12 @@ var _stuck := 0.0
 var _cooldown := 0.0
 var _listen := 0.0
 var _player_was_near := false
+# Story 10.8: the talk
+var talk_zone: Area3D = null        # TalkZone: claimed from the ZonePromptUI only while there is a drop to tell
+var talk_drop: Dictionary = {}      # today's drop (GameManager.town_drop_for), {} when none or while a box is open
+var talk_box: Node = null           # the open dialogue box, while this villager is talked to
+var _ui: Node = null                # the scene's ZonePromptUI, found on the listen tick
+var _talk_player: Node3D = null     # the player, while in the talk zone
 
 
 func _ready() -> void:
@@ -53,6 +67,7 @@ func _ready() -> void:
 	collision_mask = 0b00000001
 	_home = global_position
 	_spawn_model()
+	_make_talk_zone()
 	_cooldown = randf_range(3.0, 10.0)   # stagger the first barks
 	_pause = randf_range(0.0, pause_range.y)
 	_play("Idle")
@@ -120,7 +135,11 @@ func _physics_process(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	if walker:
-		if _pause > 0.0:
+		if _talk_held():
+			# Story 10.8 (TR-7): a drop to tell and the player in the zone, or the box open: stand, face them
+			if _talk_player != null and is_instance_valid(_talk_player):
+				_face(_talk_player.global_position - global_position, delta)
+		elif _pause > 0.0:
 			_pause -= delta
 		else:
 			var here := global_position
@@ -165,21 +184,25 @@ func _play(anim_name: String) -> void:
 	_anim.play(anim_name, 0.2, walk_rate if anim_name == "Walking_A" else 1.0)
 
 
-## Once per half second: when the player is close, and this villager hasn't spoken to them yet on this
-## visit, speak when its own cooldown is over, no other villager's bubble is showing and the quiet gap
-## after the last one has passed. Leaving the radius resets the visit. Recent lines aren't repeated.
+## Once per half second: the talk zone claimed or released (Story 10.8); then, when the player is close,
+## and this villager hasn't spoken to them yet on this visit, speak when its own cooldown is over, no
+## other villager's bubble is showing, the quiet gap after the last one has passed and no dialogue box is
+## open (Story 10.8, AC 4). Leaving the radius resets the visit. Recent lines aren't repeated.
 func _listen_for_player(delta: float) -> void:
 	_cooldown -= delta
 	_listen -= delta
 	if _listen > 0.0:
 		return
 	_listen = 0.5
+	refresh_talk()
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var near := player != null and player.global_position.distance_to(global_position) <= HEAR_RADIUS
 	if not near:
 		_player_was_near = false
 		return
 	if _player_was_near or _cooldown > 0.0 or _speaking > 0 or _quiet_left > 0.0:
+		return
+	if not get_tree().get_nodes_in_group("dialogue_open").is_empty():
 		return
 	var line := pick_bark(_barks(), randf(), randf(), _recent_barks)
 	if line == "":
@@ -201,6 +224,111 @@ func _listen_for_player(delta: float) -> void:
 func _on_bubble_gone() -> void:
 	_speaking = maxi(_speaking - 1, 0)
 	_quiet_left = randf_range(QUIET_GAP.x, QUIET_GAP.y)
+
+
+# --- Story 10.8: the talk ---
+
+## The talk zone, as the visitors' (disturbance_npc.gd): a sphere of town_talk.json's zone_radius, made here (the scene
+## is not touched), claimed only while there is a drop to tell.
+func _make_talk_zone() -> void:
+	talk_zone = Area3D.new()
+	talk_zone.name = "TalkZone"
+	var zs := CollisionShape3D.new()
+	zs.shape = SphereShape3D.new()
+	(zs.shape as SphereShape3D).radius = float(GameManager.town_talk_config().get("zone_radius", 1.2))
+	zs.position = Vector3(0, 1.0, 0)
+	talk_zone.add_child(zs)
+	add_child(talk_zone)
+	talk_zone.body_entered.connect(_on_talk_body_entered)
+	talk_zone.body_exited.connect(_on_talk_body_exited)
+
+
+func _on_talk_body_entered(body: Node3D) -> void:
+	if body.is_in_group("player") or body.name == "Player":
+		_talk_player = body
+
+
+func _on_talk_body_exited(body: Node3D) -> void:
+	if body == _talk_player:
+		_talk_player = null
+
+
+## Today's drop from GameManager (none while this villager's box is open); the zone claimed from the scene's
+## ZonePromptUI with the kind's prompt while there is one, released otherwise. On the listen tick, as a box opens and
+## closes, and once a drop is told: a new day, a new tier or a drop just told shows within half a second.
+func refresh_talk() -> void:
+	if talk_zone == null or not is_inside_tree():
+		return
+	talk_drop = {} if _box_open() else GameManager.town_drop_for(str(name), variant_id)
+	if _ui == null or not is_instance_valid(_ui):
+		_ui = ZONE_UI.find(get_tree())
+	if _ui == null:
+		return
+	if talk_drop.is_empty():
+		if _ui.connected_zones.has(talk_zone):
+			_ui.release(talk_zone)
+	else:
+		_ui.claim(talk_zone, str(talk_drop.get("prompt", "")), self)
+
+
+## E is this villager's: a drop to tell, no box open with them, and the ZonePromptUI gives them E (nearest wins; its
+## gate is shut while any box or panel is open, under a pause, at Game Over).
+func can_talk() -> bool:
+	return not talk_drop.is_empty() and not _box_open() and _ui != null and is_instance_valid(_ui) and _ui.owns_e(talk_zone)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and not event.is_echo() and can_talk():
+		get_viewport().set_input_as_handled()
+		start_talk()
+
+
+## Open today's drop in the dialogue box, said by this villager; true when it opened. Its first line shown tells it; a
+## box closed before that (Esc as it opens) tells nothing and the prompt comes back. A box that won't open (another
+## screen, a pause, Game Over): nothing happens.
+func start_talk() -> bool:
+	if talk_drop.is_empty() or _box_open():
+		return false
+	var id := str(talk_drop.get("id", ""))
+	var box = RUNNER.start(self, str(talk_drop.get("dialogue", "")), id)
+	if box == null:
+		return false
+	talk_box = box
+	box.first_line.connect(_on_drop_shown.bind(id), CONNECT_ONE_SHOT)
+	box.closed.connect(_on_talk_closed, CONNECT_ONE_SHOT)
+	refresh_talk()   # the prompt goes while the box is open
+	_hush_town()
+	return true
+
+
+## TR-8: no bark over a talk. A bubble still showing as the box opens (a bark heard on the way in) goes, on every
+## villager; none starts while the box is open (_listen_for_player).
+func _hush_town() -> void:
+	for v in get_tree().get_nodes_in_group("villagers"):
+		for c in v.get_children():
+			if c.get_script() == BUBBLE_SCRIPT:
+				c.queue_free()
+
+
+func _on_drop_shown(id: String) -> void:
+	GameManager.town_drop_told(str(name), id)
+	refresh_talk()
+
+
+func _on_talk_closed() -> void:
+	talk_box = null
+	refresh_talk()
+
+
+func _box_open() -> bool:
+	return talk_box != null and is_instance_valid(talk_box) and not talk_box.is_closed()
+
+
+## A walker holds still: its box is open, or it has a drop to tell and the player stands in its zone.
+func _talk_held() -> bool:
+	if _box_open():
+		return true
+	return not talk_drop.is_empty() and _talk_player != null and is_instance_valid(_talk_player)
 
 
 static func _barks() -> Dictionary:

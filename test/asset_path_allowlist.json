@@ -1,7 +1,14 @@
 {
 	"schema_version": 1,
 	"_comment": "Known gaps for failsafe Test 5 (asset-path integrity). Every entry needs a reason and an owner. Exact paths and invalid-JSON entries are stale-guarded: the test FAILS once they are fixed, so the fixing story must remove its entry.",
-	"missing_paths": [],
+	"missing_paths": [
+		{"path": "res://assets/characters/portraits/npc/farmer.png", "reason": "townsfolk faces not drawn yet; the box draws a plate", "owner": "idea A14 / Epic 26 (Story 10.8 speaks through them)"},
+		{"path": "res://assets/characters/portraits/npc/old_woman.png", "reason": "townsfolk faces not drawn yet; the box draws a plate", "owner": "idea A14 / Epic 26 (Story 10.8 speaks through them)"},
+		{"path": "res://assets/characters/portraits/npc/guard.png", "reason": "townsfolk faces not drawn yet; the box draws a plate", "owner": "idea A14 / Epic 26 (Story 10.8 speaks through them)"},
+		{"path": "res://assets/characters/portraits/npc/merchant.png", "reason": "townsfolk faces not drawn yet; the box draws a plate", "owner": "idea A14 / Epic 26 (Story 10.8 speaks through them)"},
+		{"path": "res://assets/characters/portraits/npc/traveller.png", "reason": "townsfolk faces not drawn yet; the box draws a plate", "owner": "idea A14 / Epic 26 (Story 10.8 speaks through them)"},
+		{"path": "res://assets/characters/portraits/npc/townsperson.png", "reason": "townsfolk faces not drawn yet; the box draws a plate", "owner": "idea A14 / Epic 26 (Story 10.8 speaks through them)"}
+	],
 	"missing_prefixes": [
 		{
 			"prefix": "res://assets/characters/portraits/tarot/",
