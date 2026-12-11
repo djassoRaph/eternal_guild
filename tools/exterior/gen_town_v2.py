@@ -269,7 +269,7 @@ for k, (x, z, deg) in enumerate(T.WAGONS):
 holder("Landmarks")
 for nm, res, x, z, deg, s in T.LANDMARKS:
     lo, hi = T.glb_bounds(res)
-    inst(nm, "Landmarks", res, x, round(gy(x, z) - 0.05, 3), z, math.radians(deg), s, ["farm_kit"])
+    inst(nm, "Landmarks", res, x, round(gy(x, z) - 0.05 - T.LANDMARK_SINK.get(nm, 0.0), 3), z, math.radians(deg), s, ["farm_kit"])
     body("Landmarks/" + nm, [((lo[0] + hi[0]) / 2, hi[1] * 0.4, (lo[2] + hi[2]) / 2, (hi[0] - lo[0]) * 0.8, hi[1] * 0.8, (hi[2] - lo[2]) * 0.8)], nm)
     blocked.append((x, z, 1.2 + s * max(hi[0] - lo[0], hi[2] - lo[2]) / 2))
 

@@ -67,6 +67,9 @@ const BRIDGE_PATH := "res://assets/environment/custom/a6_bridge_main.gltf"   # T
 const HEIGHTFIELD_FIXTURE := "res://test/fixtures/exterior_heightfield.json"
 const PLAYER_MANAGER_PATH := "res://scripts/autoload/PlayerManager.gd"
 const SEATED_GROUPS := ["Village/", "Yard/", "Forest/", "Scatter/", "Farms/", "Landmarks/"]   # not Farms/Fields: one mesh in world space
+## 2026-12-11: landmarks sunk on purpose, metres (tools/exterior/town_v2_plan.py LANDMARK_SINK): the Prior chapel's rock
+## plinth narrows below like a floating island, so it is sunk until its grass top meets the ridge.
+const SUNK_LANDMARKS := {"Landmarks/PriorRuins": 2.4}
 const SEATED_ROOT_NODES := ["GuildTavern", "barrel2", "candle_thin_lit_obj", "candle_thin_lit_obj (1)", "Cemetery"]
 # Story 25.4: the Hourglass Pillar (B6) at the centre of the round bar, with reveal stages.
 const PILLAR_PATH := "res://assets/environment/custom/b6_hourglass_pillar.gltf"
@@ -1336,6 +1339,7 @@ func test_exterior_world() -> void:
 			continue
 		var o: Vector3 = (n.world as Transform3D).origin
 		var ground := _hf_height(hf, o.x, o.z)
+		ground -= float(SUNK_LANDMARKS.get(key, 0.0))
 		if key == "Village/Watermill":   # the mill house stands on its bridge's platform, over the river
 			ground = (ext["Terrain/MillBridge"].world as Transform3D).origin.y + float(hf.mill_bridge.deck) if ext.has("Terrain/MillBridge") else INF
 		seated += 1

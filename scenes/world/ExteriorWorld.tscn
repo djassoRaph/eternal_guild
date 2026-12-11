@@ -1126,7 +1126,7 @@ shape = SubResource("BoxShape3D_tv2_P_wagon_0")
 [node name="Landmarks" type="Node3D" parent="."]
 
 [node name="PriorRuins" parent="Landmarks" groups=["farm_kit"] instance=ExtResource("tv2_19")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -67, 7.95, -58)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -67, 5.55, -58)
 
 [node name="Body" type="StaticBody3D" parent="Landmarks/PriorRuins"]
 

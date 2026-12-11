@@ -114,6 +114,11 @@ LANDMARKS = [   # the town's own landmarks, Spellcast3D models (art batch 03, 20
     ("TownHall", "res://assets/environment/custom/e27_town_hall_v1_spellcast.gltf", 39.0, -15.0, -90.0, 1.0),   # E27, door to the square
     ("TownGate", "res://assets/environment/custom/e17_town_gate_spellcast.gltf", 101.0, 5.5, 90.0, 1.0),    # E17, at the east wall, the road through it
 ]
+# 2026-12-11 (Raphael, at the Prior chapel: "why is there a shadow under it? maybe we need to lower it down"): the
+# chapel stands on a rock plinth that narrows below, like a floating island; its grass top is 2.5-2.7 m up (2.2 at its
+# lowest edge). Sunk by this many metres, its top meets the ridge and the undercut and its shadow go under the ground.
+# The other three go straight down to the ground. Test 9 (the seated check) reads the same number (SUNK_LANDMARKS).
+LANDMARK_SINK = {"PriorRuins": 2.4}
 TENTS = 6
 LOTS = [   # road, side (+1 left of travel, -1 right), from/to metres along it, gap near the square/far, which houses
     ("tavern_road", 1, 33, 50, (2.6, 3.5), "big"),
