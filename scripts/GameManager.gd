@@ -3324,11 +3324,15 @@ func generate_fallback_recruits(count: int) -> Array:
 		push_warning("[GameManager] fallback: data/characters/traits.json defines no traits; applicants come without one")
 
 	# Avoid handing out a name already on the roster (or already picked earlier in this same
-	# batch) — the 10-name pool collides fast once you've hired a few adventurers. Falls back
-	# to allowing a repeat only if every name is genuinely taken, rather than looping forever.
+	# batch). Falls back to allowing a repeat only if every name is genuinely taken, rather than looping forever.
+	# 2026-12-11 (Raphael's playthrough: Rex and Mira, fallen, applied again; a second Vera): game_config's list is
+	# 40 names, and this run's fallen are skipped too; a fallen name comes back only when every other one is taken.
 	var used_names := {}
 	for adv in adventurers:
 		used_names[adv.get("name", "")] = true
+	var fallen_names := {}
+	for n in fallen_this_run:
+		fallen_names[str(n)] = true
 	# The drawn face (idea A12): one of the class's, not one a guild member or an earlier applicant of this batch wears
 	# while the class still has a free one. Kept in `face`, saved with the record.
 	var used_faces: Array = []
@@ -3345,7 +3349,9 @@ func generate_fallback_recruits(count: int) -> Array:
 		var card = DataManager.get_tarot_card(card_id) if card_id != "" else {}
 		var drink = drinks[randi() % drinks.size()] if drinks.size() > 0 else "none"
 
-		var available_names: Array = names.filter(func(n): return not used_names.has(n))
+		var available_names: Array = names.filter(func(n): return not used_names.has(n) and not fallen_names.has(n))
+		if available_names.is_empty():
+			available_names = names.filter(func(n): return not used_names.has(n))
 		var chosen_name: String = available_names[randi() % available_names.size()] if not available_names.is_empty() else names[randi() % names.size()]
 		used_names[chosen_name] = true
 

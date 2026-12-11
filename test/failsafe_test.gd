@@ -11553,6 +11553,42 @@ func _check_t29_card_view(dm) -> void:
 ## DH-3, DH-4: the panel's builder off the tree: columns, the reasons on the buttons, pick, Not now, a refusal in the
 ## bar, the hire, a full roster, no applicants.
 func _check_t29_panel(gm) -> void:
+	# 2026-12-11 (Raphael's day-7 desk: Rex and Mira, fallen, applied again, and a second Vera): 40 names; the pool
+	# skips the roster, this run's fallen and its own earlier picks; a fallen name only once every other is taken.
+	var t29_names: Array = root.get_node("DataManager").get_config("adventurer_names", [])
+	var t29_unique := {}
+	for n in t29_names:
+		t29_unique[n] = true
+	var t29_keep_roster: Array = gm.adventurers
+	var t29_keep_fallen: Array = gm.fallen_this_run
+	var t29n_roster: Array = []
+	for k in 8:
+		t29n_roster.append({"id": 7300 + k, "name": t29_names[k], "class": "Fighter"})
+	gm.adventurers = t29n_roster
+	gm.fallen_this_run = [t29_names[8], t29_names[9]]
+	var t29_taken := {}
+	for k in 10:
+		t29_taken[t29_names[k]] = true
+	var t29_bad: Array = []
+	for t29_round in 6:
+		var picked := {}
+		for r in gm.generate_fallback_recruits(5):
+			var nm := str(r.get("name", ""))
+			if t29_taken.has(nm) or picked.has(nm):
+				t29_bad.append(nm)
+			picked[nm] = true
+	var t29_full: Array = []
+	for k in t29_names.size() - 2:
+		t29_full.append({"id": 7400 + k, "name": t29_names[k], "class": "Fighter"})
+	gm.adventurers = t29_full
+	gm.fallen_this_run = [t29_names[-2], t29_names[-1]]
+	var t29_last: Array = gm.generate_fallback_recruits(2).map(func(r): return str(r.get("name", "")))
+	gm.adventurers = t29_keep_roster
+	gm.fallen_this_run = t29_keep_fallen
+	check(t29_names.size() >= 40 and t29_unique.size() == t29_names.size() and t29_bad.is_empty()
+		and t29_last.size() == 2 and t29_last.has(t29_names[-2]) and t29_last.has(t29_names[-1]),
+		"applicants' names: %d, none twice; 6 pools of 5 never reuse the roster's 8, the 2 fallen or each other %s; every other name taken, the fallen come back %s"
+		% [t29_names.size(), t29_bad, t29_last])
 	var popup_script = load(RECRUITMENT_POPUP_PATH)
 	var popup = popup_script.new()
 	var box := VBoxContainer.new()
