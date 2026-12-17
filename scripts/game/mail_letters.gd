@@ -11,6 +11,8 @@ extends RefCounted
 ##   terms   [[label, value], ...] ruled terms under the text
 ##   contracts   [{"name", "danger", "pay", "days"}, ...] for a posting of several contracts
 ##   action  "map" (a "Show on the map" button) or ""
+##   topic   what it is news of (2026-12-17): the Mailbox keeps one letter per topic, the newest ("tax", "board",
+##           "guild_tier", "tavern_tier", "staff:<name>"); a rumour's contract and a town's leads have none
 
 const DANGER_TEXT := {1: "Easy", 2: "Low Risk", 3: "Moderate", 4: "Dangerous", 5: "Extreme"}
 
@@ -54,7 +56,7 @@ static func contracts_posted(missions: Array, day: int) -> Dictionary:
 		"kind_line": "Contracts · the guild board", "title": "New contracts on the board",
 		"from": "Posted on the morning of Day %d" % day,
 		"body": "Fresh work, pinned at the guild board. Each one waits on the map until someone takes it.",
-		"terms": [], "contracts": rows, "action": "map",
+		"terms": [], "contracts": rows, "action": "map", "topic": "board",
 	}
 
 
@@ -102,7 +104,7 @@ static func tax_warning(days_left: int, amount: int, due_day: int, gold_now: int
 		"from": "Sealed by the crown's collector",
 		"body": "By order of the crown, the guild owes its tax on Day %d, at nightfall." % due_day,
 		"terms": [["Owed", "%d gold" % amount], ["You hold", "%d gold" % gold_now], ["If unpaid", "Grace days, then the guild is seized"]],
-		"contracts": [], "action": "",
+		"contracts": [], "action": "", "topic": "tax",
 	}
 
 
@@ -113,7 +115,7 @@ static func tax_paid(amount: int, next_due_day: int) -> Dictionary:
 		"kind_line": "Receipt · from the crown", "title": "Tax paid",
 		"from": "Signed by the crown's collector",
 		"body": "The collector took %d gold. The next tax falls due on Day %d." % [amount, next_due_day],
-		"terms": [], "contracts": [], "action": "",
+		"terms": [], "contracts": [], "action": "", "topic": "tax",
 	}
 
 
@@ -125,7 +127,7 @@ static func tax_overdue(days_remaining: int) -> Dictionary:
 		"kind_line": "Notice · from the crown", "title": "Tax overdue",
 		"from": "Sealed by the crown's collector",
 		"body": "The guild has not paid its tax. In %s the crown seizes the guild." % left,
-		"terms": [], "contracts": [], "action": "",
+		"terms": [], "contracts": [], "action": "", "topic": "tax",
 	}
 
 
@@ -136,7 +138,7 @@ static func reputation_tier(tier: String) -> Dictionary:
 		"kind_line": "Word of the guild", "title": "The guild is now %s" % tier,
 		"from": "What they say in town",
 		"body": "Word of the guild has spread. Better recruits will knock, and new work opens at the board.",
-		"terms": [], "contracts": [], "action": "",
+		"terms": [], "contracts": [], "action": "", "topic": "guild_tier",
 	}
 
 
@@ -148,7 +150,7 @@ static func tavern_tier(tier: String) -> Dictionary:
 		"kind_line": "Word of the hall", "title": "The tavern is now %s" % tier,
 		"from": "What they say in town",
 		"body": "Word of the hall has spread. Patrons tip better.",
-		"terms": [], "contracts": [], "action": "",
+		"terms": [], "contracts": [], "action": "", "topic": "tavern_tier",
 	}
 
 
@@ -159,7 +161,7 @@ static func staff_unpaid(staff_name: String, sentence: String) -> Dictionary:
 		"kind_line": "Letter · from your staff", "title": "%s went unpaid" % staff_name,
 		"from": "Left on the bar this morning",
 		"body": sentence,
-		"terms": [], "contracts": [], "action": "",
+		"terms": [], "contracts": [], "action": "", "topic": "staff:%s" % staff_name,
 	}
 
 
@@ -170,5 +172,5 @@ static func staff_back(staff_name: String) -> Dictionary:
 		"kind_line": "Letter · from your staff", "title": "%s is back to work" % staff_name,
 		"from": "Left on the bar this morning",
 		"body": "Paid in full, %s is back at work." % staff_name,
-		"terms": [], "contracts": [], "action": "",
+		"terms": [], "contracts": [], "action": "", "topic": "staff:%s" % staff_name,
 	}

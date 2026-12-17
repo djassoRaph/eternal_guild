@@ -23427,6 +23427,7 @@ func test_hall_mail() -> void:
 		"Mailbox: saved and read back (the contracts already told stay told, ids go on after the loaded ones); junk loads as empty")
 	mb.free()
 	mb2.free()
+	_check_mail_topics(mb_script)   # 2026-12-17: one letter per topic
 
 	var ml = load("res://scripts/game/mail_letters.gd")
 	var posting: Dictionary = ml.contracts_posted([{"name": "A", "danger": 1, "reward_range": [3, 8], "duration_days": 1},
@@ -23469,6 +23470,82 @@ func test_hall_mail() -> void:
 		"the hall: L stands down while a screen holds the player, a conversation is open or the guild fell; the mail is added before the Day 1 tax warning; the Ledger is drawn under the status bar")
 	print("")
 
+
+## 2026-12-17 (the UX tour, screen 052: after a sleep the stack held two "New contracts" and two Tax letters, "due
+## tomorrow" over a stale "due in 2 days"): a letter has a topic (the tax, the board's posting, each reputation's tier,
+## each staff member); posting one files the older letters on its topic as replaced (the Ledger keeps them), so the
+## stack holds the latest word on each thing. A rumour's contract and a town's leads have none (each is its own news).
+## A save from before keeps the newest letter of each topic (an older letter's topic read from its caption), silently.
+func _check_mail_topics(mb_script) -> void:
+	var ml = load("res://scripts/game/mail_letters.gd")
+	var topics := [ml.tax_warning(2, 20, 3, 5).get("topic"), ml.tax_paid(20, 6).get("topic"), ml.tax_overdue(2).get("topic"),
+		ml.contracts_posted([{"name": "A"}], 1).get("topic"), ml.reputation_tier("Known").get("topic"), ml.tavern_tier("Known").get("topic"),
+		ml.staff_unpaid("Bartender", "x").get("topic"), ml.staff_back("Bartender").get("topic"), ml.staff_unpaid("Cook", "x").get("topic"),
+		ml.rumour_contract({"name": "R"}).get("topic", ""), ml.leads_heard("Dain", "Oakvale", [], 4).get("topic", "")]
+	check(topics == ["tax", "tax", "tax", "board", "guild_tier", "tavern_tier", "staff:Bartender", "staff:Bartender", "staff:Cook", "", ""],
+		"mail_letters: each letter's topic: the tax (warning, receipt, overdue), the board's posting, each tier, each staff member; a rumour's contract and a town's leads none (%s)" % [topics])
+	var mb = mb_script.new()
+	root.add_child(mb)
+	var trail := []
+	mb.letter_removed.connect(func(l, how): trail.append(["out", str(l.get("what", "")), how]))
+	mb.letter_posted.connect(func(l): trail.append(["in", str(l.get("what", ""))]))
+	mb.post(ml.contracts_posted([{"name": "A"}, {"name": "B"}, {"name": "C"}], 1))
+	mb.post(ml.tax_warning(2, 20, 3, 5))
+	mb.post(ml.rumour_contract({"name": "Rats"}))
+	mb.post(ml.contracts_posted([{"name": "D"}, {"name": "E"}, {"name": "F"}, {"name": "G"}], 2))
+	mb.post(ml.tax_warning(1, 20, 3, 5))
+	var whats: Array = mb.letters.map(func(l): return str(l.get("what", "")))
+	var how_replaced = str(mb_script.get_script_constant_map().get("HOW_REPLACED", "?"))
+	check(whats == ["Rats", "4 on the board", "20 gold due tomorrow"]
+		and trail.slice(3) == [["out", "3 on the board", how_replaced], ["in", "4 on the board"],
+			["out", "20 gold due in 2 days", how_replaced], ["in", "20 gold due tomorrow"]] and how_replaced == "replaced",
+		"Mailbox: the next morning's posting and tax warning replace yesterday's (filed as 'replaced', before the new one drops in); the rumour's contract stays (%s; %s)" % [whats, trail.slice(3)])
+	trail.clear()
+	mb.post(ml.staff_unpaid("Bartender", "x"))
+	mb.post(ml.staff_unpaid("Cook", "y"))
+	mb.post(ml.staff_back("Bartender"))
+	mb.post(ml.tax_paid(20, 6))
+	whats = mb.letters.map(func(l): return str(l.get("what", "")))
+	check(whats == ["Rats", "4 on the board", "Cook went unpaid", "Bartender is back to work", "20 gold paid"],
+		"Mailbox: 'back to work' replaces that staff member's 'went unpaid' (not another's); the receipt replaces the warning (%s)" % [whats])
+	mb.free()
+	var old := {"letters": [
+		{"id": 1, "born": 100.0, "cap": "New contracts", "what": "3 on the board"},
+		{"id": 2, "born": 101.0, "cap": "Tax", "what": "20 gold due in 2 days"},
+		{"id": 3, "born": 102.0, "cap": "New contract", "what": "Rats"},
+		{"id": 4, "born": 200.0, "cap": "New contracts", "what": "4 on the board"},
+		{"id": 5, "born": 201.0, "cap": "Tax", "what": "20 gold due tomorrow"}], "next_id": 6}
+	var mb2 = mb_script.new()
+	root.add_child(mb2)
+	var heard := []
+	mb2.letter_removed.connect(func(_l, how): heard.append(how))
+	mb2.load_save_data(old)
+	var loaded: Array = mb2.letters.map(func(l): return str(l.get("what", "")))
+	var quiet: bool = heard.is_empty()
+	mb2.post(ml.tax_paid(20, 6))
+	var after: Array = mb2.letters.map(func(l): return str(l.get("what", "")))
+	check(loaded == ["Rats", "4 on the board", "20 gold due tomorrow"] and quiet and mb2.next_id == 7
+		and after == ["Rats", "4 on the board", "20 gold paid"] and heard == ["replaced"],
+		"Mailbox: a save from before topics loads only the newest letter of each (the caption names an old letter's topic), silently; a new letter replaces a loaded one (%s; %s; %s)" % [loaded, after, heard])
+	mb2.free()
+	var nm = root.get_node_or_null("NotificationManager")
+	var gm = root.get_node_or_null("GameManager")
+	if nm == null or gm == null or not gm.has_method("mailbox"):
+		return
+	nm.clear_banners()
+	var box = gm.mailbox()
+	box.reset()
+	var view := Node.new()
+	view.add_to_group("mail_view")
+	root.add_child(view)
+	root.get_node("EconomyBus").tax_warning.emit(2, 20)
+	root.get_node("EconomyBus").tax_warning.emit(1, 20)
+	var taxes: Array = box.letters.filter(func(l): return str(l.get("cap", "")) == "Tax").map(func(l): return str(l.get("what", "")))
+	root.remove_child(view)
+	view.free()
+	check(taxes == ["20 gold due tomorrow"], "NotificationManager: two mornings' tax warnings leave one Tax letter in the hall, the latest (%s)" % [taxes])
+	nm.clear_banners()
+	box.reset()
 
 ## 2026-11-30, Listen for work (Raphael: "Cut to 1–2 a day"; his Fort of Chains quest ladder, step 1): the board posts
 ## contracts_per_posting contracts (2-4, every second morning; it was 6) and an empty board stays empty after Day 1. A

@@ -5,6 +5,8 @@ extends Node
 ## stack (scripts/ui/mail_stack.gd) draws them on the right edge.
 ## A letter goes when it is read, set aside (right-click) or a game day after it came (LIFETIME_MINUTES of the day
 ## clock, the night counted as the clock counts it); letter_removed says which, and the hall files it in the Ledger.
+## 2026-12-17 (the UX tour: after a sleep the stack held two "New contracts" and two Tax letters): a letter with a topic
+## replaces the older letter on it (filed as replaced), so the stack holds the latest word on each thing.
 ## A persistent child of GameManager (like the DayClock), saved through GameManager's save seam (_mail_save_data).
 ## The letters' wording is built by scripts/game/mail_letters.gd.
 
@@ -16,6 +18,9 @@ const MAX_LETTERS := 8             # a ninth pushes the oldest out (filed as fad
 const HOW_READ := "read"
 const HOW_ASIDE := "set aside"
 const HOW_FADED := "faded unread"
+const HOW_REPLACED := "replaced"   # newer word on its topic came
+# An older save's letters carry no topic: their caption names it (the staff's from the line's name).
+const TOPIC_BY_CAP := {"Tax": "tax", "New contracts": "board", "Reputation": "guild_tier", "Tavern": "tavern_tier"}
 
 var letters: Array = []            # oldest first; each a Dictionary from mail_letters.gd, plus "id", "born" and "day"
 var next_id := 1
@@ -41,8 +46,14 @@ static func now_minutes() -> float:
 	return float(gm.current_day) * 1440.0 + float(gm.day_clock_minutes)
 
 
-## Post a letter (a Dictionary from mail_letters.gd). Returns it with its id, birth time and day.
+## Post a letter (a Dictionary from mail_letters.gd). Returns it with its id, birth time and day. The older letters on
+## its topic go first (HOW_REPLACED), so the stack never shows yesterday's word beside today's.
 func post(letter: Dictionary) -> Dictionary:
+	var topic := topic_of(letter)
+	if topic != "":
+		for old in letters.duplicate():
+			if topic_of(old) == topic:
+				remove(int(old.get("id", 0)), HOW_REPLACED)
 	var l := letter.duplicate(true)
 	l["id"] = next_id
 	next_id += 1
@@ -65,6 +76,20 @@ func remove(id: int, how: String) -> bool:
 			letter_removed.emit(l, how)
 			return true
 	return false
+
+
+## What a letter is news of ("" for none): its "topic", else (an older save's) the one its caption names.
+static func topic_of(l: Dictionary) -> String:
+	if l.has("topic"):
+		return str(l.get("topic", ""))
+	var cap := str(l.get("cap", ""))
+	if cap == "Staff":
+		var what := str(l.get("what", ""))
+		for tail in [" went unpaid", " is back to work"]:
+			if what.ends_with(tail):
+				return "staff:" + what.trim_suffix(tail)
+		return ""
+	return str(TOPIC_BY_CAP.get(cap, ""))
 
 
 ## The letter with this id ({} when gone).
@@ -122,6 +147,16 @@ func load_save_data(v) -> void:
 		for l in raw:
 			if l is Dictionary and l.has("id") and l.has("born"):
 				letters.append(l)
+	# a save from before topics may hold several letters on one: the newest stays (quietly: it is a load, not news)
+	var seen := {}
+	for i in range(letters.size() - 1, -1, -1):
+		var t := topic_of(letters[i])
+		if t == "":
+			continue
+		if seen.has(t):
+			letters.remove_at(i)
+		else:
+			seen[t] = true
 	next_id = maxi(int(v.get("next_id", 1)) if (v.get("next_id") is int or v.get("next_id") is float) else 1, 1)
 	for l in letters:
 		next_id = maxi(next_id, int(l.get("id", 0)) + 1)
