@@ -21049,6 +21049,7 @@ func test_bard_reveal() -> void:
 	_check_t43_data(lines)
 	_check_t43_rules(R, lines if lines is Dictionary else {})
 	await _check_t43_briefing(gm, lines if lines is Dictionary else {})
+	await _check_t43_opening_fit(gm)   # 2026-12-17: the opening line's panel hugs it
 	gm.bard_narrates_reveal = true
 	var took: bool = gm.take_bard_narration()
 	var gms := FileAccess.get_file_as_string("res://scripts/GameManager.gd")
@@ -21132,6 +21133,39 @@ func _check_t43_rules(R, lines: Dictionary) -> void:
 		and seal2 != seal and R.artifact_line({}, "x", "y", 0.0, "") == "",
 		"artifact_line: its own line by id, else one of the any lines with the artifact's name; never the same twice; none: ''")
 
+
+## 2026-12-17 (the UX tour's 052 and 098: the opening line sat at the top of a panel two-thirds empty): the opening line's
+## panel hugs it (the title, the line, Continue; no 400 px floor), the Bard's face included; a report gets its floor back.
+func _check_t43_opening_fit(gm) -> void:
+	var keep: bool = gm.bard_narrates_reveal
+	gm.bard_narrates_reveal = false
+	var b = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(b)
+	b.show_reports([{"type": "solo", "mission_name": "T43 Fit", "adventurer_name": "Ash", "adventurer_class": "Fighter", "alive": true,
+		"injured": false, "success": true, "reward": 5, "roll": 20, "success_chance": 60, "loot": null}])
+	await process_frame
+	await process_frame
+	var intro_h: float = b.panel.size.y
+	var gap: float = b.panel.get_global_rect().end.y - b.continue_button.get_global_rect().end.y
+	b._guard_until_ms = 0
+	b._on_continue_pressed()
+	await process_frame
+	await process_frame
+	var floor_back: bool = b.current_report_index == 0 and b.panel.custom_minimum_size == Vector2(600, 400) and b.panel.size.y >= 400.0
+	b.free()
+	gm.bard_narrates_reveal = true
+	var n = (load(T43_BRIEFING) as PackedScene).instantiate()
+	root.add_child(n)
+	n.show_reports([{"type": "solo", "mission_name": "T43 Fit 2", "adventurer_name": "Ash", "adventurer_class": "Fighter", "alive": true,
+		"injured": false, "success": true, "reward": 5, "roll": 20, "success_chance": 60, "loot": null}])
+	await process_frame
+	await process_frame
+	var bard_gap: float = n.panel.get_global_rect().end.y - n.continue_button.get_global_rect().end.y
+	var face_in: bool = n.portrait_socket.visible and n.panel.get_global_rect().encloses(n.portrait_socket.get_global_rect())
+	n.free()
+	gm.bard_narrates_reveal = keep
+	check(intro_h < 400.0 and gap <= 32.0 and bard_gap <= 32.0 and face_in and floor_back,
+		"the opening line's panel hugs it: %.0f px tall, %.0f px under Continue (the Bard's, with his face: %.0f px); report 1 gets the 600x400 floor back (%s)" % [intro_h, gap, bard_gap, floor_back])
 
 ## AC 3-5: the briefing itself.
 func _check_t43_briefing(gm, lines: Dictionary) -> void:

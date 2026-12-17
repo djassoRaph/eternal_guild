@@ -29,6 +29,7 @@ const BARD_RULES := preload("res://scripts/game/bard_rules.gd")
 const INTRO_LINES_PATH := "res://data/reveal/intro_lines.json"
 const DIALOGUE_BOX_PATH := "res://scripts/ui/dialogue_box.gd"   # speakers.json's reader (the Bard's name, colour, portrait)
 const BARD_COLOUR := "#5c3458"     # speakers.json's, when it has none
+const PANEL_MIN := Vector2(600, 400)   # a report's panel; the opening line's hugs its line (2026-12-17: it sat two-thirds empty)
 const SOCKET_SIZE := Vector2(96, 96)   # a report's portrait; the Bard's drawn face takes its own size (256 px, pixel for pixel)
 const NAME_LIGHTEN := 0.45         # his colour lifted for the dark panel (#5c3458 is ~1.9:1 on it); the hue stays
 const INTRO_INK := Color(0.92, 0.87, 0.76)
@@ -85,7 +86,7 @@ func _build_ui():
 	add_child(center)
 
 	panel = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(600, 400)
+	panel.custom_minimum_size = PANEL_MIN
 
 	panel_style = StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.12, 0.11, 0.1, 1.0)
@@ -215,6 +216,7 @@ func _show_intro() -> void:
 	_last_intro[str(pick.pool)] = str(pick.template)
 	_intro_mode = true
 	_death_pause_active = false
+	panel.custom_minimum_size = Vector2(PANEL_MIN.x, 0.0)   # the title, the line, Continue: no empty floor under them
 	for n in [group_row, adventurer_label, result_label, details_label, report_counter, mission_name_label, portrait_socket]:
 		n.visible = false
 	if str(pick.speaker) == "bard":
@@ -243,6 +245,7 @@ func _show_intro() -> void:
 func _restore_report_look() -> void:
 	for n in [mission_name_label, adventurer_label, result_label, details_label, report_counter]:
 		n.visible = true
+	panel.custom_minimum_size = PANEL_MIN
 	portrait_socket.custom_minimum_size = SOCKET_SIZE
 	mission_name_label.add_theme_color_override("font_color", MISSION_INK)
 	flavor_label.add_theme_font_size_override("font_size", 13)
