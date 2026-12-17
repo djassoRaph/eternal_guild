@@ -15,6 +15,7 @@ var recruitment_manager = null
 var patron_recruitment_pool = []  # Patrons interested in joining
 var firewood_stock: int = 0
 var fireplace_fuel: float = 0.0  # Starts at 0% (fire is out)
+var fire_lit_today := false   # 2026-12-17: the fire has burned since this morning (the HUD's "Out · light it" before, "Out · no tips" after)
 var max_firewood_storage: int = 10
 var daily_patron_visits: int = 0  # Track patrons for fuel drain
 var mission_tier_unlocked: int = 1
@@ -116,6 +117,7 @@ func _apply_config():
 	max_firewood_storage = DataManager.get_config("max_firewood_storage", 10)
 	firewood_stock = DataManager.get_config("starting_firewood", 0)
 	fireplace_fuel = DataManager.get_config("starting_fireplace_fuel", 0.0)
+	fire_lit_today = fireplace_fuel > 0.0
 	tax_due_day = int(tax_config().first_due_day)   # the first due day (Story 13.1: game_config.json tax_due_day)
 	daily_operating_cost = DataManager.get_config("daily_operating_cost", 1)
 
@@ -3866,6 +3868,7 @@ func advance_day():
 	"""Enhanced day advancement with availability reporting"""
 	current_day += 1
 	_start_day_clock()   # Story 3.7: 6:00 before anyone hears of the new day (and so in the day's autosave)
+	fire_lit_today = false   # 2026-12-17: the night puts it out (below); the bar says "light it" until it burns again
 	bard_narrates_reveal = false   # Epic 9 review P15: only _advance_bard (past the fall's return below) gives a morning to him
 	day_changed.emit(current_day)
 	on_day_advanced(current_day)
@@ -4256,6 +4259,7 @@ func load_save_data(data: Dictionary):
 	# Firewood system
 	firewood_stock = _save_int(data.get("firewood_stock"), 0)
 	fireplace_fuel = _save_float(data.get("fireplace_fuel"), 100.0)
+	fire_lit_today = fireplace_fuel > 0.0   # not saved: a cold save reads as a hearth still to light
 
 	# Recruitment
 	daily_recruits = _save_dicts(data.get("daily_recruits"))
@@ -5023,6 +5027,8 @@ func set_fireplace_fuel(new_value: float):
 	"""Called by fireplace_zone.gd to update fuel level. Single source of truth."""
 	var old_fuel = fireplace_fuel
 	fireplace_fuel = clampf(new_value, 0.0, 100.0)
+	if fireplace_fuel > 0.0:
+		fire_lit_today = true
 	if int(old_fuel) != int(fireplace_fuel):
 		fireplace_fuel_changed.emit(fireplace_fuel)
 

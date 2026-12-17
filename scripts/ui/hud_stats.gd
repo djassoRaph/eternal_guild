@@ -63,7 +63,8 @@ func _on_firewood_changed(new_amount: int) -> void:
 	bar.set_stat("wood", "%d/%d" % [new_amount, GameManager.get_max_firewood_storage()])
 
 
-## The fire's level, with its effect on comfort.
+## The fire's level, with its effect on comfort. Out before its first light of the day is a chore, not an alarm
+## (2026-12-17, Raphael: "Soften the HUD line"; it goes out every night): "Out · light it" in the bar's ink.
 func _on_fuel_changed(new_percentage: float) -> void:
 	var fuel := int(new_percentage)
 	if fuel >= 75:
@@ -74,8 +75,10 @@ func _on_fuel_changed(new_percentage: float) -> void:
 		bar.set_stat("fire", "%d%% · Chilly" % fuel, FIRE_CHILLY)
 	elif fuel > 0:
 		bar.set_stat("fire", "%d%% · Cold, no tips" % fuel, FIRE_COLD)
-	else:
+	elif GameManager.fire_lit_today:
 		bar.set_stat("fire", "Out · no tips", FIRE_COLD)
+	else:
+		bar.set_stat("fire", "Out · light it")
 
 
 ## The tavern's reputation and its tier (Story 14.8: "Tavern 24 · Trusted").

@@ -23428,6 +23428,7 @@ func test_hall_mail() -> void:
 	mb.free()
 	mb2.free()
 	_check_mail_topics(mb_script)   # 2026-12-17: one letter per topic
+	_check_fire_line()   # 2026-12-17: the morning's cold hearth is a nudge, not an alarm
 
 	var ml = load("res://scripts/game/mail_letters.gd")
 	var posting: Dictionary = ml.contracts_posted([{"name": "A", "danger": 1, "reward_range": [3, 8], "duration_days": 1},
@@ -23546,6 +23547,55 @@ func _check_mail_topics(mb_script) -> void:
 	check(taxes == ["20 gold due tomorrow"], "NotificationManager: two mornings' tax warnings leave one Tax letter in the hall, the latest (%s)" % [taxes])
 	nm.clear_banners()
 	box.reset()
+
+## 2026-12-17 (Raphael: "Soften the HUD line"; the UX tour's 056 read "Out · no tips" in red all morning): the fire is out
+## every morning by design, so until it is first lit that day the bar's line is a nudge ("Out · light it", the bar's
+## plain ink); once it has burned today, out again is the red "Out · no tips". GameManager.fire_lit_today holds it, so the
+## hall's bar and the town's say the same: a new day and a new game start unlit, a load from its saved fuel.
+func _check_fire_line() -> void:
+	var gm = root.get_node_or_null("GameManager")
+	if gm == null or not ("fire_lit_today" in gm):
+		check(false, "GameManager.fire_lit_today (the fire has burned since this morning)")
+		return
+	var fx := GDScript.new()
+	fx.source_code = "extends Control\nvar stats := {}\nfunc set_stat(key: String, text: String, color = null) -> void:\n\tstats[key] = [text, color]\n"
+	fx.reload()
+	var bar := Control.new()
+	bar.set_script(fx)
+	var hs = load("res://scripts/ui/hud_stats.gd").new()
+	hs.bar = bar
+	root.add_child(hs)
+	var keep_fuel: float = gm.fireplace_fuel
+	var keep_lit: bool = gm.fire_lit_today
+	# no colour given = the bar's own ink (hud_top_bar.set_stat's default, PAPER_STYLE.CHRONICLE, checked below)
+	var cold: Color = (load("res://scripts/ui/hud_stats.gd") as GDScript).get_script_constant_map().get("FIRE_COLD", Color.BLACK)
+	var seen := []
+	gm.fire_lit_today = false
+	gm.fireplace_fuel = 0.0
+	gm.fireplace_fuel_changed.emit(0.0)
+	seen.append(bar.get("stats").get("fire", []))
+	gm.set_fireplace_fuel(80.0)
+	var lit_after: bool = gm.fire_lit_today
+	seen.append(bar.get("stats").get("fire", []))
+	gm.set_fireplace_fuel(0.0)
+	seen.append(bar.get("stats").get("fire", []))
+	check(seen[0] == ["Out · light it", null] and lit_after and str(seen[1][0]) == "80% · Cozy, +tips" and seen[2] == ["Out · no tips", cold],
+		"the fire's line: before the first light 'Out · light it' in the bar's ink; lit, its level; burned out after, the red 'Out · no tips' (%s)" % [seen])
+	root.remove_child(hs)
+	hs.free()
+	bar.free()
+	gm.fireplace_fuel = keep_fuel
+	gm.fire_lit_today = keep_lit
+	var src := FileAccess.get_file_as_string("res://scripts/GameManager.gd")
+	var night := _code_lines(_func_body(src, "advance_day"))
+	var load_body := _code_lines(_func_body(src, "load_save_data"))
+	var cfg := _code_lines(_func_body(src, "_apply_config"))
+	check(night.find("fire_lit_today = false") >= 0 and night.find("fire_lit_today = false") < night.find("day_changed.emit")
+		and load_body.find("fire_lit_today = fireplace_fuel > 0.0") >= 0
+		and load_body.find("fire_lit_today = fireplace_fuel > 0.0") < load_body.find("fireplace_fuel_changed.emit")
+		and cfg.contains("fire_lit_today = fireplace_fuel > 0.0")
+		and FileAccess.get_file_as_string("res://scripts/ui/hud_top_bar.gd").contains("func set_stat(key: String, text: String, color: Color = PAPER_STYLE.CHRONICLE)"),
+		"fire_lit_today: the night puts it out before the new day is told; a load reads it from the saved fuel before the bar hears; a new game from the starting fuel")
 
 ## 2026-11-30, Listen for work (Raphael: "Cut to 1–2 a day"; his Fort of Chains quest ladder, step 1): the board posts
 ## contracts_per_posting contracts (2-4, every second morning; it was 6) and an empty board stays empty after Day 1. A
