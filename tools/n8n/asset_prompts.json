@@ -158,6 +158,54 @@
       "prompt": "A cinematic 16:9 illustration for page 3 of 3 of a dark-fantasy game's story panel, \"The Inheritance\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. REALISTIC adult proportions: NOT anime, NOT chibi. The third attached image is this character's design: keep his tall bat ears, mirror mask, black coat, red collar and cuffs, white gloves and golden dragon wings. Composition: the whole picture is shown inside a framed panel with the story's words printed below it, so keep the subject well inside the edges, one clear focal point that still reads small. No text, no letters, no readable writing, no logo, no frame, no border. THE STRANGER. In the otherwise dark tavern, by a big stone hearth with a crackling fire, a very tall, thin, otherworldly figure sits on a low wooden bench as if he has been waiting there a long time; seen from the side and a little behind, his long legs folded, white-gloved hands resting on one knee. Tall pointed bat-like ears; his face completely hidden behind a smooth, featureless, mirror-polished silver mask turned toward the fire, the flames reflected in it. A fitted black high-collared frock coat with a red standing collar and red cuffs. Huge golden dragon wings folded tight against his back like a cloak, the firelight glowing through their amber membranes. A second cup set out on the bench beside him, as if for a guest. Warm amber firelight on him, the rest of the room in cold teal-blue shadow. Calm, patient, unsettling. Never show a face: only the featureless mask."
     },
     {
+      "id": "panel_tutorial_bar",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "picked/B2_bar.png",
+        "picked/B6_hourglass_pillar.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for the first stop of a dark-fantasy tavern game's tutorial, \"Your Bar\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The third attached image is the design of the bar: keep its round wooden counter with plank top, its band of glowing teal runes round the side, its brass foot rail and the wooden stools around it. The fourth is the ancient pillar that rises through the middle of that ring (pale stone shaft, teal rune bands, a bronze-and-glass hourglass of glowing teal sand). Do not copy the isometric toy-like views of the attached images. Composition: the whole picture is shown inside a framed panel with the tutorial's words printed below it, so keep the subject well inside the edges, one clear focal point that still reads small. No text, no letters, no readable writing, no logo, no frame, no border. YOUR BAR. Morning in a tavern that has just reopened, seen at eye level from a guest's side of the counter: the round bar fills the middle of the picture, the pillar rising through its centre into the rafters, its hourglass glowing softly. On the counter a row of clean empty tankards and one full one with a head of foam; behind the counter a stack of small beer barrels with a brass tap and a chalk slate with no writing on it. A few stools pushed in, swept floorboards, warm morning light slanting in from a window on the left, teal light from the hourglass on the right. No people. Inviting, ready for the first guest."
+    },
+    {
+      "id": "panel_tutorial_fireplace",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "picked/B1_hearth.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for the second stop of a dark-fantasy tavern game's tutorial, \"The Hearth\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The third attached image is the design of the fireplace: keep its grey stone blocks, arched firebox, tall tapering stone chimney breast, thick dark-wood mantel with a candle, a tankard and a small hourglass on it, the iron firedogs and the two small teal rune stones at the hearth's front corners. Do not copy its isometric toy-like view. Composition: the whole picture is shown inside a framed panel with the tutorial's words printed below it, so keep the subject well inside the edges, one clear focal point that still reads small. No text, no letters, no readable writing, no logo, no frame, no border. THE HEARTH. The tavern's big stone fireplace seen from the front at eye level, a little to one side: a strong fire burning on a stack of split logs, sparks rising, its warm amber light pouring over the floor. In front of it a worn wooden bench and a low table with a steaming cup; beside the hearth a neat stack of split firewood and an iron log basket. The warmth is the subject: the near side of the room glows amber, the far corners fall into cold teal-blue shadow. No people. Cosy, safe, the place guests gather."
+    },
+    {
+      "id": "panel_tutorial_entrance",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for the last stop of a dark-fantasy tavern game's tutorial, \"The Door\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The first attached image also shows this very tavern from outside: keep its half-timbered walls with dark beams and its heavy oak door with iron fittings, but NOT its isometric toy-like view. Composition: the whole picture is shown inside a framed panel with the tutorial's words printed below it, so keep the subject well inside the edges, one clear focal point that still reads small. No text, no letters, no readable writing, no logo, no frame, no border. THE DOOR. Inside the tavern hall, seen at eye level from a few steps in: the heavy oak front door swung wide open onto a bright, fresh morning, golden light flooding across the floorboards towards the viewer. On the threshold the dark silhouette of the first traveller arriving, a pack on their back and a walking staff, seen only as a shape against the light (no face, no detail). Outside, a cobbled path and green trees in the sun. Inside, the hall's timber posts and a coat peg by the door with a lantern hanging on it, still lit. No other people. Hopeful, the first day beginning."
+    },
+    {
       "id": "N11_menu_keyart",
       "stage": "menu",
       "aspect": "16:9",
