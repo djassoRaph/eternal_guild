@@ -543,7 +543,7 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - [x] **HUD display** (2026-08-18) — "Reputation: N (Tier)" in the tavern top stats bar, code-built, updates live via the new `reputation_changed` signal (bridged to `GuildBus`, previously an empty stub)
 - [x] **Reputation events on GuildBus** (Story 14.6): `reputation_adjusted(delta, new_value, reason)`, `reputation_tier_changed(old_tier, new_tier)` and `reputation_tier_reached(tier)` (the first time the run reaches a tier: the run's peak, saved); a banner on that ("The guild is now Known.", DRAFT), once a run
 - [x] **Tavern disturbances** (Story 14.4): the thief (guilty or innocent), the rowdy drunk, the grieving family, the rival guild's man
-- [ ] **Two reputations** (Story 14.8, added 2026-12-11, roadmap D15b): the tavern's (service, the disturbances) and the guild's (contracts, dismissals), both on the HUD; the King's messenger reads the guild's
+- [x] **Two reputations** (Story 14.8, added 2026-12-11, roadmap D15b; built 2026-12-17, in review): `guild_reputation` + `adjust_guild_reputation` beside the tavern's, `REP_TARGETS`, `guild_reputation_tiers` (demo DRAFT 0/3/5/11/20), the messenger at guild 9, an older save split on load; failsafe Test 85. the tavern's (service, the disturbances) and the guild's (contracts, dismissals), both on the HUD; the King's messenger reads the guild's
 - [ ] **No reputation decay over time** (only moves on its sources — no passive drift)
 - [ ] 14.3's animated tier label (a plain label and the rise banner today)
 
