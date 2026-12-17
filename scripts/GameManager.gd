@@ -39,6 +39,7 @@ signal mission_dispatched(adventurers: Array, mission, hex_id: String)
 signal missions_resolved(reports)
 signal morning_briefing_ready(reports)
 signal reputation_changed(new_value: int)
+signal guild_reputation_changed(new_value: int)   # Story 14.8 (TR-6): the guild's number, as reputation_changed is the tavern's
 
 
 var mission_refresh_day: int = 1
@@ -55,6 +56,10 @@ var adventurer_morale: Dictionary = {}  # adventurer_id -> morale level (1-3)
 var total_missions_completed: int = 0
 var tavern_reputation: int = 0
 var reputation_peak_tier: int = 0   # the highest reputation tier index this run has reached (Story 14.6 review P9; saved; New Game: 0)
+# Story 14.8 (TR-1): two numbers. tavern_reputation is the tavern's standing (service, the disturbances); guild_reputation the
+# guild's (contracts, dismissals), on its own ladder (guild_reputation_tiers). Both saved; New Game 0.
+var guild_reputation: int = 0
+var guild_reputation_peak_tier: int = 0   # the guild's highest tier index this run (saved; New Game: 0)
 var taxes_paid_count: int = 0
 
 var active_missions: Array = []       # Missions currently in progress with countdown timers
@@ -71,8 +76,8 @@ var adventurers_hired_this_run: int = 0
 var deaths_this_run: int = 0
 var fallen_this_run: Array = []        # Story 14.4 review P4: this run's dead, by name (the mourner's lost one), saved per run
 var dialogue_flags: Dictionary = {}    # conversation flag id -> true (e.g. "den_fa_first_contact"), saved per run
-# Den Fa's state (Story 10.3): "early" -> "mid" -> "late", forward only, moved by adjust_reputation() at the
-# tiers named in game_config.json's den_fa_state_tiers; saved per run; GuildBus.den_fa_state_changed on each step
+# Den Fa's state (Story 10.3): "early" -> "mid" -> "late", forward only, moved by adjust_guild_reputation() (Story 14.8:
+# the guild's reputation, on its ladder) at the tiers named in game_config.json's den_fa_state_tiers; saved per run; GuildBus.den_fa_state_changed on each step
 # earned in play (loading a save and New Game are silent).
 const DEN_FA_STATES := ["early", "mid", "late"]
 const DEN_FA_DEFAULT_TIERS := {"mid": "Known", "late": "Trusted"}
@@ -127,6 +132,7 @@ func _bridge_signals_to_buses():
 	mission_dispatched.connect(func(a, m, h): AdventurerBus.mission_dispatched.emit(a, m, h))
 	missions_resolved.connect(func(r): AdventurerBus.missions_resolved.emit(r))
 	reputation_changed.connect(func(v): GuildBus.reputation_changed.emit(v))
+	guild_reputation_changed.connect(func(v): GuildBus.guild_reputation_changed.emit(v))   # Story 14.8
 	missions_changed.connect(func(): AdventurerBus.missions_changed.emit())
 	
 
@@ -164,28 +170,60 @@ func spend_gold(amount: int) -> bool:
 		return false
 
 func adjust_reputation(delta: int, reason := "") -> void:
-	"""Single-authority reputation mutator (Epic 14) — clamps at 0, moves Den Fa's state forward (Story 10.3),
-	then (Story 14.6, DP-5) GuildBus.reputation_adjusted(the change applied, the new value, reason) when it moved,
+	"""The tavern's reputation (Story 14.8, TR-1: service and the disturbances; Epic 14's authority) — clamps at 0, then
+	(Story 14.6, DP-5) GuildBus.reputation_adjusted(the change applied, the new value, reason) when it moved,
 	GuildBus.reputation_tier_changed(old label, new label) when the tier changed, GuildBus.reputation_tier_reached(label)
 	the first time this run reaches a tier (review P9: reputation_peak_tier; the banner's signal), and reputation_changed
-	as before. A load and a New Game set the value directly: the new signals mean "earned in play"."""
-	var old := tavern_reputation
-	var tiers := reputation_tier_list(DataManager.get_config("reputation_tiers", []))
+	as before. Den Fa and the demo's ending follow the guild's (adjust_guild_reputation). A load and a New Game set the
+	value directly: the signals mean "earned in play"."""
+	_move_reputation(false, delta, reason)
+
+## Story 14.8 (TR-1, TR-6): the guild's reputation (contracts, dismissals), the same body on its own number, ladder
+## (guild_reputation_tiers), peak (guild_reputation_peak_tier) and signals (GuildBus.guild_reputation_adjusted,
+## _tier_changed, _tier_reached, guild_reputation_changed). Den Fa's state (Story 10.3) and the demo's ending (Story 10.7)
+## follow it.
+func adjust_guild_reputation(delta: int, reason := "") -> void:
+	_move_reputation(true, delta, reason)
+
+## The one body behind both authorities (Story 14.8 AC 1): clamp at 0, then adjusted (when it moved), tier changed, tier
+## reached (the first time this run), changed, in 14.6's order. Only a guild change moves Den Fa and the demo's ending.
+func _move_reputation(guild: bool, delta: int, reason: String) -> void:
+	var old: int = guild_reputation if guild else tavern_reputation
+	var tiers := guild_reputation_tier_list() if guild else reputation_tier_list(DataManager.get_config("reputation_tiers", []))
 	var old_tier := reputation_tier_index_for(old, tiers)
-	tavern_reputation = maxi(0, tavern_reputation + delta)
-	_update_den_fa_state()
-	var applied := tavern_reputation - old
+	var now := maxi(0, old + delta)
+	if guild:
+		guild_reputation = now
+		_update_den_fa_state()
+	else:
+		tavern_reputation = now
+	var applied := now - old
 	if applied != 0:
-		print("[GameManager] reputation: %+d %s (now %d)" % [applied, reason, tavern_reputation])
-		GuildBus.reputation_adjusted.emit(applied, tavern_reputation, reason)
-	var new_tier := reputation_tier_index_for(tavern_reputation, tiers)
+		print("[GameManager] %sreputation: %+d %s (now %d)" % ["guild " if guild else "", applied, reason, now])
+		(GuildBus.guild_reputation_adjusted if guild else GuildBus.reputation_adjusted).emit(applied, now, reason)
+	var new_tier := reputation_tier_index_for(now, tiers)
 	if new_tier != old_tier:
-		GuildBus.reputation_tier_changed.emit(str(tiers[old_tier].get("label", "")), str(tiers[new_tier].get("label", "")))
-	if new_tier > reputation_peak_tier:
-		reputation_peak_tier = new_tier
-		GuildBus.reputation_tier_reached.emit(str(tiers[new_tier].get("label", "")))
-	reputation_changed.emit(tavern_reputation)
-	_update_demo_ending()   # Story 10.7: reputation is one of the demo ending's two conditions
+		(GuildBus.guild_reputation_tier_changed if guild else GuildBus.reputation_tier_changed).emit(
+			str(tiers[old_tier].get("label", "")), str(tiers[new_tier].get("label", "")))
+	if new_tier > (guild_reputation_peak_tier if guild else reputation_peak_tier):
+		if guild:
+			guild_reputation_peak_tier = new_tier
+		else:
+			reputation_peak_tier = new_tier
+		(GuildBus.guild_reputation_tier_reached if guild else GuildBus.reputation_tier_reached).emit(str(tiers[new_tier].get("label", "")))
+	if guild:
+		guild_reputation_changed.emit(guild_reputation)
+		_update_demo_ending()   # Story 10.7 / 14.8 (TR-5): the guild's reputation is one of the demo ending's two conditions
+	else:
+		reputation_changed.emit(tavern_reputation)
+
+
+## Story 14.8 (TR-8): an older save's one number split in two (pure): the guild's is the contracts done times the run's
+## success gain, never above the old number; the tavern's is the rest. Both whole numbers, never below 0.
+static func reputation_split_from_save(old: int, missions: int, success_gain: int) -> Dictionary:
+	var total := maxi(0, old)
+	var g := clampi(maxi(0, missions) * maxi(0, success_gain), 0, total)
+	return {"guild": g, "tavern": total - g}
 
 ## Story 14.6 review P9: the run's highest tier from a save (pure): the saved index, never below the loaded reputation's
 ## tier (`current_index`); an older save without one, or junk, is that tier.
@@ -197,6 +235,10 @@ static func reputation_peak_from_save(v, current_index: int) -> int:
 # full game's: today's numbers, so a group success and a satisfied patron give 0 there, and a zero gain makes no call.
 const REP_DEFAULTS := {"rep_mission_success": 2, "rep_mission_failure": -1, "rep_party_mission_success": 0,
 	"rep_party_mission_failure": -1, "rep_dismiss": -1, "rep_patron_satisfied": 0}
+## Story 14.8 (TR-2): which number each source moves: contracts and dismissals the guild's, a satisfied patron the tavern's
+## (the disturbances call adjust_reputation directly). A key not listed moves the tavern's, with a warning.
+const REP_TARGETS := {"rep_mission_success": "guild", "rep_mission_failure": "guild", "rep_party_mission_success": "guild",
+	"rep_party_mission_failure": "guild", "rep_dismiss": "guild", "rep_patron_satisfied": "tavern"}
 var _rep_warnings: int = 0          # a bad rep_* value is warned about once a run (New Game re-arms it)
 var _death_mult_warnings: int = 0   # a bad death_chance_multiplier, the same (Story 14.6, K-8)
 
@@ -221,10 +263,17 @@ func rep_gain(key: String) -> int:
 		push_warning(warn[0])
 	return g
 
-## Move reputation by a source's gain, with its reason; a zero gain makes no call (no signal).
+## Move a source's reputation (REP_TARGETS: the guild's or the tavern's) by its gain, with its reason; a zero gain makes no
+## call (no signal).
 func _gain_reputation(key: String, reason: String) -> void:
 	var d := rep_gain(key)
-	if d != 0:
+	if d == 0:
+		return
+	if not REP_TARGETS.has(key):
+		push_warning("[GameManager] fallback: %s has no REP_TARGETS entry; it moves the tavern's reputation" % key)
+	if str(REP_TARGETS.get(key, "tavern")) == "guild":
+		adjust_guild_reputation(d, reason)
+	else:
 		adjust_reputation(d, reason)
 
 ## A patron finished their drink and paid (RealisticPatron, whoever served them): rep_patron_satisfied (Story 14.6; PRD
@@ -745,6 +794,23 @@ func get_reputation_tier() -> Dictionary:
 ## dialogue bridge's reputation_tier_index (Story 10.2 review: label and index come from one list).
 func get_reputation_tier_index() -> int:
 	return reputation_tier_index_for(tavern_reputation, reputation_tier_list(DataManager.get_config("reputation_tiers", [])))
+
+## Story 14.8 (TR-4): the guild's ladder, the active profile's guild_reputation_tiers sorted as reputation_tier_list; a
+## config without it falls back to reputation_tiers. Never empty.
+func guild_reputation_tier_list() -> Array:
+	var raw = DataManager.get_config("guild_reputation_tiers", null)
+	if not (raw is Array):
+		raw = DataManager.get_config("reputation_tiers", [])
+	return reputation_tier_list(raw)
+
+## The guild's current tier (guild_reputation on guild_reputation_tier_list()): its recruit_stat_bonus is the recruits'.
+func get_guild_reputation_tier() -> Dictionary:
+	var tiers := guild_reputation_tier_list()
+	return tiers[reputation_tier_index_for(guild_reputation, tiers)]
+
+## The guild's current tier index, from the same list as get_guild_reputation_tier().
+func get_guild_reputation_tier_index() -> int:
+	return reputation_tier_index_for(guild_reputation, guild_reputation_tier_list())
 
 ## The config's reputation tiers sorted by threshold, with the base tier (0, "Unknown") first when the
 ## config has no entry at threshold 0 or below. Never empty.
@@ -2079,7 +2145,7 @@ static func ignored_log_line(out: Dictionary) -> String:
 	if int(out.get("gold", 0)) != 0:
 		parts.append("%+d gold" % int(out.gold))
 	if int(out.get("rep", 0)) != 0:
-		parts.append("%+d reputation" % int(out.rep))
+		parts.append("%+d tavern reputation" % int(out.rep))   # Story 14.8: a disturbance is the tavern's
 	var line := str(out.get("line", ""))
 	return line if parts.is_empty() else "%s (%s)" % [line, ", ".join(parts)]
 
@@ -2194,17 +2260,17 @@ func demo_ending_config() -> Dictionary:
 			push_warning(w)
 	return cfg
 
-## The trigger (adjust_reputation, a tax paid, a load): both conditions met today -> due the next morning. `announce`
-## false (a load) is silent.
+## The trigger (adjust_guild_reputation, a tax paid, a load): both conditions met today (Story 14.8, TR-5: the guild's
+## reputation) -> due the next morning. `announce` false (a load) is silent.
 func _update_demo_ending(announce := true) -> void:
 	if not demo_ending.is_empty():
 		return
 	var cfg := demo_ending_config()
-	var next := DemoEndingRules.queue_if_met(demo_ending, tavern_reputation, taxes_paid_count, current_day, cfg)
+	var next := DemoEndingRules.queue_if_met(demo_ending, guild_reputation, taxes_paid_count, current_day, cfg)
 	if next.is_empty():
 		return
 	demo_ending = next
-	print("[GameManager] demo ending: due day %d (reputation %d/%d, taxes %d/%d)%s" % [int(next.day), tavern_reputation,
+	print("[GameManager] demo ending: due day %d (guild reputation %d/%d, taxes %d/%d)%s" % [int(next.day), guild_reputation,
 		int(cfg.min_reputation), taxes_paid_count, int(cfg.min_taxes_paid), "" if announce else ", on load"])
 	if announce:
 		GuildBus.demo_ending_changed.emit("due", int(next.day))
@@ -3316,7 +3382,7 @@ func generate_fallback_recruits(count: int) -> Array:
 	# Unique-Tarot pool: whole deck minus cards on the roster and hired this run (Epic 4.1)
 	var deck_available = not DataManager.get_all_tarot_ids().is_empty()
 	var available_cards = _get_available_tarot_ids()
-	var reputation_stat_bonus: int = get_reputation_tier().get("recruit_stat_bonus", 0)  # Epic 14
+	var reputation_stat_bonus: int = get_guild_reputation_tier().get("recruit_stat_bonus", 0)  # Epic 14; Story 14.8: the guild's
 	# Story 4.2 (DH-7): every applicant draws one trait from traits.json (MOD-2: the keys come from the data)
 	var trait_keys := trait_ids(DataManager.character_traits)
 	if trait_keys.is_empty() and not _no_traits_warned:
@@ -3916,7 +3982,7 @@ func dismiss_adventurer(adventurer: Dictionary) -> bool:
 	spend_gold(severance)  # deducts + emits gold_changed → EconomyBus
 	_gain_reputation("rep_dismiss", "dismiss")   # Story 14.6
 	adventurers.erase(adventurer)
-	var rep_note := (", %d reputation" % rep_gain("rep_dismiss")) if rep_gain("rep_dismiss") != 0 else ""   # Story 14.6 review P15
+	var rep_note := (", %d guild reputation" % rep_gain("rep_dismiss")) if rep_gain("rep_dismiss") != 0 else ""   # Story 14.6 review P15
 	log_message("%s has been dismissed (paid %d gold%s)." % [adventurer.get("name", "?"), severance, rep_note])
 	adventurer_roster_changed.emit()
 	return true
@@ -4121,6 +4187,8 @@ func get_save_data() -> Dictionary:
 		"total_missions_completed": total_missions_completed,
 		"tavern_reputation": tavern_reputation,
 		"reputation_peak_tier": reputation_peak_tier,   # Story 14.6 review P9
+		"guild_reputation": guild_reputation,   # Story 14.8
+		"guild_reputation_peak_tier": guild_reputation_peak_tier,
 		"taxes_paid_count": taxes_paid_count,
 		"mission_tier_unlocked": mission_tier_unlocked,
 		"active_missions": active_missions,
@@ -4207,7 +4275,17 @@ func load_save_data(data: Dictionary):
 	# Progression
 	total_missions_completed = _save_int(data.get("total_missions_completed"), 0)
 	tavern_reputation = _save_int(data.get("tavern_reputation"), 0)
+	if data.has("guild_reputation"):
+		guild_reputation = _save_int(data.get("guild_reputation"), 0)
+	else:   # Story 14.8 (TR-8): an older save has one number: the guild's share estimated from the contracts done
+		var split := reputation_split_from_save(tavern_reputation, total_missions_completed, rep_gain("rep_mission_success"))
+		print("[GameManager] load: an older save's reputation %d split into guild %d, tavern %d" % [tavern_reputation, int(split.guild), int(split.tavern)])
+		guild_reputation = int(split.guild)
+		tavern_reputation = int(split.tavern)
 	reputation_peak_tier = reputation_peak_from_save(data.get("reputation_peak_tier"), get_reputation_tier_index())   # review P9
+	# An older save has no guild peak: the guild's tier from its share (TR-8). The run's one peak was the two numbers
+	# together; carried over, it could sit above the guild's own tier and hide the guild's next tier banner.
+	guild_reputation_peak_tier = reputation_peak_from_save(data.get("guild_reputation_peak_tier"), get_guild_reputation_tier_index())
 	taxes_paid_count = _save_int(data.get("taxes_paid_count"), 0)
 	mission_tier_unlocked = _save_int(data.get("mission_tier_unlocked"), 1)
 	active_missions = _save_dicts(data.get("active_missions"))
@@ -4267,6 +4345,7 @@ func load_save_data(data: Dictionary):
 	fireplace_fuel_changed.emit(fireplace_fuel)
 	adventurer_roster_changed.emit()
 	reputation_changed.emit(tavern_reputation)   # Story 11.2: the HUD's reputation, the notice board, the hire pool
+	guild_reputation_changed.emit(guild_reputation)   # Story 14.8
 	missions_changed.emit()
 	recruitment_pool_changed.emit()
 
@@ -4491,23 +4570,23 @@ func _den_fa_tiers_from(cfg, raw_tiers) -> Dictionary:
 		push_warning(r.warning)
 	return r
 
-## Move Den Fa's state forward if the reputation has reached his next tier, one state at a time: a jump across
-## both tiers is early -> mid, then mid -> late (review patch: no state is skipped). GuildBus.den_fa_state_changed
-## means "earned in play": `announce` false (loading a save) moves him without it.
+## Move Den Fa's state forward if the guild's reputation (Story 14.8, TR-3: on the guild's ladder) has reached his next
+## tier, one state at a time: a jump across both tiers is early -> mid, then mid -> late (review patch: no state is
+## skipped). GuildBus.den_fa_state_changed means "earned in play": `announce` false (loading a save) moves him without it.
 func _update_den_fa_state(announce := true) -> void:
-	var raw = DataManager.get_config("reputation_tiers", [])
-	var at := _den_fa_tiers_from(DataManager.get_config("den_fa_state_tiers"), raw)
-	var target := den_fa_state_for(den_fa_state, reputation_tier_index_for(tavern_reputation, reputation_tier_list(raw)), at.mid, at.late)
+	var tiers := guild_reputation_tier_list()
+	var at := _den_fa_tiers_from(DataManager.get_config("den_fa_state_tiers"), tiers)
+	var target := den_fa_state_for(den_fa_state, reputation_tier_index_for(guild_reputation, tiers), at.mid, at.late)
 	var from := maxi(0, DEN_FA_STATES.find(den_fa_state))   # an unknown value counts as early
 	den_fa_state = DEN_FA_STATES[from]
 	for i in range(from, DEN_FA_STATES.find(target)):
 		var old: String = DEN_FA_STATES[i]
 		den_fa_state = DEN_FA_STATES[i + 1]
 		if announce:
-			print("[GameManager] advance: Den Fa %s -> %s (reputation %d)" % [old, den_fa_state, tavern_reputation])
+			print("[GameManager] advance: Den Fa %s -> %s (guild reputation %d)" % [old, den_fa_state, guild_reputation])
 			GuildBus.den_fa_state_changed.emit(old, den_fa_state)
 		else:
-			print("[GameManager] load: Den Fa %s -> %s (reputation %d)" % [old, den_fa_state, tavern_reputation])
+			print("[GameManager] load: Den Fa %s -> %s (guild reputation %d)" % [old, den_fa_state, guild_reputation])
 
 func get_patron_recruitment_pool() -> Array:
 	"""Get current patron recruitment candidates"""
@@ -4566,7 +4645,8 @@ func run_summary(cause: String) -> Dictionary:
 	return {"cause": cause, "ending": "fall", "end_day": current_day, "days_survived": maxi(0, current_day - 1),
 		"adventurers_lost": deaths_this_run, "adventurers_hired": adventurers_hired_this_run, "survivors": alive,
 		"gold_peak": maxi(gold_peak, gold), "gold_at_end": gold, "missions_completed": total_missions_completed,
-		"taxes_paid": taxes_paid_count, "reputation": tavern_reputation, "legacy_adventurer": null, "guild_name": guild_name,
+		"taxes_paid": taxes_paid_count, "reputation": guild_reputation, "tavern_reputation": tavern_reputation,   # Story 14.8
+		"legacy_adventurer": null, "guild_name": guild_name,
 		"timestamp": Time.get_unix_time_from_system()}
 
 ## Story 13.4: a saved gold_peak, never below the loaded gold nor the run's starting gold (review P12: an old save could
@@ -4657,6 +4737,8 @@ func reset_game_state():
 	total_missions_completed = 0
 	tavern_reputation = 0
 	reputation_peak_tier = 0   # Story 14.6 review P9
+	guild_reputation = 0   # Story 14.8
+	guild_reputation_peak_tier = 0
 	taxes_paid_count = 0
 	tax_grace_days = 0
 	mission_tier_unlocked = 1
@@ -5261,7 +5343,7 @@ func check_tier_unlocks():
 		log_message("New contract types are now available at the mission board.")
 	
 	# Check Tier 3 unlock
-	elif mission_tier_unlocked == 2 and tavern_reputation >= 50 and current_day >= 60 and total_missions_completed >= 10:
+	elif mission_tier_unlocked == 2 and guild_reputation >= 50 and current_day >= 60 and total_missions_completed >= 10:   # Story 14.8: the guild's
 		mission_tier_unlocked = 3
 		log_message("TIER 3 MISSIONS UNLOCKED!")
 		log_message("Elite contracts are now available - high risk, high reward!")
@@ -5289,9 +5371,9 @@ func get_tier_unlock_status(tier: int) -> Dictionary:
 	elif tier == 3:
 		status.unlocked = true  # Start assuming unlocked
 		
-		if tavern_reputation < requirements.get("reputation", 50):
+		if guild_reputation < requirements.get("reputation", 50):   # Story 14.8: the guild's
 			status.unlocked = false
-			status.missing.append("Reputation: " + str(tavern_reputation) + "/" + str(requirements.get("reputation", 50)))
+			status.missing.append("Reputation: " + str(guild_reputation) + "/" + str(requirements.get("reputation", 50)))
 		
 		if current_day < requirements.get("day", 60):
 			status.unlocked = false

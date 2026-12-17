@@ -223,7 +223,7 @@ func _build_tab_state(parent: VBoxContainer) -> void:
 		"gold", "beer", "firewood", "fuel",
 		"day", "clock", "tax_due_day", "tax", "disturbance", "demo_ending", "bard", "tutorial",
 		"adventurers_count", "active_missions_count",
-		"tier_unlocked", "reputation",
+		"tier_unlocked", "reputation", "guild_reputation",
 		"beer_shortage_days", "total_missions_completed"
 	]
 	for key in keys:
@@ -278,13 +278,14 @@ func _refresh_state_tab() -> void:
 		gm.tax_due_day - gm.current_day, gm.current_tax_amount(), gm.tax_grace_days,
 		int(tax_cfg.grace_days), gm.taxes_paid_count])
 	_sl("disturbance",             disturbance_line(gm.pending_disturbance, gm.last_disturbance_day))   # Story 14.4
-	_sl("demo_ending",             demo_ending_line(gm.demo_ending, gm.demo_ending_config(), gm.tavern_reputation, gm.taxes_paid_count))   # Story 10.7
+	_sl("demo_ending",             demo_ending_line(gm.demo_ending, gm.demo_ending_config(), gm.guild_reputation, gm.taxes_paid_count))   # Story 10.7
 	_sl("bard",                    bard_line(gm.bard_visit, gm.bard_last_visit_day))   # Epic 9
 	_sl("tutorial",                tutorial_line(gm.tutorial, gm.tutorial_current_step(), gm.tutorial_progress()))   # Story 5.6
 	_sl("adventurers_count",       str(gm.adventurers.size()) + " / " + str(gm.max_adventurers))
 	_sl("active_missions_count",   str(gm.active_missions.size()) + " active")
 	_sl("tier_unlocked",           "Tier " + str(gm.mission_tier_unlocked))
-	_sl("reputation",              str(gm.tavern_reputation))
+	_sl("reputation",              "tavern %d · %s" % [gm.tavern_reputation, str(gm.get_reputation_tier().get("label", ""))])
+	_sl("guild_reputation",        "guild %d · %s" % [gm.guild_reputation, str(gm.get_guild_reputation_tier().get("label", ""))])   # Story 14.8
 	_sl("beer_shortage_days",      str(gm.beer_shortage_days) + " consecutive days")
 	_sl("total_missions_completed",str(gm.total_missions_completed))
 
@@ -472,7 +473,8 @@ func _build_tab_economy(parent: VBoxContainer) -> void:
 	t3_btn.pressed.connect(func():
 		GameManager.mission_tier_unlocked = 3
 		GameManager.taxes_paid_count = 2
-		GameManager.adjust_reputation(50 - GameManager.tavern_reputation)  # the authority: Den Fa's state follows (Story 10.3)
+		GameManager.adjust_guild_reputation(50 - GameManager.guild_reputation)  # the guild's: Den Fa's state follows (Story 10.3, 14.8)
+		GameManager.adjust_reputation(50 - GameManager.tavern_reputation)       # and the tavern's
 		GameManager.total_missions_completed = 10
 		GameManager.refresh_available_missions()
 		print("Debug: Tier 3 unlocked (all prerequisites set)")
@@ -842,6 +844,7 @@ func _full_reset() -> void:
 	GameManager.daily_operating_cost  = 5
 	GameManager.mission_tier_unlocked = 1
 	GameManager.adjust_reputation(-GameManager.tavern_reputation)
+	GameManager.adjust_guild_reputation(-GameManager.guild_reputation)   # Story 14.8
 	GameManager._reset_dialogue_state()   # Den Fa back to early, conversation flags and run counters cleared (Story 10.3)
 	GameManager.total_missions_completed = 0
 	GameManager.adventurers.clear()

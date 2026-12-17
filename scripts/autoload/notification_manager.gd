@@ -57,7 +57,8 @@ func _ready() -> void:
 		EconomyBus.staff_wage_unpaid.connect(_on_staff_wage_unpaid)   # Story 16.5: an event each, no cooldown
 	if GuildBus:
 		GuildBus.staff_strike_changed.connect(_on_staff_strike_changed)
-		GuildBus.reputation_tier_reached.connect(_on_reputation_tier_reached)   # Story 14.6 (DP-6; review P9)
+		GuildBus.reputation_tier_reached.connect(_on_reputation_tier_reached)   # Story 14.6 (DP-6; review P9); 14.8: the tavern's
+		GuildBus.guild_reputation_tier_reached.connect(_on_guild_reputation_tier_reached)   # Story 14.8: the guild's
 	if GameBus:
 		GameBus.game_over_triggered.connect(func(_cause: String): clear_banners())   # Story 13.4 review P8
 	if LegacyBus:
@@ -68,7 +69,12 @@ func _ready() -> void:
 ## Story 14.6 (DP-6): a tier reached shows a banner, once a run (review P9: GuildBus.reputation_tier_reached, sent only for
 ## a tier above the run's highest so far, so reputation hovering at a threshold shows one); a drop shows nothing (14.3's
 ## subdued drop is deferred). An event banner (review, 2026-11-01): it waits its turn, never pushed out by a warning.
+## Story 14.8: the tavern's tier ("The tavern is now X.") and the guild's ("The guild is now X."), each with its letter.
 func _on_reputation_tier_reached(tier: String) -> void:
+	_event(tavern_rise_text(tier), MAIL_LETTERS.tavern_tier(tier))
+
+
+func _on_guild_reputation_tier_reached(tier: String) -> void:
 	_event(tier_rise_text(tier), MAIL_LETTERS.reputation_tier(tier))
 
 
@@ -112,6 +118,11 @@ func show_leads(who: String, place: String, missions: Array, until_day: int) -> 
 ## Story 14.6: the tier rise banner. DRAFT (Raphael rewrites).
 static func tier_rise_text(tier: String) -> String:
 	return "The guild is now %s." % tier
+
+
+## Story 14.8: the tavern's tier rise banner. DRAFT (Raphael rewrites).
+static func tavern_rise_text(tier: String) -> String:
+	return "The tavern is now %s." % tier
 
 
 ## Story 16.5: a staff wage unpaid this morning, worded from the record GameManager has already updated.

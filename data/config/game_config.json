@@ -196,6 +196,14 @@
 		{"threshold": 100, "label": "Respected", "tip_bonus": 0.3, "recruit_stat_bonus": 3},
 		{"threshold": 200, "label": "Honored",   "tip_bonus": 0.4, "recruit_stat_bonus": 4}
 	],
+	"_guild_reputation_comment": "Story 14.8 (TR-1, TR-4): two reputations. reputation_tiers above is the TAVERN's ladder (service, the disturbances: tips, the disturbance gate, the Bard, town talk, the tapestry, the staff). guild_reputation_tiers is the GUILD's (contracts, dismissals: the recruits' stat bonus, Den Fa's states, the King's messenger, the tier-3 contracts); its tip_bonus is always 0. The full game's is reputation_tiers copied; profiles.demo has its own.",
+	"guild_reputation_tiers": [
+		{"threshold": 0,   "label": "Unknown",   "tip_bonus": 0.0, "recruit_stat_bonus": 0},
+		{"threshold": 25,  "label": "Known",     "tip_bonus": 0.0, "recruit_stat_bonus": 1},
+		{"threshold": 50,  "label": "Trusted",   "tip_bonus": 0.0, "recruit_stat_bonus": 2},
+		{"threshold": 100, "label": "Respected", "tip_bonus": 0.0, "recruit_stat_bonus": 3},
+		{"threshold": 200, "label": "Honored",   "tip_bonus": 0.0, "recruit_stat_bonus": 4}
+	],
 	"_disturbance_comment": "Story 14.4: the tavern disturbances (data/disturbances/disturbances.json). Each morning: below disturbance_reputation_below reputation, at least disturbance_cooldown_days after the last one, a disturbance_daily_chance roll (0..1) queues one for the day. disturbance_schedule: [{day, type, truth?}] forces one on a day whatever the rest says. One at a time. A bad value falls back with a warning.",
 	"disturbance_reputation_below": 50,
 	"disturbance_daily_chance": 0.3,
@@ -279,6 +287,14 @@
 				{"threshold": 40, "label": "Respected", "tip_bonus": 0.3, "recruit_stat_bonus": 3},
 				{"threshold": 70, "label": "Honored",   "tip_bonus": 0.4, "recruit_stat_bonus": 4}
 			],
+			"_guild_reputation_tiers_comment": "Story 14.8 (TR-4): the guild's demo ladder, DRAFT, from the pace model (a contract +3 about once a day, success 3 in 4): Known on Day 3, Trusted Day 4, Respected Day 6 (medians). The messenger at guild 9 (demo_ending.min_reputation).",
+			"guild_reputation_tiers": [
+				{"threshold": 0,  "label": "Unknown",   "tip_bonus": 0.0, "recruit_stat_bonus": 0},
+				{"threshold": 3,  "label": "Known",     "tip_bonus": 0.0, "recruit_stat_bonus": 1},
+				{"threshold": 5,  "label": "Trusted",   "tip_bonus": 0.0, "recruit_stat_bonus": 2},
+				{"threshold": 11, "label": "Respected", "tip_bonus": 0.0, "recruit_stat_bonus": 3},
+				{"threshold": 20, "label": "Honored",   "tip_bonus": 0.0, "recruit_stat_bonus": 4}
+			],
 			"rep_mission_success": 3,
 			"rep_party_mission_success": 3,
 			"rep_patron_satisfied": 1,
@@ -292,7 +308,7 @@
 			"death_chance_multiplier": 2.0,
 			"day_clock_seconds_per_hour": 18,
 			"staff_unlock": {"rule": "gold_peak", "gold_peak": 150},
-			"demo_ending": {"enabled": true, "min_reputation": 32, "min_taxes_paid": 2},
+			"demo_ending": {"enabled": true, "min_reputation": 9, "min_taxes_paid": 2},
 			"disturbance_reputation_below": 40,
 			"disturbance_daily_chance": 0.4,
 			"disturbance_cooldown_days": 2,

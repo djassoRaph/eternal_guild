@@ -1,5 +1,5 @@
 # hud_stats.gd - what the status bar says (hud_top_bar.gd), read from the game and kept up to date: the day and its clock,
-# gold, beer, wood, the fire, the tax, the reputation. Its own node since 2026-12-03 (Raphael: "the menu of the indoors
+# gold, beer, wood, the fire, the tax, the two reputations (Story 14.8: the tavern's and the guild's). Its own node since 2026-12-03 (Raphael: "the menu of the indoors
 # should follow through onto the outside as well"): the hall (main_tavern.gd) and the town (exteriorworld.gd) each add
 # one under their bar, so both show the same words. No class_name: loaded by path.
 extends Node
@@ -25,6 +25,7 @@ func _ready() -> void:
 	GameManager.firewood_changed.connect(_on_firewood_changed)
 	GameManager.fireplace_fuel_changed.connect(_on_fuel_changed)
 	GameManager.reputation_changed.connect(_on_reputation_changed)
+	GameManager.guild_reputation_changed.connect(_on_guild_reputation_changed)   # Story 14.8
 	GameManager.adventurer_roster_changed.connect(update_tax)
 	EconomyBus.tax_paid.connect(_on_tax_event)
 	EconomyBus.tax_overdue.connect(_on_tax_event)
@@ -41,6 +42,7 @@ func refresh() -> void:
 	_on_firewood_changed(GameManager.get_firewood_stock())
 	_on_fuel_changed(GameManager.get_fireplace_fuel())
 	_on_reputation_changed(GameManager.tavern_reputation)
+	_on_guild_reputation_changed(GameManager.guild_reputation)
 
 
 func _on_gold_changed(new_amount: int) -> void:
@@ -76,9 +78,16 @@ func _on_fuel_changed(new_percentage: float) -> void:
 		bar.set_stat("fire", "Out · no tips", FIRE_COLD)
 
 
+## The tavern's reputation and its tier (Story 14.8: "Tavern 24 · Trusted").
 func _on_reputation_changed(new_value: int) -> void:
 	var tier: Dictionary = GameManager.get_reputation_tier()
-	bar.set_stat("reputation", "%d · %s" % [new_value, str(tier.get("label", "Unknown"))])
+	bar.set_stat("tavern", "%d · %s" % [new_value, str(tier.get("label", "Unknown"))])
+
+
+## The guild's reputation and its tier, on the guild's ladder (Story 14.8: "Guild 11 · Respected").
+func _on_guild_reputation_changed(new_value: int) -> void:
+	var tier: Dictionary = GameManager.get_guild_reputation_tier()
+	bar.set_stat("guild", "%d · %s" % [new_value, str(tier.get("label", "Unknown"))])
 
 
 func _on_tax_event(_value) -> void:

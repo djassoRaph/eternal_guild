@@ -441,6 +441,7 @@ func _initialize() -> void:
 	await test_recruit_gate()   # Story 5.4: the recruit gate (the first hire; the desk's note)
 	await test_dispatch_gate()   # Story 5.5: the dispatch gate (the first contract sent; the World Map's callouts)
 	await test_reveal_gate()   # Story 5.3: the reveal gate (the first morning reveal's notes)
+	test_two_reputations()   # Story 14.8: the tavern's and the guild's reputation
 
 	_finish()
 
@@ -5633,15 +5634,15 @@ func _check_dialogue_bridge(gm, dm) -> void:
 	var has_index: bool = gm.has_method("get_reputation_tier_index")
 	check(has_index, "GameManager.get_reputation_tier_index(): one function gives the tier index (review patch)")
 	var expect := func() -> Dictionary:
-		var idx: int = gm.get_reputation_tier_index() if has_index else -1
-		return {"reputation": gm.tavern_reputation, "reputation_tier": str(gm.get_reputation_tier().get("label", "")),
+		var idx: int = gm.get_guild_reputation_tier_index() if has_index else -1
+		return {"reputation": gm.guild_reputation, "reputation_tier": str(gm.get_guild_reputation_tier().get("label", "")),
 			"reputation_tier_index": idx, "day": gm.current_day, "roster_size": gm.adventurers.size(),
 			"adventurers_hired": gm.adventurers_hired_this_run, "deaths_this_run": gm.deaths_this_run, "gold": gm.gold,
 			"is_demo": str(dm.get_config("profile", "full")) == "demo"}
 	var wrong := func() -> Array:
 		var want: Dictionary = expect.call()
 		return BRIDGE_VALUES.filter(func(k): return typeof(b.get(k)) != typeof(want[k]) or b.get(k) != want[k])
-	gm.tavern_reputation = 0
+	gm.guild_reputation = 0
 	gm.current_day = 1
 	gm.gold = 120
 	gm.adventurers = [{"name": "A"}, {"name": "B"}]
@@ -5656,9 +5657,9 @@ func _check_dialogue_bridge(gm, dm) -> void:
 	var after_hire: Array = wrong.call()
 	gm._count_death()
 	var after_death: Array = wrong.call()
-	gm.tavern_reputation = 25
+	gm.guild_reputation = 25
 	var known: Array = [b.reputation_tier, b.reputation_tier_index]
-	gm.tavern_reputation = 210
+	gm.guild_reputation = 210
 	var honored: Array = [b.reputation_tier, b.reputation_tier_index]
 	var after_rep: Array = wrong.call()
 	gm.current_day += 1
@@ -5697,11 +5698,11 @@ func _check_dialogue_bridge(gm, dm) -> void:
 		for rep in [0, 10, 25, 49, 50, 99, 100, 500]:
 			var i: int = gm.reputation_tier_index_for(rep, list)
 			agree.append("%d:%s" % [rep, str(list[i].get("label", "?"))])
-		var keep_rep: int = gm.tavern_reputation
-		gm.tavern_reputation = 60
-		var live_ok: bool = b.reputation_tier_index == gm.get_reputation_tier_index() and b.reputation_tier == str(gm.get_reputation_tier().get("label", "")) \
-			and b.reputation_tier == "Trusted" and b.reputation_tier_index == 2
-		gm.tavern_reputation = keep_rep
+		var keep_rep: int = gm.guild_reputation
+		gm.guild_reputation = 60
+		var live_ok: bool = b.reputation_tier_index == gm.get_guild_reputation_tier_index() and b.reputation_tier == str(gm.get_guild_reputation_tier().get("label", "")) \
+			and b.reputation_tier_index > 0 and b.tavern_reputation_tier_index == gm.get_reputation_tier_index()   # Story 14.8: the guild's
+		gm.guild_reputation = keep_rep
 		check(agree == ["0:Unknown", "10:Unknown", "25:Known", "49:Known", "50:Trusted", "99:Trusted", "100:Respected", "500:Respected"]
 			and list.size() == 4 and live_ok,
 			"unsorted tiers with no threshold-0 entry: sorted, the base tier first, label and index from one list (%s)" % [agree])
@@ -5950,7 +5951,7 @@ func _check_den_fa_walks(gm, res) -> void:
 		for title in DEN_FA_TITLES:
 			for pick in 3:
 				gm.deaths_this_run = st[1]
-				gm.tavern_reputation = st[2]
+				gm.guild_reputation = st[2]
 				gm.current_day = st[3]
 				gm.dialogue_flags = (st[4] as Dictionary).duplicate()
 				var w: Dictionary = await _walk_dialogue(dmgr, resource, title, pick, runner.new_bridge())
@@ -6681,7 +6682,10 @@ func _check_den_fa_tier_config(gm, dm) -> Dictionary:
 	gm._den_fa_tiers_from({"mid": "Famous"}, dm.get_config("reputation_tiers", []))
 	check(gm._den_fa_tier_warnings == 1, "a bad den_fa_state_tiers warns once a run, not on every reputation change (%d)" % gm._den_fa_tier_warnings)
 	gm._den_fa_tier_warnings = 0
-	return {"mid": int(tiers[ok.mid].get("threshold", 25)), "late": int(tiers[ok.late].get("threshold", 50))}
+	# Story 14.8: Den Fa reads the guild's number on the guild's ladder (the same labels; the demo's numbers are smaller).
+	var gtiers: Array = gm.guild_reputation_tier_list()
+	var gok: Dictionary = gm.den_fa_tier_indexes(cfg if cfg is Dictionary else {}, gtiers)
+	return {"mid": int(gtiers[gok.mid].get("threshold", 25)), "late": int(gtiers[gok.late].get("threshold", 50))}
 
 
 ## adjust_reputation() moves him Early -> Mid -> Late at the configured thresholds, one den_fa_state_changed per
@@ -6694,20 +6698,20 @@ func _check_den_fa_reputation(gm, gb, th: Dictionary) -> void:
 	var events := []
 	var spy := func(a, b): events.append([a, b])
 	gb.den_fa_state_changed.connect(spy)
-	gm.tavern_reputation = 0
+	gm.guild_reputation = 0
 	gm.den_fa_state = "early"
 	var m: int = th.mid
 	var l: int = th.late
 	var trail := []
 	for d in [m - 1, 1, l - m - 1, 1, -l, 1000, -5000]:
-		gm.adjust_reputation(d)
-		trail.append("%d:%s" % [gm.tavern_reputation, gm.den_fa_state])
+		gm.adjust_guild_reputation(d)
+		trail.append("%d:%s" % [gm.guild_reputation, gm.den_fa_state])
 	var want := ["%d:early" % (m - 1), "%d:mid" % m, "%d:mid" % (l - 1), "%d:late" % l, "0:late", "1000:late", "0:late"]
 	var steps := events.duplicate()
 	events.clear()
-	gm.tavern_reputation = 0
+	gm.guild_reputation = 0
 	gm.den_fa_state = "early"
-	gm.adjust_reputation(l + 5)
+	gm.adjust_guild_reputation(l + 5)
 	var jump := events.duplicate()
 	gb.den_fa_state_changed.disconnect(spy)
 	check(trail == want and steps == [["early", "mid"], ["mid", "late"]] and jump == [["early", "mid"], ["mid", "late"]] and gm.den_fa_state == "late",
@@ -6721,27 +6725,27 @@ func _check_den_fa_state_save(gm, gb, th: Dictionary) -> void:
 	var events := []
 	var spy := func(a, b): events.append([a, b])
 	gb.den_fa_state_changed.connect(spy)
-	gm.tavern_reputation = th.mid
+	gm.guild_reputation = th.mid
 	gm.den_fa_state = "mid"
 	var saved = JSON.parse_string(JSON.stringify(gm._dialogue_save_data()))
 	gm._reset_dialogue_state()
 	var reset_state: String = gm.den_fa_state
 	gm._load_dialogue_data(saved if saved is Dictionary else {})
 	var round_trip: String = gm.den_fa_state
-	gm.tavern_reputation = th.late
+	gm.guild_reputation = th.late
 	gm._load_dialogue_data({})
 	var old_high: String = gm.den_fa_state
-	gm.tavern_reputation = 0
+	gm.guild_reputation = 0
 	gm._load_dialogue_data({})
 	var old_low: String = gm.den_fa_state
 	gm._load_dialogue_data({"den_fa_state": "late"})
 	var kept_late: String = gm.den_fa_state
 	gm._load_dialogue_data({"den_fa_state": "sideways"})
 	var unknown_low: String = gm.den_fa_state
-	gm.tavern_reputation = th.mid
+	gm.guild_reputation = th.mid
 	gm._load_dialogue_data({"den_fa_state": 7})
 	var unknown_mid: String = gm.den_fa_state
-	gm.tavern_reputation = th.late
+	gm.guild_reputation = th.late
 	gm.den_fa_state = "late"
 	gm._den_fa_tier_warnings = 1
 	gm._reset_dialogue_state()
@@ -6848,7 +6852,7 @@ func _check_den_fa_state_talk(gm, th: Dictionary) -> void:
 					gm.dialogue_flags = {"den_fa_first_contact": true}
 					gm.deaths_this_run = cond[1]
 					gm.adventurers_hired_this_run = cond[2]
-					gm.tavern_reputation = cond[3]
+					gm.guild_reputation = cond[3]
 					var w: Dictionary = await _walk_dialogue(dmgr, resource, title, pick, runner.new_bridge())
 					var joined := "\n".join(w.texts)
 					if not w.ended or w.texts.is_empty():
@@ -6955,9 +6959,9 @@ func _check_den_fa_picking(gm, runner, resource: Resource, mid_n: Array, late_n:
 	var gb = root.get_node("GuildBus")
 	gb.den_fa_state_changed.connect(spy)
 	gm.dialogue_flags = {"den_fa_first_contact": true}
-	gm.tavern_reputation = 0
+	gm.guild_reputation = 0
 	gm.den_fa_state = "early"
-	gm.adjust_reputation(int(th.late) + 5)
+	gm.adjust_guild_reputation(int(th.late) + 5)
 	gb.den_fa_state_changed.disconnect(spy)
 	var jumped := []
 	for i in 3:
@@ -9023,6 +9027,7 @@ const D1_GM_FIELDS := ["gold", "beer_stock", "current_day", "tax_due_day", "adve
 	"_rep_warnings", "_death_mult_warnings",   # Story 14.6: the reset re-arms these
 	"pending_disturbance", "last_disturbance_day", "_disturbance_warnings",   # Story 14.4: the day's disturbance
 	"fallen_this_run", "disturbance_note", "reputation_peak_tier",   # Stories 14.4 / 14.6 code review (P4, P3, P9)
+	"guild_reputation", "guild_reputation_peak_tier",   # Story 14.8: the guild's own number
 	"demo_ending", "_demo_ending_warnings",   # Story 10.7: the demo's ending
 	"codex_first_opened",   # Story 18.5: Den Fa's line about the hall's Codex, once a run
 	"day_clock_minutes", "_day_clock_warnings", "pending_night",   # Story 3.7: the day clock
@@ -12369,15 +12374,16 @@ func _check_t32_summary(gm) -> void:
 	gm.gold_peak = 1250
 	gm.total_missions_completed = 6
 	gm.taxes_paid_count = 0
-	gm.tavern_reputation = 9
+	gm.guild_reputation = 9
+	gm.tavern_reputation = 4
 	var s: Dictionary = gm.run_summary("bankruptcy")
 	var has_all := true
 	for k in T32_ENTRY_FIELDS:
 		has_all = has_all and s.has(k)
 	check(has_all and s.cause == "bankruptcy" and s.ending == "fall" and s.end_day == 12 and s.days_survived == 11 and s.adventurers_lost == 2
 		and s.adventurers_hired == 4 and s.survivors == 1 and s.gold_peak == 1250 and s.gold_at_end == 40 and s.missions_completed == 6
-		and s.reputation == 9 and s.legacy_adventurer == null,
-		"run_summary: every DG-3 field; days survived = day - 1; the dead don't count as survivors; no heir %s" % [s])
+		and s.reputation == 9 and s.get("tavern_reputation") == 4 and s.legacy_adventurer == null,
+		"run_summary: every DG-3 field (reputation: the guild's, Story 14.8; the tavern's beside it); days survived = day - 1; the dead don't count as survivors; no heir %s" % [s])
 	gm.current_day = 1
 	check(gm.run_summary("soft_lock").days_survived == 0, "a fall on Day 1 survived 0 days")
 
@@ -14618,6 +14624,8 @@ func test_demo_pacing() -> void:
 		"reputation_adjusted": func(d, v, r): events.append(["adj", d, v, r]),
 		"reputation_tier_changed": func(o, n): events.append(["tier", o, n]),
 		"reputation_changed": func(v): events.append(["chg", v]),
+		"guild_reputation_adjusted": func(d, v, r): events.append(["gadj", d, v, r]),   # Story 14.8
+		"guild_reputation_changed": func(v): events.append(["gchg", v]),
 	}
 	for s in recs:
 		gb.connect(s, recs[s])
@@ -14720,8 +14728,8 @@ func _check_t37_shipped(dm) -> void:
 		"starting values: demo 20 beer, 40 gold (K-1); full 5 beer, 1000 gold (%s %s / %s %s)" % [demo.beer, demo.gold, full.beer, full.gold])
 	check(demo.tax == [3, 3, 20, 0, [2, 1], 3] and full.tax == [30, 30, 1000, 5, [7, 3, 1], 3],
 		"the tax keys (due day, interval, base, per adventurer, warning days, grace): demo %s, full %s (DP-12)" % [demo.tax, full.tax])
-	check(demo.ending == [true, 32, 2] and full.ending == [false, 32, 2],
-		"demo_ending (Story 10.7's keys): demo enabled, N 32 (K-9), 2 taxes; full off (%s / %s)" % [demo.ending, full.ending])
+	check(demo.ending == [true, 9, 2] and full.ending == [false, 32, 2],
+		"demo_ending (Story 10.7's keys): demo enabled, N 9 on the guild's number (Story 14.8, DRAFT; was 32), 2 taxes; full off (%s / %s)" % [demo.ending, full.ending])
 	check(demo.death == 2.0 and full.death == 1.0, "death_chance_multiplier: demo 2.0 (K-8), full 1.0 (%s / %s)" % [demo.death, full.death])
 	check(demo.unlock == {"rule": "gold_peak", "gold_peak": 150} and full.unlock == {"rule": "tier"} and demo.start == [] ,
 		"the staff (K-7, amended 2026-11-01): the demo hires nobody at start (demo_start_staff []) and unlocks them at a gold peak of 150; the full game by tier (%s / %s)" % [demo.unlock, full.unlock])
@@ -14850,17 +14858,23 @@ func _check_t37_gains(gm, dm, events: Array) -> void:
 			["rep_patron_satisfied", "patron_satisfied", func(): gm.patron_satisfied()],
 		]
 		for c in cases:
+			var guild: bool = str(T85_TARGETS.get(c[0], "tavern")) == "guild"   # Story 14.8: each source moves its own number
+			var a_tag := "gadj" if guild else "adj"
+			var c_tag := "gchg" if guild else "chg"
 			gm.tavern_reputation = 5
+			gm.guild_reputation = 5
 			events.clear()
 			c[2].call()
-			var adj: Array = events.filter(func(e): return e[0] == "adj")
-			var chg: Array = events.filter(func(e): return e[0] == "chg")
+			var adj: Array = events.filter(func(e): return e[0] == a_tag)
+			var chg: Array = events.filter(func(e): return e[0] == c_tag)
 			var d: int = int(want[c[0]])
+			var now: int = gm.guild_reputation if guild else gm.tavern_reputation
+			var other: int = gm.tavern_reputation if guild else gm.guild_reputation
 			var ok: bool
 			if d == 0:
-				ok = events.is_empty() and gm.tavern_reputation == 5
+				ok = events.is_empty() and gm.tavern_reputation == 5 and gm.guild_reputation == 5
 			else:
-				ok = adj.size() == 1 and adj[0] == ["adj", d, 5 + d, c[1]] and chg.size() == 1 and gm.tavern_reputation == 5 + d
+				ok = adj.size() == 1 and adj[0] == [a_tag, d, 5 + d, c[1]] and chg.size() == 1 and now == 5 + d and other == 5
 			got[c[0]] = ok
 		check(got.values().all(func(v): return v),
 			"%s profile: each source moves reputation by its key with its reason, once (a zero gain: no signal at all) %s" % [prof, got])
@@ -14956,9 +14970,9 @@ func _check_t37_banner(dm, nm, gb) -> void:
 			is_event = bool(last.get_meta("event", false))
 			for l in last.find_children("*", "Label", true, false):
 				text = (l as Label).text
-	check(after_changes == before and after_reach == before + 1 and text == "The guild is now Known." and is_event
+	check(after_changes == before and after_reach == before + 1 and text == "The tavern is now Known." and is_event
 		and nm.has_method("tier_rise_text") and nm.tier_rise_text("Respected") == "The guild is now Respected.",
-		"NotificationManager: reputation_tier_reached shows 'The guild is now Known.' as an event banner; a tier change alone (up or down) shows nothing ('%s', %d -> %d -> %d)" % [text, before, after_changes, after_reach])
+		"NotificationManager: reputation_tier_reached (the tavern's, Story 14.8) shows 'The tavern is now Known.' as an event banner; a tier change alone (up or down) shows nothing ('%s', %d -> %d -> %d)" % [text, before, after_changes, after_reach])
 	nm.clear_banners()
 
 
@@ -14971,30 +14985,42 @@ static func _t37_last_banner(nm):
 	return live[-1] if not live.is_empty() else null
 
 
-## AC 4 (+ R2): the 40-gold model's typical row reaches Known on Day 2, Trusted Day 4, N (32) Day 5, Respected at Day 6's
-## end under the shipped demo values; the full game's values leave it Unknown.
+## AC 4 (+ R2), split by Story 14.8 ("The guild's pace"): the 40-gold model's typical row. The tavern (patrons only): Known
+## Day 2, Trusted Day 5, Respected Day 8. The guild (contracts only, DRAFT ladder 3 / 5 / 11 / 20): Known Day 2, Trusted
+## Day 4, Respected at Day 6's end; N (9) reached during Day 6, so the messenger comes on Day 7 as before. The full
+## game's values leave both Unknown.
 func _check_t37_model(gm, dm) -> void:
 	var rows := {}
 	for prof in ["demo", "full"]:
 		dm.game_config["profile"] = prof
-		var tiers: Array = gm.reputation_tier_list(dm.get_config("reputation_tiers", []))
-		var reps: Array = []
-		var idx: Array = []
+		var ttiers: Array = gm.reputation_tier_list(dm.get_config("reputation_tiers", []))
+		var gtiers: Array = gm.guild_reputation_tier_list()
+		var tav: Array = []
+		var gld: Array = []
+		var tidx: Array = []
+		var gidx: Array = []
 		for d in 8:
-			var r: int = maxi(0, T37_MODEL.patrons[d] * gm.rep_gain("rep_patron_satisfied") + T37_MODEL.successes[d] * gm.rep_gain("rep_mission_success")
-				+ T37_MODEL.failures[d] * gm.rep_gain("rep_mission_failure"))
-			reps.append(r)
-			idx.append(gm.reputation_tier_index_for(r, tiers))
-		rows[prof] = {"reps": reps, "idx": idx}
+			var t: int = maxi(0, T37_MODEL.patrons[d] * gm.rep_gain("rep_patron_satisfied"))
+			var g: int = maxi(0, T37_MODEL.successes[d] * gm.rep_gain("rep_mission_success") + T37_MODEL.failures[d] * gm.rep_gain("rep_mission_failure"))
+			tav.append(t)
+			gld.append(g)
+			tidx.append(gm.reputation_tier_index_for(t, ttiers))
+			gidx.append(gm.reputation_tier_index_for(g, gtiers))
+		rows[prof] = {"tavern": tav, "guild": gld, "tidx": tidx, "gidx": gidx}
 	dm.game_config["profile"] = "demo"
 	var demo: Dictionary = rows.demo
 	var n: int = int(dm.get_config("demo_ending", {}).get("min_reputation", 999))
-	check(demo.reps == [5, 13, 18, 25, 33, 41, 48, 56] and demo.idx[0] == 0 and demo.idx[1] == 1 and demo.idx[3] == 2 and demo.idx[5] == 3,
-		"the demo profile on the model's typical row: day-end reputation %s; Known during Day 2, Trusted Day 4, Respected at Day 6's end" % [demo.reps])
-	check(demo.reps[4] >= n and demo.reps[3] < n,
-		"N (%d) is reached at about the 2nd tax (Day 6's morning reads Day 5's end, %d), not before Day 5 (R2)" % [n, demo.reps[4]])
-	check(rows.full.reps == [0, 2, 2, 3, 5, 7, 8, 10] and rows.full.idx.all(func(i): return i == 0),
-		"the full profile on the same row: %s, still Unknown on Day 8 (the GDD pacing unchanged)" % [rows.full.reps])
+	check(demo.tavern == [5, 10, 15, 20, 25, 30, 35, 40] and demo.tidx[0] == 0 and demo.tidx[1] == 1 and demo.tidx[3] == 1 and demo.tidx[4] == 2
+		and demo.tidx[6] == 2 and demo.tidx[7] == 3,
+		"the demo's tavern on the model's typical row: day-end %s; Known during Day 2, Trusted Day 5, Respected Day 8 (Story 14.8)" % [demo.tavern])
+	check(demo.guild == [0, 3, 3, 5, 8, 11, 13, 16] and demo.gidx[0] == 0 and demo.gidx[1] == 1 and demo.gidx[3] == 2 and demo.gidx[4] == 2
+		and demo.gidx[5] == 3,
+		"the demo's guild on the same row: day-end %s; Known during Day 2, Trusted Day 4, Respected at Day 6's end (Story 14.8, DRAFT ladder)" % [demo.guild])
+	check(demo.guild[5] >= n and demo.guild[4] < n,
+		"N (%d) on the guild's number is reached during Day 6 (%d at its end), not before (%d at Day 5's end): with the 2nd tax on Day 6, the messenger on Day 7 (R2)" % [n, demo.guild[5], demo.guild[4]])
+	check(rows.full.tavern.all(func(x): return x == 0) and rows.full.guild == [0, 2, 2, 3, 5, 7, 8, 10]
+		and rows.full.tidx.all(func(i): return i == 0) and rows.full.gidx.all(func(i): return i == 0),
+		"the full profile on the same row: the tavern %s, the guild %s, both still Unknown on Day 8 (the GDD pacing unchanged)" % [rows.full.tavern, rows.full.guild])
 
 
 ## AC 9, R2 (DP-12): the demo's tax passes 13.1's checks; a New Game under the demo starts with 40 gold and the first tax
@@ -16102,17 +16128,23 @@ func _check_t37_first_warning(gm, dm, capture) -> void:
 		"the hall's first load after New Game runs check_tax_warning() once; each morning's check_tax_deadline uses it")
 
 
-## 14.6 review P12: Den Fa follows the active profile's tiers (the demo: Known at 10 -> mid, Trusted at 24 -> late).
+## 14.6 review P12: Den Fa follows the active profile's tiers. Story 14.8: the guild's number on the guild's ladder (the demo's
+## DRAFT: Known at 3 -> mid, Trusted at 5 -> late); the tavern's number never moves him.
 func _check_t37_den_fa(gm, dm) -> void:
 	dm.game_config["profile"] = "demo"
 	gm.den_fa_state = "early"
-	gm.tavern_reputation = 9
+	gm.guild_reputation = 0
+	gm.tavern_reputation = 100
 	gm.adjust_reputation(1, "t37_den_fa")
+	var tavern_none: String = gm.den_fa_state
+	gm.guild_reputation = 2
+	gm.adjust_guild_reputation(1, "t37_den_fa")
 	var mid: String = gm.den_fa_state
-	gm.tavern_reputation = 23
-	gm.adjust_reputation(1, "t37_den_fa")
+	gm.guild_reputation = 4
+	gm.adjust_guild_reputation(1, "t37_den_fa")
 	var late: String = gm.den_fa_state
-	check(mid == "mid" and late == "late", "Den Fa under the demo's tiers: 9 -> 10 (Known) is mid, 23 -> 24 (Trusted) is late (%s, %s)" % [mid, late])
+	check(tavern_none == "early" and mid == "mid" and late == "late",
+		"Den Fa under the demo's guild tiers: 2 -> 3 (Known) is mid, 4 -> 5 (Trusted) is late; the tavern at 101 leaves him early (%s, %s, %s)" % [tavern_none, mid, late])
 
 
 ## 14.6 review P14: a profile with no block is warned once a session; adjust_reputation's log line.
@@ -16129,8 +16161,9 @@ func _check_t37_review_gaps(gm, dm) -> void:
 	check(first == true and still == true and int(a) == 1000 and int(b) == 1000,
 		"a profile with no block reads the full game's values, warned once a session (DataManager._profile_warned)")
 	var src := FileAccess.get_file_as_string(GAME_MANAGER_SCRIPT_PATH)
-	check(_func_body(src, "adjust_reputation").contains("print(\"[GameManager] reputation: %+d %s (now %d)\" % [applied, reason, tavern_reputation])"),
-		"adjust_reputation logs each change applied: [GameManager] reputation: +N reason (now V)")
+	check(_func_body(src, "adjust_reputation").contains("_move_reputation(false,") and _func_body(src, "adjust_guild_reputation").contains("_move_reputation(true,")
+		and _func_body(src, "_move_reputation").contains("print(\"[GameManager] %sreputation: %+d %s (now %d)\" % [\"guild \" if guild else \"\", applied, reason, now])"),
+		"both numbers log each change applied: [GameManager] reputation: +N reason (now V), and 'guild reputation' for the guild's (Story 14.8)")
 
 
 ## 14.4 review P8: the replies a title offers at its first menu (the allowed ones), with a fresh bridge.
@@ -16416,9 +16449,9 @@ func _check_t53_data(dm) -> void:
 	var cfg: Dictionary = dm.game_config
 	var demo = dm.resolve_config(cfg, "demo_ending", null, [], "demo")
 	var full = dm.resolve_config(cfg, "demo_ending", null, [], "full")
-	check(demo is Dictionary and demo.get("enabled") == true and int(demo.get("min_reputation", 0)) == 32 and int(demo.get("min_taxes_paid", 0)) == 2
+	check(demo is Dictionary and demo.get("enabled") == true and int(demo.get("min_reputation", 0)) == 9 and int(demo.get("min_taxes_paid", 0)) == 2
 		and full is Dictionary and full.get("enabled") == false,
-		"game_config: the demo profile's demo_ending is on (reputation 32, 2 taxes); the full game's is off")
+		"game_config: the demo profile's demo_ending is on (the guild's reputation 9, DRAFT, Story 14.8; 2 taxes); the full game's is off")
 
 
 ## AC 6: the conversation.
@@ -16480,20 +16513,23 @@ func _check_t53_manager(gm, dm, ss, events: Array) -> void:
 	gm.demo_ending = {}
 	gm.current_day = 6
 	gm.taxes_paid_count = 2
-	gm.tavern_reputation = 30
+	gm.guild_reputation = 7
+	gm.tavern_reputation = 100
 	events.clear()
-	gm.adjust_reputation(1, "t53")
+	gm.adjust_reputation(1, "t53")   # Story 14.8: the tavern's number never brings him
+	var tavern_none: bool = gm.demo_ending.is_empty() and events.is_empty()
+	gm.adjust_guild_reputation(1, "t53")
 	var short: bool = gm.demo_ending.is_empty() and events.is_empty()
-	gm.adjust_reputation(1, "t53")
+	gm.adjust_guild_reputation(1, "t53")
 	var due: Dictionary = gm.demo_ending.duplicate()
-	gm.adjust_reputation(5, "t53")
-	gm.adjust_reputation(-20, "t53")
-	check(short and due == {"state": "due", "day": 7, "returning": false} and gm.demo_ending == due and events == [["due", 7]],
-		"demo: with 2 taxes paid, reputation reaching 32 on day 6 makes the ending due on day 7, once (GuildBus.demo_ending_changed); a later gain or drop changes nothing")
+	gm.adjust_guild_reputation(5, "t53")
+	gm.adjust_guild_reputation(-20, "t53")
+	check(tavern_none and short and due == {"state": "due", "day": 7, "returning": false} and gm.demo_ending == due and events == [["due", 7]],
+		"demo: with 2 taxes paid, the guild's reputation reaching 9 on day 6 makes the ending due on day 7, once (GuildBus.demo_ending_changed); a later gain or drop changes nothing; the tavern's at 101 brings nothing (Story 14.8)")
 	# the other order: reputation first, then the second tax
 	gm.demo_ending = {}
 	events.clear()
-	gm.tavern_reputation = 40
+	gm.guild_reputation = 40
 	gm.taxes_paid_count = 1
 	gm.gold = 500
 	gm.tax_grace_days = 0
@@ -16538,9 +16574,9 @@ func _check_t53_manager(gm, dm, ss, events: Array) -> void:
 	dm.set("run_profile", "full")
 	gm.demo_ending = {}
 	gm.taxes_paid_count = 5
-	gm.tavern_reputation = 90
+	gm.guild_reputation = 90
 	events.clear()
-	gm.adjust_reputation(1, "t53")
+	gm.adjust_guild_reputation(1, "t53")
 	gm._update_demo_ending()
 	var full_none: bool = gm.demo_ending.is_empty()
 	var full_debug: bool = gm.debug_demo_ending_now()
@@ -16550,8 +16586,8 @@ func _check_t53_manager(gm, dm, ss, events: Array) -> void:
 	gm.demo_ending = {}
 	dm.set("run_profile", "demo")
 	var keep_block = dm.game_config.profiles.demo.demo_ending
-	dm.game_config.profiles.demo.demo_ending = {"enabled": false, "min_reputation": 32, "min_taxes_paid": 2}
-	gm.adjust_reputation(1, "t53")
+	dm.game_config.profiles.demo.demo_ending = {"enabled": false, "min_reputation": 9, "min_taxes_paid": 2}
+	gm.adjust_guild_reputation(1, "t53")
 	var off_none: bool = gm.demo_ending.is_empty()
 	dm.game_config.profiles.demo.demo_ending = keep_block
 	check(full_none and not full_debug and full_frozen and off_none and events.is_empty(),
@@ -16572,15 +16608,15 @@ func _check_t53_save(gm, dm, events: Array) -> void:
 	var rt = JSON.parse_string(JSON.stringify(saved))
 	gm.demo_ending = {}
 	events.clear()
-	gm.tavern_reputation = 10
+	gm.guild_reputation = 5
 	gm.taxes_paid_count = 0
 	gm._load_demo_ending_data(rt)
 	var back: Dictionary = gm.demo_ending.duplicate()
-	gm.tavern_reputation = 40
+	gm.guild_reputation = 40
 	gm.taxes_paid_count = 2
 	gm._load_demo_ending_data({})
 	var old: Dictionary = gm.demo_ending.duplicate()
-	gm.tavern_reputation = 10
+	gm.guild_reputation = 5
 	gm._load_demo_ending_data({"demo_ending": "junk"})
 	var junk: Dictionary = gm.demo_ending.duplicate()
 	gm._reset_demo_ending_state()
@@ -17183,9 +17219,12 @@ func _check_t53_sources() -> void:
 	check(adv.contains("_advance_demo_ending()") and adv.find("_advance_demo_ending()") < adv.find("_advance_disturbances()")
 		and adv.find("if game_over_active:") < adv.find("_advance_demo_ending()") and adv.find("_advance_demo_ending()") < adv.find("SaveSystem.save_end_of_day()")
 		and tax.find("taxes_paid_count += 1") < tax.find("_update_demo_ending()") and tax.find("_update_demo_ending()") > 0
-		and _func_body(gsrc, "adjust_reputation").contains("_update_demo_ending()") and dist.contains("demo_ending_today()")
+		and _func_body(gsrc, "_move_reputation").contains("_update_demo_ending()")
+		and _func_body(gsrc, "_move_reputation").rfind("if guild:") >= 0
+		and _func_body(gsrc, "_move_reputation").rfind("if guild:") < _func_body(gsrc, "_move_reputation").find("_update_demo_ending()")
+		and dist.contains("demo_ending_today()")
 		and _func_body(gsrc, "demo_ending_heard").contains("SaveSystem.run_active = false"),
-		"GameManager: the morning step after the tax (the fall first) and before the disturbance roll and the day's save; the trigger after a tax paid and in adjust_reputation; the quiet day; heard stops the automatic saves")
+		"GameManager: the morning step after the tax (the fall first) and before the disturbance roll and the day's save; the trigger after a tax paid and on a guild reputation change (Story 14.8); the quiet day; heard stops the automatic saves")
 	var msrc := FileAccess.get_file_as_string(MAIN_TAVERN_SCRIPT_PATH)
 	check(msrc.contains("ROYAL_MESSENGER := \"res://scripts/game/royal_messenger.gd\"") and _func_body(msrc, "_ready").contains("load(ROYAL_MESSENGER).new()")
 		and _func_body(msrc, "_input").contains("GameManager.demo_ending.get(\"state\", \"\")) == \"ended\": return"),
@@ -19570,7 +19609,7 @@ func _check_t70_hud_f12(R, gm, dm, gb, pc) -> void:
 	var t2: String = bar._values["clock"].text
 	gm.gold_changed.emit(321)
 	gm.beer_changed.emit(17)
-	var said := ["day", "gold", "beer", "wood", "fire", "tax", "reputation"].map(func(k): return bar._values[k].text)
+	var said := ["day", "gold", "beer", "wood", "fire", "tax", "tavern", "guild"].map(func(k): return bar._values[k].text if bar._values.has(k) else "")
 	var full_ok: bool = said[0] == str(gm.get_day()) and said[1] == "321" and said[2] == "17" and said.all(func(x): return x != "")
 	bar._k = 0.6
 	bar._build_row()
@@ -35986,3 +36025,454 @@ func _check_t65_sources() -> void:
 	var mb := FileAccess.get_file_as_string(BRIEFING_SCRIPT)
 	check(mb != "" and not mb.to_lower().contains("tutorial"),
 		"morning_briefing.gd is untouched by the tutorial (it names none): the notes ride its beats as its child")
+
+
+# --- Test 85: Two reputations (Story 14.8) ---
+# The tavern's standing and the guild's are two numbers (TR-1): tavern_reputation (service, the disturbances) and
+# guild_reputation (contracts, dismissals), one authority each over one shared body (adjust_reputation / adjust_guild_
+# reputation); their own ladders (TR-4: reputation_tiers / guild_reputation_tiers); each reader reads its own (TR-3); the
+# guild's signals (TR-6); both on the HUD, both in the banners (TR-7); the messenger on the guild's, demo N 9 (TR-5); saves,
+# an older save split by an estimate (TR-8). Pure where it can be; GameManager's state snapshot / restore as Test 37.
+# Files: user://failsafe_t85/ (save_path, codex_path); the real save and codex are checked unchanged.
+const T85_DIR := "user://failsafe_t85"
+const T85_LABELS := ["Unknown", "Known", "Trusted", "Respected", "Honored"]
+const T85_DEMO_GUILD := [0, 3, 5, 11, 20]
+const T85_TARGETS := {"rep_mission_success": "guild", "rep_mission_failure": "guild", "rep_party_mission_success": "guild",
+	"rep_party_mission_failure": "guild", "rep_dismiss": "guild", "rep_patron_satisfied": "tavern"}
+const T85_GUILD_SIGNALS := ["guild_reputation_adjusted", "guild_reputation_tier_changed", "guild_reputation_tier_reached",
+	"guild_reputation_changed"]
+
+
+func test_two_reputations() -> void:
+	print("[Test 85] Two reputations (Story 14.8)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var gb = root.get_node_or_null("GuildBus")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	if gm == null or wm == null or dm == null or gb == null or ss == null or nm == null:
+		check(false, "the GameManager, WorldManager, DataManager, GuildBus, SaveSystem, NotificationManager autoloads")
+		return
+	_check_t85_config(dm)
+	var missing := []
+	for m in ["adjust_guild_reputation", "get_guild_reputation_tier", "get_guild_reputation_tier_index",
+			"reputation_split_from_save"]:
+		if not gm.has_method(m):
+			missing.append("GameManager." + m)
+	if not ("guild_reputation" in gm) or not ("guild_reputation_peak_tier" in gm):
+		missing.append("GameManager.guild_reputation / guild_reputation_peak_tier")
+	if not gm.has_signal("guild_reputation_changed"):
+		missing.append("GameManager.guild_reputation_changed")
+	for s in T85_GUILD_SIGNALS:
+		if not gb.has_signal(s):
+			missing.append("GuildBus." + s)
+	check(missing.is_empty(), "the guild's number, its authority, getters, the old-save split and its signals exist (%s)" % ", ".join(missing))
+	if not missing.is_empty():
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	dm.set("run_profile", "")
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T85_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T85_DIR + "/codex.dat"
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	var events: Array = []
+	var recs := {
+		"reputation_adjusted": func(d, v, r): events.append(["adj", d, v, r]),
+		"reputation_tier_changed": func(o, n): events.append(["tier", o, n]),
+		"reputation_tier_reached": func(t): events.append(["reach", t]),
+		"reputation_changed": func(v): events.append(["chg", v]),
+		"guild_reputation_adjusted": func(d, v, r): events.append(["gadj", d, v, r]),
+		"guild_reputation_tier_changed": func(o, n): events.append(["gtier", o, n]),
+		"guild_reputation_tier_reached": func(t): events.append(["greach", t]),
+		"guild_reputation_changed": func(v): events.append(["gchg", v]),
+	}
+	for s in recs:
+		gb.connect(s, recs[s])
+
+	_check_t85_routing(gm, dm)
+	_check_t85_signals(gm, dm, events)
+	_check_t85_ladders(gm, dm)
+	_check_t85_readers(gm, dm)
+	_check_t85_hud(gm, dm, nm, gb)
+	_check_t85_saves(gm, dm, events)
+	_check_t85_sources()
+
+	for s in recs:
+		if gb.is_connected(s, recs[s]):
+			gb.disconnect(s, recs[s])
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	nm.clear_banners()
+	check(not FileAccess.file_exists(T85_DIR + "/eternal_guild_save.json") and not FileAccess.file_exists(T85_DIR + "/codex.dat"),
+		"Test 85 wrote no save and no codex")
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 85 never touched the real save or codex")
+	print("")
+
+
+## AC 2, 6 (TR-4, TR-5): the guild's ladder in both profiles, the demo's DRAFT thresholds, the messenger's N.
+func _check_t85_config(dm) -> void:
+	var cfg: Dictionary = dm.game_config
+	var demo: Dictionary = cfg.get("profiles", {}).get("demo", {})
+	var top_guild = cfg.get("guild_reputation_tiers")
+	var top_tavern = cfg.get("reputation_tiers")
+	var strip := func(list) -> Array:
+		return (list as Array).map(func(t): return [int(t.get("threshold", -1)), str(t.get("label", "")), int(t.get("recruit_stat_bonus", -1))]) if list is Array else []
+	check(top_guild is Array and strip.call(top_guild) == strip.call(top_tavern),
+		"game_config: guild_reputation_tiers at the top level is the full game's reputation_tiers copied (thresholds, labels, recruit bonus)")
+	var dg = demo.get("guild_reputation_tiers")
+	var ok: bool = dg is Array and (dg as Array).size() == 5
+	if ok:
+		for i in 5:
+			var t: Dictionary = dg[i]
+			ok = ok and int(t.get("threshold", -1)) == T85_DEMO_GUILD[i] and str(t.get("label", "")) == T85_LABELS[i] \
+				and int(t.get("recruit_stat_bonus", -1)) == i and float(t.get("tip_bonus", -1.0)) == 0.0
+	check(ok, "profiles.demo.guild_reputation_tiers: 0 / 3 / 5 / 11 / 20, Unknown to Honored, recruit bonus 0-4, no tip bonus (%s)" % [dg])
+	var de = demo.get("demo_ending", {})
+	check(de is Dictionary and int(de.get("min_reputation", -1)) == 9 and int(cfg.get("demo_ending", {}).get("min_reputation", -1)) == 32,
+		"the messenger comes at guild 9 in the demo (DRAFT); the top level's (disabled) keeps 32")
+
+
+## AC 1 (TR-2): each rep_* key moves only its own number, under both profiles; REP_TARGETS covers every source.
+func _check_t85_routing(gm, dm) -> void:
+	var consts: Dictionary = (load(GAME_MANAGER_SCRIPT_PATH) as GDScript).get_script_constant_map()
+	var targets = consts.get("REP_TARGETS", {})
+	var defaults = consts.get("REP_DEFAULTS", {})
+	check(targets is Dictionary and targets == T85_TARGETS and defaults is Dictionary
+		and (defaults.keys() as Array).all(func(k): return targets.has(k)),
+		"REP_TARGETS: contracts and dismissals are the guild's, a satisfied patron the tavern's; every REP_DEFAULTS key is routed (%s)" % [targets])
+	var bad := []
+	var moved := 0
+	for profile in ["demo", "full"]:
+		var keep = _pin_profile(dm, profile)
+		for key in T85_TARGETS:
+			gm.tavern_reputation = 20
+			gm.guild_reputation = 20
+			var g: int = gm.rep_gain(key)
+			gm._gain_reputation(key, "t85_route")
+			var want_t: int = 20 + (g if T85_TARGETS[key] == "tavern" else 0)
+			var want_g: int = 20 + (g if T85_TARGETS[key] == "guild" else 0)
+			if g != 0:
+				moved += 1
+			if gm.tavern_reputation != want_t or gm.guild_reputation != want_g:
+				bad.append("%s %s (%+d): tavern %d, guild %d" % [profile, key, g, gm.tavern_reputation, gm.guild_reputation])
+		_unpin_profile(dm, keep)
+	check(bad.is_empty() and moved >= 6, "each rep_* gain moves only its own number, demo and full (%d gains moved something; %s)" % [moved, ", ".join(bad)])
+	# A disturbance's outcome is the tavern's: the thief (guilty) thrown out, +2.
+	var keep2 = _pin_profile(dm, "demo")
+	gm.tavern_reputation = 20
+	gm.guild_reputation = 20
+	var o: Dictionary = gm._apply_disturbance_outcome({"type": "thief", "truth": "guilty"}, "eject", "disturbance_resolved")
+	check(int(o.get("rep", 0)) == 2 and gm.tavern_reputation == 22 and gm.guild_reputation == 20,
+		"a disturbance's outcome moves only the tavern's (thief thrown out: tavern 20 -> %d, guild %d)" % [gm.tavern_reputation, gm.guild_reputation])
+	check(gm.ignored_log_line({"line": "He slipped out.", "rep": -1, "gold": -10}) == "He slipped out. (-10 gold, -1 tavern reputation)",
+		"the ignored disturbance's log line names the tavern's reputation ('%s')" % gm.ignored_log_line({"line": "He slipped out.", "rep": -1, "gold": -10}))
+	_unpin_profile(dm, keep2)
+
+
+## AC 1, 4 (TR-6): the guild's four signals in 14.6's order (adjusted, tier changed, tier reached, changed) and none of the
+## tavern's; the tavern's the reverse; a climb back to a tier reached sends no second reach; the clamp at 0.
+func _check_t85_signals(gm, dm, events: Array) -> void:
+	var keep = _pin_profile(dm, "demo")
+	gm.guild_reputation = 2
+	gm.guild_reputation_peak_tier = 0
+	gm.tavern_reputation = 0
+	gm.reputation_peak_tier = 0
+	events.clear()
+	gm.adjust_guild_reputation(1, "t85_guild")
+	check(events == [["gadj", 1, 3, "t85_guild"], ["gtier", "Unknown", "Known"], ["greach", "Known"], ["gchg", 3]],
+		"a guild gain: guild_reputation_adjusted, _tier_changed, _tier_reached, _changed, in order, and none of the tavern's (%s)" % [events])
+	check(gm.guild_reputation_peak_tier == 1 and gm.reputation_peak_tier == 0, "the guild's peak tier moved, the tavern's didn't")
+	events.clear()
+	gm.tavern_reputation = 9
+	gm.adjust_reputation(1, "t85_tavern")
+	check(events == [["adj", 1, 10, "t85_tavern"], ["tier", "Unknown", "Known"], ["reach", "Known"], ["chg", 10]],
+		"a tavern gain: reputation_adjusted, _tier_changed, _tier_reached, _changed, and none of the guild's (%s)" % [events])
+	events.clear()
+	gm.adjust_guild_reputation(-1, "t85_down")
+	gm.adjust_guild_reputation(1, "t85_up")
+	var kinds: Array = events.map(func(e): return e[0])
+	check(kinds.count("gtier") == 2 and kinds.count("greach") == 0 and kinds.count("gadj") == 2,
+		"a guild drop and a climb back to a tier reached: two tier changes, no second reach (%s)" % [events])
+	events.clear()
+	gm.guild_reputation = 1
+	gm.adjust_guild_reputation(-5, "t85_clamp")
+	var clamped: bool = gm.guild_reputation == 0 and not events.is_empty() and events[0] == ["gadj", -1, 0, "t85_clamp"]
+	events.clear()
+	gm.adjust_guild_reputation(-1, "t85_none")
+	check(clamped and events == [["gchg", 0]], "the guild's number clamps at 0 (the change applied is sent), and a change that moves nothing sends only the refresh (%s)" % [events])
+	_unpin_profile(dm, keep)
+
+
+## AC 2, 3: the guild's ladder by profile; the guild's tier sets the recruits' bonus, the tavern's the tips.
+func _check_t85_ladders(gm, dm) -> void:
+	var keep = _pin_profile(dm, "demo")
+	gm.tavern_reputation = 0
+	var got := []
+	for v in [0, 2, 3, 4, 5, 10, 11, 19, 20, 99]:
+		gm.guild_reputation = v
+		got.append([str(gm.get_guild_reputation_tier().get("label", "")), gm.get_guild_reputation_tier_index()])
+	var want := [["Unknown", 0], ["Unknown", 0], ["Known", 1], ["Known", 1], ["Trusted", 2], ["Trusted", 2],
+		["Respected", 3], ["Respected", 3], ["Honored", 4], ["Honored", 4]]
+	check(got == want and gm.get_reputation_tier_index() == 0,
+		"demo: the guild's tier at 0/2/3/4/5/10/11/19/20/99 on its own ladder, the tavern's untouched (%s)" % [got])
+	_unpin_profile(dm, keep)
+	var keep_full = _pin_profile(dm, "full")
+	gm.guild_reputation = 24
+	var a: int = gm.get_guild_reputation_tier_index()
+	gm.guild_reputation = 25
+	var b: int = gm.get_guild_reputation_tier_index()
+	check(a == 0 and b == 1, "full: the guild's ladder is the full game's (Known at 25)")
+	_unpin_profile(dm, keep_full)
+	keep = _pin_profile(dm, "demo")
+	# The recruits' bonus is the guild's: Honored (+4 on each stat) lifts the average stat by about 4; a famous tavern alone
+	# doesn't (a class can take a point off, so the average, not the lowest).
+	var mean := func() -> float:
+		var total := 0
+		var n := 0
+		for r in gm.generate_fallback_recruits(50):
+			for k in ["strength", "dexterity", "intelligence", "endurance"]:
+				total += int(r.get(k, 0))
+				n += 1
+		return float(total) / maxf(1.0, float(n))
+	gm.guild_reputation = 0
+	gm.tavern_reputation = 0
+	var base_mean: float = mean.call()
+	gm.guild_reputation = 20
+	var guild_mean: float = mean.call()
+	gm.guild_reputation = 0
+	gm.tavern_reputation = 999
+	var tavern_mean: float = mean.call()
+	check(guild_mean - base_mean >= 3.0 and absf(tavern_mean - base_mean) < 1.0,
+		"a rolled recruit's stats take the guild's recruit_stat_bonus, not the tavern's (average stat: none %.1f, guild Honored %.1f, tavern Honored %.1f)" % [base_mean, guild_mean, tavern_mean])
+	# The tips are the tavern's: a full fire, base 6.
+	gm.fireplace_fuel = 100.0
+	gm.tavern_reputation = 70
+	gm.guild_reputation = 0
+	var t1: Dictionary = gm.calculate_patron_tip()
+	gm.tavern_reputation = 0
+	gm.guild_reputation = 20
+	var t2: Dictionary = gm.calculate_patron_tip()
+	check(int(t1.amount) == 8 and is_equal_approx(float(t1.reputation_bonus), 0.4) and int(t2.amount) == 6 and float(t2.reputation_bonus) == 0.0,
+		"a patron's tip takes the tavern's tip_bonus, never the guild's (%s, %s)" % [t1.amount, t2.amount])
+	_unpin_profile(dm, keep)
+
+
+## AC 3, 6 (TR-3, TR-5): Den Fa, the messenger, the tier-3 contracts, the bridge, the story panels and the fall record read
+## the guild's; the tapestry and the staff's tier the tavern's.
+func _check_t85_readers(gm, dm) -> void:
+	var keep = _pin_profile(dm, "demo")
+	gm.den_fa_state = "early"
+	gm.guild_reputation = 0
+	gm.tavern_reputation = 0
+	gm.adjust_reputation(40, "t85_tavern")
+	var after_tavern: String = gm.den_fa_state
+	gm.adjust_guild_reputation(5, "t85_guild")
+	var after_guild: String = gm.den_fa_state
+	gm.den_fa_state = "early"
+	gm.guild_reputation = 3
+	gm._update_den_fa_state(false)
+	check(after_tavern == "early" and after_guild == "late" and gm.den_fa_state == "mid",
+		"Den Fa moves on the guild's tiers, never on the tavern's (tavern Respected: %s; guild Trusted: %s; a load at guild Known: %s)" % [after_tavern, after_guild, gm.den_fa_state])
+	# The messenger: the morning after guild >= 9 with 2 taxes paid; a tavern of any height alone never.
+	gm.demo_ending = {}
+	gm.taxes_paid_count = 2
+	gm.current_day = 6
+	gm.guild_reputation = 0
+	gm.tavern_reputation = 0
+	gm.adjust_reputation(200, "t85_tavern")
+	gm._update_demo_ending(false)
+	var by_tavern: Dictionary = gm.demo_ending.duplicate()
+	gm.guild_reputation = 8
+	gm.adjust_guild_reputation(1, "t85_guild")
+	check(by_tavern.is_empty() and not gm.demo_ending.is_empty() and int(gm.demo_ending.get("day", -1)) == 7
+		and int(gm.demo_ending_config().get("min_reputation", -1)) == 9,
+		"the messenger: due the morning after guild 9 with 2 taxes (day %s); tavern 200 alone: %s" % [gm.demo_ending.get("day"), by_tavern])
+	gm.demo_ending = {}
+	# The tier-3 contracts: the guild's.
+	gm.guild_reputation = 0
+	gm.tavern_reputation = 100
+	var st: Dictionary = gm.get_tier_unlock_status(3)
+	check((st.get("missing", []) as Array).has("Reputation: 0/50"), "the tier-3 contracts ask for the guild's reputation (%s)" % [st.get("missing")])
+	# The tapestry's facts and the staff's tier: the tavern's.
+	gm.tavern_reputation = 40
+	gm.guild_reputation = 0
+	var facts_t: int = int(gm.seamstress_facts().get("tier", -1))
+	var staff_t: int = int(gm.staff_ctx().get("tier_index", -1))
+	gm.tavern_reputation = 0
+	gm.guild_reputation = 20
+	check(facts_t == 3 and int(gm.seamstress_facts().get("tier", -1)) == 0 and staff_t == 3,
+		"the tapestry's tier and the staff's tier are the tavern's (%d, %d)" % [facts_t, staff_t])
+	# The dialogue bridge: reputation* = the guild's, tavern_reputation* = the tavern's.
+	gm.guild_reputation = 5
+	gm.tavern_reputation = 40
+	var br = load("res://scripts/dialogue/dialogue_bridge.gd").new()
+	var bridge_ok: bool = br.reputation == 5 and br.reputation_tier == "Trusted" and br.reputation_tier_index == 2
+	var tav_ok := false
+	if "tavern_reputation" in br:
+		tav_ok = br.tavern_reputation == 40 and br.tavern_reputation_tier == "Respected" and br.tavern_reputation_tier_index == 3
+	check(bridge_ok and tav_ok, "the dialogue bridge: reputation, reputation_tier, reputation_tier_index are the guild's; tavern_reputation* the tavern's")
+	# The story panels' context and the fall record.
+	var sp = load("res://scripts/narrative/story_panels.gd").new()
+	var ctx: Dictionary = sp.context()
+	sp.free()
+	var rs: Dictionary = gm.run_summary("t85")
+	check(int(ctx.get("reputation", -1)) == 5 and int(ctx.get("tavern_reputation", -1)) == 40
+		and int(rs.get("reputation", -1)) == 5 and int(rs.get("tavern_reputation", -1)) == 40,
+		"the story panels' reputation and the fall record's are the guild's, each with the tavern's beside it (%s, %s)" % [ctx.get("reputation"), rs.get("reputation")])
+	_unpin_profile(dm, keep)
+
+
+## AC 5 (TR-7): the HUD shows both; each tier rise has its own banner and letter.
+func _check_t85_hud(gm, dm, nm, gb) -> void:
+	var bar_consts: Dictionary = (load("res://scripts/ui/hud_top_bar.gd") as GDScript).get_script_constant_map()
+	var layout: Array = bar_consts.get("LAYOUT", [])
+	var keys: Array = layout.filter(func(e): return e is Array).map(func(e): return e[0])
+	var caps: Array = layout.filter(func(e): return e is Array).map(func(e): return e[1])
+	var widest: Dictionary = bar_consts.get("WIDEST", {})
+	check(keys.has("tavern") and keys.has("guild") and not keys.has("reputation") and caps.has("Tavern") and caps.has("Guild")
+		and widest.has("tavern") and widest.has("guild"),
+		"the status bar: 'Tavern' and 'Guild' in place of 'Reputation', each kept at its widest text (%s)" % [keys])
+	var fx := GDScript.new()
+	fx.source_code = "extends Control\nvar stats := {}\nfunc set_stat(key: String, text: String, _color = null) -> void:\n\tstats[key] = text\n"
+	fx.reload()
+	var bar := Control.new()
+	bar.set_script(fx)
+	var hs = load("res://scripts/ui/hud_stats.gd").new()
+	hs.bar = bar
+	var keep = _pin_profile(dm, "demo")
+	gm.tavern_reputation = 24
+	gm.guild_reputation = 11
+	hs.refresh()
+	var stats: Dictionary = bar.get("stats")
+	check(stats.get("tavern") == "24 · Trusted" and stats.get("guild") == "11 · Respected" and not stats.has("reputation"),
+		"hud_stats.refresh() sets both: Tavern '%s', Guild '%s'" % [stats.get("tavern"), stats.get("guild")])
+	_unpin_profile(dm, keep)
+	hs.free()
+	bar.free()
+	var hs_src := FileAccess.get_file_as_string("res://scripts/ui/hud_stats.gd")
+	check(hs_src.contains("guild_reputation_changed.connect") and hs_src.contains("reputation_changed.connect"),
+		"hud_stats follows both numbers live")
+	var mail = load("res://scripts/game/mail_letters.gd")
+	check(nm.tier_rise_text("Known") == "The guild is now Known." and nm.has_method("tavern_rise_text")
+		and nm.tavern_rise_text("Known") == "The tavern is now Known." and str(mail.reputation_tier("Known").get("title")) == "The guild is now Known"
+		and mail.has_method("tavern_tier") and str(mail.tavern_tier("Known").get("title")) == "The tavern is now Known",
+		"the words: 'The guild is now X.' and 'The tavern is now X.', each with its own letter")
+	nm.clear_banners()
+	gb.reputation_tier_reached.emit("Trusted")
+	var t_text := _t85_banner_text(nm)
+	gb.guild_reputation_tier_reached.emit("Trusted")
+	var g_text := _t85_banner_text(nm)
+	check(t_text == "The tavern is now Trusted." and g_text == "The guild is now Trusted.",
+		"a tier reached shows its own banner: '%s' / '%s'" % [t_text, g_text])
+	nm.clear_banners()
+
+
+static func _t85_banner_text(nm) -> String:
+	var last = _t37_last_banner(nm)
+	var text := ""
+	if last:
+		for l in last.find_children("*", "Label", true, false):
+			text = (l as Label).text
+	return text
+
+
+## AC 7 (TR-8): both numbers round-trip; an older save is split by the estimate; a load is silent; New Game zeroes both.
+func _check_t85_saves(gm, dm, events: Array) -> void:
+	var cases := [[56, 5, 3, {"guild": 15, "tavern": 41}], [10, 5, 3, {"guild": 10, "tavern": 0}], [0, 0, 3, {"guild": 0, "tavern": 0}],
+		[56, 0, 3, {"guild": 0, "tavern": 56}], [30, 4, 2, {"guild": 8, "tavern": 22}]]
+	var bad := []
+	for c in cases:
+		var r: Dictionary = gm.reputation_split_from_save(c[0], c[1], c[2])
+		if r != c[3]:
+			bad.append("%s -> %s" % [c, r])
+	check(bad.is_empty(), "the split (pure): guild = min(old, contracts done x the run's success gain), the tavern the rest (%s)" % ", ".join(bad))
+	# An older demo save: 56, 5 contracts done, its peak Respected (3) -> guild 15, tavern 41; a silent load.
+	var old := D1_DAY_FIXTURE.duplicate(true)
+	old.merge({"profile": "demo", "tavern_reputation": 56, "total_missions_completed": 5, "reputation_peak_tier": 3}, true)
+	events.clear()
+	gm.load_save_data(old)
+	var kinds: Array = events.map(func(e): return e[0])
+	check(gm.guild_reputation == 15 and gm.tavern_reputation == 41 and gm.guild_reputation_peak_tier == 3 and gm.reputation_peak_tier == 3,
+		"an older save (56, 5 contracts, demo) loads as guild 15, tavern 41, both peaks Respected (%d / %d, peaks %d / %d)" % [gm.guild_reputation, gm.tavern_reputation, gm.guild_reputation_peak_tier, gm.reputation_peak_tier])
+	check(kinds.has("chg") and kinds.has("gchg") and not kinds.any(func(k): return k in ["adj", "tier", "reach", "gadj", "gtier", "greach"]),
+		"a load sends only the two refreshes, no adjusted / tier signal (%s)" % [kinds])
+	# Raphael's own save's shape (Stage D): the one peak Honored (4), the guild's share only Respected. The guild's peak is
+	# its own tier (3), so its Honored banner still shows when it gets there; the tavern keeps the saved peak.
+	var high := D1_DAY_FIXTURE.duplicate(true)
+	high.merge({"profile": "demo", "tavern_reputation": 152, "total_missions_completed": 6, "reputation_peak_tier": 4}, true)
+	gm.load_save_data(high)
+	check(gm.guild_reputation == 18 and gm.tavern_reputation == 134 and gm.guild_reputation_peak_tier == 3 and gm.reputation_peak_tier == 4,
+		"an older save that peaked at Honored (152, 6 contracts): guild 18 with its own peak Respected (3), tavern 134 keeps Honored (%d / %d, peaks %d / %d)"
+		% [gm.guild_reputation, gm.tavern_reputation, gm.guild_reputation_peak_tier, gm.reputation_peak_tier])
+	# A round trip keeps both numbers and both peaks.
+	gm.guild_reputation = 7
+	gm.guild_reputation_peak_tier = 2
+	gm.tavern_reputation = 13
+	gm.reputation_peak_tier = 1
+	var d: Dictionary = gm.get_save_data()
+	var saved_ok: bool = int(d.get("guild_reputation", -1)) == 7 and int(d.get("guild_reputation_peak_tier", -1)) == 2 \
+		and int(d.get("tavern_reputation", -1)) == 13 and int(d.get("reputation_peak_tier", -1)) == 1
+	gm.guild_reputation = 0
+	gm.guild_reputation_peak_tier = 0
+	gm.tavern_reputation = 0
+	gm.reputation_peak_tier = 0
+	gm.load_save_data(d)
+	check(saved_ok and gm.guild_reputation == 7 and gm.guild_reputation_peak_tier == 2 and gm.tavern_reputation == 13 and gm.reputation_peak_tier == 1,
+		"save and load round-trip both numbers and both peaks (%d / %d, %d / %d)" % [gm.guild_reputation, gm.guild_reputation_peak_tier, gm.tavern_reputation, gm.reputation_peak_tier])
+	# A save with both keys keeps them as they are (no split).
+	var both := D1_DAY_FIXTURE.duplicate(true)
+	both.merge({"profile": "demo", "tavern_reputation": 30, "guild_reputation": 4, "total_missions_completed": 9}, true)
+	gm.load_save_data(both)
+	check(gm.tavern_reputation == 30 and gm.guild_reputation == 4, "a save with both numbers keeps them (no split)")
+	gm.reset_game_state()
+	check(gm.guild_reputation == 0 and gm.guild_reputation_peak_tier == 0 and gm.tavern_reputation == 0 and gm.reputation_peak_tier == 0,
+		"New Game sets both numbers and both peaks to 0")
+
+
+## AC 3, 5: the guild's readers name no tavern_reputation; the dismissal's note names the guild's.
+func _check_t85_sources() -> void:
+	var src := FileAccess.get_file_as_string(GAME_MANAGER_SCRIPT_PATH)
+	var bad := []
+	for fn in ["_update_den_fa_state", "_update_demo_ending", "check_tier_unlocks", "get_tier_unlock_status", "run_summary"]:
+		var body := _t85_body(src, fn)
+		if body == "" or not body.contains("guild_reputation") or body.contains("tavern_reputation >=") \
+				or body.contains("tavern_reputation <") or body.contains("(tavern_reputation,"):
+			bad.append(fn)
+	var recruits := _t85_body(src, "generate_fallback_recruits")
+	if not recruits.contains("get_guild_reputation_tier()") or recruits.contains("get_reputation_tier()"):
+		bad.append("generate_fallback_recruits")
+	var dismiss := _t85_body(src, "dismiss_adventurer")
+	if not dismiss.contains("guild reputation"):
+		bad.append("dismiss_adventurer's note")
+	if not _t85_body(src, "_advance_disturbances").contains("pick_disturbance(current_day, tavern_reputation"):
+		bad.append("_advance_disturbances (the tavern's)")
+	if not _t85_body(src, "_advance_bard").contains("get_reputation_tier_index()"):
+		bad.append("_advance_bard (the tavern's)")
+	if not _t85_body(src, "town_drop_for").contains("reputation_peak_tier)"):
+		bad.append("town_drop_for (the tavern's peak)")
+	check(bad.is_empty(), "each reader names its own number in its function (%s)" % ", ".join(bad))
+	var dbg := FileAccess.get_file_as_string("res://scenes/ui/debug_panel.gd")
+	check(dbg.contains("guild_reputation") and dbg.contains("adjust_guild_reputation"),
+		"the debug panel shows the guild's number and its buttons move both")
+
+
+## The text of `fn`'s body in `src` ("" when there is no such function): from its line to the next top-level func.
+static func _t85_body(src: String, fn: String) -> String:
+	var i := src.find("\nfunc %s(" % fn)
+	if i < 0:
+		i = src.find("\nstatic func %s(" % fn)
+	if i < 0:
+		return ""
+	var j := src.find("\nfunc ", i + 1)
+	var k := src.find("\nstatic func ", i + 1)
+	if j < 0 or (k >= 0 and k < j):
+		j = k
+	return src.substr(i, (j - i) if j > 0 else -1)

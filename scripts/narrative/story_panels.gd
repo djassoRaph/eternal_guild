@@ -150,7 +150,8 @@ func why_not(id: String) -> String:
 
 ## The live context the conditions read.
 func context() -> Dictionary:
-	return {"day": GameManager.current_day, "deaths": GameManager.deaths_this_run, "reputation": GameManager.tavern_reputation,
+	return {"day": GameManager.current_day, "deaths": GameManager.deaths_this_run, "reputation": GameManager.guild_reputation,
+		"tavern_reputation": GameManager.tavern_reputation,   # Story 14.8: min_reputation reads the guild's
 		"profile": DataManager.get_profile(), "flags": GameManager.dialogue_flags}
 
 

@@ -24,9 +24,9 @@ const SCALE_MIN := 0.5
 
 ## The stats in order, [key, caption] (no caption: the value alone); "|" is a thin rule between two groups.
 const LAYOUT := ["|", ["day", "Day"], ["clock", ""], "|", ["gold", "Gold"], ["beer", "Beer"], ["wood", "Wood"], ["fire", "Fire"],
-	"|", ["tax", "Tax"], "|", ["reputation", "Reputation"]]
+	"|", ["tax", "Tax"], "|", ["tavern", "Tavern"], ["guild", "Guild"]]   # Story 14.8: the two reputations
 ## A value that changes all day keeps the width of its widest text, so the stats after it don't shift as it ticks.
-const WIDEST := {"clock": "23:50 · Late night"}
+const WIDEST := {"clock": "23:50 · Late night", "tavern": "999 · Respected", "guild": "999 · Respected"}
 
 var with_ledger := true        # set before it enters the tree: the Ledger button is the hall's
 var _values: Dictionary = {}   # key -> its value Label

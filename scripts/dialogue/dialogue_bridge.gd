@@ -14,10 +14,10 @@ extends RefCounted
 
 const TALK := preload("res://scripts/game/hall_talk_rules.gd")
 
-## The guild's reputation points (GameManager.tavern_reputation).
+## The guild's reputation points (Story 14.8: GameManager.guild_reputation; the tavern's is tavern_reputation below).
 var reputation: int:
 	get:
-		return GameManager.tavern_reputation
+		return GameManager.guild_reputation
 	set(_v):
 		_read_only("reputation")
 
@@ -31,16 +31,35 @@ var guild_name: String:
 ## The current reputation tier's label ("Unknown", "Known", "Trusted", "Respected", "Honored").
 var reputation_tier: String:
 	get:
-		return str(GameManager.get_reputation_tier().get("label", "Unknown"))
+		return str(GameManager.get_guild_reputation_tier().get("label", "Unknown"))
 	set(_v):
 		_read_only("reputation_tier")
 
 ## The current tier's index (0 = Unknown … 4 = Honored): GameManager's, from the same sorted list as the label.
 var reputation_tier_index: int:
 	get:
-		return GameManager.get_reputation_tier_index()
+		return GameManager.get_guild_reputation_tier_index()
 	set(_v):
 		_read_only("reputation_tier_index")
+
+## Story 14.8: the tavern's reputation points, its tier's label and index (reputation_tiers).
+var tavern_reputation: int:
+	get:
+		return GameManager.tavern_reputation
+	set(_v):
+		_read_only("tavern_reputation")
+
+var tavern_reputation_tier: String:
+	get:
+		return str(GameManager.get_reputation_tier().get("label", "Unknown"))
+	set(_v):
+		_read_only("tavern_reputation_tier")
+
+var tavern_reputation_tier_index: int:
+	get:
+		return GameManager.get_reputation_tier_index()
+	set(_v):
+		_read_only("tavern_reputation_tier_index")
 
 var day: int:
 	get:

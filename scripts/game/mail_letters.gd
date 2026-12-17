@@ -140,6 +140,18 @@ static func reputation_tier(tier: String) -> Dictionary:
 	}
 
 
+## Story 14.8: the tavern's tier reached (the guild's is reputation_tier above). DRAFT.
+static func tavern_tier(tier: String) -> Dictionary:
+	return {
+		"kind": "letter", "tone": "good",
+		"cap": "Tavern", "what": "The tavern is now %s" % tier, "sub": "",
+		"kind_line": "Word of the hall", "title": "The tavern is now %s" % tier,
+		"from": "What they say in town",
+		"body": "Word of the hall has spread. Patrons tip better.",
+		"terms": [], "contracts": [], "action": "",
+	}
+
+
 static func staff_unpaid(staff_name: String, sentence: String) -> Dictionary:
 	return {
 		"kind": "letter", "tone": "threat",
