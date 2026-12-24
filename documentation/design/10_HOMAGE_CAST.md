@@ -195,7 +195,7 @@ detail), where they appear **in the game** with a sample line or two, and what w
 - **Wink:** she collects useless spells and trades them, such as a spell that keeps the ale cold or
   one that stops the sign creaking.
 - **In the game:** she is the one Wanderer who **remembers earlier runs**, saved in `codex.dat`
-  beside Den Fa's hourglass loop.
+  beside the legacy loop.
   - *"I was here when this was a different tavern. The pillar was shorter."*
   - *"Last time, your predecessor kept bees."*
 - **Never:** white twin-tails, a white-and-gold coat, red earrings, her old party.

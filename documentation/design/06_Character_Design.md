@@ -21,7 +21,7 @@ The game will launch with a set of classic fantasy archetypes, each with unique 
 ### 2.2 Races
 To enrich the world and provide visual variety, the adventurer roster will include:
 * **Humans**: The baseline, with varied appearances inspired by the Ghibli/Lodoss War aesthetic.
-* **Beast-kin**: Anthropomorphic characters (foxes, badgers, wolves, cats, etc.) who may have unique traits or be more common in certain regions of the world.
+* **Beast-kin**: Anthropomorphic characters (foxes, badgers, wolves, cats, bears, crows, ravens, red pandas; since 2026-12-18 also mice, rats, squirrels, beavers, rabbits, horses, bulls and moths, with the rodents as the biggest family: Raphael, *"Rodent's all the way!"*; the list stays open). **Any animal can be any class** (Raphael, 2026-12-18: *"Each animal can be any type. Don't reduce."*): a species never decides a class, a job or a temper. They are people who may have unique traits or be more common in certain regions of the world.
 
 ---
 ## 3. Core Progression System: "Journey Through the Arcana"
@@ -69,4 +69,4 @@ To illustrate the system, here is the full potential arc for "Gareth the Fighter
 To manage narrative scope, adventurers are divided into two tiers.
 
 * **Core Adventurers**: A curated cast (e.g., 6-10 characters) who have full, multi-stage "Journey Through the Arcana" personal arcs.
-* **Supporting Adventurers**: A wider pool of procedurally generated recruits who provide mechanical variety. They do not have deep story arcs and will likely remain represented by Minor Arcana cards, keeping the world feeling large without overwhelming the player with stories to track.
+* **Supporting Adventurers**: A wider pool of procedurally generated recruits who provide mechanical variety. They have no written story arc and keep their Minor Arcana card, keeping the world feeling large without overwhelming the player with stories to track. The road still marks them, and any of them can turn out to be the hero (GDD, *Every adventurer has a journey*, 2026-12-24).

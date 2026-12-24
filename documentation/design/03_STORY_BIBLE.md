@@ -15,8 +15,9 @@ living can read them fluently. Their artifacts concern *time*: hourglasses,
 generational cycles, the patience of stone.
 
 ⚑ Proposed framing: the Priors did not fall to war or plague. They *completed
-something* and left. What they completed, and whether the hourglass loop is
-their machine still running, is the campaign-length mystery. The player never
+something* and left. What they completed is the campaign-length mystery. What the player
+learns: the pillars are seals, and where one goes dark a Demon King rises
+(`narrative-design.md`). The player never
 gets a lore-dump; understanding accretes across runs.
 
 The tavern stands on Prior stonework — the hourglass pillar (Phase-1 asset).
@@ -30,22 +31,26 @@ rune-banded shaft, a glowing teal hourglass, a broken crown. *(Decided
 ## 2. Den Fa
 
 A Prior-remnant advisor figure. Publicly: a quiet, weathered counselor —
-secretly one of the King's advisors. In the tarot system he is **The Hermit
-(IX)**: the lantern-bearer who shows the path but does not walk it for you.
-
-He owns the **magical hourglass** — the in-fiction mechanism of the legacy
-loop. When a run ends, Den Fa turns the glass, and one adventurer steps forward
-to carry the guild's name to a new settlement.
+secretly one of the King's advisors. He stands outside the tarot deck. He
+keeps the Prior pillar network: he finds guild masters, steers them toward
+their pillar, and makes sure the seals hold (`narrative-design.md`).
 
 Missions carry a `mission_source` flag: **King-sanctioned** (official, safer,
 political) versus **Hidden** (Den Fa's own errands — Prior sites, things the
 crown must not know). The player slowly realizes the Hidden missions are
 assembling toward something.
 
-⚑ Open design decision (standing, overridable): Den Fa's card placement as
-The Hermit IX.
 
-## 3. The hourglass legacy loop
+## 3. The legacy loop
+
+*2026-12-17 (Raphael): the hourglass is not the engine of the loop and Den Fa
+does not own one. The pillar's hourglass is its look, nothing more (as the GDD
+decision log of 2026-06-23 already said).*
+
+*2026-12-18 (Raphael): the tavern survives because it is linked to the Prior
+ruins. Each settlement's tavern is a different one, and the Priors' stones always
+make the same one. That is why the hall is the same in every run
+(`14_TAVERN_UPGRADES.md` §7). The game never says so.*
 
 One adventurer from the ending roster becomes the next run's protagonist,
 opening a new tavern in a different settlement. **Max 10 settlements.** Each
@@ -58,7 +63,9 @@ proceduralism — the world map is generated once per run and never regenerated.
 - **22 Major Arcana** — named story adventurers with full Journey Through the
   Arcana arcs (see 06_Character_Design.md for the system and the Gareth case
   study).
-- **56 Minor Arcana** — supporting cast, procedurally flavored, no deep arcs.
+- **56 Minor Arcana** — supporting cast, procedurally flavored, no written arcs.
+  The road still marks them, and any of them can turn out to be the hero
+  (GDD, *Every adventurer has a journey*, 2026-12-24).
 - **The World (XXI)** is the player's card — the old soldier in the Prior-rune
   circle. (Standing decision, overridable.)
 - **Suit tinting** (standing mechanical hook, overridable): Swords → sacrificial,
@@ -160,9 +167,10 @@ run); who may enter (one fighter, or a pair); whether a dojo-trained recruit
 can enter. **Scope rule: one contract type and one date, not a fighting
 game.**
 
-**Endgame of a run.** The Hidden missions converge on a Prior site. Den Fa
-turns the hourglass. One adventurer — the player chooses, or the story does —
-steps forward. The next settlement unlocks. The tavern empties; the fire goes
+**Endgame of a run.** The Hidden missions converge on a Prior site. The King
+asks for the guild's five best for the Demon King's realm. The Tarot is read
+over the credits, five cards for five fates, and the player chooses one
+adventurer, who steps forward. The next settlement unlocks. The tavern empties; the fire goes
 out for the last time; the legacy begins again somewhere new.
 
 ## 6. Tone reference
