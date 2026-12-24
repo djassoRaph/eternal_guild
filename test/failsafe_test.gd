@@ -10354,6 +10354,16 @@ func _check_t28_board(gm, wm, spy: Array) -> void:
 	board._close_detail_panel()
 	check(_t28_state(gm, wm, spy) == before and ada.status == S.READY and not hex_a.get("locked", false), "Close: nobody sent, the hex not locked (AC 7)")
 
+	var posted: Dictionary = m.solo.duplicate(true)
+	posted["description"] = "T28 words."
+	board._open_detail_panel(_t28_hex("t28_w", 2, 1, posted))
+	var words = board._detail_panel.find_child("Words", true, false)
+	posted["description"] = ""
+	board._open_detail_panel(_t28_hex("t28_w", 2, 1, posted))
+	check(words is Label and words.text == "T28 words." and board._detail_panel.find_child("Words", true, false) == null,
+		"the scroll says the contract's own words under its title; a contract with none has no empty line")
+	board._close_detail_panel()
+
 	board._open_detail_panel(hex_b)
 	check(board._panel_n == 2 and board._slots.size() == 2 and board._party_label.visible and board._party_label.text == "Party of 2"
 		and board._uses_label.text == "Uses: Strength, Intelligence", "the party scroll: 2 places, 'Party of 2', the stats it uses ('%s')" % board._uses_label.text)
@@ -29857,6 +29867,20 @@ func _check_t81_facts(R) -> void:
 	var missing: Array = templates.map(func(t): return str(t.get("id", ""))).filter(func(id): return not (file is Dictionary and str(file.get(id, "")) != ""))
 	check(file is Dictionary and templates.size() > 0 and missing.is_empty(),
 		"jobs.json says every contract template in plain words (%d templates; missing %s)" % [templates.size(), missing])
+	var old_titles := {"Clear Slime Infestation": "the slimes", "Deliver Diplomatic Package": "the package", "Investigate Demon Cult": "the cult"}
+	var read_jobs: Dictionary = R.checked_jobs(file)
+	check(old_titles.keys().all(func(k): return R.job_said(k, read_jobs, _t81_job_ids()) == old_titles[k])
+		and templates.all(func(t): return R.job_said(str(t.name), read_jobs, _t81_job_ids()) == str(file[t.id])),
+		"a job is known by its contract's title, and by the title it had before 2026-12-15 (an old save)")
+	var dm = root.get_node_or_null("DataManager")
+	var tagged := []
+	for t in templates:
+		for i in 8:
+			var posted: Dictionary = t.duplicate(true)
+			dm.add_mission_variety(posted)
+			if posted.name != t.name or posted.description != t.description:
+				tagged.append(str(posted.name))
+	check(tagged.is_empty(), "a posted contract keeps its title and its words: nothing random is added to them %s" % [tagged])
 
 
 ## A conversation walked: every line's text and who says it, each menu's replies (the allowed ones), whether it ended.

@@ -428,6 +428,10 @@ func apply_seasonal_modifiers(mission: Dictionary):
 
 func add_mission_variety(mission: Dictionary):
 	"""Add randomized elements to make missions feel unique"""
+	# Off since 2026-12-15 (game_config.json mission_text_tags): a contract reads as it was written. On: a random place
+	# after its title, "Requested by ..." before its text and "[URGENT]" after it, whatever the contract says.
+	if not bool(get_config("mission_text_tags", false)):
+		return
 	var base_name = mission.name
 	var base_description = mission.get("description", "")
 	

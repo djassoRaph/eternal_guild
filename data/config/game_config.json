@@ -114,6 +114,8 @@
 	"contracts_per_posting": [2, 4],
 	"_first_board_comment": "Story 6.10 (Raphael, 2026-12-02: the first job of a run is slimes): the mission template a run's first posting always holds, at the front of the board and placed near the tavern. It takes the place of the last solo contract drawn; the count stays contracts_per_posting. An empty text turns it off; an id that is no template's is ignored with a warning. Both profiles.",
 	"first_board_contract": "slime_extermination",
+	"_mission_text_tags_comment": "true: contracts get random words glued on (a place after the title, Requested by ... before the text, [URGENT] after it; DataManager.add_mission_variety). Off since 2026-12-15, when the 19 contracts were rewritten in the voice of the people who post them.",
+	"mission_text_tags": false,
 	"listen_leads": [1, 3],
 	"listen_lead_days": 3,
 

@@ -1129,10 +1129,18 @@ func _roll_back(wrapper: Control, to: Vector2) -> void:
 	tw.chain().tween_callback(wrapper.queue_free)
 
 
-## The parchment scroll (placeholder_scroll, DD-9): name, danger, duration, reward. Since 2026-11-08 it grows out of its
+## The parchment scroll (placeholder_scroll, DD-9): name, its words, danger, duration, reward. Since 2026-11-08 it grows out of its
 ## contract's marker (_grow_from_marker) and rolls back into it on close (_roll_back); with no marker it unfurls in place.
 func _make_scroll(mission: Dictionary) -> VBoxContainer:
 	var vbox := _scroll_frame(str(mission.get("name", "Unknown Mission")))
+	var words := str(mission.get("description", "")).strip_edges()   # 2026-12-15: what the one who posted it wrote
+	if words != "":
+		var body := _ink_label(words, 15, INK)
+		body.name = "Words"
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.custom_minimum_size.x = 560.0
+		vbox.add_child(body)
+		vbox.add_child(HSeparator.new())
 	var danger: int = int(mission.get("danger", 1))
 	vbox.add_child(_ink_label("Danger:  " + _danger_text(danger), 15, _danger_ink(danger)))
 	var duration: int = int(mission.get("duration_days", 1))
