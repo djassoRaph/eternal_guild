@@ -35,7 +35,7 @@ const DEFAULTS := {
 		"prompt": "Press E - Hear the King's messenger"},
 	"panel_id": "the_kings_request",
 	"end_card": {"title": "To be continued", "lines": ["The King has sent for your guild.",
-		"The road from here runs past the border, and further than this tavern.",
+		"The road ahead runs past the border. This demo stops here.",
 		"Thank you for playing the Eternal Guild demo."], "kickstarter_line": "",
 		"button": "Return to the main menu", "min_seconds": 3.0, "fade_seconds": 1.0},
 }

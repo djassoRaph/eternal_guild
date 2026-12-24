@@ -9,12 +9,12 @@
 		],
 		"happy": [
 			"This place has the best atmosphere!",
-			"Your ale never disappoints!",
+			"Your ale doesn't disappoint!",
 			"Keep the drinks coming!"
 		],
 		"impatient": [
 			"How long does it take to pour ale?",
-			"Service is slower than usual today...",
+			"Service is slow today...",
 			"I don't have all day!"
 		]
 	},
@@ -23,7 +23,7 @@
 			"Here's your payment, thanks!",
 			"Worth every copper piece.",
 			"Keep the change!",
-			"Excellent service as always."
+			"Excellent service."
 		]
 	},
 	"leaving": {
@@ -35,7 +35,7 @@
 		"dismissed": [
 			"Fine, I'll find somewhere else...",
 			"Poor service!",
-			"This place used to be better."
+			"I expected better."
 		]
 	},
 	"ambient": {
@@ -61,15 +61,15 @@
 			"I'll sleep in a hayloft tonight and dream of this ale."
 		],
 		"local": [
-			"Same seat, same ale. Some things you don't change.",
+			"Good seat, good ale. I don't ask for much else.",
 			"Heard the miller's boy went off adventuring. Madness.",
 			"Nothing rounds off a long day like this.",
-			"My wife says I spend too much time here. She's not wrong.",
+			"My wife says I'll be spending too much time here. She's not wrong.",
 			"The mill's been loud all week. This is the only quiet I get.",
 			"Old Maud swears the well water tastes of iron this year.",
 			"Harvest's coming in slow. Ale's coming in fine.",
-			"The guild lads were singing again last night. Out of tune, as always.",
-			"Grew up three doors down. Still the best seat in town."
+			"This place stood dark for years. Good to see a light in it.",
+			"Grew up at the bottom of the hill. Best seat I never knew about."
 		],
 		"soldier": [
 			"Quiet night. I'll take quiet nights.",
@@ -111,16 +111,16 @@
 		},
 		"local": {
 			"service_request": [
-				"Same as usual, if you don't mind.",
-				"You know what I like. Don't make me ask.",
-				"Evening. The regular, please.",
-				"Good to be back. Rough day in the district.",
-				"Pour one for an old regular, would you?"
+				"Whatever the last fellow had, if you don't mind.",
+				"Just an ale. I'm easy to please.",
+				"An ale, please. A full one.",
+				"Good to sit down. Rough day in the fields.",
+				"Pour one for a neighbour, would you?"
 			],
 			"leaving": [
 				"See you tomorrow.",
 				"Same time next week, probably.",
-				"Tell Mira I said hello."
+				"I'll tell the neighbours."
 			]
 		},
 		"soldier": {
@@ -139,7 +139,7 @@
 		},
 		"trader": {
 			"service_request": [
-				"Docked the wagon an hour ago. First stop: here.",
+				"Parked the wagon an hour ago. First stop: here.",
 				"A drink to close out a good day on the market.",
 				"I've been haggling since sunrise. Ale. Now.",
 				"Seen three towns this week, and none with a decent tavern. You've got potential.",

@@ -91,7 +91,7 @@ hourglass did not. Den Fa sat by its fire. Before it, other guilds (the legacy l
 | Old woman | 1 | *She answers without looking up.* | "There was a guild up there before yours. My gran sold them eggs. Paid on time, she said. Right up until nobody came down for the eggs." |
 | Farmer | 1 | *He looks up the hill longer than he needs to.* | "That last guild up the hill burned, you know. Bad winter for it. Funny thing: the roof went, and that big glass of yours didn't even crack." |
 | Guard | 1 | *He says it like it's written on a board somewhere.* | "Lord's records say your hall stood empty thirty years. Lord's records say a lot of things." |
-| Merchant | 2 | *She talks about it the way she talks about prices.* | "The old guild's seal still fetches silver in the capital. Odd, for a guild nobody remembers. Somebody's still buying." |
+| Merchant | 2 | *She talks about it the way she talks about prices.* | "The old guild's seal still fetches silver in the capital. Odd, for a guild that burned down. Somebody's still buying." |
 | Traveller | 2 | *He talks like a man who never stays.* | "Every old guild I've met swears it was the first in its town. Every one is wrong. Yours too, I'd wager." |
 | Townsperson | 3 | *He lowers his voice, though nobody's listening.* | "My uncle drank at the old guild, back then. Said the regulars had a tall friend who sat by the fire. Couldn't tell you his face. Said nobody could." |
 
@@ -111,7 +111,7 @@ across the land (the map's `prior_pillar` monuments; the Resonance, Beat 23).
 | Guard | 2 | *He sounds like he's said this before.* | "The lord sent a mason up to look at your glass once. Mason came back, packed his tools and left town. Lord's ruling since: tavern property. Not our business." |
 | Merchant | 2 | *She says the sum like a prayer.* | "A buyer in the capital offered good money for a chip of that glass of yours. Nobody's ever managed a chip." |
 | Traveller | 2 | *He has clearly counted.* | "I've seen glasses like yours all over. One in a field, one in a ruin, one in a town square. Nobody ever asks why they're there." |
-| Townsperson | 2 | *He glances up the hill first.* | "My cousin swept your floors once, before your time. Said that glass hums if you put your ear to it. Said some nights it hums lower, like it's tired." |
+| Townsperson | 2 | *He glances up the hill first.* | "My mother swept those floors once, before your time. Said that glass hums if you put your ear to it. Said some nights it hums lower, like it's tired." |
 
 **Put together:** it is old; it doesn't run out; it can't be chipped; the lord keeps away from it; there are others; it hums and has bad
 nights.
@@ -124,7 +124,7 @@ them builders or gods. The story bible's proposal (⚑, not decided): they didn'
 | Kind | Stage | You see | They say |
 |---|---|---|---|
 | Old woman | 1 | *She says it the way she'd say the weather.* | "My gran called them the Old Ones. Said they didn't die out. Said they finished." |
-| Farmer | 1 | *He sounds more tired of them than afraid.* | "The plough turns up the old builders' stones every spring. Blue-green lines in them, like veins. Can't read them. Can't break them. We make walls of them." |
+| Farmer | 1 | *He sounds more tired of them than afraid.* | "The plough turns up the old builders' stones every spring. Blue-green lines in them, like veins. Can't read them. Can't scrub them off. We make walls of them." |
 | Guard | 2 | *He takes a moment over the last part.* | "Ruins are the lord's. Whatever's in them is the lord's. Whatever comes out of them... is also the lord's." |
 | Merchant | 2 | *She sounds sorry about it.* | "Old-world pieces sell, as long as they're small and quiet. The big ones hum. Nobody wants a hum in the house." |
 | Traveller | 2 | *He says it like a man who's walked it.* | "Out past the last farms the old ruins get bigger, not smaller. Like whoever built them was heading somewhere." |

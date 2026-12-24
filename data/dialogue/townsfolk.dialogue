@@ -23,7 +23,7 @@ Guard: Lord's records say your hall stood empty thirty years. Lord's records say
 
 ~ before_merchant
 Merchant: [i]She talks about it the way she talks about prices.[/i]
-Merchant: The old guild's seal still fetches silver in the capital. Odd, for a guild nobody remembers. Somebody's still buying.
+Merchant: The old guild's seal still fetches silver in the capital. Odd, for a guild that burned down. Somebody's still buying.
 => END
 
 ~ before_traveller
@@ -64,7 +64,7 @@ Traveller: I've seen glasses like yours all over. One in a field, one in a ruin,
 
 ~ glass_local
 Townsperson: [i]He glances up the hill first.[/i]
-Townsperson: My cousin swept your floors once, before your time. Said that glass hums if you put your ear to it. Said some nights it hums lower, like it's tired.
+Townsperson: My mother swept those floors once, before your time. Said that glass hums if you put your ear to it. Said some nights it hums lower, like it's tired.
 => END
 
 ~ priors_old_woman
@@ -75,7 +75,7 @@ Old Woman: My gran called them the Old Ones. Said they didn't die out. Said they
 ~ priors_farmer
 Farmer: [i]He sounds more tired of them than afraid.[/i]
 Farmer: The plough turns up the old builders' stones every spring.
-Farmer: Blue-green lines in them, like veins. Can't read them. Can't break them. We make walls of them.
+Farmer: Blue-green lines in them, like veins. Can't read them. Can't scrub them off. We make walls of them.
 => END
 
 ~ priors_guard

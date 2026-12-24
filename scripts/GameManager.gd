@@ -5324,7 +5324,7 @@ func handle_adventurer_death(adventurer: Dictionary, mission: Dictionary):
 	# Check for guild collapse
 	if adventurers.size() == 0:
 		log_message("ALL ADVENTURERS HAVE PERISHED!")
-		log_message("Visit the recruitment desk immediately to rebuild your guild!")
+		log_message("Visit the guild desk immediately to rebuild your guild!")
 
 func handle_adventurer_injury(adventurer: Dictionary, mission: Dictionary):
 	var injury_severity = randi_range(2, 5)

@@ -131,7 +131,7 @@ func refresh_roster():
 func _show_empty_roster_message():
 	"""Display message when no adventurers hired"""
 	var empty_label = Label.new()
-	empty_label.text = "No adventurers in guild\nVisit recruitment desk to hire"
+	empty_label.text = "No adventurers in guild\nHire at the guild desk"
 	empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	empty_label.add_theme_font_size_override("font_size", 12)
 	empty_label.add_theme_color_override("font_color", Color.GRAY)

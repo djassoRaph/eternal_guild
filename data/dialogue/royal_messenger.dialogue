@@ -17,5 +17,5 @@ Royal Messenger: His soldiers hold the roads. They can't go where your people go
 - What does he want?
 	Royal Messenger: Help. Not a favour. A commission, sealed and paid.
 do bridge.choose("heard")
-Royal Messenger: The King asks for your guild's help. He'll send for you soon. Have your best ready.
+Royal Messenger: The King asks for your guild's help. He'll send word soon. Have your best ready.
 => END

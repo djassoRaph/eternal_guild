@@ -236,7 +236,7 @@ func open_mission_board() -> void:
 	var adventurer_count = GameManager.get_adventurer_count()
 	if adventurer_count == 0:
 		send_log_message("You need to hire adventurers before checking the mission board!")
-		send_log_message("Visit the recruitment desk first.")
+		send_log_message("Visit the guild desk first.")
 		_show_map_refusal()
 		current_mission_board_instance.queue_free()
 		current_mission_board_instance = null
@@ -262,7 +262,7 @@ func open_mission_board() -> void:
 
 ## 2026-12-03 (Raphael: "it only displays in the log ledger ... not visual enough if the ledger is closed"): the map's
 ## refusal with nobody hired is also a banner on screen. Once per MAP_REFUSAL_GAP_MS, so repeated presses don't stack it.
-const MAP_REFUSAL_TEXT := "Nobody to send yet. Hire an adventurer at the recruitment desk first."
+const MAP_REFUSAL_TEXT := "Nobody to send yet. Hire an adventurer at the guild desk first."
 const MAP_REFUSAL_GAP_MS := 4000
 var _map_refusal_at := -MAP_REFUSAL_GAP_MS
 

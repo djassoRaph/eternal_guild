@@ -27,7 +27,7 @@
 		},
 		"the_kings_request": {
 			"title": "The King Hears of You",
-			"text": "Far from here, in a hall you will never see, the King reads your guild's name aloud and presses his seal into the wax.\nA very tall man in a blue coat stands at his side. Last night he was sitting by your fire.",
+			"text": "Far from here, in a hall you will never see, the King reads your guild's name aloud and presses his seal into the wax.\nA very tall man in a black coat stands at his side. Last night he was sitting by your fire.",
 			"illustration": "res://assets/ui/panels/placeholder_panel_the_kings_request.png",
 			"skippable": false,
 			"min_seconds": 3.0,

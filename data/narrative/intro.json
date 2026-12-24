@@ -20,15 +20,15 @@
 	"input_grace_seconds": 0.3,
 	"slides": [
 		{"id": "priors", "illustration": "res://assets/ui/panels/intro_priors.png",
-			"text": "Before the kingdoms, someone built in stone that doesn't weather. No one living can read what they carved. People call them the Priors."},
-		{"id": "forgetting", "lead_words": 2, "illustration": "res://assets/ui/panels/intro_forgetting.png",
-			"text": "Their pillars became furniture. People built houses and taverns around them, and stopped asking why they glow."},
+			"text": "Before the kingdoms, someone carved these stones. The stones have cracked and fallen, but the runes still glow. No one living can read them. Scholars call their makers the Priors."},
+		{"id": "forgetting", "lead_words": 4, "illustration": "res://assets/ui/panels/intro_forgetting.png",
+			"text": "Some pillars still stand. People built whole towns around them, and stopped asking why they glow."},
 		{"id": "you", "lead_words": 5, "illustration": "res://assets/ui/panels/intro_you.png",
 			"text": "You were an adventurer once. You went into the dark more times than most, and came back. Then one day you stopped going."},
 		{"id": "letter", "lead_words": 2, "illustration": "res://assets/ui/panels/intro_letter.png",
 			"text": "The letter was short and unsigned. A tavern was yours now, and the guild that came with it, such as it was. The guild had no name."},
 		{"id": "road", "illustration": "res://assets/ui/panels/intro_road.png",
-			"text": "On the road, people talked about villages past the border that had stopped sending letters. It hadn't reached here. Not yet."},
+			"text": "On the road, every inn told the same story. Beyond the dark hills, whole villages had gone silent. The people who went to look never came back."},
 		{"id": "map", "lead_words": 2, "illustration": "res://assets/ui/panels/intro_map.png",
 			"text": "A map came with the letter. One place on it was marked."}
 	]

@@ -6,7 +6,7 @@ extends RefCounted
 
 const TIERS := {"hamlet": "a hamlet", "town": "a town", "city": "a city", "city_quarter": "a city"}
 const MONUMENT_LINES := {
-	"prior_pillar": "An old Prior pillar. Its hourglass still glows; nobody remembers who set it here.",
+	"prior_pillar": "An old Prior pillar. Its hourglass still glows; nobody remembers what it was for.",
 	"standing_stones": "Standing stones, older than any town. One carving on the altar still glows.",
 	"watchtower": "A watchtower over the coast and the roads. Someone still keeps its fire.",
 	"hermit_tower": "A lone tower far from any town. A lantern burns at the top every night.",
@@ -15,7 +15,7 @@ const MONUMENT_LINES := {
 	"master_dojo": "A walled training hall on a hill. A gong sounds there at dawn.",
 	"fallen_colossus": "A giant Prior statue, fallen in three pieces. One stone hand still reaches for the sky.",
 	"cult_altar": "Black stones round a chained altar. The sigil in the ground glows red at night.",
-	"refugee_camp": "Patched tents and wagons by the road: families fleeing the war.",
+	"refugee_camp": "Patched tents and wagons by the road: families from the villages that went silent.",
 }
 const LANDMARK_LINES := {
 	"demon_crypt": "A ruined crypt. A red glow rises from the stairs below.",

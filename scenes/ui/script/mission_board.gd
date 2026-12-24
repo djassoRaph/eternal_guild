@@ -62,7 +62,7 @@ func open_mission_board():
 	
 	if total_adventurers == 0:
 		send_log_message("No adventurers in your guild!")
-		send_log_message("Visit the recruitment desk to hire adventurers first.")
+		send_log_message("Visit the guild desk to hire adventurers first.")
 		close_board()
 		return
 	if _subviewport_container:
