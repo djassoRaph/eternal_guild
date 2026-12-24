@@ -1,0 +1,8 @@
+DirectoryIndex index.php
+Options -Indexes
+<IfModule pagespeed_module>
+  ModPagespeed off
+</IfModule>
+<Files "lib.php">
+  Require all denied
+</Files>

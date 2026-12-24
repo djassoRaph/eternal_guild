@@ -1,0 +1,1065 @@
+{
+	"_comment": "The lines desk: who says what, when, and over which picture. build_content.py reads it. Every title of the game's dialogue files is named here once (the build stops if one is missing). backgrounds: a 1920-wide shot under eternal_guild_art/shots, its talk window is covered by the page's own. face_in: a shot whose portrait is cut out (a hired adventurer's face).",
+	"backgrounds": {
+		"fire": {
+			"shot": "talks-2026-12-18/raw/talks_denfa_first_contact_1.png"
+		},
+		"tamsin": {
+			"shot": "talks-2026-12-18/raw/talks_tamsin_0.png"
+		},
+		"porch": {
+			"shot": "talks-2026-12-18/raw/talks_bard_2.png"
+		},
+		"messenger": {
+			"shot": "talks-2026-12-18/raw/talks_messenger_0.png"
+		},
+		"stranger": {
+			"shot": "talks-2026-12-18/raw/talks_thief_0.png"
+		},
+		"drunk": {
+			"shot": "talks-2026-12-18/raw/talks_rowdy_drunk_0.png"
+		},
+		"mourner": {
+			"shot": "talks-2026-12-18/raw/talks_grieving_family_2.png"
+		},
+		"rival": {
+			"shot": "talks-2026-12-18/raw/talks_rival_guild_rep_2.png"
+		},
+		"table": {
+			"shot": "talks-2026-12-18/raw/talks_hired1_fighter_0.png"
+		},
+		"chair": {
+			"shot": "talks-2026-12-18/raw/talks_hired2_healer_0.png"
+		},
+		"board": {
+			"shot": "talks-2026-12-18/raw/talks_hired3_rogue_0.png"
+		},
+		"desk": {
+			"shot": "talks-2026-12-18/raw/talks_hired5_barbarian_0.png"
+		},
+		"bar": {
+			"shot": "talks-2026-12-18/raw/talks_hired4_mage_0.png"
+		},
+		"lane": {
+			"shot": "demo/10-8/d1_farmer_1.png"
+		},
+		"market": {
+			"shot": "demo/10-8/d2_local_1.png"
+		},
+		"bridge": {
+			"shot": "demo/10-8/d4_miller_1.png"
+		}
+	},
+	"people": [
+		{
+			"id": "den_fa",
+			"speaker": "den_fa",
+			"scene": "fire",
+			"file": "den_fa.dialogue",
+			"about": "He sits by your fire and never says why. Certain, dry, a little sad. He never explains himself.",
+			"talks": [
+				{
+					"id": "denfa-first",
+					"name": "The first time you sit with him",
+					"when": "Your first talk. You don't know his name yet.",
+					"shown_as": "The Tall Stranger",
+					"titles": [
+						"first_contact"
+					]
+				},
+				{
+					"id": "denfa-name",
+					"name": "He gives his name",
+					"when": "The next time you go back to the fire.",
+					"shown_as": "The Tall Stranger",
+					"titles": [
+						"early_enter"
+					]
+				},
+				{
+					"id": "denfa-early",
+					"name": "Early days",
+					"when": "Nobody has heard of your guild yet. He notices things and asks.",
+					"titles": [
+						"early_1",
+						"early_2",
+						"early_3"
+					]
+				},
+				{
+					"id": "denfa-mid",
+					"name": "When the guild gets a name",
+					"when": "He knows what you've been through.",
+					"titles": [
+						[
+							"mid_enter",
+							"The first time"
+						],
+						[
+							"mid_1",
+							"Later"
+						],
+						[
+							"mid_2",
+							"Later"
+						],
+						[
+							"mid_3",
+							"Later"
+						]
+					]
+				},
+				{
+					"id": "denfa-late",
+					"name": "Late",
+					"when": "He's certain now. He states, he doesn't ask.",
+					"titles": [
+						[
+							"late_enter",
+							"The first time"
+						],
+						[
+							"late_1",
+							"Later"
+						],
+						[
+							"late_2",
+							"Later"
+						],
+						[
+							"late_3",
+							"Later"
+						]
+					]
+				},
+				{
+					"id": "denfa-codex",
+					"name": "When you open the old book",
+					"when": "The first time you read the book that lies on the trunk.",
+					"titles": [
+						"codex_first_open"
+					]
+				}
+			]
+		},
+		{
+			"id": "new_here",
+			"name": "Bronn",
+			"face_in": "talks-2026-12-18/raw/talks_hired2_healer_0.png",
+			"scene": "chair",
+			"file": "adventurers/new_here.dialogue",
+			"about": "Just hired, still finding a chair. Any adventurer you hire can say these lines; the game picks the name and the face.",
+			"talks": [
+				{
+					"id": "new_here-open",
+					"name": "How they start",
+					"when": "They've just joined, and you sit down with them for the first time.",
+					"titles": [
+						[
+							"open_brave",
+							"If they're brave"
+						],
+						[
+							"open_lucky",
+							"If they're lucky"
+						],
+						[
+							"open_experienced",
+							"If they've seen a lot"
+						],
+						[
+							"open_reckless",
+							"If they're reckless"
+						],
+						[
+							"open_greedy",
+							"If they love money"
+						]
+					]
+				},
+				{
+					"id": "new_here-wands",
+					"name": "The one who says it straight out",
+					"when": "They have something on their mind and they want to act on it.",
+					"titles": [
+						[
+							"wands_1",
+							"One way"
+						],
+						[
+							"wands_2",
+							"Another way"
+						]
+					]
+				},
+				{
+					"id": "new_here-cups",
+					"name": "The one who thinks of the others",
+					"when": "They turn the talk to somebody else.",
+					"titles": [
+						[
+							"cups_1",
+							"One way"
+						],
+						[
+							"cups_2",
+							"Another way"
+						]
+					]
+				},
+				{
+					"id": "new_here-swords",
+					"name": "The one who hides it",
+					"when": "They keep it behind facts and dry jokes.",
+					"titles": [
+						[
+							"swords_1",
+							"One way"
+						],
+						[
+							"swords_2",
+							"Another way"
+						]
+					]
+				},
+				{
+					"id": "new_here-pentacles",
+					"name": "The one who keeps busy",
+					"when": "They do something with their hands instead of talking about it.",
+					"titles": [
+						[
+							"pentacles_1",
+							"One way"
+						],
+						[
+							"pentacles_2",
+							"Another way"
+						]
+					]
+				}
+			]
+		},
+		{
+			"id": "good_day",
+			"name": "Dain",
+			"face_in": "talks-2026-12-18/raw/talks_hired5_barbarian_0.png",
+			"scene": "desk",
+			"file": "adventurers/good_day.dialogue",
+			"about": "Back from a job that went well. Any adventurer you hire can say these lines; the game picks the name and the face.",
+			"talks": [
+				{
+					"id": "good_day-open",
+					"name": "How they start",
+					"when": "They've come home, and the job went well.",
+					"titles": [
+						[
+							"open_brave",
+							"If they're brave"
+						],
+						[
+							"open_lucky",
+							"If they're lucky"
+						],
+						[
+							"open_experienced",
+							"If they've seen a lot"
+						],
+						[
+							"open_reckless",
+							"If they're reckless"
+						],
+						[
+							"open_greedy",
+							"If they love money"
+						]
+					]
+				},
+				{
+					"id": "good_day-wands",
+					"name": "The one who says it straight out",
+					"when": "They have something on their mind and they want to act on it.",
+					"titles": [
+						"wands_1"
+					]
+				},
+				{
+					"id": "good_day-cups",
+					"name": "The one who thinks of the others",
+					"when": "They turn the talk to somebody else.",
+					"titles": [
+						"cups_1"
+					]
+				},
+				{
+					"id": "good_day-swords",
+					"name": "The one who hides it",
+					"when": "They keep it behind facts and dry jokes.",
+					"titles": [
+						"swords_1"
+					]
+				},
+				{
+					"id": "good_day-pentacles",
+					"name": "The one who keeps busy",
+					"when": "They do something with their hands instead of talking about it.",
+					"titles": [
+						"pentacles_1"
+					]
+				}
+			]
+		},
+		{
+			"id": "kept_waiting",
+			"name": "Nina",
+			"face_in": "talks-2026-12-18/raw/talks_hired3_rogue_0.png",
+			"scene": "board",
+			"file": "adventurers/kept_waiting.dialogue",
+			"about": "Days without work, and tired of it. Any adventurer you hire can say these lines; the game picks the name and the face.",
+			"talks": [
+				{
+					"id": "kept_waiting-open",
+					"name": "How they start",
+					"when": "You haven't sent them out for days.",
+					"titles": [
+						[
+							"open_brave",
+							"If they're brave"
+						],
+						[
+							"open_lucky",
+							"If they're lucky"
+						],
+						[
+							"open_experienced",
+							"If they've seen a lot"
+						],
+						[
+							"open_reckless",
+							"If they're reckless"
+						],
+						[
+							"open_greedy",
+							"If they love money"
+						]
+					]
+				},
+				{
+					"id": "kept_waiting-wands",
+					"name": "The one who says it straight out",
+					"when": "They have something on their mind and they want to act on it.",
+					"titles": [
+						"wands_1"
+					]
+				},
+				{
+					"id": "kept_waiting-cups",
+					"name": "The one who thinks of the others",
+					"when": "They turn the talk to somebody else.",
+					"titles": [
+						"cups_1"
+					]
+				},
+				{
+					"id": "kept_waiting-swords",
+					"name": "The one who hides it",
+					"when": "They keep it behind facts and dry jokes.",
+					"titles": [
+						"swords_1"
+					]
+				},
+				{
+					"id": "kept_waiting-pentacles",
+					"name": "The one who keeps busy",
+					"when": "They do something with their hands instead of talking about it.",
+					"titles": [
+						"pentacles_1"
+					]
+				}
+			]
+		},
+		{
+			"id": "someone_died",
+			"name": "Vera",
+			"face_in": "talks-2026-12-18/raw/talks_hired1_fighter_0.png",
+			"scene": "table",
+			"file": "adventurers/someone_died.dialogue",
+			"about": "Somebody from the guild has died. Any adventurer you hire can say these lines; the game picks the name and the face.",
+			"talks": [
+				{
+					"id": "someone_died-open",
+					"name": "How they start",
+					"when": "The evening after somebody from the guild has died.",
+					"titles": [
+						[
+							"open_brave",
+							"If they're brave"
+						],
+						[
+							"open_lucky",
+							"If they're lucky"
+						],
+						[
+							"open_experienced",
+							"If they've seen a lot"
+						],
+						[
+							"open_reckless",
+							"If they're reckless"
+						],
+						[
+							"open_greedy",
+							"If they love money"
+						]
+					]
+				},
+				{
+					"id": "someone_died-wands",
+					"name": "The one who says it straight out",
+					"when": "They have something on their mind and they want to act on it.",
+					"titles": [
+						"wands_1"
+					]
+				},
+				{
+					"id": "someone_died-cups",
+					"name": "The one who thinks of the others",
+					"when": "They turn the talk to somebody else.",
+					"titles": [
+						"cups_1"
+					]
+				},
+				{
+					"id": "someone_died-swords",
+					"name": "The one who hides it",
+					"when": "They keep it behind facts and dry jokes.",
+					"titles": [
+						"swords_1"
+					]
+				},
+				{
+					"id": "someone_died-pentacles",
+					"name": "The one who keeps busy",
+					"when": "They do something with their hands instead of talking about it.",
+					"titles": [
+						"pentacles_1"
+					]
+				}
+			]
+		},
+		{
+			"id": "short",
+			"name": "Gareth",
+			"face_in": "talks-2026-12-18/raw/talks_hired4_mage_0.png",
+			"scene": "bar",
+			"file": "adventurers/short.dialogue",
+			"about": "You've already talked today. Any adventurer you hire can say these lines; the game picks the name and the face.",
+			"talks": [
+				{
+					"id": "short-wands",
+					"name": "The one who says it straight out",
+					"when": "One short line when you talk to them a second time the same day.",
+					"titles": [
+						"wands_1",
+						"wands_2",
+						"wands_3"
+					]
+				},
+				{
+					"id": "short-cups",
+					"name": "The one who thinks of the others",
+					"when": "One short line when you talk to them a second time the same day.",
+					"titles": [
+						"cups_1",
+						"cups_2",
+						"cups_3"
+					]
+				},
+				{
+					"id": "short-swords",
+					"name": "The one who hides it",
+					"when": "One short line when you talk to them a second time the same day.",
+					"titles": [
+						"swords_1",
+						"swords_2",
+						"swords_3"
+					]
+				},
+				{
+					"id": "short-pentacles",
+					"name": "The one who keeps busy",
+					"when": "One short line when you talk to them a second time the same day.",
+					"titles": [
+						"pentacles_1",
+						"pentacles_2",
+						"pentacles_3"
+					]
+				}
+			]
+		},
+		{
+			"id": "seamstress",
+			"speaker": "seamstress",
+			"scene": "tamsin",
+			"file": "seamstress.dialogue",
+			"about": "The village seamstress. She teases and she lingers, and neither of you ever names what's between you. She calls you keeper.",
+			"talks": [
+				{
+					"id": "tamsin-visit",
+					"name": "She walks in",
+					"when": "Evenings when she visits the hall.",
+					"titles": [
+						"visit"
+					]
+				},
+				{
+					"id": "tamsin-hire",
+					"name": "A gift: the door",
+					"when": "After you hire your first adventurer.",
+					"titles": [
+						"gift_first_hire"
+					]
+				},
+				{
+					"id": "tamsin-job",
+					"name": "A gift: the road",
+					"when": "After somebody comes home from your first job.",
+					"titles": [
+						"gift_first_job"
+					]
+				},
+				{
+					"id": "tamsin-tax",
+					"name": "A gift: the coin",
+					"when": "After you pay the King's tax for the first time.",
+					"titles": [
+						"gift_first_tax"
+					]
+				},
+				{
+					"id": "tamsin-staff",
+					"name": "A gift: the apron",
+					"when": "After you take on somebody to help run the tavern.",
+					"titles": [
+						"gift_first_staff"
+					]
+				},
+				{
+					"id": "tamsin-known",
+					"name": "A gift: the sign",
+					"when": "When people start to know the guild's name.",
+					"titles": [
+						"gift_known"
+					]
+				},
+				{
+					"id": "tamsin-any",
+					"name": "Another gift",
+					"when": "For anything else the guild does.",
+					"titles": [
+						"gift_any"
+					]
+				},
+				{
+					"id": "tamsin-none",
+					"name": "She comes with empty hands",
+					"when": "Nothing new has happened since her last visit.",
+					"titles": [
+						"no_gift"
+					]
+				},
+				{
+					"id": "tamsin-short",
+					"name": "If you keep talking to her",
+					"when": "You've talked already this evening.",
+					"titles": [
+						"short_1",
+						"short_2",
+						"short_3",
+						"short_4"
+					]
+				}
+			]
+		},
+		{
+			"id": "bard",
+			"speaker": "bard",
+			"scene": "porch",
+			"file": "bard.dialogue",
+			"about": "A travelling singer. He talks the way he sings: a beginning, a hook, a turn.",
+			"talks": [
+				{
+					"id": "bard-first",
+					"name": "He knocks for the first time",
+					"when": "He stands at your door and asks to play.",
+					"titles": [
+						"door_first"
+					]
+				},
+				{
+					"id": "bard-back",
+					"name": "He comes back",
+					"when": "Any later visit.",
+					"titles": [
+						[
+							"door_1",
+							"One visit"
+						],
+						[
+							"door_2",
+							"Another visit"
+						],
+						[
+							"door_3",
+							"Another visit"
+						]
+					]
+				},
+				{
+					"id": "bard-songs",
+					"name": "About his songs",
+					"when": "You talk to him while he plays.",
+					"titles": [
+						"song_1",
+						"song_2",
+						"song_3"
+					]
+				}
+			]
+		},
+		{
+			"id": "royal_messenger",
+			"speaker": "royal_messenger",
+			"scene": "messenger",
+			"file": "royal_messenger.dialogue",
+			"about": "He rides for the King, and his visit ends the demo. The King stays far away and is never described.",
+			"talks": [
+				{
+					"id": "messenger-deliver",
+					"name": "The King asks for help",
+					"when": "The last scene of the demo.",
+					"titles": [
+						"deliver"
+					]
+				}
+			]
+		},
+		{
+			"id": "stranger",
+			"speaker": "stranger",
+			"scene": "stranger",
+			"file": "disturbances.dialogue",
+			"about": "A man by the fire who may be a thief. You decide, and you can be wrong.",
+			"talks": [
+				{
+					"id": "thief-guilty",
+					"name": "He did it",
+					"when": "A purse has gone missing, and it was him.",
+					"titles": [
+						"thief_guilty"
+					]
+				},
+				{
+					"id": "thief-innocent",
+					"name": "He didn't",
+					"when": "He's only waiting for his brother.",
+					"titles": [
+						"thief_innocent"
+					]
+				}
+			]
+		},
+		{
+			"id": "drunk",
+			"speaker": "drunk",
+			"scene": "drunk",
+			"file": "disturbances.dialogue",
+			"about": "Loud, happy and a bit too much.",
+			"talks": [
+				{
+					"id": "drunk-round",
+					"name": "Another round",
+					"when": "He's getting loud, and you can step in.",
+					"titles": [
+						"rowdy_drunk"
+					]
+				}
+			]
+		},
+		{
+			"id": "mourner",
+			"speaker": "mourner",
+			"scene": "mourner",
+			"file": "disturbances.dialogue",
+			"about": "Her family lost somebody on one of your jobs.",
+			"talks": [
+				{
+					"id": "mourner-visit",
+					"name": "She wants to see the place",
+					"when": "After one of your adventurers has died.",
+					"titles": [
+						"grieving_family"
+					]
+				}
+			]
+		},
+		{
+			"id": "rival",
+			"speaker": "rival",
+			"scene": "rival",
+			"file": "disturbances.dialogue",
+			"about": "He speaks for another guild. Polite, and not your friend.",
+			"talks": [
+				{
+					"id": "rival-visit",
+					"name": "Regards from the Silver Compass",
+					"when": "Another guild comes to look at you.",
+					"titles": [
+						"rival_guild_rep"
+					]
+				}
+			]
+		},
+		{
+			"id": "farmer",
+			"speaker": "farmer",
+			"scene": "lane",
+			"file": "townsfolk.dialogue",
+			"about": "He works the fields below your hill. He knows the ground and what comes out of it. Half gossip, half memory: one odd thing a day, never explained.",
+			"talks": [
+				{
+					"id": "farmer-before",
+					"name": "The guild before yours",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"before_farmer"
+					]
+				},
+				{
+					"id": "farmer-glass",
+					"name": "The hourglass",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"glass_farmer"
+					]
+				},
+				{
+					"id": "farmer-priors",
+					"name": "The old builders",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"priors_farmer"
+					]
+				},
+				{
+					"id": "farmer-dark",
+					"name": "The dark past the border",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"dark_farmer"
+					]
+				},
+				{
+					"id": "farmer-chronicle",
+					"name": "The Chronicle",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"chronicle_farmer"
+					]
+				},
+				{
+					"id": "farmer-tall_one",
+					"name": "The tall stranger",
+					"when": "You meet in the street, once people trust the guild.",
+					"titles": [
+						"tall_one_farmer"
+					]
+				}
+			]
+		},
+		{
+			"id": "old_woman",
+			"speaker": "old_woman",
+			"scene": "market",
+			"file": "townsfolk.dialogue",
+			"about": "She has seen it all before, and her gran saw the rest. Half gossip, half memory: one odd thing a day, never explained.",
+			"talks": [
+				{
+					"id": "old_woman-before",
+					"name": "The guild before yours",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"before_old_woman"
+					]
+				},
+				{
+					"id": "old_woman-glass",
+					"name": "The hourglass",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"glass_old_woman"
+					]
+				},
+				{
+					"id": "old_woman-priors",
+					"name": "The old builders",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"priors_old_woman"
+					]
+				},
+				{
+					"id": "old_woman-dark",
+					"name": "The dark past the border",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"dark_old_woman"
+					]
+				},
+				{
+					"id": "old_woman-chronicle",
+					"name": "The Chronicle",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"chronicle_old_woman"
+					]
+				},
+				{
+					"id": "old_woman-tall_one",
+					"name": "The tall stranger",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"tall_one_old_woman"
+					]
+				}
+			]
+		},
+		{
+			"id": "guard",
+			"speaker": "guard",
+			"scene": "bridge",
+			"file": "townsfolk.dialogue",
+			"about": "He keeps to what's written down, mostly. Half gossip, half memory: one odd thing a day, never explained.",
+			"talks": [
+				{
+					"id": "guard-before",
+					"name": "The guild before yours",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"before_guard"
+					]
+				},
+				{
+					"id": "guard-glass",
+					"name": "The hourglass",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"glass_guard"
+					]
+				},
+				{
+					"id": "guard-priors",
+					"name": "The old builders",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"priors_guard"
+					]
+				},
+				{
+					"id": "guard-dark",
+					"name": "The dark past the border",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"dark_guard"
+					]
+				},
+				{
+					"id": "guard-chronicle",
+					"name": "The Chronicle",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"chronicle_guard"
+					]
+				},
+				{
+					"id": "guard-tall_one",
+					"name": "The tall stranger",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"tall_one_guard"
+					]
+				}
+			]
+		},
+		{
+			"id": "merchant",
+			"speaker": "merchant",
+			"scene": "market",
+			"file": "townsfolk.dialogue",
+			"about": "Everything has a price, and she knows most of them. Half gossip, half memory: one odd thing a day, never explained.",
+			"talks": [
+				{
+					"id": "merchant-before",
+					"name": "The guild before yours",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"before_merchant"
+					]
+				},
+				{
+					"id": "merchant-glass",
+					"name": "The hourglass",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"glass_merchant"
+					]
+				},
+				{
+					"id": "merchant-priors",
+					"name": "The old builders",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"priors_merchant"
+					]
+				},
+				{
+					"id": "merchant-dark",
+					"name": "The dark past the border",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"dark_merchant"
+					]
+				},
+				{
+					"id": "merchant-chronicle",
+					"name": "The Chronicle",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"chronicle_merchant"
+					]
+				},
+				{
+					"id": "merchant-tall_one",
+					"name": "The tall stranger",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"tall_one_merchant"
+					]
+				}
+			]
+		},
+		{
+			"id": "traveller",
+			"speaker": "traveller",
+			"scene": "bridge",
+			"file": "townsfolk.dialogue",
+			"about": "He never stays. He has seen the far end of the road. Half gossip, half memory: one odd thing a day, never explained.",
+			"talks": [
+				{
+					"id": "traveller-before",
+					"name": "The guild before yours",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"before_traveller"
+					]
+				},
+				{
+					"id": "traveller-glass",
+					"name": "The hourglass",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"glass_traveller"
+					]
+				},
+				{
+					"id": "traveller-priors",
+					"name": "The old builders",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"priors_traveller"
+					]
+				},
+				{
+					"id": "traveller-dark",
+					"name": "The dark past the border",
+					"when": "You meet in the street, any day.",
+					"titles": [
+						"dark_traveller"
+					]
+				},
+				{
+					"id": "traveller-chronicle",
+					"name": "The Chronicle",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"chronicle_traveller"
+					]
+				},
+				{
+					"id": "traveller-tall_one",
+					"name": "The tall stranger",
+					"when": "You meet in the street, once people trust the guild.",
+					"titles": [
+						"tall_one_traveller"
+					]
+				}
+			]
+		},
+		{
+			"id": "townsperson",
+			"speaker": "townsperson",
+			"scene": "bridge",
+			"file": "townsfolk.dialogue",
+			"about": "An ordinary man from the village. Half gossip, half memory: one odd thing a day, never explained.",
+			"talks": [
+				{
+					"id": "townsperson-before",
+					"name": "The guild before yours",
+					"when": "You meet in the street, once people trust the guild.",
+					"titles": [
+						"before_local"
+					]
+				},
+				{
+					"id": "townsperson-glass",
+					"name": "The hourglass",
+					"when": "You meet in the street, once the guild is known.",
+					"titles": [
+						"glass_local"
+					]
+				},
+				{
+					"id": "townsperson-priors",
+					"name": "The old builders",
+					"when": "You meet in the street, once people trust the guild.",
+					"titles": [
+						"priors_local"
+					]
+				},
+				{
+					"id": "townsperson-dark",
+					"name": "The dark past the border",
+					"when": "You meet in the street, once people trust the guild.",
+					"titles": [
+						"dark_local"
+					]
+				},
+				{
+					"id": "townsperson-chronicle",
+					"name": "The Chronicle",
+					"when": "You meet in the street, once people trust the guild.",
+					"titles": [
+						"chronicle_local"
+					]
+				},
+				{
+					"id": "townsperson-tall_one",
+					"name": "The tall stranger",
+					"when": "You meet in the street, once people trust the guild.",
+					"titles": [
+						"tall_one_local"
+					]
+				}
+			]
+		}
+	]
+}
