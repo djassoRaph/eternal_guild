@@ -2746,6 +2746,462 @@
         "refs/tavern_cutaway_layout.png"
       ],
       "prompt": "A doll's-house CUTAWAY of one whole building, concept art for a game: THE GUILD'S TAVERN CUT OPEN, every floor and every room seen at once. THREE IMAGES ARE ATTACHED. The FIRST and the SECOND are the STYLE GUIDE: draw the whole picture in exactly their pixel art: crisp square pixels on one regular grid, dark outlines, a warm earthy palette, hard-edged shading with dithering, warm amber firelight against cool blue shadow. Do NOT copy the first image's man, and do NOT copy the second image's composition or its tree. The THIRD image is the LAYOUT of the main hall only: a plain 3D screenshot of the real hall, seen from the same angle as the picture to draw. Keep where everything stands in it (the round bar round the pillar, the round tables, the stage, the fireplace, the raised floor along the right-hand back wall, the stair in the far corner, the upper gallery along the left-hand back wall, the front door and its path), but do NOT copy its smooth 3D look: redraw every part of it in the pixel art of the first two images, and fill it with far more small things. VIEW: isometric, from about 30 degrees above, looking into the building's corner. The two walls nearest to us are cut away on every floor and left as a knee-high edge; the two far walls stand. No roof: only a few bare rafters over the upper rooms. The house stands alone on a plain, very dark blue-black background, with only a slab of earth under it. THE GROUND FLOOR, THE HALL (as the third image): a broad floor of worn planks. Right of the middle, THE ROUND BAR: a ring-shaped wooden counter with stools all round it and, standing in its centre and rising through the ceiling, THE HOURGLASS PILLAR: an ancient pale stone pillar that holds a tall hourglass of softly glowing teal sand, old roots round its foot, a row of faint teal marks along the counter's front. Left of the middle, small round tables with chairs, a candle on each. At the left-hand back wall: a low half-round wooden stage with a red curtain behind it, then the big fieldstone HEARTH with a burning fire, a horned skull over the mantel, a round red rug, a bench and two armchairs. Along the right-hand back wall, a raised wooden dais behind a low rail: a clerk's desk with a ledger and a stack of coins, a large framed MISSION BOARD with a map and pinned notices, two hanging banners, a wall of small plaques for the fallen with a candle under it, an iron-bound strongbox. In the far corner, where the two back walls meet, a wooden stair climbs to the upper floor. In the floor in front of the dais, an open trapdoor with a ladder going down. In the cut wall at the lower right, the heavy double FRONT DOOR, with a short cobbled path and a lantern on a post outside it. THE UPPER FLOOR, where the guild sleeps: only along the left-hand back wall, a wooden gallery on four posts, open to the hall below: a walkway with a railing that looks down on the tables, and off it a row of small rooms divided by plank partitions. Next to the stair head, the guildmaster's own room: a bed, a writing table, a chest. Then three small bedrooms, each with a box bed, a chest, a cloak on a peg and its owner's few things; one of the three is tidy, dark and plainly empty, a pair of boots by the bed, left just as its owner left it. Then a row of five plain bunks. Small lit lanterns. THE CELLAR, BELOW: the earth under the hall is cut open along the two near sides, like a section drawing. A fieldstone cellar under heavy log beams: casks on cradles, sacks, a rack of jars, the ladder up to the trapdoor. The foot of the SAME pale pillar comes down through the cellar's ceiling and goes on down into the ground, with a faint cold teal light in its joints. In the cellar's far wall, the timber-propped mouth of a dug TUNNEL that goes DOWN into the dark: a heavy oak gate half open across it, a bell on a rope, a stool and a lantern beside it, a barrow of earth and two picks. FOUR ADDITIONS on the outside, each plainly built by other hands at another time, each cut open in the same way. (1) THE KITCHEN: a low stone-and-timber room joined to the hall at its far-left corner by a door: a wide cooking hearth with an iron pot on a chain, a domed bread oven, a heavy table with loaves, a knife and vegetables; pans, onions, herbs and a ham hanging from the beams; a water barrel, shelves of crocks. (2) Against the kitchen's outer side, a small open BREWHOUSE lean-to: a copper kettle on a brick firebox, a wooden mash tun, casks on a rack, sacks of malt. (3) THE SICKROOM: a one-room log wing joined to the hall near its right-hand corner by a doorway: two cots with wool blankets, a small iron stove with its pipe, a shelf of jars and rolled bandages, a stool with a shawl left on it, one candle. (4) THE TOWER: square, fieldstone below and timber above, standing behind the right-hand back wall and rising well above everything else: at its foot THE STUDY, reached by a door from the dais: a desk with open books and a lamp, crowded shelves, a strange object under a cloth; at its top an open railed lookout with one caged lantern. SMALL PEOPLE live in it, each small but clear. Guild adventurers, each with a red kerchief round the neck (a fighter in a red vest, a hooded ranger, a robed mage, a rogue, a big barbarian, a healer), drinking at the tables and on the bar stools. A burly bearded barkeep inside the ring of the bar. A silver-haired elf woman with a quill at the clerk's desk. A bard with a lute on the stage. By the fire, a tall thin robed figure in a smooth mirror mask with long bat-like ears. A ginger cat asleep on the bar counter. One person leaning on the gallery railing, looking down into the hall. One asleep in a bunk. A cook at the kitchen table. Someone sitting up beside a cot in the sickroom. A reader in the study. A watcher on the stool by the tunnel gate. LIGHT: evening. Warm amber from the hearth, the candles and the hanging lanterns; cool blue in the corners; the cold teal glow of the hourglass and of the pillar's foot; darkness in the tunnel. ROUGH-HEWN, NOT RUN DOWN: made by hand with simple tools by hardy people who expect trouble: thick axe-cut timbers, big uneven fieldstones, coarse cloth, heavy rope, hand-hammered dark iron. Everything is whole, sturdy and cared for: no rot, no ruins, no horror. Muted natural colours: oak brown, bone, slate, moss green, iron grey; the red of the kerchiefs, the curtain and the banners, and the teal of the pillar, are the only strong colours. FINE pixel art: the pixels much smaller than in the first image, as if the whole picture were drawn on a canvas about 800 pixels wide and enlarged without smoothing: no blur, no anti-aliasing, no smooth gradients, no photographic or 3D-rendered look. The whole building in frame, with a dark margin all round it. No text, no letters, no numbers, no readable writing, no labels, no arrows, no user interface, no frame, no border, no watermark, no signature."
+    },
+    {
+      "id": "mission_slime_extermination",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Slimes in the Field\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. SLIMES IN THE FIELD. A small farm's field at the edge of a reedy bog, late afternoon. Three or four translucent green slimes, the size of sheep, ooze out of the reeds and across the furrows, leaving glistening trails; behind them the cabbage rows are flattened and half dissolved. A scarecrow leans over, its straw coat slimed. Far back, a farmhouse with one lit window and a pitchfork left stuck in the ground. Warm low sun on the crops, cold green-teal light in the bog. Do not show: cute faces on the slimes; anyone fighting them."
+    },
+    {
+      "id": "mission_herb_collection",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Herbs for the Healer\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. HERBS FOR THE HEALER. A glade deep in an old forest, shafts of light through the canopy onto a carpet of ferns and white-flowered healing herbs. In the foreground an empty wicker basket and a small pair of shears on a mossy stump, waiting. The forest's small dangers hide in plain sight: fresh boar tracks in the mud, a magpie on a low branch eyeing the basket, an adder's coil under a broad leaf. Green and gold light, the edges of the glade falling into blue-black shade. Do not show: a visible bear or wolf."
+    },
+    {
+      "id": "mission_urgent_message",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"A Letter Before Dark\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. A LETTER BEFORE DARK. A lonely road between hills at sunset, long shadows. In the foreground, on a milestone, a folded letter tied with string and closed with a blank red wax seal. Up the road, a cloaked stranger leans on a fence post with one hand held out, friendly, waiting for whoever carries it. A village with smoking chimneys far behind; the sun one finger above the hills. Orange sky, the road already blue. Do not show: any writing on the letter or the seal."
+    },
+    {
+      "id": "mission_goblin_patrol",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Goblins by the Road\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. GOBLINS BY THE ROAD. A trade road's edge where a steep bank is riddled with burrows under the roots of a big tree. Crude spears and a scrap-wood barricade guard the holes; a stolen merchant's crate lies broken open, its apples spilled. A single goblin lookout squats on a rock with a horn, watching the road; thin cooking smoke rises from one burrow. Overcast midday, the burrow mouths ink-black. Do not show: a goblin army; only a few goblins so far."
+    },
+    {
+      "id": "mission_merchant_escort_short",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Company to Market\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. COMPANY TO MARKET. Early morning: a merchant's two-wheeled cart, overloaded with sacks, barrels and a caged hen, pulled by a mule along a road toward a distant walled market town with coloured pennants. The merchant, a stout figure in a travelling cloak, glances back over a shoulder at the dark tree line the road has to pass. Pale gold dawn ahead, the woods behind still in night-blue. Do not show: bandits in sight; the unease is only in the merchant's glance."
+    },
+    {
+      "id": "mission_missing_caravan",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"The Caravan That Never Came\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE CARAVAN THAT NEVER CAME. A good road in fine weather, bright and empty. A covered caravan wagon lies on its side across it, canvas torn, crates and bolts of cloth spilled, one wheel still in the air. No bodies, no horses: only drag marks leading off into the tall grass, a single boot, and a lantern still upright on the road. The clear blue sky makes it worse. Do not show: blood, corpses, a visible attacker."
+    },
+    {
+      "id": "mission_diplomatic_package",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"The Sealed Box\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE SEALED BOX. A small, heavy box of dark lacquered wood bound in iron, chained shut, resting on a velvet cloth on a table in a guard room. Across its lid two wax seals of different colours, each with a different heraldic beast (a stag, a falcon), set side by side. Two banners in the same two colours hang behind it, a crossed pair. A single candle; the box's shadow longer than it should be. Do not show: any letters or words on the seals, the banners or the box."
+    },
+    {
+      "id": "mission_bridge_repair",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"The Broken Bridge\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE BROKEN BRIDGE. A timber-and-stone bridge over a fast river in a gorge, its middle span collapsed into the water. On the near bank, a carpenter's work site: stacked beams, coils of rope, a log tripod with a pulley, a toolbox. On the far bank, at the tree line, two or three raiders sit on their horses watching, small and dark against the trees. Grey afternoon, white water. Do not show: the fight; the raiders only watch."
+    },
+    {
+      "id": "mission_noble_caravan",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Someone Important\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. SOMEONE IMPORTANT. A fine black carriage with gilded trim and a heraldic crest on its door (a crowned shape, no letters), hurrying along a muddy road in the rain, mud flying from the wheels. One curtain is drawn back an inch: a gloved hand and a single eye looking out. Two outriders in livery ride ahead with lanterns. Late grey day, rain streaks, the carriage lamps the only warm light. Do not show: the passenger's face."
+    },
+    {
+      "id": "mission_refugee_escort",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Families on the Road\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. FAMILIES ON THE ROAD. A long line of families walking a muddy road under a heavy grey sky, carrying bundles; a handcart with a grandmother on it, a child leading a goat on a rope, a man with a chair on his back. Behind them, on the horizon, a column of black smoke. Ahead, far off, the faint shape of a walled town. Cold light, one warm patch on the faces in front. Do not show: what they fled; it stays a column of smoke."
+    },
+    {
+      "id": "mission_spy_network",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Someone Is Listening\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. SOMEONE IS LISTENING. A town's narrow back street at dusk. A shuttered window at ground level with warm lamplight and the shapes of two people talking inside. Pressed against the wall just beside it, in shadow, a hooded figure listens, head tilted to the crack. Across the street, from an upstairs window, a second figure watches the listener. Teal dusk, one amber window. Do not show: faces; the listeners stay dark shapes."
+    },
+    {
+      "id": "mission_supply_run",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Flour for the Outpost\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. FLOUR FOR THE OUTPOST. An ox-drawn wagon piled with flour sacks on a bleak moorland road, heading for a small wooden palisade outpost on a far hill, its single banner limp. On the road in the foreground, the signs it isn't safe any more: two arrows stuck in the ground, a smashed barrel, crows. Low cold sky, a thin line of light on the horizon behind the outpost. Do not show: the attackers."
+    },
+    {
+      "id": "mission_rare_ore_mining",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"The Old Mine\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE OLD MINE. The entrance to an abandoned mine in a grey mountainside: sagging timber props, rusted rails curving into the dark, an old lantern on a hook. Just inside the mouth, a vein of pale silver-blue mithril glints in the rock, the only bright thing. Dust trickles from a cracked beam above it. Cold mountain light outside, black inside. Do not show: monsters in the mine."
+    },
+    {
+      "id": "mission_watchtower_construction",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"A Taller Tower\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. A TALLER TOWER. A stone watchtower on a ridge, its top wrapped in wooden scaffolding where new courses are being added; a treadwheel crane lifts a block. At the very top, a single lookout points toward the horizon, where the sky is a darker band and something too far to name moves in it. Wind, cloaks flapping, evening light from behind the tower. Do not show: what is coming; it stays a far dark shape."
+    },
+    {
+      "id": "mission_bandit_camp",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "picked/D4_bandit_hideout_rough.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"The Bandit Camp\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The third attached image is the design of this place, from the game's world map: keep the bandit hideout: a ring of sharpened log palisade, a wooden lookout platform with a ladder, canvas tents, a campfire with a cauldron, a red banner, dark pines behind. Do not copy its isometric, toy-like view or its plain background. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE BANDIT CAMP. Night. A palisaded camp in a forest clearing, seen from the cover of bushes on a slope: sharpened log walls, two lookout platforms with torches, a gate. Inside, stacked grain sacks and barrels (the village's winter stores) and a big campfire with dark figures around it. Cold blue night, the camp's fires hot orange. Do not show: the camp burning; its walls stand."
+    },
+    {
+      "id": "mission_ancient_artifact",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "picked/D1_prior_ruins.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"Something Under the Stones\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The third attached image is the design of this place, from the game's world map: keep the Prior ruins: pale broken stone pillars banded with glowing teal runes, a round carved stone floor disc, a fallen pillar. Do not copy its isometric, toy-like view or its plain background. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. SOMETHING UNDER THE STONES. A ring of tall standing stones on a hilltop under a cold sky. In the middle, a flat slab has been dragged aside, showing stone steps going down into darkness; faint teal runes glow on the stones of the stairwell (the Priors' mark, as on the hall's pillar). At the top of the steps a dropped scholar's satchel, papers scattered, and four lanterns: three set neatly on the grass, one fallen and still lit on the steps below. Do not show: what is down there."
+    },
+    {
+      "id": "mission_fortress_reinforcement",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"The Crack in the Wall\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE CRACK IN THE WALL. A huge grey fortress wall seen from outside, a crack through it wide enough to ride a horse through, rubble at its foot. Timber shoring props it from the inside. Around the crack, deep claw marks score the stone, longer than a man. On the battlements above, small soldiers look down at it. Dusk, the crack a black wedge. Do not show: the creature that made the claw marks."
+    },
+    {
+      "id": "mission_dragon_reconnaissance",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"The Old Lair\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE OLD LAIR. A cave mouth in a scorched mountainside, the rock around it blackened and glassy. Old bones and a melted helmet at the entrance; a huge horned skull half buried beside it (the landmark's). Deep inside, the faint glint of coins, and a thin curl of smoke drifting out of the dark: something is still breathing in there. Night, cold blue, the only warm light the ember-glow deep in the cave. Do not show: the dragon itself."
+    },
+    {
+      "id": "mission_demon_cult_investigation",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "picked/D2_demon_shrine.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration for a contract in a dark-fantasy tavern game, \"The Night Prayers\". Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired); a muted, earthy palette; warm amber light against cold teal-blue shadow. The third attached image is the design of this place, from the game's world map: keep the crypt: a small dark gothic chapel of grey stone with a steep cracked slate roof, a thin pointed spire, an arched doorway glowing red-magenta, candles on its steps, leaning gravestones. Do not copy its isometric, toy-like view or its plain background. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. The player never sees the mission itself: show the place and its trouble the moment before anyone arrives; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE NIGHT PRAYERS. An old crypt in a village graveyard at night. A line of ordinary townsfolk in plain cloaks (a baker's apron, a farmer's hat) file down the crypt steps, each holding a candle. From the crypt's open door comes a deep red glow. Above the door, a carved symbol has been freshly scratched into older stone. Cold blue night, the candles small and warm, the doorway red. Do not show: demons, horns or robed caricature cultists; they are ordinary neighbours."
+    },
+    {
+      "id": "P10_beast_mouse",
+      "enabled": false,
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/P10_pixel_style_fighter.png",
+        "picked/P10_beast_badger.png"
+      ],
+      "prompt": "Square character portrait for a game's dialogue box: head and shoulders of ONE person, three-quarter view turned well towards us, so that BOTH eyes are seen, the head large and centred with a little room above the ears, readable when shown very small. The first attached image is the STYLE GUIDE: draw in exactly its pixel art, with square pixels of exactly the same size on the same regular grid, the same dark outlines, the same limited warm palette, the same shading and dithering, the same framing, and the same dark tavern background. Do NOT copy its person, armour or clothes. The second attached image shows ANOTHER beast-kin of the same game: use it only for HOW a beast-kin is built (a true animal's head, with real fur and real proportions, on a grown person's shoulders). Do NOT copy its species, markings, clothes or gear. STYLE: true pixel art on one regular grid, enlarged without smoothing: crisp square pixels all the same size, no blur, no anti-aliasing, no gradients, like a portrait in a classic Japanese role-playing game. A grown adult with dignity, as serious and lived-in as the people of the same tavern: NOT a cute mascot, NOT a toy, NOT chibi, no big cartoon eyes. THE MOUSE, a country healer, a woman past her middle years: a brown field mouse's head with a pale cream throat, large thin round ears with the firelight glowing pink through one of them and a small old nick in its edge, fine whiskers, small dark steady eyes. A faded madder-red headscarf pushed back behind the ears, a patched moss-green shawl pinned with a bone needle, a little bundle of dried herbs tucked into it. Small, tired, not afraid of anybody. The person sits in a tavern in the evening and has just been spoken to: they look at the viewer, mouth closed. Warm amber firelight on one side of the head, cool blue shadow on the other. Plain dark, softly lit background. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "P10_beast_rat",
+      "enabled": false,
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/P10_pixel_style_fighter.png",
+        "picked/P10_beast_cat_b.png"
+      ],
+      "prompt": "Square character portrait for a game's dialogue box: head and shoulders of ONE person, three-quarter view turned well towards us, so that BOTH eyes are seen, the head large and centred with a little room above the ears, readable when shown very small. The first attached image is the STYLE GUIDE: draw in exactly its pixel art, with square pixels of exactly the same size on the same regular grid, the same dark outlines, the same limited warm palette, the same shading and dithering, the same framing, and the same dark tavern background. Do NOT copy its person, armour or clothes. The second attached image shows ANOTHER beast-kin of the same game: use it only for HOW a beast-kin is built (a true animal's head, with real fur and real proportions, on a grown person's shoulders). Do NOT copy its species, markings, clothes or gear. STYLE: true pixel art on one regular grid, enlarged without smoothing: crisp square pixels all the same size, no blur, no anti-aliasing, no gradients, like a portrait in a classic Japanese role-playing game. A grown adult with dignity, as serious and lived-in as the people of the same tavern: NOT a cute mascot, NOT a toy, NOT chibi, no big cartoon eyes. THE RAT, a guide to the tunnels under the town: a lean grey-brown rat's head, a long narrow muzzle going grey, small rounded ears, one torn, long whiskers, bright clever dark eyes. A waxed dark-brown leather hood lying back on the shoulders, a coil of rope across the chest, a small shuttered brass lantern hanging at the collar, unlit, stone dust on the shoulders. Wry and trustworthy: NOT a villain, NOT sneering, NOT dirty or diseased. The person sits in a tavern in the evening and has just been spoken to: they look at the viewer, mouth closed. Warm amber firelight on one side of the head, cool blue shadow on the other. Plain dark, softly lit background. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "P10_beast_squirrel",
+      "enabled": false,
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/P10_pixel_style_fighter.png",
+        "picked/P10_beast_fox.png"
+      ],
+      "prompt": "Square character portrait for a game's dialogue box: head and shoulders of ONE person, three-quarter view turned well towards us, so that BOTH eyes are seen, the head large and centred with a little room above the ears, readable when shown very small. The first attached image is the STYLE GUIDE: draw in exactly its pixel art, with square pixels of exactly the same size on the same regular grid, the same dark outlines, the same limited warm palette, the same shading and dithering, the same framing, and the same dark tavern background. Do NOT copy its person, armour or clothes. The second attached image shows ANOTHER beast-kin of the same game: use it only for HOW a beast-kin is built (a true animal's head, with real fur and real proportions, on a grown person's shoulders). Do NOT copy its species, markings, clothes or gear. STYLE: true pixel art on one regular grid, enlarged without smoothing: crisp square pixels all the same size, no blur, no anti-aliasing, no gradients, like a portrait in a classic Japanese role-playing game. A grown adult with dignity, as serious and lived-in as the people of the same tavern: NOT a cute mascot, NOT a toy, NOT chibi, no big cartoon eyes. THE SQUIRREL, a forest lookout, a young woman: a red squirrel's head, rust-red fur with a cream muzzle and throat, tall ears ending in long dark tufts, quick dark eyes, the curve of a great bushy red tail rising behind one shoulder. A bark-brown jerkin with a high collar, a short bow's upper limb and its string showing behind the other shoulder, a string of acorn caps at the neck. Alert, half a second from leaving. The person sits in a tavern in the evening and has just been spoken to: they look at the viewer, mouth closed. Warm amber firelight on one side of the head, cool blue shadow on the other. Plain dark, softly lit background. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "P10_beast_beaver",
+      "enabled": false,
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/P10_pixel_style_fighter.png",
+        "picked/P10_beast_badger.png"
+      ],
+      "prompt": "Square character portrait for a game's dialogue box: head and shoulders of ONE person, three-quarter view turned well towards us, so that BOTH eyes are seen, the head large and centred with a little room above the ears, readable when shown very small. The first attached image is the STYLE GUIDE: draw in exactly its pixel art, with square pixels of exactly the same size on the same regular grid, the same dark outlines, the same limited warm palette, the same shading and dithering, the same framing, and the same dark tavern background. Do NOT copy its person, armour or clothes. The second attached image shows ANOTHER beast-kin of the same game: use it only for HOW a beast-kin is built (a true animal's head, with real fur and real proportions, on a grown person's shoulders). Do NOT copy its species, markings, clothes or gear. STYLE: true pixel art on one regular grid, enlarged without smoothing: crisp square pixels all the same size, no blur, no anti-aliasing, no gradients, like a portrait in a classic Japanese role-playing game. A grown adult with dignity, as serious and lived-in as the people of the same tavern: NOT a cute mascot, NOT a toy, NOT chibi, no big cartoon eyes. THE BEAVER, a bridge-builder turned shield-bearer: a broad heavy beaver's head, thick dark-brown fur a little wet at the tips, small low round ears, a wide blunt nose, the edge of two strong orange front teeth just showing, calm small eyes. A thick quilted ochre gambeson with a leather collar, the rim of a round timber shield at one shoulder, a carpenter's charcoal stick behind one ear. Solid, patient, has measured you already. The person sits in a tavern in the evening and has just been spoken to: they look at the viewer, mouth closed. Warm amber firelight on one side of the head, cool blue shadow on the other. Plain dark, softly lit background. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "P10_beast_rabbit",
+      "enabled": false,
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/P10_pixel_style_fighter.png",
+        "picked/P10_beast_fox.png"
+      ],
+      "prompt": "Square character portrait for a game's dialogue box: head and shoulders of ONE person, three-quarter view turned well towards us, so that BOTH eyes are seen, the head large and centred with a little room above the ears, readable when shown very small. The first attached image is the STYLE GUIDE: draw in exactly its pixel art, with square pixels of exactly the same size on the same regular grid, the same dark outlines, the same limited warm palette, the same shading and dithering, the same framing, and the same dark tavern background. Do NOT copy its person, armour or clothes. The second attached image shows ANOTHER beast-kin of the same game: use it only for HOW a beast-kin is built (a true animal's head, with real fur and real proportions, on a grown person's shoulders). Do NOT copy its species, markings, clothes or gear. STYLE: true pixel art on one regular grid, enlarged without smoothing: crisp square pixels all the same size, no blur, no anti-aliasing, no gradients, like a portrait in a classic Japanese role-playing game. A grown adult with dignity, as serious and lived-in as the people of the same tavern: NOT a cute mascot, NOT a toy, NOT chibi, no big cartoon eyes. THE RABBIT, a battlefield surgeon who quit, a woman: a grey-brown wild rabbit's head, two very long ears, one upright and one bent half-way where it once broke, black at the tips, a soft split nose, wide-set amber-brown eyes. A plain undyed linen shirt with rolled collar under a dark plum waistcoat, a roll of clean bandage and a pair of small steel scissors on a strap across the chest. Kind, very awake, does not sleep much. Both ears whole inside the picture. The person sits in a tavern in the evening and has just been spoken to: they look at the viewer, mouth closed. Warm amber firelight on one side of the head, cool blue shadow on the other. Plain dark, softly lit background. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "P10_beast_horse",
+      "enabled": false,
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/P10_pixel_style_fighter.png",
+        "picked/P10_beast_wolf.png"
+      ],
+      "prompt": "Square character portrait for a game's dialogue box: head and shoulders of ONE person, three-quarter view turned well towards us, so that BOTH eyes are seen, the head large and centred with a little room above the ears, readable when shown very small. The first attached image is the STYLE GUIDE: draw in exactly its pixel art, with square pixels of exactly the same size on the same regular grid, the same dark outlines, the same limited warm palette, the same shading and dithering, the same framing, and the same dark tavern background. Do NOT copy its person, armour or clothes. The second attached image shows ANOTHER beast-kin of the same game: use it only for HOW a beast-kin is built (a true animal's head, with real fur and real proportions, on a grown person's shoulders). Do NOT copy its species, markings, clothes or gear. STYLE: true pixel art on one regular grid, enlarged without smoothing: crisp square pixels all the same size, no blur, no anti-aliasing, no gradients, like a portrait in a classic Japanese role-playing game. A grown adult with dignity, as serious and lived-in as the people of the same tavern: NOT a cute mascot, NOT a toy, NOT chibi, no big cartoon eyes. THE HORSE, an old lancer without a war, a tall woman: a long dark-bay horse's head with a narrow white blaze down the face, upright ears, a black mane cut short like a crest with one thin braid, large calm dark eyes, wide nostrils. A dented steel gorget over a faded blue soldier's coat with one brass button missing. No bridle, no reins, no harness of any kind: she is a person. Upright, courteous, a little sad. The whole long head inside the picture. The person sits in a tavern in the evening and has just been spoken to: they look at the viewer, mouth closed. Warm amber firelight on one side of the head, cool blue shadow on the other. Plain dark, softly lit background. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "P10_beast_bull",
+      "enabled": false,
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/P10_pixel_style_fighter.png",
+        "picked/P10_beast_bear.png"
+      ],
+      "prompt": "Square character portrait for a game's dialogue box: head and shoulders of ONE person, three-quarter view turned well towards us, so that BOTH eyes are seen, the head large and centred with a little room above the ears, readable when shown very small. The first attached image is the STYLE GUIDE: draw in exactly its pixel art, with square pixels of exactly the same size on the same regular grid, the same dark outlines, the same limited warm palette, the same shading and dithering, the same framing, and the same dark tavern background. Do NOT copy its person, armour or clothes. The second attached image shows ANOTHER beast-kin of the same game: use it only for HOW a beast-kin is built (a true animal's head, with real fur and real proportions, on a grown person's shoulders). Do NOT copy its species, markings, clothes or gear. STYLE: true pixel art on one regular grid, enlarged without smoothing: crisp square pixels all the same size, no blur, no anti-aliasing, no gradients, like a portrait in a classic Japanese role-playing game. A grown adult with dignity, as serious and lived-in as the people of the same tavern: NOT a cute mascot, NOT a toy, NOT chibi, no big cartoon eyes. THE BULL, a brewer with a temper he is careful with: a massive dark-brown bull's head, a broad wet nose, a curly forelock, two wide heavy horns, one tip broken off and capped with copper, small thoughtful dark eyes. A thick neck, a coarse cream shirt open at the collar, a wide leather brace over one shoulder, a sprig of green hops tucked in it. No nose ring. Huge and gentle, for now. Both horns whole inside the picture. The person sits in a tavern in the evening and has just been spoken to: they look at the viewer, mouth closed. Warm amber firelight on one side of the head, cool blue shadow on the other. Plain dark, softly lit background. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "P10_beast_moth",
+      "enabled": false,
+      "stage": "portrait",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/P10_pixel_style_fighter.png",
+        "picked/P10_beast_raven_b.png"
+      ],
+      "prompt": "Square character portrait for a game's dialogue box: head and shoulders of ONE person, three-quarter view turned well towards us, so that BOTH eyes are seen, the head large and centred with a little room above the ears, readable when shown very small. The first attached image is the STYLE GUIDE: draw in exactly its pixel art, with square pixels of exactly the same size on the same regular grid, the same dark outlines, the same limited warm palette, the same shading and dithering, the same framing, and the same dark tavern background. Do NOT copy its person, armour or clothes. The second attached image shows ANOTHER beast-kin of the same game: use it only for HOW a beast-kin is built (a true animal's head, with real fur and real proportions, on a grown person's shoulders). Do NOT copy its species, markings, clothes or gear. STYLE: true pixel art on one regular grid, enlarged without smoothing: crisp square pixels all the same size, no blur, no anti-aliasing, no gradients, like a portrait in a classic Japanese role-playing game. A grown adult with dignity, as serious and lived-in as the people of the same tavern: NOT a cute mascot, NOT a toy, NOT chibi, no big cartoon eyes. THE MOTH, a lamp-scholar of few words, a woman: a moth's head the size of a person's, covered in soft pale grey-and-cream down, two large feathery antennae like small ferns, two big dark round eyes, each with one small teal glint and no other glow, no visible jaws, a thick ruff of cream fur round the neck. Folded dusty-brown patterned wings lie over the shoulders like a scholar's cloak, with one round eye-mark on each, closed with a plain silver clasp. Gentle and strange, NOT a monster, NOT a fairy. The person sits in a tavern in the evening and has just been spoken to: they look at the viewer, mouth closed. Warm amber firelight on one side of the head, cool blue shadow on the other. Plain dark, softly lit background. No text, no frame, no border, no signature."
+    },
+    {
+      "id": "K7_town_redraw",
+      "stage": "keyart",
+      "aspect": "16:9",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/outside_town_2026-12-24.png",
+        "refs/planning_artwork/mill_bridge.png",
+        "picked/D4_bandit_hideout_rough.png"
+      ],
+      "prompt": "Concept art for a game's outside world: THE SAME TOWN, REDRAWN AS IT SHOULD BECOME. THREE IMAGES ARE ATTACHED. The FIRST is a plain screenshot of the real town in the game today: keep its LAYOUT and its camera (where the river, the waterfall, the two bridges, the watermill, the red-roofed guild tavern standing apart on the left bank, its walled fields, the round cobbled market square with its fountain and striped stalls, the clock-tower town hall, the houses, the dirt roads and the forest are), but do NOT copy its flat, empty, evenly green ground or its even light. The SECOND sets the LIGHT AND MOOD: warm lantern light against cool shade, soft haze between layers of pines, a glowing low sun, water that mirrors the sky. The THIRD sets the MATERIALS: a stylized low-poly 3D game model with hand-painted textures, rough-hewn timber and uneven fieldstone, no outlines, no ink lines. WHAT TO ADD, because the ground is where the town is poor today: real relief, with the tavern on its own grassy rise held by a mossy dry-stone wall, terraces and steps down to the river, small cliffs and outcrops; banks with reeds, pebbles, stepping stones and a little wooden jetty; meadow grass of many heights with drifts of wildflowers; worn footpaths, cart ruts and puddles; hedges, crooked fences, kitchen gardens, woodpiles, beehives, washing lines, hay carts; ivy and moss on old walls; a few broken pale-stone pillars of a forgotten people half sunk in the grass, one with a faint teal rune; tall pines in layers going back into blue haze, and far mountains behind them. Early evening: long golden light, first lanterns and windows lit, thin chimney smoke, a few tiny villagers going home. It feels lived in for three hundred years, sheltered, a little melancholy, a place to come back to. Muted natural colours: oak brown, bone, slate, moss green, iron grey, dull bronze; no candy colours, no toy-like plastic smoothness. No text, no labels, no UI, no border, no watermark."
+    },
+    {
+      "id": "K8_world_map_redraw",
+      "stage": "keyart",
+      "aspect": "16:9",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/outside_world_map_2026-12-24.png",
+        "picked/K3_world_map.png",
+        "picked/D4_bandit_hideout_rough.png"
+      ],
+      "prompt": "Concept art for a game's WORLD MAP: a land made of many small hexagonal tiles, seen from above at an angle, like a master-made board game on a table, REDRAWN AS IT SHOULD BECOME. THREE IMAGES ARE ATTACHED. The FIRST is a plain screenshot of the real map in the game today: keep its camera, the size of its hexagons and its kind of land (grass, pine forests, mountains, lakes, a winding river, a sandy coast, the sea, a red-roofed walled town), but do NOT copy its dark even green or its mountains, which are all the same white-capped lump repeated. The SECOND is an older drawing of the same world: take its charm, its clear landmarks and its inviting coast, not its ink lines. The THIRD sets the MATERIALS: a stylized low-poly 3D game model with hand-painted textures, no outlines. WHAT TO CHANGE: mountains that join from tile to tile into real ranges with ridges, passes, scree and snow only on the highest peaks; forests that change with the land (dark pines high up, round oaks and golden birches lower down); warm rolling meadows, small farmed fields in strips, moors, marsh with reeds; a river that runs from the snow to the sea and widens; shallow turquoise water and white surf along the beaches; thin dirt roads linking a walled town, hamlets and a lonely red-roofed tavern; one ring of pale ancient pillars glowing faint teal. Each hexagon stays readable as a tile, its edge a soft thin seam, not a deep black groove. THE FAR CORNER at the top right is different: the land turns to ash and black rock, its trees are dead, its river is dry, a dark red dusk hangs over it, and one small black jagged fortress stands there, far away. The rest lies in clear late-afternoon light with a few drifting cloud shadows. Muted natural colours: oak brown, bone, slate, moss green, iron grey, dull bronze; no candy colours, no toy-like plastic smoothness. No text, no labels, no icons, no UI, no table, no border, no watermark."
+    },
+    {
+      "id": "D26_demon_fortress",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/D4_bandit_hideout_rough.png",
+        "picked/D2_demon_shrine.png",
+        "picked/B6_hourglass_pillar.png"
+      ],
+      "prompt": "THREE IMAGES ARE ATTACHED. The FIRST is the STYLE GUIDE: match its material finish, its soft overcast light, its level of detail and its hexagonal tile (a stylized low-poly 3D game model with hand-painted textures, no outlines, no ink lines); do NOT copy its camp. The SECOND is a small demon crypt from the same world: take its charcoal stone and its deep magenta-red glow, not its shape. The THIRD is an ancient pillar holding an hourglass of glowing teal sand, which stands in our heroes' tavern: here its TWIN stands, dead. On a single six-sided hexagonal tile (a hexagon, not a square), one tile of a world map: THE DEMON LORD'S CASTLE. A tall, cruel fortress of black and charcoal stone that has GROWN round one of those ancient pillars like thorns round a post. The dead pillar is the heart and the highest point: its pale stone burnt grey and split, its crown of stone slabs broken into claws, its runes dark, and its big hourglass cracked, full of still BLACK sand with a deep magenta-red ember glow inside. Round it, five or six narrow jagged towers of different heights lean inward toward the pillar; steep black roofs like blades; high walls with hooked battlements; one great pointed gate like a mouth, a red glow within, reached by a broken causeway over a deep crack that splits the tile, with the same red light far down in it. Long ragged banners, plain dark red, no emblem. Dead twisted trees, ash and black rock on the ground, a few leaning stones, wisps of dark mist at the foot of the walls. Nobody is there: no figure, no face, no eyes, no skulls. Silent, proud, terrible, and a little sad: something sacred that went dark. FEW, BIG, READABLE SHAPES: it is seen small on the map, so its outline alone must say who lives there. Charcoal, ash grey, burnt bone and dull iron; magenta-red is the only strong colour, and there is no teal anywhere. Single subject only, centred, the whole of it in frame, isometric view from 30 degrees above; the tile's sides are plain dark earth and black rock, plain flat light-mid-grey background, no other buildings, no text, no letters, no watermark."
     }
 ]
 }
