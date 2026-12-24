@@ -1,11 +1,12 @@
 """The airship port (E22 / C15, 11_TOWN_LAYOUT_PLAN.md section 9.4): the moored steampunk airship, its mooring mast
-and the landing deck, after the picked concept `<art>/refs/airship_port_steampunk_v2.png`.
+and the landing quay, after the picked concept `<art>/refs/airship_port_steampunk_v2.png` (the quay is stone since
+2026-12-11, Raphael's wish; the concept's is a wooden deck on stilts).
 Exec'd in Blender after qkit.py and qprops.py (it uses their place / coll / load and mat / box / lathe / _obj).
 
 Blender coords, Z up. The front (the landing deck, its stairs and the gangway) faces -y, like the houses; the ship
 lies along x with the prow to +x; the mast stands at the -x end. Sizes from the plan: mast 14 m; ship 26 x 7.5 m
 (a 21 m envelope, its nose cowl and the prow crystal; 7.5 m across).
-    port(into)  the mast, the landing deck on stilts, its stairs and cargo      (budget 8k tris)
+    port(into)  the mast on its stone footing, the stone landing quay, its stair and cargo   (budget 8k tris)
     ship(into)  the envelope, the gondola, its cabin, stacks, propellers, crystals, the suspension ropes and the
                 gangway (budget 20k tris). Kept apart so Godot can bob it (airship_bob.gd, planned).
 build(into_port, into_ship) runs both. Kit materials (MI_*) stay kit materials so exterior_look.gd tints them;
@@ -25,7 +26,7 @@ ENV_TAIL = -10.0
 HULL_X0, HULL_X1 = -6.5, 7.5
 HULL_W = 2.3            # half width
 HULL_D = 2.4            # depth at midship, below the gunwale
-LAND = (0.8, -9.0)      # the landing deck's centre (6 x 6 m, top at 3 m): in line with the cabin door, clear of the
+LAND = (0.8, -9.0)      # the landing quay's centre (6 x 6 m, top at 3 m): in line with the cabin door, clear of the
                         # port outrigger's propeller at x = -3.4 (the first build's gangway ran through it)
 LAND_Z = 3.0
 MAST = (-13.0, -4.5)
@@ -73,7 +74,8 @@ def _toned(name):
 
 
 def _mats():
-    m = {"wood": mat("", kit="MI_WoodTrim"), "rock": mat("", kit="MI_RockTrim")}
+    # MI_UnevenBrick = fieldstone in mortar, MI_Brick = coursed blocks: both tile (MI_RockTrim is a trim sheet, it doesn't)
+    m = {"wood": mat("", kit="MI_WoodTrim"), "stone": mat("", kit="MI_UnevenBrick"), "block": mat("", kit="MI_Brick")}
     keys = {"brass": "P_Brass", "verdigris": "P_Verdigris", "copper": "P_Copper", "iron": "P_Iron",
             "canvas": "P_Canvas", "patch": "P_CanvasPatch", "patch2": "P_CanvasPatchGrey", "tarp": "P_Tarp",
             "rope": "P_Rope", "glass": "P_PortGlass", "door": "P_DoorWood", "repair": "P_RepairWood",
@@ -204,6 +206,34 @@ def coil(name, loc, r, material, coll):
     x, y, z = loc
     return [lathe(name, [(r - 0.16, 0.0), (r, 0.0), (r + 0.02, 0.07), (r, 0.14), (r - 0.16, 0.14), (r - 0.18, 0.07),
                          (r - 0.16, 0.0)], (x, y, z), material, coll, seg=12, cap_top=False, cap_bottom=False)]
+
+
+WOOD_LIGHT = (0.71, 0.98)   # T_WoodTrim's bands, as v ranges: pale timber with a strong grain (its top 316 rows of 1024)
+WOOD_DARK = (0.40, 0.67)    # and dark planks (rows 318-633); the grain of both runs along u
+
+
+def _grain(ob, p0, p1, band=WOOD_LIGHT, period=0.6):
+    """MI_WoodTrim is a trim sheet (pale timber, dark planks, end grain, a grey strip, top to bottom), so the
+    box-projected UVs every piece gets run a long one through all four: the 14 m mast came out in hoops. This lays the
+    grain along p0 -> p1 instead and keeps the piece inside one band, mirrored back and forth across the grain so that
+    no seam shows. For one timber: a mast, an arm, a log. Returns ob."""
+    me = ob.data
+    M = ob.matrix_basis
+    R = M.to_3x3()
+    o = Vector(p0)
+    a = (Vector(p1) - o).normalized()
+    lo, hi = band
+    uv = me.uv_layers[0].data
+    for poly in me.polygons:
+        side = a.cross(R @ poly.normal)
+        if side.length < 0.2:                 # an end face
+            side = a.orthogonal()
+        side.normalize()
+        for li in poly.loop_indices:
+            d = M @ me.vertices[me.loops[li].vertex_index].co - o
+            t = 1.0 - abs((d.dot(side) / period) % 2.0 - 1.0)
+            uv[li].uv = (d.dot(a) * UV_SCALE, lo + (hi - lo) * t)
+    return ob
 
 
 # ---------------------------------------------------------------- the ship
@@ -541,62 +571,92 @@ def ship(into="SHIP"):
 # ---------------------------------------------------------------- the port: landing deck and mast
 
 def landing(m, into):
+    """The landing quay (Raphael, 2026-12-11: "rather than a wooden platform I'd prefer a stone one"): a battered
+    fieldstone block on a base course, paved on top, a pier at each corner, a parapet with capstones between the piers,
+    and a solid stone stair along the front (-y) face. The stair rises to the west, so the game's camera (it looks from
+    +x, -y) sees the risers. The parapet is open where the stair comes up (front, west end) and where the gangway leaves
+    (back, middle). Same centre, size and height as the wooden deck on stilts it replaces (LAND, 6 x 6 m, top at LAND_Z),
+    so the gangway and the ship are where they were."""
     c = coll(into)
     out = []
+    stone, block = m["stone"], m["block"]
+    rng = random.Random(22)
     lx, ly = LAND
     x0, x1, y0, y1 = lx - 3, lx + 3, ly - 3, ly + 3
-    for x in (x0, lx, x1):
-        for y in (y0, ly, y1):
-            out.append(place("Corner_Exterior_Wood", x, y, 0.0, 0, into=into))
-    for x in (lx - 2, lx, lx + 2):
-        for y in (ly - 2, ly, ly + 2):
-            out.append(place("Floor_WoodDark", x, y, LAND_Z, 0, into=into))
-    for x in (lx - 2, lx, lx + 2):
-        out.append(place("Wall_BottomCover", x, y0, LAND_Z - 0.05, 0, into=into))
-        out.append(place("Wall_BottomCover", x, y1, LAND_Z - 0.05, 180, into=into))
-    for y in (ly - 2, ly, ly + 2):
-        out.append(place("Wall_BottomCover", x0, y, LAND_Z - 0.05, 90, into=into))
-        out.append(place("Wall_BottomCover", x1, y, LAND_Z - 0.05, -90, into=into))
-    out.append(place("Prop_Support", x0, y0, 0.0, 90, into=into))
-    out.append(place("Prop_Support", x1, y0, 0.0, -90, into=into))
-    out.append(place("Prop_Support", x0, y1, 0.0, 90, into=into))
-    out.append(place("Prop_Support", x1, y1, 0.0, -90, into=into))
-    # fences: the stairs come up at the front-left, the gangway leaves from the back middle
-    for x in (lx - 2, lx, lx + 2):
-        out.append(place("Prop_WoodenFence_Single", x, y0, LAND_Z, 0, into=into))
-    for x in (lx - 2, lx + 2):
-        out.append(place("Prop_WoodenFence_Single", x, y1, LAND_Z, 0, into=into))
-    for y in (ly, ly + 2):
-        out.append(place("Prop_WoodenFence_Single", x0, y, LAND_Z, 90, into=into))
-    for y in (ly - 2, ly, ly + 2):
-        out.append(place("Prop_WoodenFence_Single", x1, y, LAND_Z, 90, into=into))
-    # wooden stairs down the west side, from the front-left corner
-    wood = m["wood"]
-    sy = ly - 2.0
-    steps = 15
-    for i in range(steps):
-        z = LAND_Z - (i + 1) * LAND_Z / steps
-        x = x0 - 0.3 * (i + 0.5)
-        out.append(box("P_Step", (0.34, 1.5, 0.07), (x, sy, z), wood, c))
-    for s in (-0.8, 0.8):
-        out.append(beam("P_Stringer", (x0, sy + s, LAND_Z), (x0 - 0.3 * steps, sy + s, 0.0), 0.08, 0.28, wood, c))
-        out.append(beam("P_Handrail", (x0, sy + s, LAND_Z + 0.9), (x0 - 0.3 * steps, sy + s, 0.9), 0.07, 0.07, wood, c))
-        for t in (0.0, 0.5, 1.0):
-            p = Vector((x0 - 0.3 * steps * t, sy + s, LAND_Z * (1 - t)))
-            out.append(beam("P_RailPost", p, p + Vector((0, 0, 0.92)), 0.08, 0.08, wood, c))
-    # cargo
-    out.append(place("Prop_Crate", lx - 2.1, ly + 2.0, LAND_Z, 12, into=into))
-    out.append(place("Prop_Crate", lx - 2.2, ly + 0.8, LAND_Z, -8, into=into))
-    out += barrel(c, (lx + 2.0, ly + 1.9, LAND_Z), name="P_Barrel")
+    # the body: a base course, the battered wall, the paving slab (it overhangs the wall a little)
+    out.append(box("P_QuayBase", (7.0, 7.0, 0.45), (lx, ly, 0.0), block, c, taper=0.975))
+    out.append(box("P_QuayBody", (6.6, 6.6, LAND_Z - 0.18), (lx, ly, 0.0), stone, c, taper=0.93))
+    out.append(box("P_QuayPaving", (6.4, 6.4, 0.2), (lx, ly, LAND_Z - 0.2), block, c))
+    # a pier at each corner, from the ground to above the parapet
+    pier_h = LAND_Z + 1.15
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px, py = lx + sx * 3.05, ly + sy * 3.05
+            out.append(box("P_QuayPier", (1.05, 1.05, pier_h), (px, py, 0.0), stone, c, taper=0.74))
+            out.append(box("P_QuayPierCap", (0.95, 0.95, 0.16), (px, py, pier_h), block, c, taper=0.8))
+    # the parapet: a low wall on the paving's edge, hand-laid capstones on it, a post at each open end
+    par_h, par_t, par_r = 0.8, 0.4, 2.95
+
+    def parapet(a, b, side, along_x):
+        """A run from a to b (metres from the quay's middle) on the side at +-par_r."""
+        mid, length = (a + b) / 2, b - a
+        if along_x:
+            out.append(box("P_Parapet", (length, par_t, par_h), (lx + mid, ly + side * par_r, LAND_Z), stone, c))
+        else:
+            out.append(box("P_Parapet", (par_t, length, par_h), (lx + side * par_r, ly + mid, LAND_Z), stone, c))
+        n = max(1, round(length / 0.85))
+        for k in range(n):
+            t = a + length * (k + 0.5) / n
+            size = (length / n - 0.03, par_t + 0.12, rng.uniform(0.12, 0.17))
+            off = rng.uniform(-0.015, 0.015)
+            if along_x:
+                out.append(box("P_Capstone", size, (lx + t, ly + side * par_r + off, LAND_Z + par_h), block, c,
+                               rot=rng.uniform(-1.5, 1.5)))
+            else:
+                out.append(box("P_Capstone", size, (lx + side * par_r + off, ly + t, LAND_Z + par_h), block, c,
+                               rot=90 + rng.uniform(-1.5, 1.5)))
+
+    def post(x, y):
+        out.append(box("P_GapPost", (0.52, 0.52, par_h + 0.22), (lx + x, ly + y, LAND_Z), stone, c, taper=0.9))
+        out.append(box("P_GapPostCap", (0.6, 0.6, 0.13), (lx + x, ly + y, LAND_Z + par_h + 0.22), block, c, taper=0.8))
+
+    stair_gap = -0.85                       # the front run starts here; west of it the stair comes up
+    gang = 1.15                             # the gangway's gap is 2 x this, less the posts
+    parapet(stair_gap, 2.7, -1, True)       # front
+    parapet(-2.7, -gang, 1, True)           # back, west of the gangway
+    parapet(gang, 2.7, 1, True)             # back, east of it
+    parapet(-2.7, 2.7, -1, False)           # west
+    parapet(-2.7, 2.7, 1, False)            # east
+    post(stair_gap, -par_r)
+    post(-gang, par_r)
+    post(gang, par_r)
+    # the stair: solid steps along the front face, the top landing at the west end, flush with the paving
+    steps, run = 12, 0.34
+    rise = LAND_Z / steps
+    ya, yb = y0 - 1.8, y0 - 0.05            # the stone under the treads; its inner edge is in the quay's wall
+    ta, tb = y0 - 1.83, y0 - 0.2            # the treads stop at the paving's edge (no two tops in one plane)
+    xl0, xl1 = lx - 2.7, lx - 1.0           # the top landing
+    out.append(box("P_StairLanding", (xl1 - xl0, yb - ya, LAND_Z - 0.1), ((xl0 + xl1) / 2, (ya + yb) / 2, 0.0), stone, c))
+    out.append(box("P_StairLandingTop", (xl1 - xl0 + 0.04, tb - ta, 0.1), ((xl0 + xl1) / 2 + 0.02, (ta + tb) / 2, LAND_Z - 0.1),
+                   block, c))
+    for i in range(1, steps):
+        xa = xl1 + (i - 1) * run
+        top = LAND_Z - i * rise
+        out.append(box("P_Step", (run, yb - ya, top - 0.1), (xa + run / 2, (ya + yb) / 2, 0.0), stone, c))
+        out.append(box("P_Tread", (run + 0.04, tb - ta, 0.1), (xa + run / 2 + 0.02, (ta + tb) / 2, top - 0.1), block, c))
+    # cargo (clear of the way from the stair to the gangway)
+    out.append(place("Prop_Crate", lx - 1.9, ly + 1.8, LAND_Z, 12, into=into))
+    out.append(place("Prop_Crate", lx - 2.0, ly + 0.7, LAND_Z, -8, into=into))
+    out += barrel(c, (lx + 2.0, ly + 1.8, LAND_Z), name="P_Barrel")
     out += barrel(c, (lx + 2.1, ly - 1.8, LAND_Z), name="P_Barrel")
-    out += coil("P_Coil", (lx - 1.6, ly - 1.4, LAND_Z), 0.45, m["rope"], c)
-    out += coil("P_Coil", (lx + 0.9, ly + 0.2, LAND_Z), 0.38, m["rope"], c)
-    # a lantern post by the gangway
-    lp = Vector((lx + 1.0, ly + 2.6, LAND_Z))
-    out.append(beam("P_LampPost", lp, lp + Vector((0, 0, 2.2)), 0.1, 0.1, m["iron"], c))
-    out.append(beam("P_LampArm", lp + Vector((0, 0, 2.1)), lp + Vector((0.45, 0, 2.1)), 0.06, 0.06, m["iron"], c))
-    out.append(box("P_Lantern", (0.22, 0.22, 0.32), (lx + 1.45, ly + 2.6, LAND_Z + 1.72), m["lamp"], c))   # off the gangway
-    out.append(box("P_LanternCap", (0.3, 0.3, 0.06), (lx + 1.45, ly + 2.6, LAND_Z + 2.04), m["iron"], c))
+    out += coil("P_Coil", (lx + 1.1, ly - 1.7, LAND_Z), 0.45, m["rope"], c)
+    out += coil("P_Coil", (lx + 1.9, ly + 0.3, LAND_Z), 0.38, m["rope"], c)
+    # a lantern post inside the parapet, east of the gangway
+    lp = Vector((lx + 1.9, ly + 2.45, LAND_Z))
+    out.append(beam("P_LampPost", lp, lp + Vector((0, 0, 2.3)), 0.1, 0.1, m["iron"], c))
+    out.append(beam("P_LampArm", lp + Vector((0, 0, 2.2)), lp + Vector((-0.45, 0, 2.2)), 0.06, 0.06, m["iron"], c))
+    out.append(box("P_Lantern", (0.22, 0.22, 0.32), (lp.x - 0.45, lp.y, LAND_Z + 1.82), m["lamp"], c))
+    out.append(box("P_LanternCap", (0.3, 0.3, 0.06), (lp.x - 0.45, lp.y, LAND_Z + 2.14), m["iron"], c))
     return out
 
 
@@ -605,9 +665,11 @@ def mast(m, into):
     out = []
     mx, my = MAST
     base = Vector((mx, my, 0.0))
-    out.append(box("P_MastFoot", (1.9, 1.9, 0.6), (mx, my, 0.0), m["rock"], c, taper=0.85))
-    out.append(lathe("P_Mast", [(0.5, 0.6), (0.47, 5.0), (0.42, 10.0), (0.38, MAST_H)], (mx, my, 0.0), m["wood"], c,
-                     seg=8, cap_bottom=False))
+    out.append(box("P_MastFoot", (2.6, 2.6, 0.4), (mx, my, 0.0), m["block"], c, taper=0.96))
+    out.append(box("P_MastFootUpper", (2.0, 2.0, 0.4), (mx, my, 0.4), m["stone"], c, taper=0.86))
+    up = Vector((0, 0, 1))
+    out.append(_grain(lathe("P_Mast", [(0.5, 0.6), (0.47, 5.0), (0.42, 10.0), (0.38, MAST_H)], (mx, my, 0.0), m["wood"],
+                            c, seg=8, cap_bottom=False), base, base + up))       # one trunk: the grain runs up it
     for z in (1.6, 4.4, 8.2, 11.6, 13.6):
         r = 0.5 - 0.12 * z / MAST_H
         out.append(ring("P_MastBand", (mx, my, z), (0, 0, 1), r - 0.02, 0.36, 0.08, m["brass"], c, seg=8))
@@ -626,8 +688,9 @@ def mast(m, into):
     # the crossarm toward the ship, its brace, the pulley and the mooring line to the tail
     arm0 = base + Vector((0.3, 0, 12.6))
     arm1 = base + Vector((3.4, 0, 12.6))
-    out.append(beam("P_Arm", arm0, arm1, 0.3, 0.32, m["wood"], c))
-    out.append(beam("P_ArmBrace", base + Vector((0.3, 0, 10.6)), base + Vector((2.2, 0, 12.5)), 0.2, 0.2, m["wood"], c))
+    out.append(_grain(beam("P_Arm", arm0, arm1, 0.3, 0.32, m["wood"], c), arm0, arm1))
+    br0, br1 = base + Vector((0.3, 0, 10.6)), base + Vector((2.2, 0, 12.5))
+    out.append(_grain(beam("P_ArmBrace", br0, br1, 0.2, 0.2, m["wood"], c), br0, br1))
     out.append(ring("P_ArmBand", arm1 - Vector((0.3, 0, 0)), (1, 0, 0), 0.19, 0.2, 0.05, m["brass"], c, seg=8))
     pul = arm1 + Vector((-0.2, 0, -0.45))
     out.append(axial("P_Pulley", pul - Vector((0, 0.1, 0)), pul + Vector((0, 0.1, 0)),
@@ -641,14 +704,14 @@ def mast(m, into):
     for wz, gr in ((7.4, 0.75), (1.55, 0.6)):
         w0 = base + Vector((0.9, -0.7, wz))
         w1 = base + Vector((0.9, 0.7, wz))
-        out.append(cyl("P_WinchDrum", w0, w1, 0.36, m["wood"], c, seg=10))
+        out.append(_grain(cyl("P_WinchDrum", w0, w1, 0.36, m["wood"], c, seg=10), w0, w1, WOOD_DARK))
         out.append(cyl("P_WinchAxle", w0 - Vector((0, 0.3, 0)), w1 + Vector((0, 0.15, 0)), 0.07, m["iron"], c, seg=6))
         out += gear("P_WinchGear", w0 - Vector((0, 0.12, 0)), (0, 1, 0), gr, 12, m["brass"], c)
         out.append(beam("P_Crank", w0 - Vector((0, 0.32, 0)), w0 - Vector((0, 0.32, 0.6)), 0.08, 0.08, m["iron"], c))
         out.append(beam("P_CrankGrip", w0 - Vector((0, 0.32, 0.6)), w0 - Vector((0, 0.6, 0.6)), 0.08, 0.08, m["wood"], c))
         for s in (-0.6, 0.6):           # brackets from the mast to both ends of the drum
-            out.append(beam("P_WinchBracket", base + Vector((0.2, s, wz - 0.45)), base + Vector((0.95, s, wz - 0.1)),
-                            0.12, 0.22, m["wood"], c))
+            b0, b1 = base + Vector((0.2, s, wz - 0.45)), base + Vector((0.95, s, wz - 0.1))
+            out.append(_grain(beam("P_WinchBracket", b0, b1, 0.12, 0.22, m["wood"], c), b0, b1))
     return out
 
 

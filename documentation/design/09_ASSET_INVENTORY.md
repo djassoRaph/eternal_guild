@@ -189,7 +189,7 @@ IDs from the BMAD asset catalogue; new ones from E23. Route: **Py** = a Python s
 | E14 | The guild's hop yard + kitchen garden (+ hay bales) | Prim + Kit (`qfarm.py`, refined 2026-12-01: kit wood and fence; built and rendered in a scratch Blender scene, `11_town/11_town_qfarm.jpg`; not saved, not exported) | `planned` |
 | E16 | Orchards | GD (nature kit trees, scaled and tinted) | `planned` |
 | E17 | Town gate + toll post | Kit | `planned` |
-| E22 / C15 | Airship port (mooring mast, deck, gangway) + the airship | Kit + Prim (concept first; Tripo optional) | `planned` |
+| E22 / C15 | Airship port (mooring mast, stone landing quay, gangway) + the airship | Kit + Prim (`qport.py`, written out by `export_airship.py`; concept `<art>/refs/airship_port_steampunk_v2.png`) | `exported` (a hand-built test, `custom/e22_airship_hand.gltf`: port 4,660 tris, ship 7,887; seen only in `OutdoorPreview`, not placed in town, and not yet called final by Raphael. 2026-12-11, Raphael: "rather than a wooden platform id prefer a stone one": the landing is a fieldstone quay with corner piers, a parapet and a stone stair, no longer a wooden deck on stilts; the mast stands on a stone footing and its timber no longer shows as hoops. Sheet `<art>/generated/airship_stone_quay_2026-12-11.jpg`. A one-piece Spellcast test, `custom/e22_airship_spellcast.gltf`, is beside it: smaller, its brass black) |
 | E23 | River flow (water moving downstream) | Py + GD | `planned` |
 | E24 | Waterfall (sheet, foam, mist) | Prim + GD | `planned` |
 | E25 | River banks: stepping stones, pebbles, boulders | Kit (nature) + GD | `planned` |
