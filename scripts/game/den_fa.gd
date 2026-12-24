@@ -26,8 +26,10 @@ extends Node3D
 signal talked(state: String)
 
 const PROMPT := "Press E - Talk to Den Fa"
+const PROMPT_UNNAMED := "Press E - Talk to the tall stranger"   # until he gives his name (NAMED_FLAG)
 const Runner := preload("res://scripts/dialogue/dialogue_runner.gd")
 const FIRST_CONTACT_FLAG := "den_fa_first_contact"   # set by the file's first_contact title (bridge.mark_seen)
+const NAMED_FLAG := "den_fa_named"                   # set by early_enter as he says his name (2026-12-15)
 const FLAG_PREFIX := "den_fa_"    # a state's entry title <state>_enter is seen once den_fa_<state>_enter is set
 const DEN_FA_STATES := ["early", "mid", "late"]   # his states in order (GameManager.den_fa_state, Story 10.3)
 const DEN_FA_HIP_BACK := 0.55     # his root (feet) stands this far in front of the seat marker ...
@@ -124,7 +126,7 @@ func _ready() -> void:
 				_claim()
 			return
 	_prompt_label = Label3D.new()   # no ZonePromptUI in this scene: a small prompt over him instead
-	_prompt_label.text = PROMPT
+	_prompt_label.text = prompt()
 	_prompt_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_prompt_label.no_depth_test = true
 	_prompt_label.pixel_size = 0.005
@@ -295,7 +297,7 @@ const TALK_ANCHOR := Vector3(0.30, 0.0, 0.0)
 
 func _claim() -> void:
 	if _prompt_ui and is_instance_valid(_prompt_ui):
-		_prompt_ui.claim(_talk, PROMPT, to_global(TALK_ANCHOR))
+		_prompt_ui.claim(_talk, prompt(), to_global(TALK_ANCHOR))
 
 
 func _process(delta: float) -> void:
@@ -309,6 +311,7 @@ func _process(delta: float) -> void:
 		var want := can_talk()
 		if want != _prompt_shown:
 			_prompt_shown = want
+			_prompt_label.text = prompt()
 			_prompt_label.visible = want
 
 
@@ -380,6 +383,11 @@ func talk() -> void:
 	box.first_line.connect(_on_conversation_shown.bind(title, state), CONNECT_ONE_SHOT)
 
 
+## The E prompt: he is nobody you know until he gives his name.
+func prompt() -> String:
+	return PROMPT if Runner.new_bridge().seen(NAMED_FLAG) else PROMPT_UNNAMED
+
+
 ## His state (Story 10.3): "early", "mid" or "late", read through the dialogue bridge (GameManager's).
 func _state() -> String:
 	var state := str(Runner.new_bridge().den_fa_state)
@@ -404,7 +412,8 @@ func _pick_title(resource: Resource = null) -> String:
 	var state := _state()
 	for i in DEN_FA_STATES.find(state) + 1:
 		var entry := "%s_enter" % DEN_FA_STATES[i]
-		if titles.has(entry) and not bridge.seen(FLAG_PREFIX + entry):
+		# early_enter is done once he has said his name, not once it opened: Esc before the name plays it again.
+		if titles.has(entry) and not bridge.seen(NAMED_FLAG if entry == "early_enter" else FLAG_PREFIX + entry):
 			return entry
 	var openings := Runner.numbered_titles(resource, state + "_")
 	if openings.is_empty() and state != "early":
@@ -446,6 +455,8 @@ func _on_conversation_shown(title: String, state: String) -> void:
 func _on_conversation_closed() -> void:
 	_cooldown = COOLDOWN
 	_box = null
+	if _seated:
+		_claim()   # the prompt's words: he may have just given his name
 
 
 ## Close his open conversation (he stands up or walks off: Epic 10's beats), releasing the player.

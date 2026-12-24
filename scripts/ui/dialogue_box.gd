@@ -418,7 +418,7 @@ func _cancel() -> void:
 func _show_speaker(line: DialogueLine) -> void:
 	var id := speaker_id(line.character, line.tags)
 	var member = cast.get(id)
-	var shown := display_name(id, tr(line.character, "dialogue"))
+	var shown := shown_name(id, tr(line.character, "dialogue"), GameManager.dialogue_flags)
 	if member is Dictionary and str(member.get("name", "")) != "":
 		shown = str(member.name)
 	character_label.visible = not line.character.is_empty()
@@ -513,6 +513,16 @@ static func display_name(id: String, character: String) -> String:
 	if entry is Dictionary and str(entry.get("name", "")) != "":
 		return str(entry.name)
 	return character
+
+
+## display_name, but a speaker who hasn't given their name yet (speakers.json `unnamed`: {until, name}) is called that name
+## until the conversation flag `until` is set in `flags` (GameManager.dialogue_flags).
+static func shown_name(id: String, character: String, flags: Dictionary) -> String:
+	var entry = speakers().get(id)
+	var hidden = entry.get("unnamed") if entry is Dictionary else null
+	if hidden is Dictionary and str(hidden.get("name", "")) != "" and flags.get(str(hidden.get("until", "")), false) != true:
+		return str(hidden.name)
+	return display_name(id, character)
 
 
 ## Up to two initials, skipping articles ("The Quest Dealer" -> QD).

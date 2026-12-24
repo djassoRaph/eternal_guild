@@ -303,7 +303,7 @@ const PORTRAITS_RENDERED := ["den_fa", "quest_dealer", "bartender"]      # DP-2:
 ## 2026-12-02 (Raphael: "Yes, put them in"): the talkers' faces are drawn pixel art, 256 px, shown pixel for pixel.
 const PORTRAITS_DRAWN := ["stranger", "drunk", "mourner", "rival", "den_fa", "quest_dealer", "bartender", "elder", "bard", "royal_messenger"]
 const PORTRAIT_SIZE := 256
-const DEN_FA_TITLES :=["first_contact", "early_1", "early_2", "early_3"]
+const DEN_FA_TITLES :=["first_contact", "early_enter", "early_1", "early_2", "early_3"]
 const BRIDGE_VALUES := ["reputation", "reputation_tier", "reputation_tier_index", "day", "roster_size", "adventurers_hired",
 	"deaths_this_run", "gold", "is_demo"]
 const GM_DIALOGUE_FIELDS := ["tavern_reputation", "current_day", "gold", "adventurers", "adventurers_hired_this_run",
@@ -3599,7 +3599,7 @@ func test_den_fa_e() -> void:
 	await settle.call(4)
 	var talk: Area3D = den.get_node("TalkZone")
 	var zones := {"fire": fire, "cat": cat._zone, "den_fa": talk}
-	var texts := {"fire": "Press E - Tend Fire", "cat": cat.PROMPT, "den_fa": den.PROMPT}
+	var texts := {"fire": "Press E - Tend Fire", "cat": cat.PROMPT, "den_fa": den.prompt()}
 	var owners := func() -> Array:
 		return zones.keys().filter(func(k): return ui.owns_e(zones[k]))
 	for c in [["den_fa", Vector3(-3.4, 0, -7.9)], ["cat", Vector3(-2.6, 0, -7.0)], ["fire", Vector3(-3.0, 0, -8.6)]]:
@@ -3646,7 +3646,7 @@ func test_den_fa_e() -> void:
 	check(his_before and closed and not ui.owns_e(talk) and not den.can_talk(),
 		"serving a patron can't also talk to him: the gate is decided once per frame")
 	await settle.call(3)                     # the served patron is still there, no longer waiting
-	check(ui.owns_e(talk) and den.can_talk() and ui.prompt_label.visible and ui.prompt_label.text == den.PROMPT,
+	check(ui.owns_e(talk) and den.can_talk() and ui.prompt_label.visible and ui.prompt_label.text == den.prompt(),
 		"once the patron is served (still in the room), E and the prompt are his again")
 	var gm = root.get_node_or_null("GameManager")
 	var flags_before = gm.dialogue_flags.duplicate() if gm != null and gm.get("dialogue_flags") is Dictionary else null
@@ -5793,6 +5793,9 @@ func _check_speakers() -> void:
 		"the speaker id: the line's character name lower-cased with spaces to _, or its [#speaker=id] tag")
 	check(bx.display_name("den_fa", "Den Fa") == str(sp.get("den_fa", {}).get("name", "?")) and bx.display_name("t20_nobody", "Nobody Here") == "Nobody Here",
 		"the name shown: speakers.json's, or the raw character name for an unknown speaker")
+	check(bx.shown_name("den_fa", "Den Fa", {}) == "The Tall Stranger" and bx.shown_name("den_fa", "Den Fa", {"den_fa_named": true}) == "Den Fa"
+		and bx.shown_name("rival", "Rival", {}) == "Rival" and bx.shown_name("t20_nobody", "Nobody Here", {}) == "Nobody Here",
+		"Den Fa is 'The Tall Stranger' until he has given his name; everybody else keeps theirs")
 	# The plates end to end, through portrait_texture() and the box's _show_speaker(). The cast's portraits all exist
 	# (Story 25.17's three, drawn faces for all ten since 2026-12-02), so two synthetic speakers whose PNGs are missing stand
 	# in (Story 25.17 review): a mask plate in Den Fa's dark teal (one pale featureless oval, no initials) and a
@@ -6128,7 +6131,7 @@ func _check_box_layout(den_res) -> void:
 	if box.portrait.texture == null or portrait_rect.size != Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE) or portrait_rect.position != portrait_rect.position.floor() \
 			or portrait_rect.end.x > label.position.x or not band.encloses(portrait_rect):
 		why.append("portrait slot %s" % portrait_rect)
-	if box.character_label.text != "Den Fa":
+	if box.character_label.text != box.shown_name("den_fa", "Den Fa", root.get_node("GameManager").dialogue_flags):
 		why.append("name '%s'" % box.character_label.text)
 	check(why.is_empty(), "layout at 1920×1080: a bottom band (%.0f px wide), portrait left of the text, a %d-char line (1.3× the longest) and 6 replies inside it %s"
 		% [band.size.x, long_text.length(), why])
@@ -6388,7 +6391,7 @@ func _check_den_fa_box(gm) -> void:
 		return get_nodes_in_group("dialogue_open")
 
 	gm.den_fa_state = "early"          # Story 10.3: these checks are his Early conversation (restored with the snapshot)
-	gm.dialogue_flags = {"den_fa_first_contact": true}
+	gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_named": true}
 	var picks := []
 	for i in 12:
 		picks.append(den._pick_title())
@@ -6421,7 +6424,7 @@ func _check_den_fa_box(gm) -> void:
 	world_spy.seen.clear()
 	player.global_position = Vector3(-3.4, 0.95, -7.9)
 	await settle.call(10)
-	check(control_ok and owners.call() == ["den_fa"] and ui.prompt_label.visible and ui.prompt_label.text == den.PROMPT and player.is_on_floor(),
+	check(control_ok and owners.call() == ["den_fa"] and ui.prompt_label.visible and ui.prompt_label.text == den.prompt() and player.is_on_floor(),
 		"beside Den Fa, on the floor: E and the prompt are his; the spies see keys while no box is open")
 	var talks := [0]
 	den.talked.connect(func(_s): talks[0] += 1)
@@ -6479,7 +6482,7 @@ func _check_den_fa_box(gm) -> void:
 	check(closes[0] == 1 and gone_now, "Esc finishes the typing, then ends the conversation (closed once)")
 	check(root_spy.total() == 0 and world_spy.total() == 0,
 		"while it was open, no E, Enter, Space, Esc or jump reached the scene root (pause menu, debug keys) or the 3D world (%s / %s)" % [root_spy.seen, world_spy.seen])
-	check(ui.prompt_label.visible and ui.prompt_label.text == den.PROMPT and owners.call() == ["den_fa"] and talks[0] == 1 and boxes.call().is_empty() and den._cooldown > 2.0,
+	check(ui.prompt_label.visible and ui.prompt_label.text == den.prompt() and owners.call() == ["den_fa"] and talks[0] == 1 and boxes.call().is_empty() and den._cooldown > 2.0,
 		"once it closes: the prompt and E are his again a frame later, nothing reopened, his cooldown starts at the close (%.1f s)" % den._cooldown)
 
 	den._process(den.COOLDOWN + 0.1)      # his cooldown runs out the way it does in play (his own _process)
@@ -6896,7 +6899,7 @@ func _check_den_fa_state_talk(gm, th: Dictionary) -> void:
 				var on := {"deaths": cond[1] > 0, "hired": cond[2] > 0, "tier": cond[3] >= th.mid}
 				for pick in 3:
 					gm.den_fa_state = state
-					gm.dialogue_flags = {"den_fa_first_contact": true}
+					gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_named": true}
 					gm.deaths_this_run = cond[1]
 					gm.adventurers_hired_this_run = cond[2]
 					gm.guild_reputation = cond[3]
@@ -6947,7 +6950,7 @@ func _check_den_fa_picking(gm, runner, resource: Resource, mid_n: Array, late_n:
 	for state in ["early", "mid", "late"]:
 		gm.den_fa_state = state
 		order.append(den._pick_title(resource))
-	gm.dialogue_flags = {"den_fa_first_contact": true}
+	gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_named": true}
 	for state in ["mid", "late"]:
 		gm.den_fa_state = state
 		order.append(den._pick_title(resource))
@@ -6957,7 +6960,7 @@ func _check_den_fa_picking(gm, runner, resource: Resource, mid_n: Array, late_n:
 	check(order == ["first_contact", "first_contact", "first_contact", "mid_enter", "mid_enter", "mid_enter", "mid_enter", "late_enter"],
 		"the order: first contact in any state until it is seen, then every entry up to his state, earliest first, until each is seen (Late plays mid_enter first if it was never seen) (%s)" % [order])
 	var runs := {}
-	gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_mid_enter": true, "den_fa_late_enter": true}
+	gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_named": true, "den_fa_mid_enter": true, "den_fa_late_enter": true}
 	for state in ["early", "mid", "late"]:
 		gm.den_fa_state = state
 		var picks := []
@@ -6988,7 +6991,7 @@ func _check_den_fa_picking(gm, runner, resource: Resource, mid_n: Array, late_n:
 	var said := []
 	den.talked.connect(func(st): said.append(st))
 	var titles_opened := []
-	gm.dialogue_flags = {"den_fa_first_contact": true}
+	gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_named": true}
 	gm.den_fa_state = "mid"
 	for i in 2:
 		titles_opened.append(await _den_fa_talk_once(den, said))
@@ -6999,13 +7002,24 @@ func _check_den_fa_picking(gm, runner, resource: Resource, mid_n: Array, late_n:
 		and said == ["mid", "mid", "late", "late"] and gm.dialogue_flags.get("den_fa_mid_enter") == true and gm.dialogue_flags.get("den_fa_late_enter") == true,
 		"talking: Mid's entry plays once, then a Mid opening; in Late, Late's entry once, then a Late opening (each entry marks itself seen); talked(state) says the state (%s, %s)" % [titles_opened, said])
 
+	# 2026-12-15: he is nobody you know until he gives his name, in the talk after first contact; left before the name,
+	# that talk comes again; the prompt changes with it.
+	gm.dialogue_flags = {}
+	gm.den_fa_state = "early"
+	var naming := [den.prompt(), await _den_fa_talk_once(den, said), await _den_fa_talk_once(den, said), den.prompt(), await _den_fa_talk_once(den, said)]
+	await _walk_dialogue(root.get_node("DialogueManager"), resource, "early_enter", 0, load(RUNNER_SCRIPT).new_bridge())
+	naming.append(den.prompt())
+	naming.append(str(den._pick_title(resource)).trim_suffix("enter"))
+	check(naming.slice(0, 6) == [den.PROMPT_UNNAMED, "first_contact", "early_enter", den.PROMPT_UNNAMED, "early_enter", den.PROMPT] and early_n.has(naming[6]),
+		"his name: the tall stranger until he says it in the second talk, which comes again if it was left early; then his openings (%s)" % [naming])
+
 	# Review patch: a jump across both tiers (one reputation change) steps him through Mid, and his next
 	# conversations play both entries in order before any opening.
 	var events := []
 	var spy := func(a, b): events.append([a, b])
 	var gb = root.get_node("GuildBus")
 	gb.den_fa_state_changed.connect(spy)
-	gm.dialogue_flags = {"den_fa_first_contact": true}
+	gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_named": true}
 	gm.guild_reputation = 0
 	gm.den_fa_state = "early"
 	gm.adjust_guild_reputation(int(th.late) + 5)
@@ -7018,7 +7032,7 @@ func _check_den_fa_picking(gm, runner, resource: Resource, mid_n: Array, late_n:
 
 	# Review patch: an entry title without its own mark_seen line still plays only once: den_fa.gd marks it.
 	den.dialogue_path = DIALOGUE_UNMARKED_ENTER_FIXTURE
-	gm.dialogue_flags = {"den_fa_first_contact": true}
+	gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_named": true}
 	gm.den_fa_state = "mid"
 	var unmarked := [await _den_fa_talk_once(den, said)]
 	var marked_by_him: bool = gm.dialogue_flags.get("den_fa_mid_enter") == true
@@ -7030,7 +7044,7 @@ func _check_den_fa_picking(gm, runner, resource: Resource, mid_n: Array, late_n:
 
 	var thin: Resource = runner.compile_text("~ first_contact\nDen Fa: Hi.\n=> END\n\n~ early_1\nDen Fa: One.\n=> END\n\n~ early_2\nDen Fa: Two.\n=> END\n", "t21_thin")
 	gm.den_fa_state = "late"
-	gm.dialogue_flags = {"den_fa_first_contact": true}
+	gm.dialogue_flags = {"den_fa_first_contact": true, "den_fa_named": true}
 	var thin_picks := [den._pick_title(thin), den._pick_title(thin), den._pick_title(thin)]
 	var warned = den.get("_warned_states")
 	check(thin_picks.all(func(t): return t in ["early_1", "early_2"]) and thin_picks[0] != thin_picks[1] and warned is Dictionary and warned.get("late") == true and warned.size() == 1,
@@ -30017,7 +30031,7 @@ func _check_t81_box(gm, runner) -> void:
 	seen.append([box.character_label.text, box.portrait.texture == den_tex, box.portrait.visible])
 	box.close("test")
 	await process_frame
-	check(seen == [["Mira", true, true, false, false], ["Den Fa", true, true]],
+	check(seen == [["Mira", true, true, false, false], [box_script.shown_name("den_fa", "Den Fa", gm.dialogue_flags), true, true]],
 		"the window for one of yours: their name and their drawn face for Adventurer, no initials; the next line's talker, Den Fa, as before %s" % [seen])
 
 	var nobody := {"id": 8601, "name": "Nell", "class": "T81Nobody", "tarot_card": "wands_02_two"}

@@ -7,6 +7,8 @@
 # late_N), never the same one twice in a row (add mid_4 … and he uses it, no code change). Early asks and
 # notices; Mid acknowledges, and knows what the guild has been through; Late is certain: he states, he
 # doesn't ask. Game state comes only through `bridge` (scripts/dialogue/dialogue_bridge.gd).
+# 2026-12-15 (Raphael: hide his name): early_enter is the talk after first contact, where he gives his name. Until
+# den_fa_named is set (a run at a time) the box calls him speakers.json's `unnamed`; left before the name, it plays again.
 # Story 18.5 added codex_first_open: said once a run, the first time the player reads the Codex on the trunk in the
 # hall (scripts/game/codex_lectern.gd plays it, then opens the book; his own picking never chooses it). DRAFT.
 
@@ -42,6 +44,19 @@ Den Fa: Another day, and the sand still runs.
 Den Fa: You're still here. Good.
 if bridge.day >= 5
 	Den Fa: {{bridge.day}} days. Most guilds don't last the first week.
+=> END
+
+~ early_enter
+Den Fa: You came back to the fire. People do.
+- Who are you?
+	Den Fa: Most people ask that first.
+- You were here before me.
+	Den Fa: I was. The door was never the difficult part.
+- (Say nothing.)
+	Den Fa: You'd like a name. It's easier to be wary of someone with a name.
+do bridge.mark_seen("den_fa_early_enter")
+do bridge.mark_seen("den_fa_named")
+Den Fa: Den Fa. The Mages' Guild keeps a chair for me. I prefer this one.
 => END
 
 ~ mid_enter
