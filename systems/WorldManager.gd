@@ -92,6 +92,16 @@ func _reserve_ruin_if_missing() -> void:
 	print("[WorldManager] Reserved ruin: %s at %s (the save predates Story 25.2)" % [pick.get("id", "?"), str(pick.get("coord"))])
 
 
+## Story 10.9: the hidden ruin beside the tavern is found. The record it was hidden on, now `ruin_discovered`; {} when there
+## is none (found already, or a world with no ruin).
+func reveal_ruin() -> Dictionary:
+	for rec in world_map:
+		if rec.get("is_ruin", false) and not rec.get("ruin_discovered", false):
+			rec["ruin_discovered"] = true
+			return rec
+	return {}
+
+
 ## Can this hex hold a generic mission? Not the tavern, a settlement, a locked hex, the sea,
 ## or the reserved Prior Ruins hex (hidden until discovered, Story 6.2 / 25.2).
 ## Static so the headless failsafe suite can test it without the DataManager autoload.

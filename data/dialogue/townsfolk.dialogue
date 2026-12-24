@@ -187,3 +187,43 @@ Traveller: Saw a tall man in a mask at court, three towns back, the same night a
 Townsperson: [i]He laughs, but only once.[/i]
 Townsperson: Ask anyone what the tall one at your fire looks like. Go on, ask them. They'll tell you he's tall.
 => END
+
+# Story 10.9 (lines kept by Raphael, 2026-12-18): the six call-backs of the trail (town_talk.json `trail.titles`), one per kind, no drops: the
+# one who told the third clue about the old stones or the hourglass calls the player back and says where.
+# They say "beside your tavern", with no direction and no kind of land (the stones' hex differs each run).
+
+~ stones_farmer
+Farmer: [i]He calls after you.[/i]
+Farmer: You keep asking about old stones. There's a ring of them right beside that tavern of yours.
+Farmer: My father ploughed around it every spring. I asked him why. He said, you plough around it.
+=> END
+
+~ stones_old_woman
+Old Woman: [i]She calls you back.[/i]
+Old Woman: Gran left milk by the old stones, right beside your tavern. Every morning the bowl was clean.
+Old Woman: We never had a cat.
+=> END
+
+~ stones_guard
+Guard: [i]He waits until you've almost gone.[/i]
+Guard: There's a place right beside your tavern that isn't on the lord's map.
+Guard: I know, because I'm the one who was told to take it off.
+=> END
+
+~ stones_merchant
+Merchant: [i]She makes up her mind.[/i]
+Merchant: This one's free. There are old stones right beside your tavern. Three buyers have paid me for the way.
+Merchant: I sent all three the wrong way. I'd have slept badly otherwise.
+=> END
+
+~ stones_traveller
+Traveller: [i]He has one more thing to say.[/i]
+Traveller: The ruins get bigger the further out you go. All but one. It's small, and it's right beside your tavern.
+Traveller: Everything else they built faces away from it.
+=> END
+
+~ stones_local
+Townsperson: [i]He says it fast, before he can think better of it.[/i]
+Townsperson: There are old stones right beside your tavern. As children we dared each other to count them.
+Townsperson: Nobody ever got the same number twice.
+=> END

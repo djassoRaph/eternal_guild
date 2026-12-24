@@ -443,6 +443,7 @@ func _initialize() -> void:
 	await test_dispatch_gate()   # Story 5.5: the dispatch gate (the first contract sent; the World Map's callouts)
 	await test_reveal_gate()   # Story 5.3: the reveal gate (the first morning reveal's notes)
 	test_two_reputations()   # Story 14.8: the tavern's and the guild's reputation
+	await test_old_stones()   # Story 10.9: the town's third clue finds the ruin beside the tavern
 
 	_finish()
 
@@ -32253,12 +32254,15 @@ func _check_t83_lines(R, dmgr) -> void:
 	var lint: Array = _dialogue_lint(text, names)
 	var res = runner.compile_text(text, T83_DIALOGUE)
 	var titles: Array = (res.titles as Dictionary).keys()
-	var drops: Array = R.checked(_read_json(T83_DATA), T83_LABELS, []).get("drops", [])
+	var cfg: Dictionary = R.checked(_read_json(T83_DATA), T83_LABELS, [])
+	var drops: Array = cfg.get("drops", [])
 	var ids := _t83_ids(drops)
-	var no_title := ids.filter(func(i): return not titles.has(i))
-	var no_drop := titles.filter(func(t): return not ids.has(t))
+	var calls: Dictionary = cfg.get("trail", {}).get("titles", {})   # Story 10.9: the trail's call-backs, one per kind, are no drops
+	var no_title := (ids + calls.values()).filter(func(i): return not titles.has(i))
+	var no_drop := titles.filter(func(t): return not ids.has(t) and not calls.values().has(t))
 	check(lint.is_empty() and no_title.is_empty() and no_drop.is_empty() and ids.size() == 36 and FileAccess.file_exists(T83_DIALOGUE + ".import"),
-		"townsfolk.dialogue: compiles, passes the lint, imported; a title for each of the 36 drops and a drop for each title %s %s %s" % [lint, no_title, no_drop])
+		"townsfolk.dialogue: compiles, passes the lint, imported; a title for each of the 36 drops and the %d call-backs, and no other title %s %s %s" % [calls.size(), lint, no_title, no_drop])
+	drops = drops + calls.keys().map(func(k): return {"id": calls[k], "subject": "stones", "kind": k})   # the checks below cover them too
 	var shapes := []
 	var long := {}
 	var holes := {}
@@ -32289,7 +32293,7 @@ func _check_t83_lines(R, dmgr) -> void:
 			if str(d.subject) == "tall_one" and rx.search(t) != null:
 				banned[t] = rx.search(t).get_string()
 	check(rx.is_valid() and shapes.is_empty(),
-		"each drop is its kind's speaker only: the \"you see\" line in [i]...[/i] first, then one to three lines, then the end; no replies (%d words in all) %s" % [words, shapes])
+		"each drop and call-back is its kind's speaker only: the \"you see\" line in [i]...[/i] first, then one to three lines, then the end; no replies (%d words in all) %s" % [words, shapes])
 	check(long.is_empty() and holes.is_empty(), "no line over %d characters, no hole, no { slot %s %s" % [T83_MAX_CHARS, long, holes.keys().slice(0, 4)])
 	check(named.is_empty(), "no name a run would generate: past a sentence's start, only the titles (the Chronicle, the Chapel, the Old Ones, the Mages' Guild, the Chasm) %s" % [named])
 	check(banned.is_empty(), "the tall one's drops say nothing of Den, Fa, a slip, ears, music, a fiddler or a song (the Discord) %s" % [banned])
@@ -36722,3 +36726,587 @@ static func _t85_body(src: String, fn: String) -> String:
 	if j < 0 or (k >= 0 and k < j):
 		j = k
 	return src.substr(i, (j - i) if j > 0 else -1)
+
+
+# --- Test 86: The stones beside the tavern (Story 10.9) ---
+# The third thing the town tells about the Old Ones or the hourglass puts the ruin beside the tavern on the World Map: hidden
+# until then (its hex looks and reads like the land round it), found the moment the drop's first line shows, then the one who
+# told it calls the player back and says where, then the banner. The trail's data (AC 1), the rules and their fallbacks with
+# fixtures (AC 1, 7), the hiding (AC 2), the hover and the tag on a live board (AC 2, 5), the find through GameManager and
+# WorldManager, its saves and what it leaves alone (AC 3, 6, 7, 8), the call-back in a small town (AC 4), the six lines (AC 9),
+# the sources. The words are Raphael's to rewrite: no check names one, but the fallback name.
+# Files: user://failsafe_t86/ (save_path, codex_path); the real save and codex are checked unchanged.
+const T86_SAVE_DIR := "user://failsafe_t86"
+const T86_GEN := "res://scripts/world/HexMapGenerator.gd"
+const T86_BOARD := "res://scenes/world/world_map_board.gd"
+const T86_TITLES := {"farmer": "stones_farmer", "old_woman": "stones_old_woman", "guard": "stones_guard", "merchant": "stones_merchant",
+	"traveller": "stones_traveller", "local": "stones_local"}
+const T86_WORDS := ["map_name", "map_line", "banner", "news"]
+const T86_FALLBACK_NAME := "The Old Stones"
+## AC 9: no direction and no kind of land in a call-back (the hex may be grass, forest, mountain or coast).
+const T86_BANNED := "(?i)\\b(north|south|east|west)\\w*|\\b(uphill|downhill|forests?|woods?|trees?|mountains?|hills?|coast|shore|beach|fields?|meadows?|grass|grassland|sea|river)\\b|\\b(to|on) (the|your) (left|right)\\b"
+
+
+func test_old_stones() -> void:
+	print("[Test 86] The stones beside the tavern (Story 10.9)")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	var nm = root.get_node_or_null("NotificationManager")
+	var pm = root.get_node_or_null("PlayerManager")
+	var dmgr = root.get_node_or_null("DialogueManager")
+	if gm == null or wm == null or dm == null or ss == null or nm == null or pm == null or dmgr == null:
+		check(false, "the GameManager, WorldManager, DataManager, SaveSystem, NotificationManager, PlayerManager, DialogueManager autoloads")
+		print("")
+		return
+	var R = load(T83_RULES)
+	var B = load(T86_BOARD)
+	var missing := []
+	for m in ["clues_heard", "trail_done", "call_title", "no_trail"]:
+		if not (R as GDScript).get_script_method_list().any(func(x): return x.name == m):
+			missing.append("town_talk_rules.%s()" % m)
+	for m in ["take_town_call", "announce_ruin"]:
+		if not gm.has_method(m):
+			missing.append("GameManager.%s()" % m)
+	if not wm.has_method("reveal_ruin"):
+		missing.append("WorldManager.reveal_ruin()")
+	for m in ["ruin_words", "ruin_tag_pos", "wins_over_scroll"]:
+		if not (B as GDScript).get_script_method_list().any(func(x): return x.name == m):
+			missing.append("world_map_board.%s()" % m)
+	_check_t86_hiding()   # needs nothing new: it says what today's map shows
+	check(missing.is_empty(), "the trail's rules, the find, the call and the hover's words exist %s" % [missing])
+	if not missing.is_empty():
+		print("")
+		return
+	_check_t86_data(R)
+	_check_t86_rules(R)
+	_check_t86_hover(B)
+	await _check_t86_lines(R, dmgr)
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active, ss.codex_data]
+	ss.run_active = false
+	ss.save_path = T86_SAVE_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T86_SAVE_DIR + "/codex.dat"
+	ss.codex_data = {"fallen_heroes": [], "artifacts_found": []}
+	DirAccess.make_dir_recursive_absolute(T86_SAVE_DIR)
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	var kept := {"talk": (gm.town_talk as Dictionary).duplicate(true), "rumours": (wm.overheard_rumours as Array).duplicate(),
+		"spawn": [pm.has_pending_spawn, pm.pending_spawn_position]}
+	gm.game_over_active = false
+	dm.set("run_profile", "demo")
+
+	_check_t86_find(R, gm, wm, nm)
+	_check_t86_saves(R, gm, wm, nm)
+	await _check_t86_board(gm, wm)
+	await _check_t86_call(R, gm, wm, nm)
+	_check_t86_sources()
+
+	gm._reset_town_talk_state()
+	gm.town_talk = kept.talk
+	wm.overheard_rumours = kept.rumours
+	pm.has_pending_spawn = kept.spawn[0]
+	pm.pending_spawn_position = kept.spawn[1]
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	ss.codex_data = ss_saved[3]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	_t33_clear_banners(nm)
+	await process_frame
+	check(not FileAccess.file_exists(T86_SAVE_DIR + "/eternal_guild_save.json"), "Test 86 wrote no save")
+	for f in [T86_SAVE_DIR + "/codex.dat", T86_SAVE_DIR + "/codex.dat.tmp", T86_SAVE_DIR + "/codex.dat.prev"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	DirAccess.remove_absolute(T86_SAVE_DIR)
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 86 never touched the real save or codex")
+	print("")
+
+
+static func _t86_ruin(biome := "grass", found := false, mission = null) -> Dictionary:
+	var h := _t28_hex("t86_ruin", 1, 0, mission)
+	h.merge({"biome": biome, "is_ruin": true, "ruin_discovered": found, "topper_paths": [RUIN_TOPPER_PATH]}, true)
+	return h
+
+
+## A small world: the tavern, the hidden ruin beside it (none when `with_ruin` is false), one ordinary hex.
+static func _t86_world(with_ruin := true) -> Array:
+	var w := [_t28_center(), _t28_hex("t86_plain", 0, 1, null)]
+	if with_ruin:
+		w.append(_t86_ruin())
+	return w
+
+
+func _t86_set_world(wm, with_ruin := true) -> void:
+	wm.world_map = _t86_world(with_ruin)
+	wm.chosen_center = (wm.world_map[0] as Dictionary).duplicate(true)
+	wm.overheard_rumours = ["t86: old news"]
+
+
+static func _t86_found(wm) -> Array:
+	return (wm.world_map as Array).filter(func(r): return r.get("is_ruin", false)).map(func(r): return r.get("ruin_discovered"))
+
+
+## How many banners on screen or waiting say `text`.
+static func _t86_banners(nm, text: String) -> int:
+	var n := (nm._queue as Array).count(text)
+	for c in nm._container.get_children():
+		if not c.is_queued_for_deletion() and c.find_children("*", "Label", true, false).any(func(l): return l.text == text):
+			n += 1
+	return n
+
+
+## The hex looks like the land round it until the ruin is found (AC 2); the record given is never changed.
+func _check_t86_hiding() -> void:
+	var G = load(T86_GEN)
+	var want := {"grass": [], "coast": [], "forest": [G.FOREST_TOPPERS[0]], "mountain": [G.MOUNTAIN_TOPPERS[0]]}
+	var hidden := {}
+	var found := {}
+	var changed := []
+	for biome in want:
+		var rec := _t86_ruin(biome)
+		var as_it_was := rec.duplicate(true)
+		hidden[biome] = G.home_toppers_for(rec)
+		if rec != as_it_was:
+			changed.append(biome)
+		found[biome] = G.home_toppers_for(_t86_ruin(biome, true))
+	check(hidden == want and changed.is_empty(),
+		"a hidden ruin is drawn as its land: bare ground on grass and coast, trees on a forest hex, a mountain on a mountain hex; its record unchanged %s %s" % [hidden, changed])
+	check(found.values().all(func(t): return t == [RUIN_TOPPER_PATH]), "a found ruin is drawn with its own model on every land %s" % [found])
+	var plain := {"is_center": false, "biome": "forest", "topper_paths": ["res://assets/x.gltf"]}
+	check(G.home_toppers_for(plain) == ["res://assets/x.gltf"] and G.home_toppers_for({"is_center": true, "topper_paths": []}) == [A2_PATH, C9_PATH],
+		"an ordinary hex and the tavern's hex are drawn as before")
+
+
+## AC 1: town_talk.json's trail: the Priors and the hourglass, three clues of the twelve, six titles, the four texts.
+func _check_t86_data(R) -> void:
+	var warn: Array = []
+	var cfg: Dictionary = R.checked(_read_json(T83_DATA), T83_LABELS, warn)
+	var trail: Dictionary = cfg.get("trail", {})
+	var counted := (cfg.get("drops", []) as Array).filter(func(d): return (trail.get("subjects", []) as Array).has(str(d.subject)))
+	var empty := T86_WORDS.filter(func(k): return str(trail.get(k, "")).strip_edges() == "")
+	check(warn.is_empty() and trail.get("subjects") == ["priors", "glass"] and trail.get("clues") is int and trail.get("clues") == 3
+		and trail.get("titles") == T86_TITLES and counted.size() == 12 and empty.is_empty() and str(R.no_trail(_read_json(T83_DATA))) == "",
+		"town_talk.json's trail: three clues of the %d drops about the Priors and the hourglass, a call-back title for each of the six kinds, its name, line, banner and news %s %s" % [counted.size(), empty, warn])
+
+
+static func _t86_fixture() -> Dictionary:
+	return {"dialogue": "res://t86.dialogue", "stages": {"2": "Known", "3": "Trusted"}, "zone_radius": 1.2,
+		"kinds": {"farmer": {"speaker": "farmer", "prompt": "Talk F"}, "old_woman": {"speaker": "old_woman", "prompt": "Talk O"}},
+		"drops": [{"id": "p_farmer", "subject": "p", "kind": "farmer", "stage": 1}, {"id": "g_farmer", "subject": "g", "kind": "farmer", "stage": 1},
+			{"id": "d_farmer", "subject": "d", "kind": "farmer", "stage": 1}, {"id": "p_old_woman", "subject": "p", "kind": "old_woman", "stage": 1},
+			{"id": "g_old_woman", "subject": "g", "kind": "old_woman", "stage": 1}],
+		"trail": {"subjects": ["p", "g"], "clues": 3.0, "titles": {"farmer": "s_farmer", "old_woman": "s_old_woman"},
+			"map_name": "Name", "map_line": "Line", "banner": "Banner", "news": "News"}}
+
+
+## AC 1 and 7 with fixtures: what counts as a clue, how many, the call-back's title; each fallback with its one warning.
+func _check_t86_rules(R) -> void:
+	var fx := _t86_fixture()
+	var w: Array = []
+	var cfg: Dictionary = R.checked(fx, T83_LABELS, w)
+	var n := func(heard: Array) -> int: return R.clues_heard(cfg, heard)
+	var two := ["p_farmer", "d_farmer", "g_farmer"]
+	check(w.is_empty() and [n.call([]), n.call(["d_farmer"]), n.call(two), n.call(two + ["p_old_woman"]), n.call(two + ["p_old_woman", "g_old_woman"])] == [0, 0, 2, 3, 4]
+		and n.call(["p_farmer", "p_farmer", "g_farmer"]) == 2 and n.call(two + ["p_gone", ""]) == 2,
+		"a clue is a heard drop of the trail's subjects: another subject, the same id twice and an id the file no longer knows count for nothing %s" % [w])
+	check(not R.trail_done(cfg, two) and R.trail_done(cfg, two + ["p_old_woman"]) and R.trail_done(cfg, two + ["p_old_woman", "g_old_woman"]) and not R.trail_done({}, two),
+		"two clues are not enough, three are, a fourth changes nothing; no data, no trail")
+	check(R.call_title(cfg, "g_farmer") == "s_farmer" and R.call_title(cfg, "p_old_woman") == "s_old_woman" and R.call_title(cfg, "p_gone") == "" and R.call_title({}, "p_farmer") == "",
+		"the call-back's title is the one of the drop's kind; an unknown drop or no data has none")
+
+	# No trail at all: silent in checked() (Test 83's fixtures have none), said by no_trail(), which GameManager warns with.
+	var bare := fx.duplicate(true)
+	bare.erase("trail")
+	var w0: Array = []
+	var c0: Dictionary = R.checked(bare, T83_LABELS, w0)
+	check(c0.get("trail") == {} and w0.is_empty() and str(R.no_trail(bare)).begins_with("[TownTalk] fallback:") and str(R.no_trail(fx)) == "" and str(R.no_trail(null)) == ""
+		and (c0.get("drops", []) as Array).size() == 5 and not R.trail_done(c0, two + ["p_old_woman"]),
+		"AC 7: no trail block: no trail, one warning, the drops as before")
+	# A broken one: no trail, one warning, the drops as before.
+	var bad := []
+	var broken := ["x", [], {}]
+	for patch in [{"subjects": []}, {"subjects": "p"}, {"subjects": ["nobody"]}, {"clues": 0}, {"clues": -1}, {"clues": 2.5}, {"clues": "3"}, {"clues": null}]:
+		var t: Dictionary = fx.trail.duplicate(true)
+		t.merge(patch, true)
+		broken.append(t)
+	for t in broken:
+		var fb := fx.duplicate(true)
+		fb.trail = t
+		var wb: Array = []
+		var cb: Dictionary = R.checked(fb, T83_LABELS, wb)
+		if cb.get("trail") != {} or wb.size() != 1 or (cb.get("drops", []) as Array).size() != 5 or R.trail_done(cb, two + ["p_old_woman"]):
+			bad.append([t, cb.get("trail"), wb])
+	check(bad.is_empty(), "AC 7: a broken trail (not an object, no known subject, a count that isn't a whole number from 1): no trail, one warning each, the drops as before %s" % [bad])
+	var fs := fx.duplicate(true)
+	fs.trail.subjects = ["p", "nobody", 3]
+	var ws: Array = []
+	check(R.checked(fs, T83_LABELS, ws).trail.subjects == ["p"] and ws.size() == 1, "a subject no drop has is dropped, the known one kept, one warning %s" % [ws])
+
+	# The call-backs: a kind without a title, junk, a title the lines don't have: none for that kind, the others keep theirs.
+	var ft := fx.duplicate(true)
+	ft.trail.titles = {"farmer": "s_farmer", "old_woman": 3, "nobody": "s_nobody"}
+	var wt: Array = []
+	var ct: Dictionary = R.checked(ft, T83_LABELS, wt)
+	check(ct.trail.titles == {"farmer": "s_farmer"} and wt.size() == 1 and R.call_title(ct, "p_old_woman") == "" and R.trail_done(ct, two + ["p_old_woman"]),
+		"AC 7: a kind with no call-back title has none, the trail goes on, one warning %s" % [wt])
+	var ids: Array = (fx.drops as Array).map(func(d): return d.id)
+	var wl: Array = []
+	var cl: Dictionary = R.with_titles(cfg, ids + ["s_farmer"], wl)
+	var wl2: Array = []
+	var cl2: Dictionary = R.with_titles(cfg, ids + ["s_farmer", "s_old_woman"], wl2)
+	check(cl.trail.titles == {"farmer": "s_farmer"} and wl.size() == 1 and (cl.drops as Array).size() == 5 and cl2.trail == cfg.trail and wl2.is_empty()
+		and (cfg.trail.titles as Dictionary).size() == 2,
+		"AC 7: a call-back title missing from the lines' file: none for that kind, one warning; the config given untouched %s" % [wl])
+	# The words.
+	var fw := fx.duplicate(true)
+	for k in T86_WORDS:
+		fw.trail.erase(k)
+	var ww: Array = []
+	var cw: Dictionary = R.checked(fw, T83_LABELS, ww)
+	check(cw.trail.get("map_name") == T86_FALLBACK_NAME and ["map_line", "banner", "news"].all(func(k): return cw.trail.get(k) == "") and ww.size() == 1 and R.trail_done(cw, two + ["p_old_woman"]),
+		"AC 7: missing words: '%s' for the name, nothing for the others, one warning %s" % [T86_FALLBACK_NAME, ww])
+
+
+## AC 2 and 5: the hover's words (static): nothing of a hidden ruin, its name and line once found, the name alone with a contract.
+func _check_t86_hover(B) -> void:
+	var trail := {"map_name": "T86 Name", "map_line": "T86 line."}
+	var plain := _t28_hex("t86_plain", 0, 1, null)
+	check(B.ruin_words(_t86_ruin(), trail) == {} and B.ruin_words(plain, trail) == {}, "the hover says nothing of a hidden ruin (the land's own line shows), nor of any other hex")
+	check(B.ruin_words(_t86_ruin("forest", true), trail) == {"name": "T86 Name", "line": "T86 line."}
+		and B.ruin_words(_t86_ruin("grass", true, {"name": "T86 job"}), trail) == {"name": "T86 Name", "line": ""}
+		and B.ruin_words(_t86_ruin("grass", true), {}) == {"name": T86_FALLBACK_NAME, "line": ""},
+		"found: its name and its line; with a contract, its name alone; with no trail in the data, '%s'" % T86_FALLBACK_NAME)
+	# Stage D, 2026-12-18: the name lay over the tavern, and a contract on the next hex took the stones' hover and click.
+	var size := Vector2(98.0, 19.0)
+	var home := Vector2(960.0, 530.0)
+	var over := []
+	for off in [Vector2(10, -35), Vector2(46, -18), Vector2(36, 18), Vector2(-12, 37), Vector2(-46, 18), Vector2(-36, -18), Vector2(0, -35), Vector2(0, 37)]:
+		if Rect2(B.ruin_tag_pos(home + off, home, size), size).intersects(Rect2(home - Vector2(20, 18), Vector2(40, 36))):
+			over.append(off)
+	check(over.is_empty(), "the stones' name never lies over the tavern, on whichever side of it they stand %s" % [over])
+	check(B.wins_over_scroll(_t86_ruin("grass", true)) and not B.wins_over_scroll(_t86_ruin()) and not B.wins_over_scroll(plain)
+		and not B.wins_over_scroll(_t86_ruin("grass", true, {"name": "T86 job"})),
+		"beside a contract's scroll the found stones keep their own hover and click, as a town does; hidden ones, plain land and a contract of their own don't")
+
+
+## AC 9: the six call-backs in 10.8's shape (Test 83 checks the shape): each says the stones are beside the tavern, and
+## gives no direction and no kind of land.
+func _check_t86_lines(R, dmgr) -> void:
+	var runner = load(RUNNER_SCRIPT)
+	var res = runner.compile_text(FileAccess.get_file_as_string(T83_DIALOGUE), T83_DIALOGUE)
+	if res == null:
+		check(false, "townsfolk.dialogue compiles")
+		return
+	var rx := RegEx.create_from_string(T86_BANNED)
+	var bad := {}
+	for kind in T86_TITLES:
+		var title: String = T86_TITLES[kind]
+		if not (res.titles as Dictionary).has(title):
+			bad[title] = "no such title"
+			continue
+		var wk: Dictionary = await _t81_walk(dmgr, res, title, 0, runner.new_bridge())
+		var said := " ".join((wk.texts as Array).slice(1))
+		var hit = rx.search(" ".join(wk.texts))
+		if not wk.ended or not said.to_lower().contains("beside") or not said.to_lower().contains("tavern"):
+			bad[title] = "doesn't say they are beside the tavern: %s" % said
+		elif hit != null:
+			bad[title] = "names a direction or a kind of land: '%s'" % hit.get_string()
+	check(rx.is_valid() and bad.is_empty(), "the six call-backs each say the stones are beside the tavern, with no direction and no kind of land %s" % [bad])
+
+
+## AC 3, 7, 8 through GameManager and WorldManager: two clues and nothing; the third finds the ruin, once, with one line of
+## news, the call kept for the one who told it, the banner only when asked for; the two saves differ there and nowhere else.
+func _check_t86_find(R, gm, wm, nm) -> void:
+	gm._reset_town_talk_state()
+	gm.current_day = 1
+	gm.reputation_peak_tier = 4
+	_t86_set_world(wm)
+	_t33_clear_banners(nm)
+	var trail: Dictionary = gm.town_talk_config().get("trail", {})
+	gm.town_drop_told("OldWoman", "priors_old_woman")
+	gm.town_drop_told("Guard", "dark_guard")
+	gm.town_drop_told("Farmer", "glass_farmer")
+	gm.announce_ruin()
+	check(_t86_found(wm) == [false] and wm.overheard_rumours == ["t86: old news"] and gm.take_town_call("Farmer") == {} and _t86_banners(nm, str(trail.banner)) == 0,
+		"two clues (and a drop about something else) show nothing: the ruin hidden, no news, no call-back, no banner")
+	var keep := [gm.gold, gm.tavern_reputation, gm.guild_reputation, gm.day_clock_minutes, (gm.adventurers as Array).size(), (gm.available_missions as Array).size(), gm.current_day]
+	var before = JSON.parse_string(JSON.stringify(gm.get_save_data()))
+	var told: bool = gm.town_drop_told("Traveller", "glass_traveller")
+	var after = JSON.parse_string(JSON.stringify(gm.get_save_data()))
+	check(told and _t86_found(wm) == [true] and wm.overheard_rumours == ["t86: old news", str(trail.news)] and _t86_banners(nm, str(trail.banner)) == 0,
+		"the third clue finds the ruin as its first line shows, with one line of news; no banner yet %s" % [wm.overheard_rumours])
+	var differ := []
+	for k in (before as Dictionary).keys() + (after as Dictionary).keys():
+		if JSON.stringify(before.get(k)) != JSON.stringify(after.get(k)) and not differ.has(k):
+			differ.append(k)
+	differ.sort()
+	var world := []
+	var wb: Dictionary = before.get("world_data", {})
+	var wa: Dictionary = after.get("world_data", {})
+	for k in wb:
+		if k == "world_map":
+			for i in (wb.world_map as Array).size():
+				for rk in (wa.world_map[i] as Dictionary):
+					if JSON.stringify(wb.world_map[i].get(rk)) != JSON.stringify(wa.world_map[i][rk]):
+						world.append("%s.%s" % [wa.world_map[i].get("id"), rk])
+		elif JSON.stringify(wb[k]) != JSON.stringify(wa.get(k)):
+			world.append(k)
+	world.sort()
+	check(differ == ["town_talk", "world_data"] and world == ["overheard_rumours", "t86_ruin.ruin_discovered"] and wb.keys() == wa.keys()
+		and keep == [gm.gold, gm.tavern_reputation, gm.guild_reputation, gm.day_clock_minutes, (gm.adventurers as Array).size(), (gm.available_missions as Array).size(), gm.current_day],
+		"AC 8: the two saves differ in the town's block, the ruin's one key and the news, nowhere else; gold, both reputations, the clock, the roster and the contracts as they were %s %s" % [differ, world])
+	var other: Dictionary = gm.take_town_call("Farmer")
+	var call: Dictionary = gm.take_town_call("Traveller")
+	check(other == {} and call == {"title": "stones_traveller", "dialogue": T83_DIALOGUE} and gm.take_town_call("Traveller") == {},
+		"the call-back is the one who told it's, their kind's title, handed over once %s" % [call])
+	gm.announce_ruin()
+	var once := _t86_banners(nm, str(trail.banner))
+	gm.announce_ruin()
+	check(once == 1 and _t86_banners(nm, str(trail.banner)) == 1, "the banner shows once, when it is asked for")
+	gm.town_drop_told("Merchant", "priors_merchant")
+	gm.announce_ruin()
+	check(_t86_found(wm) == [true] and (wm.overheard_rumours as Array).size() == 2 and gm.take_town_call("Merchant") == {} and _t86_banners(nm, str(trail.banner)) == 1,
+		"a fourth clue does nothing more")
+	check(not wm.is_mission_eligible(_t86_ruin("grass", true)), "no contract is placed on the stones once they are found either")
+	# A world with no ruin: nothing said, nothing promised.
+	gm._reset_town_talk_state()
+	_t86_set_world(wm, false)
+	_t33_clear_banners(nm)
+	for d in [["OldWoman", "priors_old_woman"], ["Farmer", "glass_farmer"], ["Traveller", "glass_traveller"]]:
+		gm.town_drop_told(d[0], d[1])
+	gm.announce_ruin()
+	check((gm.town_talk.heard as Array).size() == 3 and wm.overheard_rumours == ["t86: old news"] and gm.take_town_call("Traveller") == {} and _t86_banners(nm, str(trail.banner)) == 0
+		and wm.reveal_ruin() == {}, "AC 7: a world with no ruin: the third clue says nothing and promises nothing")
+	# No trail in the data: the drops are told, the ruin stays hidden.
+	gm._reset_town_talk_state()
+	_t86_set_world(wm)
+	var no_trail: Dictionary = (gm.town_talk_config() as Dictionary).duplicate(true)
+	no_trail.trail = {}
+	gm._town_talk_cfg = no_trail
+	for d in [["OldWoman", "priors_old_woman"], ["Farmer", "glass_farmer"], ["Traveller", "glass_traveller"]]:
+		gm.town_drop_told(d[0], d[1])
+	check((gm.town_talk.heard as Array).size() == 3 and _t86_found(wm) == [false] and gm.take_town_call("Traveller") == {}, "AC 7: no trail in the data: the drops are told, the ruin stays hidden")
+	gm._town_talk_cfg = null
+
+
+## AC 6: the find through a save and a load; a save with enough clues and a hidden ruin; one with two; what a load and a new
+## run drop (a call or a banner still to give).
+func _check_t86_saves(R, gm, wm, nm) -> void:
+	var clues := ["priors_old_woman", "glass_farmer", "glass_traveller"]
+	gm._reset_town_talk_state()
+	_t86_set_world(wm)
+	_t33_clear_banners(nm)
+	var trail: Dictionary = gm.town_talk_config().get("trail", {})
+	var news: String = str(trail.news)
+	gm.town_talk = {"heard": clues.slice(0, 2), "told": {}}
+	var two := JSON.stringify(gm.get_save_data())
+	gm.town_talk = {"heard": clues.duplicate(), "told": {}}
+	var late := JSON.stringify(gm.get_save_data())   # enough clues, the ruin still hidden: a save from before this story
+	gm.town_talk = {"heard": clues.slice(0, 2), "told": {}}
+	gm.town_drop_told("Traveller", clues[2])
+	var done := JSON.stringify(gm.get_save_data())
+	_t86_set_world(wm)
+	gm.town_talk = R.empty()
+	gm.load_save_data(JSON.parse_string(done))
+	var back := [_t86_found(wm), wm.overheard_rumours.duplicate(), gm.town_talk.heard, gm.take_town_call("Traveller")]
+	gm.announce_ruin()
+	check(back == [[true], ["t86: old news", news], clues, {}] and _t86_banners(nm, str(trail.banner)) == 0,
+		"AC 6: found stays found through a save and a load, the news once; a load drops the call and the banner still to give %s" % [back])
+	gm.load_save_data(JSON.parse_string(late))
+	var first := [_t86_found(wm), wm.overheard_rumours.duplicate(), gm.take_town_call("Traveller")]
+	gm.announce_ruin()
+	gm.load_save_data(JSON.parse_string(JSON.stringify(gm.get_save_data())))
+	check(first == [[true], ["t86: old news", news], {}] and _t86_banners(nm, str(trail.banner)) == 0 and wm.overheard_rumours == ["t86: old news", news],
+		"AC 6: a save with enough clues and a hidden ruin: found on load with the news, no call-back, no banner; the next load adds nothing %s" % [first])
+	gm.load_save_data(JSON.parse_string(two))
+	check(_t86_found(wm) == [false] and wm.overheard_rumours == ["t86: old news"], "a save with two clues stays hidden on load")
+	gm.town_drop_told("Traveller", clues[2])
+	var was := _t86_found(wm)
+	gm.reset_game_state()
+	_t86_set_world(wm)
+	var call: Dictionary = gm.take_town_call("Traveller")
+	gm.announce_ruin()
+	check(was == [true] and gm.town_talk == R.empty() and call == {} and _t86_banners(nm, str(trail.banner)) == 0 and _t86_found(wm) == [false],
+		"a new run: nothing heard, the stones hidden, no call-back or banner left from the last one")
+
+
+## AC 2 and 5 on a live board: the ruin's hex drawn without the ruin and read as its land, no tag; once found, its model, its
+## name on a tag under it, its name and line in the hover; with a contract, its name over the contract.
+func _check_t86_board(gm, wm) -> void:
+	gm._reset_town_talk_state()
+	var trail: Dictionary = gm.town_talk_config().get("trail", {})
+	var seen := {}
+	for state in ["hidden", "found", "contract"]:
+		_t86_set_world(wm)
+		var rec: Dictionary = wm.world_map[2]
+		rec.ruin_discovered = state != "hidden"
+		if state == "contract":
+			rec.active_mission = {"name": "T86 job", "danger": 2, "duration_days": 1, "reward_range": [1, 2], "required_adventurers": 1}
+		var board: Control = (load(WORLD_MAP_BOARD_PATH) as PackedScene).instantiate()
+		board.attach_to(root)
+		board.open_mission_board()
+		await process_frame
+		await process_frame
+		board._show_bubble(rec, Vector2(10, 10))
+		var tile: Node = board._sv.find_child("t86_ruin", true, false)
+		var drawn: Array = tile.get_children().map(func(c): return str(c.scene_file_path)).filter(func(p): return p != "") if tile != null else ["no tile"]
+		var labels: Array = board._marker_layer.find_children("*", "Label", true, false)
+		var tags: Array = labels.map(func(l): return l.text)
+		var home: Vector2 = board._hex_on_screen(wm.world_map[0], board._svc.get_global_rect())
+		var over: bool = labels.any(func(l): return (l.get_parent() as Control).get_global_rect().has_point(home))
+		seen[state] = {"over_tavern": over, "drawn": drawn, "name": board._bubble_biome.text, "line": board._bubble_mission.text if board._bubble_mission.visible else "",
+			"danger": board._bubble_danger.visible, "tag": tags.count(str(trail.map_name)), "markers": board._markers.size(), "land": board._biome_line("grass")}
+		board._close()
+		await process_frame
+	var h: Dictionary = seen.hidden
+	check(h.drawn == [] and h.name == h.land and h.line == "" and not h.danger and h.tag == 0 and h.markers == 0,
+		"the board, hidden: bare ground, the land's own line and nothing else, no tag %s" % [h])
+	var f: Dictionary = seen.found
+	check(f.drawn == [RUIN_TOPPER_PATH] and f.name == str(trail.map_name) and f.line == str(trail.map_line) and not f.danger and f.tag == 1 and not f.over_tavern and f.markers == 0,
+		"the board, found: the ruin's model, its name on one tag clear of the tavern, its name and line in the hover, nothing to click %s" % [f])
+	var c: Dictionary = seen.contract
+	check(c.name == str(trail.map_name) and str(c.line).contains("T86 job") and c.danger and c.markers == 1, "a contract put there one day reads as on any hex, under the place's name %s" % [c])
+
+
+## The villager `v` tells their drop: opened, its first line awaited. Returns the open box (null: it didn't open).
+func _t86_tell(gm, v) -> Node:
+	v.refresh_talk()
+	var n: int = (gm.town_talk.heard as Array).size()
+	if not v.start_talk():
+		return null
+	var box = v.talk_box
+	var t0 := Time.get_ticks_msec()
+	while (gm.town_talk.heard as Array).size() == n and Time.get_ticks_msec() - t0 < 4000:
+		await process_frame
+	return box
+
+
+func _t86_frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+## AC 4 in a small town: the drop's window closes, the same villager's call-back opens by itself, then the banner; once; it
+## tells no drop; nobody barks. With no title, or one that won't open, the banner at once. A town left half-way: no crash.
+func _check_t86_call(R, gm, wm, nm) -> void:
+	var VS = load(VILLAGER_SCRIPT_PATH)
+	var banner: String = str(gm.town_talk_config().get("trail", {}).get("banner", ""))
+	var preset := {"heard": ["before_farmer", "priors_old_woman", "glass_old_woman"], "told": {}}   # two clues; the farmer's next is the third
+	var world := Node3D.new()
+	world.name = "T86Town"
+	root.add_child(world)
+	_d1_set_scene(world)
+	var ui = load("res://scripts/game/ZonePromptUI.gd").new()
+	world.add_child(ui)
+	var player := CharacterBody3D.new()
+	player.name = "Player"
+	player.add_to_group("player")
+	world.add_child(player)
+	player.global_position = Vector3(0.0, 0.0, 2.0)
+	var f = (load(VILLAGER_SCENE_PATH) as PackedScene).instantiate()
+	f.name = "Farmer"
+	f.variant_id = "farmer"
+	f.set_physics_process(false)
+	world.add_child(f)
+	await process_frame
+
+	gm._reset_town_talk_state()
+	gm.current_day = 1
+	gm.reputation_peak_tier = 0
+	gm.town_talk = preset.duplicate(true)
+	_t86_set_world(wm)
+	_t33_clear_banners(nm)
+	var box = await _t86_tell(gm, f)
+	var at_line := [box != null, _t86_found(wm), _t86_banners(nm, banner)]
+	if box == null:
+		check(false, "the farmer's drop opens %s" % [f.talk_drop])
+		world.queue_free()
+		await process_frame
+		return
+	var heard: Array = (gm.town_talk.heard as Array).duplicate()
+	box.close("esc")
+	await _t86_frames(2)
+	var back = f.talk_box
+	var opened: bool = back != null and is_instance_valid(back) and back != box and not back.is_closed()
+	check(at_line == [true, [true], 0] and opened and str(back.start_from_title) == "stones_farmer" and get_nodes_in_group("dialogue_open") == [back] and _t86_banners(nm, banner) == 0,
+		"the third clue finds the ruin with the window still open; as it closes (Esc too) the farmer's call-back opens by itself; no banner yet %s" % [at_line])
+	if not opened:
+		world.queue_free()
+		await process_frame
+		return
+	var t0 := Time.get_ticks_msec()
+	while not back._shown and Time.get_ticks_msec() - t0 < 4000:
+		await process_frame
+	VS._speaking = 0
+	VS._quiet_left = 0.0
+	f._cooldown = 0.0
+	f._listen = 0.0
+	f._player_was_near = false
+	f._listen_for_player(0.1)
+	check(back._shown and f._talk_held() and _t83_bubbles(f) == 0 and not ui.connected_zones.has(f.talk_zone) and gm.town_talk.heard == heard and gm.town_talk.told == {"Farmer": 1},
+		"through the call-back the farmer stands still, nobody barks, no prompt; it is no drop: nothing more heard, nobody's day used up %s" % [gm.town_talk])
+	back.close("esc")
+	await _t86_frames(3)
+	check(f.talk_box == null and get_nodes_in_group("dialogue_open").is_empty() and _t86_banners(nm, banner) == 1, "as it closes (Esc too), the banner; no third window")
+	_t33_clear_banners(nm)
+	gm.current_day = 2
+	var next = await _t86_tell(gm, f)
+	var next_opened: bool = next != null   # noted now: a freed window equals null
+	if next_opened:
+		next.close()
+	await _t86_frames(3)
+	check(next_opened and f.talk_box == null and get_nodes_in_group("dialogue_open").is_empty() and _t86_banners(nm, banner) == 0, "the farmer's drop the next day is an ordinary one: no call-back, no banner")
+
+	# No title for the kind, then one the lines don't have (it can't open): the banner at once, no window.
+	var without := []
+	for titles in [{}, {"farmer": "t86_no_such_title"}]:
+		gm._reset_town_talk_state()
+		gm.current_day = 1
+		gm.town_talk = preset.duplicate(true)
+		_t86_set_world(wm)
+		_t33_clear_banners(nm)
+		var cfg: Dictionary = (gm.town_talk_config() as Dictionary).duplicate(true)
+		cfg.trail.titles = titles
+		gm._town_talk_cfg = cfg
+		var b = await _t86_tell(gm, f)
+		var b_opened: bool = b != null
+		if b_opened:
+			b.close()
+		await _t86_frames(3)
+		without.append([b_opened, f.talk_box == null, get_nodes_in_group("dialogue_open").size(), _t86_found(wm), _t86_banners(nm, banner)])
+	check(without == [[true, true, 0, [true], 1], [true, true, 0, [true], 1]], "a call-back that isn't there or can't open: the banner at once %s" % [without])
+
+	# The town goes with the window open: found and in the news, nothing left open.
+	gm._reset_town_talk_state()
+	gm.current_day = 1
+	gm.town_talk = preset.duplicate(true)
+	_t86_set_world(wm)
+	_t33_clear_banners(nm)
+	var last_opened: bool = await _t86_tell(gm, f) != null
+	world.queue_free()
+	await _t86_frames(3)
+	check(last_opened and _t86_found(wm) == [true] and (wm.overheard_rumours as Array).size() == 2 and get_nodes_in_group("dialogue_open").is_empty(),
+		"a town left with the window open loses nothing: found, in the news, no window left behind")
+	gm.town_drop_told("Guard", "dark_guard")
+	gm.announce_ruin()
+	check(gm.take_town_call("Farmer") == {} and gm.take_town_call("Guard") == {} and _t86_banners(nm, banner) == 0, "the call-back and the banner that town never gave don't turn up after a later drop")
+	VS._speaking = 0
+	VS._quiet_left = 0.0
+
+
+## AC 2, 3, 4 in the sources: the board's "Unknown Ruins" is gone; only GameManager finds the ruin; the call-back tells no drop.
+func _check_t86_sources() -> void:
+	var board := FileAccess.get_file_as_string(T86_BOARD)
+	var villager := _code_lines(FileAccess.get_file_as_string(VILLAGER_SCRIPT_PATH))
+	var finders := []
+	for dir in ["res://scripts", "res://systems", "res://scenes"]:
+		for p in _t80_scripts(dir):
+			if _code_lines(FileAccess.get_file_as_string(p)).contains("reveal_ruin(") and not p.ends_with("WorldManager.gd"):
+				finders.append(p)
+	check(not board.contains("Unknown Ruins") and finders == [GAME_MANAGER_SCRIPT_PATH] and villager.count("town_drop_told(") == 1
+		and _code_lines(_t82_body(FileAccess.get_file_as_string(VILLAGER_SCRIPT_PATH), "func _on_drop_shown(")).contains("town_drop_told("),
+		"the board no longer says 'Unknown Ruins'; only GameManager finds the ruin; a villager tells a drop in one place, its first line %s" % [finders])

@@ -318,6 +318,28 @@ func _on_drop_shown(id: String) -> void:
 func _on_talk_closed() -> void:
 	talk_box = null
 	refresh_talk()
+	if not is_inside_tree():
+		return   # the town is going: the find, if there was one, is saved, and the news says it
+	var back: Dictionary = GameManager.take_town_call(str(name))
+	if back.is_empty():
+		GameManager.announce_ruin()   # nothing to say after a find: the banner at once (no find: nothing shows)
+	else:
+		_call_back.call_deferred(str(back.dialogue), str(back.title))   # the key that closed this window can't act on the next
+
+
+## Story 10.9: this villager told the last clue about the old stones: they call the player back and say where, in one more
+## window, then the banner (at once when the window can't open). No drop: nothing is told, nobody's day is used up.
+func _call_back(dialogue: String, title: String) -> void:
+	if not is_inside_tree():
+		return
+	var box = RUNNER.start(self, dialogue, title)
+	if box == null:
+		GameManager.announce_ruin()
+		return
+	talk_box = box
+	box.closed.connect(_on_talk_closed, CONNECT_ONE_SHOT)   # take_town_call gives a call once: this close shows the banner
+	refresh_talk()
+	_hush_town()
 
 
 func _box_open() -> bool:

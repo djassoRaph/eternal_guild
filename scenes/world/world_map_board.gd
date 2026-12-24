@@ -6,6 +6,7 @@ const HEX_MAP_SCENE := preload("res://scenes/HexMapTest.tscn")
 const MISSION_SLOT_SCRIPT := preload("res://scenes/world/mission_slot.gd")
 const MAP_PLACES := preload("res://scripts/world/map_places.gd")
 const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")   # 2026-11-30: a town's Listen for work scroll
+const TOWN_TALK_RULES := preload("res://scripts/game/town_talk_rules.gd")   # Story 10.9: the old stones' fallback name
 
 ## 2026-11-08 (Raphael: "little clickable scrolls that zoom out/pan out and display more information"): each contract
 ## is a small rolled scroll drawn in 2D (its ribbon and seal in the danger's colour; a deployed one grey and still).
@@ -410,10 +411,16 @@ func _record_by_id(hex_id: String) -> Dictionary:
 
 
 ## 2026-12-01 (Listen for work): a town's contracts sit on the hex beside it, so a scroll's wide hit circle covers the
-## town: the town wins when `pos` is off the scroll's own body (MARKER_BODY_RADIUS) and the hex under it is a town.
+## town: the town wins when `pos` is off the scroll's own body (MARKER_BODY_RADIUS) and the hex under it is a town. Story
+## 10.9: so do the found stones.
 func _town_wins(hid: String, pos: Vector2) -> bool:
 	var at := _marker_pos(hid)
-	return at.x >= 0.0 and at.distance_to(pos) > MARKER_BODY_RADIUS and LISTEN_RULES.is_town(_record_at_screen(pos))
+	return at.x >= 0.0 and at.distance_to(pos) > MARKER_BODY_RADIUS and wins_over_scroll(_record_at_screen(pos))
+
+
+## A hex that keeps its own hover and click beside another hex's scroll: a town, or the found stones with no contract.
+static func wins_over_scroll(rec: Dictionary) -> bool:
+	return LISTEN_RULES.is_town(rec) or (not ruin_words(rec, {}).is_empty() and rec.get("active_mission", null) == null)
 
 
 ## Story 6.5: the hex whose marker is drawn nearest `pos`, within `radius` px; "" = none. markers: [{hex_id, pos}].
@@ -459,14 +466,12 @@ func _handle_hover(mouse_pos: Vector2) -> void:
 func _show_bubble(rec: Dictionary, mouse_pos: Vector2) -> void:
 	var place := MAP_PLACES.short_line(rec)   # 2026-11-08: a settlement with its size, or a monument's name
 	_bubble_biome.text = place if place != "" else _biome_line(rec.get("biome", ""))
+	var ruin := ruin_words(rec, GameManager.town_talk_config().get("trail", {}))   # Story 10.9: {} while it is hidden
+	if not ruin.is_empty():
+		_bubble_biome.text = ruin.name
 
 	var mission = rec.get("active_mission", null)
-	if rec.get("is_ruin", false) and not rec.get("ruin_discovered", false):
-		# Story 6.3: the undiscovered ruin next to the tavern shows no further detail.
-		_bubble_biome.text = "Unknown Ruins"
-		_bubble_mission.visible = false
-		_bubble_danger.visible = false
-	elif mission != null:
+	if mission != null:
 		if GameManager.is_hex_taken(rec):
 			# Story 6.5 (DD-8): who is out here, and when they're back.
 			var info: Dictionary = GameManager.deployment_info(str(rec.get("id", "")))
@@ -489,7 +494,8 @@ func _show_bubble(rec: Dictionary, mouse_pos: Vector2) -> void:
 		_bubble_mission.visible = true
 		_bubble_danger.visible = false
 	else:
-		_bubble_mission.visible = false
+		_bubble_mission.text = str(ruin.get("line", ""))   # Story 10.9: the found stones' line; nothing on plain land
+		_bubble_mission.visible = _bubble_mission.text != ""
 		_bubble_danger.visible = false
 
 	# Position near cursor, clamped so bubble stays on screen
@@ -499,6 +505,15 @@ func _show_bubble(rec: Dictionary, mouse_pos: Vector2) -> void:
 	var by := clampf(mouse_pos.y + 16.0, 0.0, vp_size.y - bubble_min.y)
 	_bubble.position = Vector2(bx, by)
 	_bubble.visible = true
+
+
+## Story 10.9: the hover's words for the ruin beside the tavern: {name, line} once it is found (`trail`: town_talk.json's, the
+## line left out when the hex holds a contract), {} while it is hidden (its land's own line shows) and for any other hex.
+static func ruin_words(rec: Dictionary, trail: Dictionary) -> Dictionary:
+	if not (rec.get("is_ruin", false) and rec.get("ruin_discovered", false)):
+		return {}
+	return {"name": str(trail.get("map_name", TOWN_TALK_RULES.DEFAULT_MAP_NAME)),
+		"line": str(trail.get("map_line", "")) if rec.get("active_mission", null) == null else ""}
 
 
 func _hide_bubble() -> void:
@@ -668,6 +683,10 @@ func _on_missions_changed() -> void:
 		_build_markers()
 
 
+## How far from the middle of their hex the found stones' name starts (screen pixels).
+const RUIN_TAG_GAP := 24.0
+
+
 func _clear_markers() -> void:
 	for tw in _marker_tweens:
 		if is_instance_valid(tw):
@@ -693,19 +712,17 @@ func _build_markers() -> void:
 		return  # layout not yet settled; open_mission_board defers so this rarely fires
 
 	var tags: Array = []   # [center, text]: spawned after every rune so a neighbour's marker never covers them
+	var stones := {}   # Story 10.9: the found ruin's record
+	var home := {}
 	for rec in WorldManager.world_map:
+		if rec.get("is_center", false):
+			home = rec
+		elif not ruin_words(rec, {}).is_empty():
+			stones = rec
 		if rec.get("active_mission", null) == null:
 			continue
 
-		# Forward projection: world pos → SubViewport pixel → screen pixel.
-		# Exact inverse of _record_at_screen's screen→sv_pos transform.
-		var world_pos := HexGrid.offset_to_world(rec.coord.x, rec.coord.y)
-		var sv_pixel  := _cam.unproject_position(world_pos)
-		var screen_pos := Vector2(
-			sv_pixel.x / float(_sv.size.x) * svc_rect.size.x + svc_rect.position.x,
-			sv_pixel.y / float(_sv.size.y) * svc_rect.size.y + svc_rect.position.y
-		)
-
+		var screen_pos := _hex_on_screen(rec, svc_rect)
 		var hex_id := str(rec.get("id", ""))
 		var locked: bool = GameManager.is_hex_taken(rec)   # review P6: a stale lock (nobody out) is an open contract
 		_markers.append({"hex_id": hex_id, "pos": screen_pos})
@@ -723,7 +740,28 @@ func _build_markers() -> void:
 				tags.append([screen_pos + Vector2(34.0, 12.0), "×%d" % n])
 	for tag in tags:
 		_spawn_tag(tag[0], tag[1])
+	if not stones.is_empty():
+		var at := _hex_on_screen(stones, svc_rect)
+		var name_tag := _spawn_tag(at, str(ruin_words(stones, GameManager.town_talk_config().get("trail", {})).name))
+		name_tag.position = ruin_tag_pos(at, _hex_on_screen(home, svc_rect) if not home.is_empty() else at, name_tag.get_combined_minimum_size())
 	_refresh_header()
+
+
+## Story 10.9: the top left corner of the found stones' name (`size`), beside the stones (`at`) on the side away from the
+## tavern (`home`): the tavern is on the next hex, so a name under the stones could lie over it.
+static func ruin_tag_pos(at: Vector2, home: Vector2, size: Vector2) -> Vector2:
+	var x := at.x + RUIN_TAG_GAP if at.x >= home.x else at.x - RUIN_TAG_GAP - size.x
+	return Vector2(x, at.y + 6.0 - size.y * 0.5)
+
+
+## Forward projection: world pos → SubViewport pixel → screen pixel.
+## Exact inverse of _record_at_screen's screen→sv_pos transform.
+func _hex_on_screen(rec: Dictionary, svc_rect: Rect2) -> Vector2:
+	var sv_pixel := _cam.unproject_position(HexGrid.offset_to_world(rec.coord.x, rec.coord.y))
+	return Vector2(
+		sv_pixel.x / float(_sv.size.x) * svc_rect.size.x + svc_rect.position.x,
+		sv_pixel.y / float(_sv.size.y) * svc_rect.size.y + svc_rect.position.y
+	)
 
 
 ## A contract's marker: a small rolled scroll drawn at `screen_pos` (its ribbon and seal in the danger's colour). An open
@@ -773,7 +811,7 @@ func _draw_scroll_marker(marker: Control, danger: int, is_locked: bool) -> void:
 
 
 ## Story 6.5: a small dark tag centred on `center` (a party size, or a deployed chip). Not part of the pulsing marker.
-func _spawn_tag(center: Vector2, text: String) -> void:
+func _spawn_tag(center: Vector2, text: String) -> PanelContainer:
 	var tag := PanelContainer.new()
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
@@ -794,6 +832,7 @@ func _spawn_tag(center: Vector2, text: String) -> void:
 	tag.add_child(label)
 	_marker_layer.add_child(tag)
 	tag.position = center - tag.get_combined_minimum_size() * 0.5
+	return tag
 
 
 # ── Story 6.5: the dispatch scroll's text (static, DRAFT lines) ───────────────

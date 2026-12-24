@@ -819,10 +819,16 @@ func display_stored_world() -> void:
 	_spawn_tiles_static()
 
 
-## The toppers to render for a stored record: the tavern hex always shows the current home art.
+## The toppers to render for a stored record: the tavern hex always shows the current home art; the ruin, until it is found
+## (Story 10.9), shows its land instead: trees, a mountain, or bare ground. The record keeps the ruin's model.
 static func home_toppers_for(rec: Dictionary) -> Array:
 	if rec.get("is_center", false):
 		return [TAVERN_TOPPER, HOME_MARKER]
+	if rec.get("is_ruin", false) and not rec.get("ruin_discovered", false):
+		match str(rec.get("biome", "")):
+			"forest": return [FOREST_TOPPERS[0]]
+			"mountain": return [MOUNTAIN_TOPPERS[0]]
+		return []
 	return rec.get("topper_paths", [])
 
 

@@ -3025,11 +3025,16 @@ func _reset_seamstress_state() -> void:
 # {heard: [ids], told: {person: day}}; saved; a new run starts empty); the rules are pure, in
 # scripts/game/town_talk_rules.gd. The villagers (scripts/npcs/villager.gd) are the only callers of town_drop_for and
 # town_drop_told; a person is a villager's node name, their kind their variant_id. No signal.
+# The trail (Story 10.9): the drop that brings the third clue about the old stones finds the hidden ruin beside the tavern
+# (_find_ruin). The villager then asks take_town_call for their call-back, and announce_ruin for the banner after it; those
+# two are kept in memory only (the find itself is in the world's records, the count is worked out from `heard`).
 const TownTalkRules := preload("res://scripts/game/town_talk_rules.gd")
 const TOWN_TALK_PATH := "res://data/narrative/town_talk.json"
 const TOWN_TALK_RUNNER := "res://scripts/dialogue/dialogue_runner.gd"
 var town_talk: Dictionary = TownTalkRules.empty()   # {heard: [ids], told: {person: day}}
 var _town_talk_cfg = null   # town_talk.json checked against the run's tiers and its lines' titles, read once a run
+var _town_call: Dictionary = {}   # Story 10.9: the call-back still to give, {person, title}
+var _ruin_banner := ""   # Story 10.9: the find's banner still to show
 
 ## town_talk.json, cleaned against this run's reputation tiers and the titles of its lines' file; read once a run, its
 ## warnings pushed then ({} when the file is missing or broken: nobody shows E).
@@ -3046,6 +3051,8 @@ func town_talk_config() -> Dictionary:
 		var res = load(TOWN_TALK_RUNNER).load_dialogue(str(cfg.dialogue))
 		var titles = res.get("titles") if res != null else null
 		cfg = TownTalkRules.with_titles(cfg, (titles as Dictionary).keys() if titles is Dictionary else [], warn)
+		if TownTalkRules.no_trail(raw) != "":
+			warn.append(TownTalkRules.no_trail(raw))
 	for w in warn:
 		push_warning(w)
 	_town_talk_cfg = cfg
@@ -3064,14 +3071,53 @@ func town_drop_for(person: String, kind: String) -> Dictionary:
 	return d
 
 ## `person` told the drop `id` (its first line was shown): heard this run, and they are done for today. False (a warning)
-## for an id that is no drop of the data.
+## for an id that is no drop of the data. Story 10.9: the one that brings the trail's last clue finds the ruin, here, so
+## closing the window or leaving the town can't lose it.
 func town_drop_told(person: String, id: String) -> bool:
 	if person == "" or not (town_talk_config().get("drops", []) as Array).any(func(d): return str(d.id) == id):
 		push_warning("[GameManager] refuse: '%s' is no drop of town_talk.json (%s)" % [id, person])
 		return false
 	town_talk = TownTalkRules.told(town_talk, person, id, current_day)
 	print("[GameManager] town talk: %s told '%s' (day %d; %d heard this run)" % [person, id, current_day, (town_talk.heard as Array).size()])
+	_drop_town_call()   # one left by a town the player was taken out of
+	if _find_ruin():
+		_town_call = {"person": person, "title": TownTalkRules.call_title(town_talk_config(), id)}
+		_ruin_banner = str(town_talk_config().trail.banner)
 	return true
+
+## Story 10.9: with enough clues heard and the ruin beside the tavern still hidden, it is found: on the World Map from now
+## on, with one line in Latest News. True when it was found now (false: too few clues, no trail, found already, or a world
+## with no ruin).
+func _find_ruin() -> bool:
+	if (town_talk.heard as Array).is_empty() or not TownTalkRules.trail_done(town_talk_config(), town_talk.heard):
+		return false
+	var ruin: Dictionary = WorldManager.reveal_ruin()
+	if ruin.is_empty():
+		return false
+	var news := str(town_talk_config().trail.news)
+	if news != "":
+		WorldManager.overheard_rumours.append(news)
+	print("[GameManager] town talk: the ruin beside the tavern is found (%s, day %d)" % [ruin.get("id", "?"), current_day])
+	return true
+
+## The call-back `person` has to give as their drop's window closes: {title, dialogue}, handed over once; {} when there is
+## none (nothing found, another villager's, no title for their kind).
+func take_town_call(person: String) -> Dictionary:
+	if str(_town_call.get("person", "")) != person:
+		return {}
+	var title := str(_town_call.title)
+	_town_call = {}
+	return {"title": title, "dialogue": str(town_talk_config().dialogue)} if title != "" else {}
+
+## The find's banner, once (nothing when there is none to show).
+func announce_ruin() -> void:
+	if _ruin_banner != "":
+		NotificationManager.show_banner(_ruin_banner, true)
+	_ruin_banner = ""
+
+func _drop_town_call() -> void:
+	_town_call = {}
+	_ruin_banner = ""
 
 func _town_talk_save_data() -> Dictionary:
 	return {"town_talk": TownTalkRules.for_save(town_talk)}
@@ -3082,10 +3128,12 @@ func _load_town_talk_data(data: Dictionary) -> void:
 	if str(r.warning) != "":
 		push_warning(r.warning)
 	town_talk = r.state
+	_drop_town_call()
 
 func _reset_town_talk_state() -> void:
 	town_talk = TownTalkRules.empty()
 	_town_talk_cfg = null
+	_drop_town_call()
 
 # === THE DAY CLOCK (Story 3.7; decision log K-14…K-19) ===
 # The time of day is GameManager's (day_clock_minutes: minutes since midnight of the day's start, 6:00 = 360, 2:00 the
@@ -4322,6 +4370,7 @@ func load_save_data(data: Dictionary):
 		WorldManager.load_save_data(world_data)
 	else:
 		WorldManager.clear_world()   # review P13: no map, tavern hex or rumours from the run before
+	_find_ruin()   # Story 10.9: a save from before it with enough clues heard (after the world: the ruin is one of its records)
 
 	# Player position — hand it to PlayerManager so the loaded scene spawns the player there
 	# (SaveSystem.resume_scene() drops it again when the saved scene can't be resumed).

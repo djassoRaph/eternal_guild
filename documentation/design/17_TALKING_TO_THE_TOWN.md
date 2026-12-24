@@ -75,6 +75,18 @@ Later kinds, once they have bodies: the Chapel's priest, a Mages' Guild clerk, a
 This is narrative-design's tavern threshold (outside, clipped; inside, people open up), carried into the town: the town opens up as the
 guild earns it. The tiers are `reputation_tiers` labels in `game_config.json`, as Den Fa's states use (`den_fa_state_tiers`).
 
+### 3.1 The trail: the stones beside the tavern (Story 10.9, 2026-12-18)
+
+The drops lead somewhere. Each one about the Priors or the hourglass is a clue. The third one heard in a run finds the Prior Ruins
+beside the tavern, which the World Map hides until then: a line in Latest News, then the one who told it calls the player back and
+says where, then a banner. Nothing counts the clues on screen: two odd things are just two odd things.
+
+- The data: `trail` in `data/narrative/town_talk.json`. The six call-backs: `~ stones_<kind>` in `data/dialogue/townsfolk.dialogue`.
+- A call-back follows §5, and: it says the stones are **beside the tavern**, with no direction and no kind of land (their hex differs
+  each run: grass, forest, mountain or coast).
+- It isn't a drop: it uses up nobody's day, and it plays once.
+- What is inside the stones is Story 10.10.
+
 ## 4. The six subjects
 
 Each subject: what is true, for the writer only (from narrative-design and the story bible, never said whole); then its six drops, one per
