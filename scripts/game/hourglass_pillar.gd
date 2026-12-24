@@ -4,10 +4,12 @@
 # (Story Bible §1); the demo stage comes from game_config.json › pillar_reveal_stage.
 # The glow is scaled per instance (glow_energy) so the day-phase lighting (Story 25.23) can tune it;
 # the hum (Story 25.24) plays at HumAnchor and can follow reveal_stage_changed.
+# The sand tells the time of day (Story 25.34): hourglass_sand.gd, put inside the glass here.
 extends Node3D
 
 signal reveal_stage_changed(stage: int)
 
+const SAND := preload("res://scripts/game/hourglass_sand.gd")
 const MAX_STAGE := 4
 const SEGMENTS := ["pillar_foundation", "pillar_base", "pillar_stub", "pillar_band_low",
 	"pillar_hourglass", "pillar_band_high", "pillar_capital"]
@@ -20,6 +22,7 @@ const SEGMENTS := ["pillar_foundation", "pillar_base", "pillar_stub", "pillar_ba
 var reveal_stage: int = MAX_STAGE
 var _segments: Dictionary = {}     # segment name -> Node3D
 var _glow: Array = []              # [local material, imported emission energy]
+var _sand: Node3D = null           # hourglass_sand.gd, a child of the pillar_hourglass segment (hidden with it)
 
 
 ## The segments visible at a reveal stage: 0 is the worn stub; each stage uncovers the next part,
@@ -48,6 +51,10 @@ func _ready() -> void:
 		else:
 			push_warning("[HourglassPillar] segment missing: %s" % seg_name)
 	_make_glow_local()
+	if _segments.has("pillar_hourglass"):
+		_sand = SAND.new()
+		_sand.name = "Sand"
+		_segments["pillar_hourglass"].add_child(_sand)
 	var stage := reveal_stage_override
 	if stage < 0:
 		stage = stage_from_config(DataManager.get_config("pillar_reveal_stage", MAX_STAGE))
@@ -77,6 +84,8 @@ func set_glow_energy(energy: float) -> void:
 	glow_energy = maxf(energy, 0.0) if is_finite(energy) else 1.0
 	for pair in _glow:
 		(pair[0] as StandardMaterial3D).emission_energy_multiplier = float(pair[1]) * glow_energy
+	if _sand:
+		_sand.set_glow(glow_energy)
 
 
 ## Imported materials are shared resources: give this instance its own copies before changing them.

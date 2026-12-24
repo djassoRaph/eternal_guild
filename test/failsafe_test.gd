@@ -72,7 +72,7 @@ const SEATED_GROUPS := ["Village/", "Yard/", "Forest/", "Scatter/", "Farms/", "L
 const SUNK_LANDMARKS := {"Landmarks/PriorRuins": 2.4}
 const SEATED_ROOT_NODES := ["GuildTavern", "barrel2", "candle_thin_lit_obj", "candle_thin_lit_obj (1)", "Cemetery"]
 # Story 25.4: the Hourglass Pillar (B6) at the centre of the round bar, with reveal stages.
-const PILLAR_PATH := "res://assets/environment/custom/b6_hourglass_pillar.gltf"
+const PILLAR_PATH := "res://assets/environment/custom/b6_hourglass_pillar_v2.glb"   # Story 25.34: the clock's
 const PILLAR_SCENE_PATH := "res://scenes/game/HourglassPillar.tscn"
 const PILLAR_SCRIPT_PATH := "res://scripts/game/hourglass_pillar.gd"
 const PILLAR_RING_CENTRE := Vector3(7.74, 0.1, -8.22)   # TavernCounterCircular origin, floor top
@@ -364,6 +364,7 @@ func _initialize() -> void:
 	await test_patron_corners()   # 2026-12-06: the patron who walked on the spot at the stage's foot
 	print("[Test 10] The pillar's glow_energy at runtime")
 	_check_pillar_glow_setter()
+	_check_hourglass_clock()
 	print("
 [Test 11] The hearth before its _ready")
 	_check_hearth_early_calls()
@@ -1524,9 +1525,11 @@ func test_hourglass_pillar() -> void:
 			var m := (mesh as Mesh).surface_get_material(s) as StandardMaterial3D
 			if m == null:
 				continue
-			if m.emission_enabled:
+			# Story 25.34: an emission TEXTURE is the glow's light baked on the stone; stone keeps its ink (roughness > 0)
+			var light := m.emission_enabled and m.emission_texture == null
+			if light:
 				glow += 1
-			if (m.emission_enabled and m.roughness != 0.0) or (not m.emission_enabled and m.roughness <= 0.0):
+			if light != (m.roughness <= 0.0):
 				wrong.append("%s/%s r=%.2f" % [str(k).get_file(), m.resource_name, m.roughness])
 	check(glow >= 3 and wrong.is_empty(), "glow surfaces at roughness 0, the rest > 0 (%d glow; wrong: %s)" % [glow, wrong])
 
@@ -1595,6 +1598,50 @@ func _check_pillar_glow_setter() -> void:
 		(pair[0] as StandardMaterial3D).emission_energy_multiplier, float(pair[1]) * 1.7))
 	check(early, "pillar: a glow_energy set before its _ready is applied when it readies (Story 25.23's lighting may come first)")
 	q.free()
+
+
+## Story 25.34: the pillar's sand tells the time (hourglass_sand.gd): 6:00 full on top, half at noon, all below at midnight,
+## lava back up until 2:00. The sand is neither made nor lost, and its body stays inside the model's glass.
+func _check_hourglass_clock() -> void:
+	const SAND_PATH := "res://scripts/game/hourglass_sand.gd"
+	var sand = load(SAND_PATH) if ResourceLoader.exists(SAND_PATH) else null
+	check(sand != null, "hourglass_sand.gd exists")
+	if sand == null:
+		return
+	var tops := [360.0, 720.0, 1440.0, 1560.0].map(func(m): return snappedf(sand.state_at(m).top, 0.001))
+	check(tops == [1.0, 0.5, 0.0, 1.0], "hourglass: the share on top at 6:00, 12:00, 0:00, 2:00 is %s (1, 0.5, 0, 1)" % [tops])
+	var melts := [359.0, 1439.0, 1500.0, 1560.0].map(func(m): return snappedf(sand.state_at(m).melt, 0.001))
+	check(melts == [0.0, 0.0, 1.0, 0.0] and sand.state_at(700.0).flow and not sand.state_at(360.0).flow and not sand.state_at(1500.0).flow,
+		"hourglass: sand by day, lava only between 0:00 and 2:00 %s; the stream runs only while it falls" % [melts])
+	var jump := 0.0
+	for m in range(360, 1560):
+		jump = maxf(jump, absf(sand.state_at(m + 1.0).top - sand.state_at(m).top))
+	check(jump < 0.03, "hourglass: no jump in a whole day (largest step in a minute: %.3f)" % jump)
+	var whole: float = sand.volume(sand.level_for(1.0, false, false), sand.DIP, false)
+	var worst := 0.0
+	for share in [0.1, 0.25, 0.5, 0.75, 0.9]:
+		var both: float = sand.volume(sand.level_for(share, false, false), sand.DIP, false) + sand.volume(sand.level_for(1.0 - share, true, false), sand.PILE, true)
+		worst = maxf(worst, absf(both / whole - 1.0))
+	check(whole > 0.0 and worst < 0.04, "hourglass: top + bottom hold the same sand all day (off by %.1f%% at most)" % (worst * 100.0))
+	var p: Node3D = (load(PILLAR_SCENE_PATH) as PackedScene).instantiate()
+	p.reveal_stage_override = 4
+	root.add_child(p)
+	var node = p._sand
+	check(node != null and str(node.get_parent().name).ends_with("pillar_hourglass"), "hourglass: the sand is inside the pillar_hourglass segment, so the reveal stages hide it")
+	var glass := AABB()
+	for m in p.find_children("*", "MeshInstance3D", true, false):
+		for i in (m as MeshInstance3D).mesh.get_surface_count():
+			var mat = (m as MeshInstance3D).mesh.surface_get_material(i)
+			if mat and "glass" in mat.resource_name:
+				var arr: PackedVector3Array = (m as MeshInstance3D).mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+				glass = AABB(arr[0], Vector3.ZERO)
+				for v in arr:
+					glass = glass.expand(v)
+	check(node != null and glass.size.y > 0.5 and glass.grow(0.002).encloses(node.mesh.get_aabb()) and node.mesh.get_aabb().size.y > glass.size.y * 0.97,
+		"hourglass: the sand's body fits the model's glass (glass %s, sand %s)" % [glass.size, node.mesh.get_aabb().size if node else null])
+	p.glow_energy = 2.5
+	check(node != null and is_equal_approx(float(node._mat.get_shader_parameter("glow")), 2.5), "hourglass: glow_energy reaches the sand")
+	p.free()
 
 
 # --- Test 11: The Hearth and firewood (Story 25.5) ---

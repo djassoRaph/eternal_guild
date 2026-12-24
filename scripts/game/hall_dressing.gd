@@ -57,8 +57,9 @@ const PORTRAIT_LOOKS := [
 	{"coat": Color(0.16, 0.2, 0.17), "hair": Color(0.18, 0.12, 0.08), "skin": Color(0.62, 0.46, 0.34)},
 	{"coat": Color(0.3, 0.14, 0.12), "hair": Color(0.42, 0.24, 0.12), "skin": Color(0.74, 0.6, 0.48)},
 ]
-## Where each root starts round the pillar (degrees, atan2(z, x)): two down its left side, two down its right.
-const ROOT_ANGLES := [115.0, 145.0, 265.0, 290.0]
+## Where each root starts round the pillar (degrees, atan2(z, x)). None since Story 25.34: the pillar's own model has its
+## roots, and these were shaped for the first one (they were at 115, 145, 265 and 290).
+const ROOT_ANGLES := []
 const CANDLE_ENERGY := 0.45
 const FLAME_GROUP := "tavern_candle_flame"   # hall_look.gd's: the lit flames TavernLighting shows with the candles
 const CANDLE_COLOR := Color(1.0, 0.7, 0.4)
