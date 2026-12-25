@@ -2706,15 +2706,20 @@ func test_townsfolk_kit() -> void:
 	var hf = _read_json(HEIGHTFIELD_FIXTURE)
 	var ext := _scene_nodes(EXTERIOR_SCENE_PATH)
 	var vill := ext.keys().filter(func(k): return str(k).begins_with("Villagers/") and str(k).count("/") == 1 and ext[k].instance == VILLAGER_SCENE_PATH)
-	check(vill.size() >= 4 and vill.size() <= 8, "ExteriorWorld has %d villagers (4–8)" % vill.size())
+	# 2026-12-25 (Raphael: "yes add more people in town for real"): 24 = the bodies the town's budget was measured with
+	check(vill.size() >= 14 and vill.size() <= 24, "ExteriorWorld has %d villagers (14–24)" % vill.size())
 	var buildings := []
 	var street := []
+	var tents := {}
 	for k in ext:
 		var key := str(k)
 		if _is_village_building(key, ext[k]):
 			buildings.append((ext[k].world as Transform3D).origin)
 		elif key.begins_with("Village/Street/") and key.count("/") == 2:
-			street.append([(ext[k].world as Transform3D).origin, 2.0 if key.get_file().begins_with("StallTent") else 1.0])
+			if key.get_file().begins_with("StallTent"):
+				tents[key.get_file()] = ext[k].world   # its real box: a keeper stands right behind the counter
+			else:
+				street.append([(ext[k].world as Transform3D).origin, 1.0])
 	buildings.append_array(_village_footprints())   # Story 25.35
 	var problems := []
 	var used := []
@@ -2744,6 +2749,10 @@ func test_townsfolk_kit() -> void:
 						pts.append(a.lerp(b, float(t) / steps))
 			for p in pts:
 				var why := _villager_spot_problem(hf, p, buildings, street)
+				for tent in tents:
+					var q: Vector3 = (tents[tent] as Transform3D).affine_inverse() * Vector3(p.x, 0.0, p.y)
+					if _circle_hits_rect(Vector2(q.x, q.z), 0.3, [[-1.1, 1.1], [-1.2, 1.2]]):
+						why = "in %s" % tent
 				if why != "":
 					problems.append("%s at (%.1f, %.1f): %s" % [k, p.x, p.y, why])
 	check(hf is Dictionary and problems.is_empty(), "villagers stand and walk on clear ground %s" % [problems.slice(0, 4)])
@@ -2786,17 +2795,58 @@ func test_townsfolk_kit() -> void:
 				samples.append(a.lerp(b, float(t) / steps))
 		paths[k] = samples if wps.size() >= 2 else [Vector2(o.x, o.z)]
 	check(near_door, "someone walks the road up to the tavern door")
+	# somebody minds every stall: standing near it, turned to the square
+	var alone := []
+	for tent in tents:
+		var o: Vector3 = (tents[tent] as Transform3D).origin
+		if not vill.any(func(k): return (paths[k] as Array).size() == 1 and (paths[k][0] as Vector2).distance_to(Vector2(o.x, o.z)) < 3.5):
+			alone.append(tent)
+	check(tents.size() == 6 and alone.is_empty(), "somebody minds each of the %d stalls %s" % [tents.size(), alone])
+	# they may cross each other's way (a walker steps round: below), but share none, and nobody stands in one
 	var crossings := []
 	var keys := paths.keys()
 	for i in keys.size():
 		for j in range(i + 1, keys.size()):
+			var shared := 0    # the longest stretch of one within a metre of the other, in half-metres
+			var run := 0
 			var best := 99.0
 			for pa in paths[keys[i]]:
+				var near := 99.0
 				for pb in paths[keys[j]]:
-					best = minf(best, (pa as Vector2).distance_to(pb))
-			if best < 1.0:
-				crossings.append("%s/%s %.2f m" % [str(keys[i]).get_file(), str(keys[j]).get_file(), best])
-	check(crossings.is_empty(), "villagers' paths keep 1 m apart, so nobody walks through anybody %s" % [crossings])
+					near = minf(near, (pa as Vector2).distance_to(pb))
+				best = minf(best, near)
+				run = run + 1 if near < 1.0 else 0
+				shared = maxi(shared, run)
+			var standing: bool = (paths[keys[i]] as Array).size() == 1 or (paths[keys[j]] as Array).size() == 1
+			if best < 1.0 and (standing or shared > 8):
+				crossings.append("%s/%s %.2f m, %d points" % [str(keys[i]).get_file(), str(keys[j]).get_file(), best, shared])
+	check(crossings.is_empty(), "villagers' ways cross but share no stretch, and nobody stands in one %s" % [crossings])
+	# walking round each other: head-on, past somebody standing, and across (whoever has the other on their right waits),
+	# nobody comes nearer than 0.7 m, and everybody gets where they were going
+	var met := []
+	for m in [["head-on", Vector3.ZERO, Vector3(12, 0, 0), Vector3(12, 0, 0.1), Vector3(0, 0, 0.1)], ["somebody standing", Vector3.ZERO, Vector3(12, 0, 0), Vector3(6, 0, 0.1), Vector3(6, 0, 0.1)],
+			["standing on the right", Vector3.ZERO, Vector3(12, 0, 0), Vector3(6, 0, 0.5), Vector3(6, 0, 0.5)], ["standing on the left", Vector3.ZERO, Vector3(12, 0, 0), Vector3(6, 0, -0.5), Vector3(6, 0, -0.5)],
+			["from the left", Vector3.ZERO, Vector3(12, 0, 0), Vector3(6, 0, -6), Vector3(6, 0, 6)], ["from the right", Vector3.ZERO, Vector3(12, 0, 0), Vector3(6, 0, 6), Vector3(6, 0, -6)],
+			["from the left, a bit late", Vector3.ZERO, Vector3(12, 0, 0), Vector3(6, 0, -6.6), Vector3(6, 0, 6)]]:
+		var at := [m[1], m[3]]
+		var to := [m[2], m[4]]
+		var going := [Vector3.ZERO, Vector3.ZERO]
+		var nearest := 99.0
+		var waited := [0, 0]
+		for tick in 220:   # 0.1 s each, at 1.2 m/s
+			for i in 2:
+				var turn: float = vs.way_round(at[i], to[i], [[at[1 - i], going[1 - i]]])
+				var next: Vector3 = at[i]
+				if turn == vs.LET_BY:
+					waited[i] += 1
+				else:
+					next = vs.step_toward(at[i], vs.step_round(at[i], to[i], turn), 1.2, 0.1)
+				going[i] = (next - at[i]) / 0.1
+				at[i] = next
+			nearest = minf(nearest, at[0].distance_to(at[1]))
+		if nearest < 0.7 or at[0].distance_to(to[0]) > 0.3 or at[1].distance_to(to[1]) > 0.3 or waited.max() > 20 or waited.min() > 0:
+			met.append("%s: %.2f m apart, ends %s, waited %s" % [m[0], nearest, at, waited])
+	check(met.is_empty(), "walkers let whoever comes from the right go first, step round everybody else, and get where they were going %s" % [met])
 	print("")
 
 

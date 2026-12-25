@@ -1420,6 +1420,119 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.176, -2.91, 6.732)
 variant_id = "old_woman"
 waypoints = PackedVector3Array(55.18, -2.91, 6.73, 61.42, -2.91, 6.37, 67.44, -2.91, 4.4, 73.71, -2.91, 4.35, 79.89, -2.91, 5.76, 86.2, -2.91, 5.84, 92.49, -2.942, 5.11, 86.2, -2.91, 5.84, 79.89, -2.91, 5.76, 73.71, -2.91, 4.35, 67.44, -2.91, 4.4, 61.42, -2.91, 6.37)
 
+[node name="Keeper1" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(-0.24965, 0, -0.96834, 0, 1, 0, 0.96834, 0, -0.24965, 44.086, -2.91, 6.085)
+variant_id = "farmer"
+quiet = true
+clothes = Color(1, 0.85, 0.7, 1)
+
+[node name="Keeper3" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(-0.81601, 0, 0.57804, 0, 1, 0, -0.57804, 0, -0.81601, 31.173, -2.91, 10.814)
+variant_id = "adventurer_healer"
+quiet = true
+clothes = Color(0.72, 0.82, 1, 1)
+height = 0.97
+
+[node name="Keeper4" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(0.19247, 0, 0.9813, 0, 1, 0, -0.9813, 0, 0.19247, 27.806, -2.91, 2.393)
+variant_id = "old_woman"
+quiet = true
+clothes = Color(0.95, 0.74, 0.56, 1)
+height = 1.03
+
+[node name="Keeper5" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(0.90778, 0, 0.41944, 0, 1, 0, -0.41944, 0, 0.90778, 32.498, -2.91, -3.58)
+quiet = true
+clothes = Color(0.72, 0.88, 0.72, 1)
+height = 1.02
+
+[node name="Keeper6" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(0.81804, 0, -0.57517, 0, 1, 0, 0.57517, 0, 0.81804, 40.803, -2.91, -2.831)
+variant_id = "merchant"
+quiet = true
+clothes = Color(1, 0.68, 0.62, 1)
+height = 0.96
+
+[node name="FriendA" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(0.71596, 0, -0.69814, 0, 1, 0, 0.69814, 0, 0.71596, 38.678, -2.91, 4.975)
+variant_id = "old_woman"
+quiet = true
+clothes = Color(0.72, 0.8, 1, 1)
+height = 0.98
+
+[node name="FriendB" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(-0.95255, 0, 0.3044, 0, 1, 0, -0.3044, 0, -0.95255, 38.118, -2.91, 5.907)
+variant_id = "adventurer_rogue"
+quiet = true
+clothes = Color(1, 0.7, 0.64, 1)
+height = 0.97
+
+[node name="TravellerA" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(-0.9177, 0, 0.39728, 0, 1, 0, -0.39728, 0, -0.9177, 25.934, -2.91, -1.352)
+variant_id = "adventurer_fighter"
+quiet = true
+clothes = Color(0.8, 0.86, 1, 1)
+
+[node name="TravellerB" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(0.77061, 0, -0.63731, 0, 1, 0, 0.63731, 0, 0.77061, 26.662, -2.91, -2.539)
+variant_id = "adventurer_barbarian"
+quiet = true
+clothes = Color(0.95, 0.88, 0.8, 1)
+height = 1.03
+
+[node name="Onlooker" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(-0.13917, 0, 0.99027, 0, 1, 0, -0.99027, 0, -0.13917, 24.909, -2.91, 5.559)
+variant_id = "farmer"
+quiet = true
+clothes = Color(0.78, 0.92, 0.78, 1)
+height = 0.98
+
+[node name="ShopperEast" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.866, -2.91, -0.577)
+variant_id = "adventurer_healer"
+quiet = true
+clothes = Color(1, 0.8, 0.62, 1)
+waypoints = PackedVector3Array(33.87, -2.91, -0.58, 36.41, -2.91, -0.68, 37.72, -2.91, -0.05, 38.9, -2.91, -0.14, 40.51, -2.91, 2.36, 40.4, -2.91, 4.15, 40.9, -2.91, 5.22, 39.14, -2.91, 7.36, 38.07, -2.91, 7.88, 37.39, -2.91, 8.85, 39.14, -2.91, 7.36, 40.56, -2.91, 5.14, 40.51, -2.91, 2.36, 37.8, -2.91, -0.23, 36.41, -2.91, -0.68)
+pause_range = Vector2(4, 9)
+stops = PackedInt32Array(0, 3, 6, 9)
+
+[node name="ShopperWest" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.32, -2.91, 7.958)
+variant_id = "adventurer_rogue"
+quiet = true
+clothes = Color(0.95, 0.88, 0.72, 1)
+waypoints = PackedVector3Array(34.32, -2.91, 7.96, 33.1, -2.91, 8.14, 31.93, -2.91, 6.35, 31.43, -2.91, 4.48, 30.98, -2.91, 3.47, 31.93, -2.91, 6.35)
+pause_range = Vector2(4, 9)
+stops = PackedInt32Array(1, 4)
+
+[node name="PasserNorth" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.067, -2.91, -19.544)
+variant_id = "traveller"
+quiet = true
+clothes = Color(0.62, 0.74, 1, 1)
+waypoints = PackedVector3Array(28.07, -2.91, -19.54, 28.67, -2.91, -13.86, 30.52, -2.91, -8.42, 37.2, -2.91, -4.52, 36.45, -2.91, 0.83, 37.55, -2.91, 1.32, 38.68, -2.91, 2.45, 39.28, -2.91, 3.12, 44.69, -2.91, 1.67, 47.98, -2.91, 4.63, 51.79, -2.91, 5.87, 47.98, -2.91, 4.63, 44.69, -2.91, 1.67, 39.28, -2.91, 3.12, 38.68, -2.91, 2.45, 37.55, -2.91, 1.32, 36.45, -2.91, 0.83, 37.2, -2.91, -4.52, 30.52, -2.91, -8.42, 28.67, -2.91, -13.86)
+pause_range = Vector2(2, 5)
+stops = PackedInt32Array(0, 10)
+
+[node name="PasserWest" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.541, -2.91, 26.453)
+quiet = true
+clothes = Color(0.95, 0.76, 0.58, 1)
+height = 0.96
+waypoints = PackedVector3Array(18.54, -2.91, 26.45, 17.3, -2.91, 20.59, 17.03, -2.91, 16.1, 22.6, -2.91, 15.6, 25.31, -2.91, 9.45, 28.12, -2.91, 7.18, 31.32, -2.91, 5.89, 33.43, -2.91, 5.73, 31.32, -2.91, 5.89, 28.12, -2.91, 7.18, 25.31, -2.91, 9.45, 22.6, -2.91, 15.6, 17.03, -2.91, 16.1, 17.3, -2.91, 20.59)
+pause_range = Vector2(3, 7)
+stops = PackedInt32Array(0, 7)
+
+[node name="PasserSouth" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.362, -2.91, 23.117)
+variant_id = "adventurer_ranger"
+quiet = true
+clothes = Color(0.95, 0.8, 0.7, 1)
+height = 1.02
+waypoints = PackedVector3Array(35.36, -2.91, 23.12, 36.9, -2.91, 16.29, 41.12, -2.91, 13.62, 41.73, -2.91, 10.14, 39.68, -2.91, 7.95, 37.3, -2.91, 6.92, 35.78, -2.91, 7.09, 37.3, -2.91, 6.92, 39.68, -2.91, 7.95, 41.73, -2.91, 10.14, 41.12, -2.91, 13.62, 36.9, -2.91, 16.29)
+pause_range = Vector2(3, 7)
+stops = PackedInt32Array(0, 6)
+
 [node name="Forest" type="Node3D" parent="."]
 
 [node name="Rock_000" parent="Forest" groups=["nature_kit"] instance=ExtResource("tv2_29")]

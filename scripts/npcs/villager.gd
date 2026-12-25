@@ -14,6 +14,9 @@
 # The town talks (2026-12-25, scripts/world/town_chats.gd): two of them can meet (meet: put in their place, face to face,
 # still), say lines to each other (say_aloud) and part (a walker goes home by its way, then its round goes on; one at a
 # post turns back). No bark from either while they stand together.
+# More people in town (2026-12-25, Raphael: "yes add more people in town for real"): the stallkeepers, the shoppers and the
+# passers-by are townsfolk too, told apart by their clothes' colour and their height, and quiet: no bark, no drop. Walkers
+# may cross each other's way: with somebody just ahead, a walker steps round them (way_round).
 extends CharacterBody3D
 
 const BARKS_PATH := "res://data/dialogue/villager_barks.json"
@@ -29,18 +32,28 @@ const BUBBLE_GAP := 0.45        # (25.31 S2) the scaled text's centre this far o
 const FALL_LIMIT := 5.0         # this far below where it started = fell through the ground: put it back
 const QUIET_GAP := Vector2(4.0, 8.0)   # seconds of quiet after a bubble ends before anyone speaks again
 const RECENT_BARKS := 6         # lines the whole village avoids repeating
+const ROUND_DIST := 1.6         # somebody this near ahead (metres): step round them
+const ROUND_WIDE := 0.8         # and this near to the line walked
+const ROUND_TURN := 0.95        # how far off the way (radians)
+const LET_BY := INF             # way_round's answer to somebody crossing from the right: stand, they go first
+const ROUND_EVERY := 0.1        # seconds between looks ahead
 
 @export var variant_id: String = "local"
 @export var waypoints: PackedVector3Array = PackedVector3Array()   # world positions (XZ used); empty = stands
 @export var walk_speed: float = 1.2
 @export var pause_range: Vector2 = Vector2(2.0, 5.0)
 @export var bark_cooldown_range: Vector2 = Vector2(25.0, 45.0)
+@export var stops: PackedInt32Array = PackedInt32Array()   # the waypoints they pause at; empty = every one
+@export var quiet: bool = false                            # says nothing and has nothing to tell
+@export var clothes: Color = Color.WHITE                   # multiplies the clothes' colours (the face keeps its own)
+@export var height: float = 1.0                            # the body's size
 
 static var _barks_cache = null
 static var _speaking := 0       # villager bubbles on screen; a new bark waits for silence (pause-proof)
 static var _quiet_left := 0.0   # game-time quiet after the last bubble (ticked once per physics frame)
 static var _quiet_frame := -1
 static var _recent_barks: Array = []
+static var _dyed := {}          # [a body's toon material, a colour] -> its dyed copy, shared
 
 var body_variant: Dictionary = {}   # the townsfolk.json entry the body came from
 var using_fallback := false
@@ -54,6 +67,8 @@ var _settled := false
 var _next := 0
 var _pause := 0.0
 var _stuck := 0.0
+var _turn := 0.0                    # stepping round somebody: how far off the way (radians)
+var _look_ahead := 0.0
 var _cooldown := 0.0
 var _listen := 0.0
 var _player_was_near := false
@@ -80,6 +95,8 @@ func _ready() -> void:
 	_cooldown = randf_range(3.0, 10.0)   # stagger the first barks
 	_pause = randf_range(0.0, pause_range.y)
 	_play("Idle")
+	if _anim != null and _anim.current_animation != "":
+		_anim.seek(randf() * _anim.current_animation_length, true)   # nobody breathes in step with their neighbour
 
 
 func _spawn_model() -> void:
@@ -106,9 +123,33 @@ func _spawn_model() -> void:
 	body_variant = variant
 	using_fallback = body.fallback
 	body_look = RealisticPatron.dress_body(_model, variant, using_fallback)
-	walk_rate = RealisticPatron.clip_rate(variant, "walk_ground_speed", walk_speed, using_fallback)
+	_dye()
+	_model.scale = Vector3.ONE * height
+	walk_rate = RealisticPatron.clip_rate(variant, "walk_ground_speed", walk_speed / height, using_fallback)
 	var aps := _model.find_children("*", "AnimationPlayer", true, false)
 	_anim = aps[0] as AnimationPlayer if not aps.is_empty() else null
+
+
+## The clothes in this one's colour: a dyed copy of each toon material but the head's, shared by everybody in that colour.
+func _dye() -> void:
+	if clothes == Color.WHITE or using_fallback:
+		return
+	for n in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for s in (mi.mesh.get_surface_count() if mi.mesh else 0):
+			var toon := mi.get_surface_override_material(s)
+			var worn := mi.mesh.surface_get_material(s)
+			if toon == null or worn == null or worn.resource_name.ends_with("_Head"):
+				continue
+			var key := [toon, clothes]
+			if not _dyed.has(key):
+				var copy := toon.duplicate() as Material
+				if copy is BaseMaterial3D:
+					copy.albedo_color *= clothes
+				elif copy is ShaderMaterial:
+					copy.set_shader_parameter("albedo_color", (copy.get_shader_parameter("albedo_color") as Color) * clothes)
+				_dyed[key] = copy
+			mi.set_surface_override_material(s, _dyed[key])
 
 
 ## The bubble's lift (parent-local): its scaled text BUBBLE_GAP over the measured standing head, or 0 (the old
@@ -117,7 +158,7 @@ func bubble_lift() -> float:
 	var t = body_variant.get("head_top")
 	if using_fallback or not (t is float or t is int) or not is_finite(float(t)):
 		return 0.0
-	return float(t) + BUBBLE_GAP - BUBBLE_SCRIPT.HEAD_HEIGHT * BUBBLE_SCALE
+	return float(t) * height + BUBBLE_GAP - BUBBLE_SCRIPT.HEAD_HEIGHT * BUBBLE_SCALE
 
 
 func _physics_process(delta: float) -> void:
@@ -161,13 +202,16 @@ func _physics_process(delta: float) -> void:
 		else:
 			moving = _walk_to(waypoints[_next], delta)
 			if not moving:
+				if stops.is_empty() or stops.has(_next):
+					_pause = randf_range(pause_range.x, pause_range.y)
 				_next = (_next + 1) % waypoints.size()
-				_pause = randf_range(pause_range.x, pause_range.y)
 				_stuck = 0.0
 	var before := global_position
 	move_and_slide()
 	if not walker and is_on_floor():
 		_settled = true
+	if moving and _turn == LET_BY:
+		moving = false   # still on the way, standing a moment
 	if moving:
 		# Blocked (a player standing in the way, a prop): give up on this stop after two seconds.
 		_stuck = _stuck + delta if (global_position - before).length() < walk_speed * delta * 0.2 else 0.0
@@ -181,16 +225,56 @@ func _physics_process(delta: float) -> void:
 	_listen_for_player(delta)
 
 
-## Velocity for one step toward `target`, facing it; false when already there (no step).
+## Velocity for one step toward `target`, facing it (none while somebody goes by); false when already there.
 func _walk_to(target: Vector3, delta: float) -> bool:
 	var here := global_position
 	if Vector2(target.x - here.x, target.z - here.z).length() <= ARRIVE_DIST:
 		return false
+	_look_ahead -= delta
+	if _look_ahead <= 0.0:
+		_look_ahead = ROUND_EVERY
+		_turn = way_round(here, target, get_tree().get_nodes_in_group("villagers").filter(func(v): return v != self).map(func(v): return [v.global_position, v.velocity]))
+	if _turn == LET_BY:
+		return true
+	if _turn != 0.0:
+		target = step_round(here, target, _turn)
 	var step := step_toward(here, target, walk_speed, delta)
 	velocity.x = (step.x - here.x) / delta
 	velocity.z = (step.z - here.z) / delta
 	_face(Vector3(velocity.x, 0.0, velocity.z), delta)
 	return true
+
+
+## What somebody at `here` going to `target` does about the nearest of `others` ([where, velocity] each) close ahead: how far
+## off the way to turn (radians, + to the right; 0: straight on), or LET_BY: stand a moment. One who crosses from the right
+## goes first; one who crosses from the left waits for us; anybody else in the way is walked round, on the side they
+## leave free, to the right when they are dead ahead. All on the ground (XZ). Someone past the target is not in the way.
+static func way_round(here: Vector3, target: Vector3, others: Array) -> float:
+	var way := Vector2(target.x - here.x, target.z - here.z)
+	if way.length() < 0.001:
+		return 0.0
+	var on := way.normalized()
+	var best := minf(ROUND_DIST, way.length() + ROUND_WIDE)
+	var turn := 0.0
+	for o in others:
+		var off := Vector2(o[0].x - here.x, o[0].z - here.z)
+		var d := off.length()
+		if d >= best or d < 0.001 or off.dot(on) <= 0.0:
+			continue
+		var side := on.cross(off)   # + : on the right hand
+		var goes := Vector2(o[1].x, o[1].z)
+		if goes.length() > 0.3 and absf(on.dot(goes.normalized())) < 0.8 and side * on.cross(goes) < 0.0:
+			best = d
+			turn = LET_BY if side > 0.0 else 0.0
+		elif absf(side) < ROUND_WIDE:
+			best = d
+			turn = -ROUND_TURN if side > 0.15 else ROUND_TURN
+	return turn
+
+
+## The way round: `target` turned `turn` off, from `here`.
+static func step_round(here: Vector3, target: Vector3, turn: float) -> Vector3:
+	return here + (target - here).rotated(Vector3.UP, -turn)
 
 
 func _face(dir: Vector3, delta: float) -> void:
@@ -225,7 +309,7 @@ func _listen_for_player(delta: float) -> void:
 	if not near:
 		_player_was_near = false
 		return
-	if meeting or _player_was_near or _cooldown > 0.0 or _speaking > 0 or _quiet_left > 0.0:
+	if quiet or meeting or _player_was_near or _cooldown > 0.0 or _speaking > 0 or _quiet_left > 0.0:
 		return
 	if not get_tree().get_nodes_in_group("dialogue_open").is_empty():
 		return
@@ -335,7 +419,7 @@ func _on_talk_body_exited(body: Node3D) -> void:
 func refresh_talk() -> void:
 	if talk_zone == null or not is_inside_tree():
 		return
-	talk_drop = {} if _box_open() else GameManager.town_drop_for(str(name), variant_id)
+	talk_drop = {} if quiet or _box_open() else GameManager.town_drop_for(str(name), variant_id)
 	if _ui == null or not is_instance_valid(_ui):
 		_ui = ZONE_UI.find(get_tree())
 	if _ui == null:

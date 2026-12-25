@@ -379,6 +379,67 @@ for nm, var, pts, pause in walks:
         n = max(1, int(math.hypot(bx - ax, bz - az) / 0.7))
         walk_pts += [(ax + (bx - ax) * t / n, az + (bz - az) * t / n) for t in range(n)]
 
+# More people in town (2026-12-25): somebody behind each stall the Merchant doesn't stand by, two who do their shopping
+# round the fountain, three who come through the square, and five who stand about: two friends at the fountain, two
+# travellers by the smithy, one by the lamp on the bridge road. 23 with the first eight (the budget is 24). Quiet (no bark, nothing to tell); the clothes' colour and the
+# height tell them from the others of their body.
+KEEPERS = [(1, "farmer", (1.0, 0.85, 0.7), 1.0), (3, "adventurer_healer", (0.72, 0.82, 1.0), 0.97), (4, "old_woman", (0.95, 0.74, 0.56), 1.03),
+           (5, "local", (0.72, 0.88, 0.72), 1.02), (6, "merchant", (1.0, 0.68, 0.62), 0.96)]
+
+
+def look_props(var, dye, tall):
+    return ('variant_id = "%s"\n' % var if var != "local" else "") + "quiet = true\nclothes = Color(%s, %s, %s, 1)\n" % tuple(map(fmt, dye)) \
+        + ("height = %s\n" % fmt(tall) if tall != 1.0 else "")
+
+
+for k, var, dye, tall in KEEPERS:
+    tx, tz, _ = T.tents()[k - 1]
+    a = math.degrees(math.atan2(tz - SZ, tx - SX))
+    x, z = on_sq(a, 6.8 + 1.55)                       # behind the counter, facing the square
+    inst("Keeper%d" % k, "Villagers", VILLAGER, round(x, 3), round(gy(x, z) + 0.09, 3), round(z, 3), math.atan2(SX - x, SZ - z), 1.0, (), look_props(var, dye, tall))
+    walk_pts.append((x, z))
+
+
+# (name, body, colour, height, where, who or what they face)
+STANDING = [("FriendA", "old_woman", (0.72, 0.8, 1.0), 0.98, on_sq(20, 2.85), on_sq(42, 2.6)), ("FriendB", "adventurer_rogue", (1.0, 0.7, 0.64), 0.97, on_sq(42, 2.85), on_sq(20, 2.6)),
+            ("TravellerA", "adventurer_fighter", (0.8, 0.86, 1.0), 1.0, on_sq(208, 11.4), on_sq(215, 11.6)), ("TravellerB", "adventurer_barbarian", (0.95, 0.88, 0.8), 1.03, on_sq(215, 11.4), on_sq(208, 11.6)),
+            ("Onlooker", "farmer", (0.78, 0.92, 0.78), 0.98, on_sq(172, 11.2), (SX, SZ))]
+for nm, var, dye, tall, (x, z), (fx, fz) in STANDING:
+    inst(nm, "Villagers", VILLAGER, round(x, 3), round(gy(x, z) + 0.09, 3), round(z, 3), math.atan2(fx - x, fz - z), 1.0, (), look_props(var, dye, tall))
+    walk_pts.append((x, z))
+
+
+def way(pts, *halts):
+    """There and back along `pts`, stopping at the points numbered in `halts` (and at both ends)."""
+    n = len(pts)
+    st = [k in halts or k in (0, n - 1) for k in range(n)]
+    both = list(zip(pts, st))
+    return both + both[-2:0:-1]
+
+
+RX = T.ROAD_S["river_lane"]
+CROWD = [
+    # (angle, distance from the fountain's middle, stops there): up to each counter from the fountain's side
+    ("ShopperEast", "adventurer_healer", (1.0, 0.8, 0.62), 1.0, [(on_sq(a, r), s) for a, r, s in (
+        (-115, 5.05, True), (-85, 4.7, False), (-67, 4.4, False), (-55, 5.05, True), (-20, 4.8, False), (2, 4.4, False), (14, 5.05, True), (47, 4.6, False), (62, 4.4, False),
+        (74, 5.05, True), (47, 4.6, False), (14, 4.7, False), (-20, 4.8, False), (-67, 4.6, False), (-85, 4.7, False))], (4.0, 9.0)),
+    ("ShopperWest", "adventurer_rogue", (0.95, 0.88, 0.72), 1.0, [(on_sq(a, r), s) for a, r, s in (
+        (113, 4.3, False), (125, 5.05, True), (150, 4.7, False), (174, 4.6, False), (186, 5.05, True), (150, 4.7, False))], (4.0, 9.0)),
+    # from the north lane, round the fountain's east side, out to the main road, and home again
+    ("PasserNorth", "traveller", (0.62, 0.74, 1.0), 1.0, way(along("north_lane", 13.0, 1.5) + [on_sq(-82, 8.6), on_sq(-82, 3.2), on_sq(-60, 3.1), on_sq(-30, 3.1), on_sq(-15, 3.4), on_sq(-15, 9.0)]
+                                                             + along("main_east", 0.5, 4.5)), (2.0, 5.0)),
+    # up the river lane for water at the fountain
+    ("PasserWest", "local", (0.95, 0.76, 0.58), 0.96, way([T.at(RX, T.ROAD_L["river_lane"], s)[0] for s in (15.0, 9.0, 4.5)] + [(22.6, 15.6), on_sq(153, 12.0), on_sq(158, 8.5), on_sq(158, 5.05), on_sq(146, 3.1)]), (3.0, 7.0)),
+    # up the south lane to the fountain
+    ("PasserSouth", "adventurer_ranger", (0.95, 0.8, 0.7), 1.02, way(along("south_lane", 7.5, 0.5) + [on_sq(62, 10.9), on_sq(47, 8.4), on_sq(47, 5.4), on_sq(66, 3.2), on_sq(94, 3.1)]), (3.0, 7.0)),
+]
+for nm, var, dye, tall, pts, pause in CROWD:
+    wp = ", ".join("%s, %s, %s" % (fmt(round(x, 2)), fmt(round(wy(x, z) + 0.09, 3)), fmt(round(z, 2))) for (x, z), _ in pts)
+    props = look_props(var, dye, tall) + "waypoints = PackedVector3Array(%s)\npause_range = Vector2(%s, %s)\nstops = PackedInt32Array(%s)\n" % (
+        (wp,) + tuple(map(fmt, pause)) + (", ".join(str(k) for k, (_, s) in enumerate(pts) if s),))
+    x, z = pts[0][0]
+    inst(nm, "Villagers", VILLAGER, round(x, 3), round(gy(x, z) + 0.09, 3), round(z, 3), 0.0, 1.0, (), props)
+
 # ================================================================ the forest
 FIRS = ["fir_a", "fir_a", "fir_b", "fir_b", "fir_c", "fir_d"]
 OAKS = ["oak_a", "oak_b"]
