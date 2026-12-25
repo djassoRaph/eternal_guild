@@ -46,6 +46,8 @@ signal tavern_hex_selected(record: Dictionary)
 signal records_ready
 signal prepared
 signal swapped
+# Dev key 5 changed the map's look: whoever lit the map lights it again (hex_look.gd's light()).
+signal look_changed
 
 # ── Animation constants ───────────────────────────────────────────────────────
 const LIFT_Y := 4.0
@@ -61,7 +63,8 @@ const SWAP_PHASE := 0.25
 # ── Asset paths ───────────────────────────────────────────────────────────────
 const GRASS_SCENE := "res://assets/environment/hexagons/base/hex_grass.gltf"
 ## The hex look (hex_look.gd; Raphael 2026-11-03 "Octopath reskin": every land and sea piece, with its own beaches and
-## shallows), on by game_config "hex_look" (true when absent); dev key 5 on the map toggles it.
+## shallows), on by game_config "hex_look" (true when absent), in the look "hex_look_style" names; dev key 5 on the map
+## steps through the looks.
 const HEX_LOOK := preload("res://scripts/world/hex_look.gd")
 const WATER_SCENE := "res://assets/environment/hexagons/base/hex_water.gltf"
 
@@ -159,15 +162,14 @@ var _noise := FastNoiseLite.new()
 var _rng := RandomNumberGenerator.new()
 var _scene_cache := {}   # path -> PackedScene; gltf loads are not free
 var _hex_look_on := true
+var _by_coord := {}      # the records by coord, for hex_look's tile_info; rebuilt when they change
 
 
 func _ready() -> void:
 	var dm := get_node_or_null("/root/DataManager")
-	var hl = dm.get_config("hex_look", true) if dm else true
-	if not hl is bool:
-		push_warning("[HexMapGenerator] game_config hex_look = %s is not true/false; using true" % [hl])
-		hl = true
-	_hex_look_on = hl
+	var look: Array = HEX_LOOK.read_config(dm)
+	_hex_look_on = look[0]
+	HEX_LOOK.style = look[1]
 	if display_mode:
 		display_stored_world()
 	elif not deferred_reveal:
@@ -203,6 +205,7 @@ func _generate_records() -> void:
 	_noise.seed = map_seed
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_noise.frequency = noise_frequency
+	_by_coord = {}
 	print("[HexMapGenerator] Generating world with seed: ", map_seed)
 	_records = _build_records()
 	_resolve_visuals()
@@ -486,21 +489,38 @@ func _instantiate_tile(rec: Dictionary) -> Node3D:
 			if topper.has_method("dress_for"):
 				topper.call("dress_for", rec)   # a map town takes its culture's colours (scripts/world/map_town.gd)
 			bt.add_child(topper)
+	bt.set_meta(HEX_LOOK.INFO_META, _look_info(rec))
 	if _hex_look_on:
 		HEX_LOOK.dress(bt)
 	return bt
 
 
-## Dev (debug builds): key 5 puts the hex look on or takes it off every tile on the map.
+func _look_info(rec: Dictionary) -> Dictionary:
+	if _by_coord.is_empty():
+		for r in _records:
+			_by_coord[r.get("coord")] = r
+	return HEX_LOOK.tile_info(rec, _by_coord)
+
+
+## Dev (debug builds): key 5 steps every tile on the map through the looks: painted, octopath, KayKit's own.
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if not OS.is_debug_build() or k == null or not k.pressed or k.echo or k.keycode != KEY_5 or _thread != null:
 		return
-	_hex_look_on = not _hex_look_on
+	HEX_LOOK.dress(self, false)
+	var next: int = HEX_LOOK.STYLES.find(HEX_LOOK.style) + 1 if _hex_look_on else 0
+	_hex_look_on = next < HEX_LOOK.STYLES.size()
 	if _hex_look_on:
+		HEX_LOOK.style = HEX_LOOK.STYLES[next]
 		HEX_LOOK.set_map(_records, global_position)
-	HEX_LOOK.dress(self, _hex_look_on)
-	print("[HexMapGenerator] hex look %s" % ["on" if _hex_look_on else "off"])
+		HEX_LOOK.dress(self)
+	look_changed.emit()
+	print("[HexMapGenerator] hex look: %s" % [HEX_LOOK.style if _hex_look_on else "off (KayKit)"])
+
+
+## True while the map wears the painted look (its light, its stretched hexes).
+func is_painted() -> bool:
+	return _hex_look_on and HEX_LOOK.style == HEX_LOOK.PAINTED
 
 
 # ── Teardown ──────────────────────────────────────────────────────────────────
@@ -809,6 +829,7 @@ func display_stored_world() -> void:
 		push_warning("[HexMapGenerator] display_mode: WorldManager.world_map is empty — nothing to render.")
 		return
 	_records = stored.duplicate(true)
+	_by_coord = {}
 	# Saves store topper paths; an older save still names the stock KayKit tavern. The home hex is
 	# an art swap (Story 25.8), not a generation choice, so its toppers follow the current art on
 	# the render copy only — WorldManager.world_map is never rewritten here.

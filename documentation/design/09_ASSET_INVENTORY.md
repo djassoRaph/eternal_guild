@@ -292,7 +292,7 @@ exterior or the tavern, which leaves the 89 unique files.)
 | D8 Den Fa's Hermit Tower | Hidden missions hub | `in game` (2026-11-08: `custom/d8_hermit_tower.gltf`, 700 tris, 2.0 m; built headless in Blender by `tools/blender/map_landmarks/build_map_landmarks.py`; World Gen v2 puts one per world on the land farthest from every town) |
 | D20 Prior pillar (map) | none yet (a monument; contracts may land on it) | `in game` (2026-11-08: `custom/d20_prior_pillar.gltf`, 706 tris, 1.3 m, the hourglass and runes `emissive_prior_teal`; 3-7 per World Gen v2 world, and one in the square of a `town_b`) |
 | D21 Standing stones | none yet (a monument) | `in game` (2026-11-08: `custom/d21_standing_stones.gltf`, 512 tris, seven stones round an altar with one teal rune; 2-4 per world, hills preferred) |
-| Demon Lord's Fortress | endgame | `planned` (backlog) |
+| Demon Lord's Fortress | endgame | `in game` on the world map (2026-12-24, `custom/dark_land/demon_fortress.glb`); nothing to do there yet |
 | D9 Refugee camp | none (a monument; `refugee_escort` stays posted in a town) | `in game` (2026-12-01: concept `D9_refugee_camp` v1 → `custom/d9_refugee_camp.gltf`, 1,704 tris; 1-2 per world beside a town, "The Emblewick Shelters") |
 | D10 Broken caravan | `missing_caravan` ("a lost caravan to find") | `in game` (2026-12-01: concept `D10_broken_caravan` v1 → `custom/d10_broken_caravan.gltf`, 1,602 tris; a landmark, 1-2 per world on open land between towns, "The Glenk Wagons") |
 | D22 The master's dojo | none yet (03_STORY_BIBLE "The master's dojo": the agreement later) | `in game` (2026-12-01: concept `D22_master_dojo` v2 → `custom/d22_master_dojo.gltf`, 1,678 tris; one on every map, hills near towns preferred, "The Master's Dojo") |
@@ -319,6 +319,16 @@ it, and `watchtower` (KayKit's tower on rocks). `scripts/world/map_town.gd` give
 by swapping KayKit's team swatch in a copy of the atlas (`map_towns/hexagons_medieval_heartland.png` red,
 `_southreach.png` ochre, from `tools/world/make_town_atlases.py`; the northmark keeps the blue). `in game`; placeholder
 until bespoke town art: the layouts are lists in the build tool.
+
+**Map mountains, woods and hills (C1, 2026-12-24):** `assets/environment/custom/map_pieces/map_pieces.glb`, 19 pieces of 42 to
+1,200 triangles from `tools/blender/map_landmarks/build_map_pieces.py` (headless Blender): `peak_a..d`, `wood_pine_a..c`,
+`wood_oak_a..c`, `hill_pine/oak/bare`, `knoll_a/b`, `copse_pine/oak`, `tree_pine/oak`. `scripts/world/hex_look.gd` swaps them in for
+KayKit's toppers in the "painted" look; KayKit's rocks, water plants and buildings stay. `in game`.
+
+**The dark land (C6, D9, 2026-12-24):** `assets/environment/custom/dark_land/`, from `tools/blender/map_landmarks/build_dark_land.py`
+(headless Blender): `demon_fortress.glb` (11,205 triangles, after the picked concept "Fortress 4", over seven hexes, 5.7 m tall),
+`dark_crag_a..c` (200 to 250), `dead_wood_a..b` (559). No textures: vertex colours and one glowing material. Placed by
+`world_gen_v2.gd` `_dark_land()`; the ash, the cracks and the Chasm are `hex_painted.gdshader`. `in game`.
 
 ---
 

@@ -23,6 +23,8 @@
 #  6. Names (name_generator.gd): the world, each landmass or isle, forest, range, hill country, lake, river system and
 #     settlement, each in the tongue of its latitude (Northmark, Heartland, Southreach; old Elder names for the world
 #     and some ranges).
+#  7. The dark land (2026-12-24, _dark_land): the Demon Lord's country, past the map's northern edge and over the Chasm. Added
+#     last, from its own RNG, to the records of a finished world: a seed's own 6,400 hexes stay as they were.
 # One seeded RNG for the terrain choices (the parent's _rng), another for names: one seed is always the same world.
 extends "res://scripts/world/HexMapGenerator.gd"
 
@@ -127,6 +129,20 @@ const LANDMARK_FORMS := {"demon_crypt": "crypt", "dragon_lair": "lair", "bandit_
 ## days' errands land 1-5 hexes out), so the early board has its places.
 const EARLY_LANDMARKS := ["slime_bog", "herb_glade", "goblin_warren"]
 const EARLY_REACH := Vector2i(2, 5)
+
+## The dark land (2026-12-24, Raphael: "build the 'evil' part of the land on an extra strech of land for the demon lord and
+## his lair"): _dark_land(). Its hexes are `beyond` (the strait's sea too): no towns, sites, monuments or contracts there.
+## Its rows count up from the map's northern edge: the Chasm's middle, the coast, the fortress; its land reaches about
+## DARK_REACH metres from the fortress, east and north. Models: tools/blender/map_landmarks/build_dark_land.py.
+const DARK_SEED := 0xDA2C
+const DARK_MIN_WIDTH := 60          # a narrower world (a test's) has none
+const DARK_ROWS := {"chasm": 3, "coast": 6, "fortress": 11}
+const DARK_REACH := Vector2(25.0, 11.0)
+const DARK_SEA := 3                 # hexes of sea round it
+const DARK_DIR := "res://assets/environment/custom/dark_land/"
+const DARK_CRAGS := [DARK_DIR + "dark_crag_a.glb", DARK_DIR + "dark_crag_b.glb", DARK_DIR + "dark_crag_c.glb"]
+const DARK_WOODS := [DARK_DIR + "dead_wood_a.glb", DARK_DIR + "dead_wood_b.glb"]
+const DARK_FORTRESS := DARK_DIR + "demon_fortress.glb"
 
 var world_name := ""
 var world_kind := ""
@@ -712,7 +728,7 @@ func _early_landmarks(home: Dictionary) -> void:
 			continue
 		var best := -1
 		var best_s := -INF
-		for i in _records.size():
+		for i in _w * _h:   # not the dark land's hexes, past the end of _nb
 			var r: Dictionary = _records[i]
 			if r.get("is_ruin", false) or r.get("is_center", false):
 				continue
@@ -1081,6 +1097,90 @@ func _resolve_visuals() -> void:
 			rec.topper_paths = [MONUMENT_TOPPERS.get(rec.monument, MONUMENT_TOPPERS.prior_pillar)]
 		elif rec.has("landmark"):
 			rec.topper_paths = [LANDMARK_TOPPERS.get(rec.landmark, LANDMARK_TOPPERS.herb_glade)]
+	_dark_land()
+
+
+# ── The dark land ─────────────────────────────────────────────────────────────
+
+## Adds the Demon Lord's country to the finished records, drawn as they are (toppers and all): an ashen isle north of the
+## map, a little to the east as in the redraw (K8 "Map 1"), its fortress inland over seven hexes, and the strait before it,
+## where the sea falls into the Chasm. No draw from _rng: nothing else in the world moves.
+func _dark_land() -> void:
+	if _w < DARK_MIN_WIDTH:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map_seed ^ DARK_SEED
+	var rough := FastNoiseLite.new()
+	rough.seed = map_seed ^ DARK_SEED
+	rough.frequency = 0.055
+	var home := Vector2i(_c0 + roundi(_w * rng.randf_range(0.6, 0.78)), _r0 - int(DARK_ROWS.fortress))
+	var at := HexGrid.offset_to_world(home.x, home.y)
+	# the land: a long blob with a rough coast, only what hangs together with the fortress; three hexes round it at least
+	var dry := {}
+	for r in range(home.y - 9, _r0 - int(DARK_ROWS.coast) + 1):
+		for c in range(home.x - 19, home.x + 20):
+			var p := HexGrid.offset_to_world(c, r)
+			var far := Vector2((p.x - at.x) / DARK_REACH.x, (p.z - at.z) / DARK_REACH.y).length()
+			if far + rough.get_noise_2d(p.x, p.z) * 0.6 < 1.0 or _hex_distance(Vector2i(c, r), home) <= 3:
+				dry[Vector2i(c, r)] = true
+	var land := _spread({home: true}, 99, func(c): return dry.has(c))
+	# the Chasm: a line that wanders along the strait, longer than the land is wide
+	var chasm := {}
+	for c in range(home.x - 17, home.x + 18):
+		var sway := rough.get_noise_1d(c * 3.0) * 2.2
+		chasm[Vector2i(c, _r0 - int(DARK_ROWS.chasm) + roundi(clampf(sway, -1.0, 1.0)))] = true
+	var water := _spread(land, DARK_SEA, func(c): return c.y < _r0)
+	water.merge(_spread(chasm, 2, func(c): return c.y < _r0))
+	for pass_no in 3:   # no holes: a gap with sea on most sides is sea
+		for c in water.keys():
+			for d in (EDGE_ODD if c.y % 2 != 0 else EDGE_EVEN):
+				if c.y + d.y < _r0 and not water.has(c + d) and _spread({c + d: true}, 1, func(o): return water.has(o) or o.y >= _r0).size() > 4:
+					water[c + d] = true
+	var coords: Array = water.keys()   # the land's own among them
+	coords.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
+	for c in coords:
+		var here: bool = land.has(c)
+		var rec := {
+			"id": "hex_%d" % _records.size(), "coord": c, "biome": "deadland" if here else "sea", "is_center": false,
+			"is_zone": false, "location_name": "", "active_mission": null, "base_path": GRASS_SCENE if here else WATER_SCENE,
+			"base_rot_y": 0.0, "topper_paths": [], "is_lake": false, "river_mask": 0, "river": "", "region": "", "feature": "",
+			"culture": "", "height": 0.0, "moisture": 0.0, "temperature": 0.0, "beyond": true,
+		}
+		if here:
+			var d := _hex_distance(c, home)
+			if d <= 1:
+				rec["fortress"] = true
+				if d == 0:
+					rec.topper_paths = [DARK_FORTRESS]
+			elif d > 2:
+				var p := HexGrid.offset_to_world(c.x, c.y)
+				var ridge := absf(rough.get_noise_2d(p.x * 1.6 + 300.0, p.z * 1.6))   # crags in lines, dead woods between
+				var roll := rng.randf()
+				if roll < (0.75 if ridge < 0.07 else 0.07):
+					rec.topper_paths = [DARK_CRAGS[rng.randi_range(0, DARK_CRAGS.size() - 1)]]
+				elif roll > (0.45 if ridge > 0.2 else 0.85):
+					rec.topper_paths = [DARK_WOODS[rng.randi_range(0, DARK_WOODS.size() - 1)]]
+		elif chasm.has(c):
+			rec["chasm"] = true
+		_records.append(rec)
+	stats["beyond"] = coords.size()
+
+
+## The coords within `steps` hexes of `from` (a set: coord -> true), itself included, going only where `ok` says.
+func _spread(from: Dictionary, steps: int, ok: Callable) -> Dictionary:
+	var out := from.duplicate()
+	var edge: Array = from.keys()
+	for i in steps:
+		var next := []
+		for c in edge:
+			for d in (EDGE_ODD if c.y % 2 != 0 else EDGE_EVEN):
+				if not out.has(c + d) and ok.call(c + d):
+					out[c + d] = true
+					next.append(c + d)
+		if next.is_empty():
+			break
+		edge = next
+	return out
 
 
 ## The Prior Ruins go next to the tavern, and a v2 world has no tavern until the player settles: settle_at() reserves

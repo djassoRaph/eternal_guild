@@ -3238,6 +3238,168 @@ func test_the_cat_yields() -> void:
 	await process_frame
 
 
+## The world map's painted look (hex_look.gd, 2026-12-24), its rules without a map: every mountain, wood and hill the
+## generators place has a piece of ours in every variant; a tile takes its piece from its hex and gives KayKit's back
+## exactly; the ground is stretched over the rows' gaps and the buildings are left alone; a river's edges are read from
+## the tile drawn; the hidden Prior ruins change nothing; the light goes back; a bad config value falls back.
+## The records of a v2 world that are its own map, without the dark land added past its northern edge.
+func _t59_own(recs: Array) -> int:
+	return recs.filter(func(r): return not r.get("beyond", false)).size()
+
+
+## The dark land (2026-12-24, World Gen v2's _dark_land) on seed 4242's world: added after the world's own hexes, past the
+## northern edge and over the Chasm, with the fortress inland; no towns, places or contracts; its words; the look's masks.
+func _test_dark_land(raw: Array, V2, GEN, WMS) -> void:
+	var MP = load("res://scripts/world/map_places.gd")
+	var HXL = load("res://scripts/world/hex_look.gd")
+	var far := raw.filter(func(r): return r.get("beyond", false))
+	var by := {}
+	for r in raw:
+		by[r.coord] = r
+	var land := far.filter(func(r): return r.biome == "deadland")
+	var keep := far.filter(func(r): return r.get("fortress", false))
+	var rift := far.filter(func(r): return r.get("chasm", false))
+	var seat := keep.filter(func(r): return r.topper_paths == [V2.DARK_FORTRESS])
+	var top: int = raw.slice(0, 6400).map(func(r): return r.coord.y).min()
+	var ids := {}
+	for r in raw:
+		ids[r.id] = true
+	check(by.size() == raw.size() and ids.size() == raw.size() and raw.slice(0, 6400).all(func(r): return not r.get("beyond", false))
+		and far.size() == raw.size() - 6400 and far.all(func(r): return r.coord.y < top and r.biome in ["deadland", "sea"]),
+		"the dark land: %d hexes added after the world's own 6,400, all past its northern edge, no hex or id twice" % far.size())
+	var home: Vector2i = seat[0].coord if seat.size() == 1 else Vector2i.ZERO
+	var coast: int = far.filter(func(r): return r.biome == "sea").map(func(r): return GEN._hex_distance(r.coord, home)).min()
+	var gap: int = land.map(func(r): return top - r.coord.y).min()
+	check(seat.size() == 1 and keep.size() == 7 and coast > 3 and land.size() > 100 and gap >= 6
+		and rift.size() > 20 and rift.all(func(r): return r.biome == "sea"),
+		"the dark land: %d hexes of land with one fortress over seven of them, %d from the sea; the Chasm in the strait" % [land.size(), coast])
+	var taken := far.filter(func(r): return WMS.is_mission_eligible(r) or r.is_zone or r.get("settle_site", false) or r.has("monument") or r.has("landmark"))
+	var files := {}
+	for r in far:
+		for f in [r.base_path] + r.topper_paths:
+			files[f] = ResourceLoader.exists(f)
+	check(taken.is_empty() and files.size() == 8 and not false in files.values(),
+		"the dark land: no town, place to settle, monument or contract there; every tile and model exists")
+	var words := {}
+	for r in far:
+		words[MP.short_line(r)] = MP.detail_lines(r).size()
+	check(words == {"": 0, "The dark lands": 1, "The Chasm": 1, "The Demon Lord's Fortress": 1} and MP.beyond_words(raw[0]).is_empty(),
+		"the dark land: the hover names it, the Chasm and the fortress, each with a line; the strait is plain sea %s" % [words])
+	var small = V2.new()
+	small.world_width = 24
+	small.world_height = 24
+	check(_generate_world(small, 7).size() == 24 * 24, "the dark land: a small world (24 x 24) has none")
+	small.free()
+	HXL.set_map(raw, Vector3.ZERO)
+	var mask: Image = HXL._map["hex_mask"].get_image()
+	var from: Vector2 = HXL._map["mask_origin"]
+	var dark := func(c: Vector2i) -> bool: return mask.get_pixel(c.x - int(from.x), c.y - int(from.y)).b > 0.5
+	var rect: Vector4 = HXL._map["near_rect"]
+	var tint := func(key: String, c: Vector2i) -> float:
+		var w := HexGrid.offset_to_world(c.x, c.y)
+		return (HXL._map[key].get_image() as Image).get_pixel(int(w.x - rect.x), int(w.z - rect.y)).r
+	check(land.all(func(r): return dark.call(r.coord)) and raw.slice(0, 6400).all(func(r): return not dark.call(r.coord))
+		and tint.call("dark_map", home) > 0.9 and tint.call("dark_map", Vector2i(0, 0)) < 0.05 and tint.call("here_map", home) > 0.9
+		and tint.call("chasm_map", rift[17].coord) > 0.4,
+		"the dark land: the painted look's masks mark it (and the Chasm), and nothing on the world's own map")
+	HXL.set_map([], Vector3.ZERO)
+
+
+func _test_painted_map(HXL, HXG) -> void:
+	var V2 = load("res://scripts/world/world_gen_v2.gd")
+	var placed: Array = HXG.FOREST_TOPPERS + HXG.MOUNTAIN_TOPPERS + HXG.GRASS_DECOR + V2.TREES + V2.HILLS
+	var plain: Array = placed.filter(func(t): return HXL.family(t) == "" and not t.get_file().begins_with("rock_single_"))
+	var missing := []
+	for fam in ["peak", "wood", "hill", "knoll", "copse", "tree"]:
+		for h in 12:
+			for pine in [true, false]:
+				var piece: Array = HXL.piece_for(fam, {"h": h * 7919, "pine": pine, "same": h % 7, "lift": 0.4, "tight": h % 2 == 0})
+				if HXL._piece_mesh(piece[0]) == null or (piece[1] as Transform3D).basis.determinant() <= 0.0:
+					missing.append(piece[0])
+	check(plain.is_empty() and missing.is_empty() and not placed.is_empty() and HXL.family(HXG.ZONE_BUILDINGS[0]) == "" and HXL.family(HXG.GRASS_SCENE) == ""
+		and HXG.SEA_DECOR.all(func(t): return HXL.family(t) == "") and HXL.NEIGHBORS_EVEN.all(func(n): return n in HXG.NEIGHBORS_EVEN)
+		and HXL.NEIGHBORS_ODD.all(func(n): return n in HXG.NEIGHBORS_ODD),
+		"painted map: every mountain, wood and hill the generators place has a piece of ours, in every variant (%d toppers; without: %s; meshes missing: %s)" % [placed.size(), plain, missing])
+
+	var tile: Node3D = (load(HXG.GRASS_SCENE) as PackedScene).instantiate()
+	var topper: Node3D = (load(HXG.MOUNTAIN_TOPPERS[0]) as PackedScene).instantiate()
+	var bld: Node3D = (load(HXG.ZONE_BUILDINGS[0]) as PackedScene).instantiate()
+	var ground: MeshInstance3D = tile.find_children("*", "MeshInstance3D", true, false)[0]
+	var rock: MeshInstance3D = topper.find_children("*", "MeshInstance3D", true, false)[0]
+	var walls: Array = bld.find_children("*", "MeshInstance3D", true, false)
+	tile.add_child(topper)
+	tile.add_child(bld)
+	tile.set_meta(HXL.INFO_META, {"h": 5, "same": 6, "tight": false, "pine": true, "lift": 0.0})
+	var was := [rock.mesh, rock.transform, rock.material_override, topper.scale, ground.mesh, ground.material_override]
+	HXL.dress(tile)
+	HXL.dress(tile)   # a second time changes nothing
+	var want: Array = HXL.piece_for("peak", tile.get_meta(HXL.INFO_META))
+	var on_ok: bool = rock.mesh == HXL._piece_mesh(want[0]) and rock.transform.is_equal_approx(want[1]) and topper.scale == was[3] \
+		and (rock.material_override as ShaderMaterial).shader == HXL.PIECE_SHADER and ground.mesh == was[4] \
+		and (ground.material_override as ShaderMaterial).shader == HXL.PAINTED_SHADER \
+		and float((ground.material_override as ShaderMaterial).get_shader_parameter("ground")) == 1.0 \
+		and walls.all(func(m): return m.material_override == null)
+	HXL.dress(tile, false)
+	var off_ok: bool = was == [rock.mesh, rock.transform, rock.material_override, topper.scale, ground.mesh, ground.material_override]
+	tile.free()
+	check(on_ok and off_ok, "painted map: a mountain tile takes the peak its hex picks and the stretched ground, its building stays KayKit's; off puts every mesh, place and material back (%s, %s)" % [on_ok, off_ok])
+
+	# a river tile's open edges, against World Gen v2's own (tile, turn) table; and the mask the shader reads them from
+	var wrong := []
+	for t in V2.RIVER_TILES:
+		for k in 6:
+			var bits := 0
+			for e in V2.RIVER_TILES[t]:
+				bits |= 1 << posmod(int(e) - k, 6)
+			var rec := {"base_path": "res://assets/environment/hexagons/rivers/%s.gltf" % t, "base_rot_y": k * PI / 3.0}
+			if HXL._river_bits(rec) != bits:
+				wrong.append([t, k])
+	var curvy := {"coord": Vector2i(1, 0), "biome": "grass", "base_path": "res://assets/environment/hexagons/rivers/hex_river_A_curvy.gltf", "base_rot_y": 0.0}
+	HXL.set_map([{"coord": Vector2i(0, 0), "biome": "sea"}, curvy], Vector3.ZERO)
+	var texel: Color = (HXL._map.hex_mask as Texture2D).get_image().get_pixel(1, 0)
+	var near_ok: bool = HXL._map.near_map is Texture2D and HXL._map.near_rect is Vector4
+	HXL.set_map([], Vector3.ZERO)
+	check(wrong.is_empty() and HXL._river_bits(curvy) == 9 and roundi(texel.g * 255.0) == 9 and texel.r > 0.5 and near_ok
+		and HXL._river_bits({"base_path": HXG.GRASS_SCENE, "river_mask": 9}) == 0,
+		"painted map: a river's edges come from the tile drawn and its turn, and reach the shader's mask (wrong: %s)" % [wrong])
+
+	# the hex's facts: its neighbours count; the hidden Prior ruins (Story 10.9) must not show
+	var by := {}
+	for c in [Vector2i(4, 4)] + HXG.NEIGHBORS_EVEN.map(func(n): return Vector2i(4, 4) + n):
+		by[c] = {"coord": c, "biome": "mountain", "temperature": 0.9}
+	var free_info: Dictionary = HXL.tile_info(by[Vector2i(4, 4)], by)
+	by[Vector2i(4, 4)]["is_ruin"] = true
+	by[Vector2i(5, 4)]["is_ruin"] = true
+	var ruin_same: bool = HXL.tile_info(by[Vector2i(4, 4)], by) == free_info
+	by[Vector2i(5, 4)]["monument"] = "x"
+	var by_monument: Dictionary = HXL.tile_info(by[Vector2i(4, 4)], by)
+	check(free_info.same == 6 and free_info.pine and not free_info.tight and ruin_same and by_monument.tight and HXL.tile_info({"id": "t"}, by).is_empty(),
+		"painted map: a hex knows its neighbours, makes room beside a monument, and hidden ruins change nothing")
+
+	var env := Environment.new()
+	var sun := DirectionalLight3D.new()
+	var sea := StandardMaterial3D.new()
+	var lit := [env.background_color, env.ambient_light_color, env.ambient_light_energy, sun.light_color, sun.light_energy, sun.rotation_degrees, sun.shadow_blur, sea.albedo_color]
+	HXL.light(env, sun, sea, true)
+	HXL.light(env, sun, sea, true)
+	var warm: bool = sun.light_color.b < sun.light_color.r and sea.albedo_color != lit[7]
+	HXL.light(env, sun, sea, false)
+	HXL.light(null, null, null, true)
+	var relit := [env.background_color, env.ambient_light_color, env.ambient_light_energy, sun.light_color, sun.light_energy, sun.rotation_degrees, sun.shadow_blur, sea.albedo_color]
+	sun.free()
+	var gs := GDScript.new()
+	gs.source_code = "extends Node\nvar d := {}\nfunc get_config(k: String, f = null):\n\treturn d.get(k, f)\n"
+	gs.reload()
+	var dm: Node = gs.new()
+	var reads := [HXL.read_config(dm)]
+	for d in [{"hex_look": false, "hex_look_style": "octopath"}, {"hex_look": "yes", "hex_look_style": "watercolour"}, {"hex_look_style": 3}]:
+		dm.d = d
+		reads.append(HXL.read_config(dm))
+	dm.free()
+	check(warm and relit == lit and reads == [[true, "painted"], [false, "octopath"], [true, "painted"], [true, "painted"]] and HXL.read_config(null) == [true, "painted"],
+		"painted map: its light goes on once and back exactly; hex_look_style picks the look, a bad value falls back to painted with a warning %s" % [reads])
+
+
 static func _waiting_patron_script() -> GDScript:
 	var gs := GDScript.new()
 	gs.source_code = "extends Node3D\nfunc can_be_served_by(_p: Vector3) -> bool:\n\treturn true\n"
@@ -8514,6 +8676,8 @@ func test_light_and_mood() -> void:
 	# hex built as a grass tile shows its hidden KayKit coast tile again when the look goes off
 	var HXL = load("res://scripts/world/hex_look.gd")
 	var HXG = load("res://scripts/world/HexMapGenerator.gd")
+	var hx_style: String = HXL.style
+	HXL.style = HXL.OCTOPATH   # this block is the look before the painted one, kept behind hex_look_style
 	var hx_land: Array = [HXG.GRASS_SCENE, HXG.WATER_SCENE] + HXG.COAST_VARIANTS + HXG.FOREST_TOPPERS + HXG.MOUNTAIN_TOPPERS + HXG.GRASS_DECOR + HXG.SEA_DECOR
 	var hx_pieces_ok: bool = hx_land.all(func(t): return HXL.is_piece(t)) and HXG.ZONE_BUILDINGS.all(func(t): return not HXL.is_piece(t)) 		and not HXL.is_piece(HXG.TAVERN_TOPPER) and not HXL.is_piece("res://assets/environment/hexagons/nature/cloud_big.gltf") 		and HXL.COAST == HXG.COAST_VARIANTS and HXL.GRASS == HXG.GRASS_SCENE and HXL.WATER == HXG.WATER_SCENE
 	var hx_tile: Node3D = (load(HXG.GRASS_SCENE) as PackedScene).instantiate()
@@ -8561,6 +8725,9 @@ func test_light_and_mood() -> void:
 	HXL.set_map([], Vector3.ZERO)
 	check(hx_pieces_ok and hx_on_ok and hx_off_ok and hx_swap_ok and hx_mask_ok and hx_mtn_ok,
 		"hex_look.gd: the generator's land and sea pieces are its pieces (not buildings, the guild's, clouds); a grass tile takes the reskin (%d meshes), a building on it keeps its look, off restores; the coast swap shows KayKit's tile when off; the shore mask; a mountain stretched with its own material, restored (%s, %s, %s, %s, %s, %s)" % [hx_on, hx_pieces_ok, hx_on_ok, hx_off_ok, hx_swap_ok, hx_mask_ok, hx_mtn_ok])
+	HXL.style = HXL.PAINTED
+	_test_painted_map(HXL, HXG)
+	HXL.style = hx_style
 	ctl.set_mood("today")
 	var back: bool = envn.ambient_light_source == Environment.AMBIENT_SOURCE_BG and envn.ambient_light_color.is_equal_approx(Color(0.4, 0.5, 0.7)) and is_equal_approx(envn.ambient_light_energy, 0.3)
 	back = back and sunl.light_cull_mask == 4294967295 and rig.fill.light_energy == 2.0 and rig.bar.light_energy == 1.5 and rig.desk.light_energy == 1.5
@@ -22725,6 +22892,7 @@ func test_new_run_map() -> void:
 		and sites.any(func(r): return r.coord == gen.tavern_coord) and gen.stats.get("sites", -1) == sites.size(),
 		"seed 4242: %d places to settle, each on dry ground with room for the ruin, %d+ steps from every town, at least %d apart; no tavern or ruin before the player settles %s"
 		% [sites.size(), V2.SITE_TOWN_GAP, closest, site_bad])
+	_test_dark_land(raw, V2, GEN, WMS)
 	var live_sites: Array = gen._records.filter(func(r): return r.get("settle_site", false))
 	var chosen: Dictionary = live_sites[live_sites.size() - 1] if not live_sites.is_empty() else {}
 	var not_site: Dictionary = gen._records.filter(func(r): return r.biome == "grass" and not r.get("settle_site", false))[0]
@@ -22746,7 +22914,7 @@ func test_new_run_map() -> void:
 	var tavern: Vector2i = home.coord
 	var wm = WMS.new()
 	wm.set_generated_world(recs, home)
-	check(recs.size() == 6400 and tavern != Vector2i.ZERO and ruins.size() == 1
+	check(_t59_own(recs) == 6400 and tavern != Vector2i.ZERO and ruins.size() == 1
 		and wm._hex_distance(ruins[0].coord, tavern) == 1 and recs.all(func(r): return str(r.get("base_path", "")) != ""),
 		"seed 4242: 6,400 hexes, the tavern at %s, the ruin next to it, every hex has a tile" % [tavern])
 	var errands := []
@@ -22777,7 +22945,7 @@ func test_new_run_map() -> void:
 	for i in mini(rivers_in.size(), rivers_out.size()):
 		same_rivers = same_rivers and rivers_in[i].id == rivers_out[i].id and rivers_in[i].base_path == rivers_out[i].base_path \
 			and is_equal_approx(float(rivers_in[i].base_rot_y), float(rivers_out[i].base_rot_y))
-	check(wm2.world_map.size() == 6400 and wm2._center_coord() == tavern
+	check(_t59_own(wm2.world_map) == 6400 and wm2.world_map.size() == recs.size() and wm2._center_coord() == tavern
 		and wm2.world_map.all(func(r): return r.coord is Vector2i)
 		and wm2.world_map.filter(func(r): return r.get("is_ruin", false)).size() == 1 and same_rivers,
 		"through a save (%d KB): 6,400 hexes, the tavern at %s, one ruin, %d river tiles with their turns" % [text.length() / 1024, wm2._center_coord(), rivers_out.size()])
@@ -22844,7 +23012,7 @@ func test_new_run_map() -> void:
 	var live := await _t57_until(func(): return bool(scene._live), 30.0)
 	var map = scene._map
 	var n_recs: int = map.call("get_records").size() if map != null else 0
-	check(live and map != null and map.get_script() == V2 and n_recs == 6400 and scene._title.text != ""
+	check(live and map != null and map.get_script() == V2 and _t59_own(map.call("get_records")) == 6400 and scene._title.text != ""
 		and scene._back_btn != null and scene._another_btn != null and not scene._another_btn.disabled,
 		"NewRunMap: the world is revealed (World Gen v2, %d hexes, \"%s\"); Back and Another world are there" % [n_recs, scene._title.text])
 	if live and map != null:
@@ -22853,6 +23021,17 @@ func test_new_run_map() -> void:
 		key.pressed = true
 		scene._unhandled_input(key)
 		check(scene._map == map and scene._live, "NewRunMap: the dev keys (R) do nothing in New Game")
+		# the painted look (hex_look_style) lights the map; dev key 5 steps painted, octopath, KayKit, painted, the light with it
+		var steps := []
+		var five := InputEventKey.new()
+		five.keycode = KEY_5
+		five.pressed = true
+		for i in 4:
+			steps.append([map._hex_look_on, HXL.style, scene._map_light.all(func(o): return o.has_meta(HXL.LIGHT_META)), is_equal_approx(scene._hex_stretch(), HXL.ROW_STRETCH)])
+			if i < 3:
+				map._unhandled_key_input(five)
+		check(steps == [[true, "painted", true, true], [true, "octopath", false, false], [false, "octopath", false, false], [true, "painted", true, true]],
+			"NewRunMap: the painted look by config, its light on the map; dev key 5 steps through the looks and back %s" % [steps])
 		var t_rec: Dictionary = scene._by_coord.get(scene._home, {})
 		var n_sites: int = scene._sites.size()
 		scene._open_detail(t_rec)
@@ -22885,7 +23064,7 @@ func test_new_run_map() -> void:
 		scene._on_another_pressed()
 		var rolled: bool = not scene._live and scene._map != map
 		var again := await _t57_until(func(): return bool(scene._live), 30.0)
-		check(rolled and again and scene._map.call("get_records").size() == 6400,
+		check(rolled and again and _t59_own(scene._map.call("get_records")) == 6400,
 			"NewRunMap: Another world rolls and reveals a new one")
 	wm_node.world_map = saved_map
 	wm_node.chosen_center = saved_centre

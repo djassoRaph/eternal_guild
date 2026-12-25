@@ -49,6 +49,7 @@ const HEX_MAP_SCENE := "res://scenes/HexMapTest.tscn"
 const WINDOW_SHADER := "res://assets/shaders/map_window.gdshader"
 const WORLD_MANAGER := "res://systems/WorldManager.gd"   # is_mission_eligible(), static
 const WORLD_GEN_V2 := "res://scripts/world/world_gen_v2.gd"
+const HEX_LOOK := preload("res://scripts/world/hex_look.gd")   # the map's look: its light and its hexes' shape
 const MAP_PLACES := preload("res://scripts/world/map_places.gd")   # what settlements and monuments say (shared with the hall's map)
 const MENU_SCENE := "res://scenes/MainMenu.tscn"
 const TAVERN_SCENE := "res://scenes/MainTavern.tscn"
@@ -94,7 +95,7 @@ const LEAN_STEP := 0.07
 const HEX_R := 1.1547      # a hex's corner radius (pointy-top, 2 units across the flats)
 const CLICK_SLOP := 6.0    # pixels a press may move and still count as a click
 const BIOME_NAMES := {"sea": "Sea", "coast": "Coast", "grass": "Grassland", "forest": "Forest", "hills": "Hills",
-	"mountain": "Mountains", "tavern_site": "Your tavern"}
+	"mountain": "Mountains", "tavern_site": "Your tavern", "deadland": "Ash"}
 const HINT := "Drag or WASD / arrows: slide the map   ·   Wheel: lean in / out   ·   Click a hex: details   ·   R: new world   ·   T: next world type"
 const RUN_HINT := "Drag or WASD / arrows: slide the map   ·   Wheel: lean in / out   ·   Click a hex: details   ·   Click a gold mark to settle there"   # DRAFT
 ## The places to settle (World Gen v2's settle_site records): their 2D marks, and how far their panel counts towns.
@@ -129,6 +130,7 @@ var _paper_y := 0.0        # the window plane (the paper's top); the map's tile 
 var _cam: Camera3D
 var _sv: SubViewport
 var _map_cam: Camera3D
+var _map_light := []       # the map view's [Environment, sun, open sea's material]
 var _map: Node3D = null
 var _by_coord := {}        # Vector2i -> the map's record
 var _home := Vector2i.ZERO
@@ -234,6 +236,7 @@ func _spawn_map() -> void:
 	map.connect("reveal_finished", _on_reveal_finished)
 	map.connect("records_ready", _on_records_ready.bind(map, old == null))
 	map.connect("swapped", _on_swapped.bind(map, old))
+	map.connect("look_changed", func(): _light_map(map.call("is_painted")))   # dev key 5
 	_sv.add_child(map)
 	_map = map
 	_hint.text = "Inking the map…"
@@ -461,6 +464,7 @@ func _hex_at(screen_pos: Vector2) -> Dictionary:
 	if hit == null or not _in_window(hit) or _by_coord.is_empty():
 		return {}
 	var m := Vector2(hit.x - _pan.x, hit.z - _pan.y)
+	var tall := _hex_stretch()   # measured as if the hexes were regular, so the pick follows the hexes' drawn edges
 	var row0 := roundi(m.y / HexGrid.ROW_STEP)
 	var best := Vector2i.ZERO
 	var best_d := INF
@@ -469,13 +473,18 @@ func _hex_at(screen_pos: Vector2) -> Dictionary:
 		var c0 := roundi((m.x - off) / HexGrid.COL_STEP)
 		for c in range(c0 - 1, c0 + 2):
 			var w := HexGrid.offset_to_world(c, r)
-			var d := Vector2(w.x, w.z).distance_squared_to(m)
+			var d := Vector2(w.x - m.x, (w.z - m.y) / tall).length_squared()
 			if d < best_d:
 				best_d = d
 				best = Vector2i(c, r)
 	if best_d > HEX_R * HEX_R:
 		return {}
 	return _by_coord.get(best, {})
+
+
+## How far the map's look stretches its hexes along z (hex_look.gd: the painted look closes the gaps between the rows).
+func _hex_stretch() -> float:
+	return HEX_LOOK.ROW_STRETCH if _map != null and _map.call("is_painted") else 1.0
 
 
 # ── Hover and details (2D only) ───────────────────────────────────────────────
@@ -504,8 +513,9 @@ func _draw_outline() -> void:
 	var corners := [Vector2(0.0, -HEX_R), Vector2(1.0, -HEX_R * 0.5), Vector2(1.0, HEX_R * 0.5),
 		Vector2(0.0, HEX_R), Vector2(-1.0, HEX_R * 0.5), Vector2(-1.0, -HEX_R * 0.5)]
 	var pts := PackedVector2Array()
+	var tall := _hex_stretch()
 	for k in corners:
-		var o := Vector3(w.x + k.x + _pan.x, _paper_y + 0.05, w.z + k.y + _pan.y)
+		var o := Vector3(w.x + k.x + _pan.x, _paper_y + 0.05, w.z + k.y * tall + _pan.y)
 		if _cam.is_position_behind(o):
 			return
 		pts.append(_cam.unproject_position(o))
@@ -731,6 +741,8 @@ func _contract_line(rec: Dictionary) -> String:
 		return "A settlement: it posts its own contracts"
 	if rec.get("is_ruin", false):
 		return "Nobody has been inside"
+	if rec.get("beyond", false):
+		return MAP_PLACES.BEYOND_CONTRACTS
 	if str(rec.get("biome", "")) == "sea":
 		return "No contracts at sea"
 	if _wm_script != null and _wm_script.is_mission_eligible(rec):
@@ -1034,7 +1046,8 @@ func _build_map_view() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = _environment(SEA)
 	_sv.add_child(we)
-	_sv.add_child(_sun())
+	var sun := _sun()
+	_sv.add_child(sun)
 
 	# the sea past the world's edge: the map slides over open water, never over nothing
 	var sea := MeshInstance3D.new()
@@ -1044,12 +1057,20 @@ func _build_map_view() -> void:
 	sea.position.y = -0.25   # just under the water tiles' tops (-0.2)
 	sea.material_override = _mat(SEA)
 	_sv.add_child(sea)
+	# the painted look lights the map itself (hex_look.gd); the table keeps its own light
+	_map_light = [we.environment, sun, sea.material_override]
+	var look: Array = HEX_LOOK.read_config(get_node_or_null("/root/DataManager"))
+	_light_map(look[0] and look[1] == HEX_LOOK.PAINTED)
 
 	_map_cam = Camera3D.new()
 	_map_cam.fov = CAM_FOV
 	_map_cam.far = 3000.0
 	_sv.add_child(_map_cam)
 	_map_cam.current = true
+
+
+func _light_map(painted: bool) -> void:
+	HEX_LOOK.light(_map_light[0], _map_light[1], _map_light[2], painted)
 
 
 func _build_table() -> void:

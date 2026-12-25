@@ -48,7 +48,9 @@ An honest check against your own docs:
 > textured in world space at load (Story 25.33's hall_look.gd / exterior_look.gd), so the KayKit box's "flat colours"
 > now hold for the props and buildings, not for the floor, walls and ground. New environment pieces still follow the
 > box below; worn, aged materials ("this place has history") are the direction for anything modelled for the hall.
-> The world map's KayKit hexes keep their shapes and are reskinned the same way (H-9, hex_look.gd), beaches drawn.
+> The world map has its own look since 2026-12-24 (`hex_look.gd`, "painted", after the redraw K8 "Map 1"): olive and ochre
+> grass, turquoise shallows, grey-brown mountains with cream snow, dark pines and round oaks under a warm sun. New map
+> pieces should sit in it.
 
 The style rule has two halves (A-1, 2026-09-26; the characters' half realistic since R-1, 2026-10-04):
 
@@ -1493,7 +1495,7 @@ Presence Layer C).
 #### Landmark backlog
 - ⚑ **Den Fa's Hermit Tower:** a narrow tower topped with a lantern, the hub for Hidden missions (he's The
   Hermit IX).
-- **Demon Lord's Fortress:** on the map edge, for the endgame.
+- **Demon Lord's Fortress:** on the map edge, for the endgame. On the map since 2026-12-24 (his pick Fortress 4).
 - **Refugee camp**, **broken caravan**.
 
 ### E. Town v2 hero pieces (concepts, 2026-12-01)

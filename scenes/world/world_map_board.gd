@@ -3,6 +3,7 @@ extends Control
 signal board_closed
 
 const HEX_MAP_SCENE := preload("res://scenes/HexMapTest.tscn")
+const HEX_LOOK := preload("res://scripts/world/hex_look.gd")
 const MISSION_SLOT_SCRIPT := preload("res://scenes/world/mission_slot.gd")
 const MAP_PLACES := preload("res://scripts/world/map_places.gd")
 const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")   # 2026-11-30: a town's Listen for work scroll
@@ -51,6 +52,7 @@ const BOARD_REACH := 30.0
 const BOARD_MAX_PULL := 3.0
 
 var _sv: SubViewport
+var _map_we: WorldEnvironment   # the map's air: the painted look's, or none (the look before it)
 var _svc: SubViewportContainer
 var _cam: Camera3D
 
@@ -124,6 +126,10 @@ func _ready() -> void:
 	if controls:
 		controls.visible = false
 	_sv.add_child(hex_map)
+	_map_we = WorldEnvironment.new()
+	_sv.add_child(_map_we)
+	_light_map(hex_map)
+	hex_map.look_changed.connect(_light_map.bind(hex_map))   # dev key 5
 
 	_cam = hex_map.get_node_or_null("Camera3D") as Camera3D
 	if _cam:
@@ -151,6 +157,19 @@ func _ready() -> void:
 	hint.offset_right = -12.0
 	hint.offset_bottom = -12.0
 	add_child(hint)
+
+
+## The painted look's light on the map (hex_look.gd); the looks before it had the scene's sun and no environment.
+func _light_map(hex_map: Node) -> void:
+	var painted: bool = hex_map.is_painted()
+	_map_we.environment = null
+	if painted:
+		var env := Environment.new()
+		env.background_mode = Environment.BG_COLOR
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		HEX_LOOK.light(env, null, null, true)
+		_map_we.environment = env
+	HEX_LOOK.light(null, hex_map.get_node_or_null("DirectionalLight3D"), null, painted)
 
 
 ## Where the board's camera looks from and at (2026-11-08, World Gen v2 on New Game): at the tavern wherever it stands,

@@ -35,6 +35,13 @@ const KIND_WORDS := {
 	"cold_hearth": "the Cold Hearth", "master_dojo": "the master's dojo", "fallen_colossus": "a fallen colossus",
 	"cult_altar": "a cult altar", "refugee_camp": "a refugee camp", "broken_caravan": "a lost caravan",
 }
+## The dark land over the Chasm (World Gen v2's _dark_land, 2026-12-24): what a `beyond` hex is called and its line. DRAFT.
+const BEYOND := {
+	"fortress": ["The Demon Lord's Fortress", "Its windows burn red all night. No candle merchant will admit to the account."],
+	"chasm": ["The Chasm", "The sea goes over the edge here. Nobody has ever heard it land."],
+	"deadland": ["The dark lands", "Ash, black rock, burnt trees. Mapmakers draw this part quickly and from far away."],
+}
+const BEYOND_CONTRACTS := "No contracts past the Chasm. Not yet."
 const TOWN_LINES := {
 	"city": ["The seat of its land: a keep, with quarters round it."],
 	"town": ["A market town.", "A church town round an old Prior pillar."],
@@ -42,9 +49,22 @@ const TOWN_LINES := {
 }
 
 
+## A hex of the dark land or the Chasm as [name, line]; [] for any other hex (the strait's plain sea too).
+static func beyond_words(rec: Dictionary) -> Array:
+	if not rec.get("beyond", false):
+		return []
+	for k in ["fortress", "chasm"]:
+		if rec.get(k, false):
+			return BEYOND[k]
+	return BEYOND.get(str(rec.get("biome", "")), [])
+
+
 ## The hover's line for a settlement ("Barst, a city") or a monument ("The Ellowmere Ring"), or "" for any other hex.
 ## A settlement from before 2026-11-08 has no size: just its name.
 static func short_line(rec: Dictionary) -> String:
+	var beyond := beyond_words(rec)
+	if not beyond.is_empty():
+		return beyond[0]
 	if rec.has("monument"):
 		return str(rec.get("monument_name", "A monument"))
 	if rec.has("landmark"):
@@ -57,6 +77,9 @@ static func short_line(rec: Dictionary) -> String:
 
 ## The click panel's lines about the place itself (none for an ordinary hex).
 static func detail_lines(rec: Dictionary) -> Array:
+	var beyond := beyond_words(rec)
+	if not beyond.is_empty():
+		return [beyond[1]]
 	if rec.has("monument"):
 		var m: String = MONUMENT_LINES.get(str(rec.monument), "")
 		return [m] if m != "" else []
