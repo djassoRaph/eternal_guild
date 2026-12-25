@@ -37803,14 +37803,15 @@ func _check_t87_rules(R, cfg: Dictionary) -> void:
 		"back in town the same day: what is left of today's, nobody twice, no third")
 	var sad: Array = ids.call({}, {"day": 4, "died": "Rex", "home": true, "tax": true})
 	var glad: Array = ids.call({}, {"day": 4, "died": "", "home": true, "tax": true})
-	check(sad == ["died_boots", "geese_counted"] and glad == ["home_the_bet", "tax_bad_leg"],
-		"the news comes first: a death, then a homecoming (never with someone dead), then the tax; one of each a day, four different people (the Old Woman and the Merchant mourn: no tax talk) %s %s" % [sad, glad])
+	check(sad == ["died_boots", "geese_counted"] and glad == ["cabbages_tipped", "tax_bad_leg"],
+		"the news comes first: a death, then a homecoming (never with someone dead), then the tax; one of each a day, four different people (the Old Woman and the Merchant mourn, the Guard is with the cabbage man: no tax talk from them) %s %s" % [sad, glad])
 	var ev := [{"day": 2, "kind": "died", "name": "Old"}, {"day": 3, "kind": "died", "name": "Rex"}, {"day": 4, "kind": "well", "name": "Mira"}, {"day": 4, "kind": "failed", "name": "Io"}, "junk"]
+	_check_t87_cabbages(R, cfg)
 	check(R.facts(4, ev, 6, 0) == {"day": 4, "died": "Rex", "home": true, "tax": false} and R.facts(5, ev, 6, 0) == {"day": 5, "died": "", "home": false, "tax": true}
 			and R.facts(5, [], 4, 0).tax == false and R.facts(5, [], 4, 1).tax,
 		"the day's facts: the newest dead of today or yesterday, a job done well this morning, the tax a day away or overdue")
 	var good := {"id": "g", "when": "any", "host": "A", "guest": "B", "lines": [{"by": "A", "text": "x"}, {"by": "B", "text": "y"}]}
-	var bads := [{"id": ""}, {"when": "never"}, {"guest": "A"}, {"host": "Z", "guest": "A"}, {"after": "nobody"}, {"lines": [{"by": "A", "text": "x"}]}, {"lines": [{"by": "A", "text": "x"}, {"by": "A", "text": "y"}]},
+	var bads := [{"id": ""}, {"when": "never"}, {"guest": "A"}, {"host": "Z", "guest": "A"}, {"after": "nobody"}, {"barrow": "on fire"}, {"lines": [{"by": "A", "text": "x"}]}, {"lines": [{"by": "A", "text": "x"}, {"by": "A", "text": "y"}]},
 		{"lines": [{"by": "A", "text": "{about}"}, {"by": "B", "text": "y"}]}, {"lines": [{"by": "A", "text": "x".repeat(81)}, {"by": "B", "text": "y"}]}, {"lines": [{"by": "C", "text": "x"}, {"by": "B", "text": "y"}]}]
 	var kept := []
 	for b in bads:
@@ -37825,6 +37826,59 @@ func _check_t87_rules(R, cfg: Dictionary) -> void:
 	var w3 := []
 	check(kept.is_empty() and broken.per_day == 2 and broken.line_seconds == 3.0 and broken.chats.is_empty() and w2.size() == 4 and R.checked(null, w3).chats.is_empty() and w3.size() == 1,
 		"a broken chat, place or number falls back with one warning each; no file: nobody talks %s %s" % [kept, w2])
+
+
+## The cabbage man: a won job a day from day 2, and every chat of the day heard. His barrow is wrecked on his days, still
+## wrecked back in town that day, full between them, and holds turnips for good after the last. In the town: his goods, one
+## child for each way the barrow can stand, by it; only today's shown; the barrow lies down and gets up again.
+func _check_t87_cabbages(R, cfg: Dictionary) -> void:
+	var heard := {}
+	var seen := []
+	var steady := true
+	for day in range(1, 13):
+		var f := {"day": day, "died": "", "home": day > 1 and day < 9, "tax": false}
+		var today: Array = R.todays(cfg, heard, f)
+		var how: String = R.barrow(cfg, heard, today, day)
+		seen.append(how)
+		for c in today:
+			heard[c.id] = day
+		steady = steady and R.barrow(cfg, heard, R.todays(cfg, heard, f), day) == how
+	check(seen == ["heap", "tipped", "heap", "arrows", "heap", "flat", "one", "turnips", "turnips", "turnips", "turnips", "turnips"] and steady and heard.has("cabbages_turnips"),
+		"won jobs wreck the cabbage man's barrow, another way each time; full again between them, the same back in town that day; then turnips for good %s" % [seen])
+	check(R.barrow(cfg, {"cabbages_tipped": 2}, [], 3) == "heap" and R.barrow(cfg, {"cabbages_one": 7}, [], 7) == "one" and R.barrow(cfg, {"cabbages_one": 7}, [], 8) == "turnips" and R.barrow({}, {}, [], 1) == "heap",
+		"the day after, his barrow is full again; the day after the last cabbage, turnips, talk or no talk")
+	var ext := _scene_nodes(EXTERIOR_SCENE_PATH)
+	var ways: Array = [R.BARROW_FULL] + R.BARROWS
+	var astray := ways.filter(func(w): return not ext.has("Village/Cabbages/" + w) or not ResourceLoader.exists(str(ext["Village/Cabbages/" + w].instance)) or bool(ext["Village/Cabbages/" + w].props.get("visible", true)) != (w == R.BARROW_FULL))
+	var by_it: bool = ext.has("Village/Cabbages") and "farm_kit" in ext["Village/Cabbages"].groups and ext.has("Village/Street/StallBarrow") \
+		and (ext["Village/Cabbages"].world as Transform3D).origin.distance_to((ext["Village/Street/StallBarrow"].world as Transform3D).origin) < 0.01
+	check(astray.is_empty() and by_it, "his goods are in town by the barrow, one for each way it can stand, the full one showing (astray: %s)" % [astray])
+	if not by_it:
+		return
+	var town := Node3D.new()
+	var up: Transform3D = ext["Village/Street/StallBarrow"].world
+	for row in [["Village", ""], ["Street", "Village"], ["StallBarrow", "Village/Street"], ["Cabbages", "Village"]]:
+		var n := Node3D.new()
+		n.name = row[0]
+		(town if row[1] == "" else town.get_node(row[1])).add_child(n)
+	town.get_node("Village/Street/StallBarrow").transform = up
+	town.get_node("Village/Cabbages").transform = ext["Village/Cabbages"].world
+	for w in ways:
+		var n := Node3D.new()
+		n.name = w
+		town.get_node("Village/Cabbages").add_child(n)
+	var D = load(T87_DIRECTOR)
+	var shown := []
+	var leans := []
+	for w in ["tipped", "tipped", "arrows", "heap"]:
+		D.stand_barrow(town, w)
+		shown.append(town.get_node("Village/Cabbages").get_children().filter(func(g): return g.visible).map(func(g): return str(g.name)))
+		leans.append(snappedf(rad_to_deg(up.basis.y.angle_to(town.get_node("Village/Street/StallBarrow").transform.basis.y)), 1.0))
+	D.stand_barrow(null, "heap")
+	D.stand_barrow(town.get_node("Village/Street"), "heap")
+	check(shown == [["tipped"], ["tipped"], ["arrows"], ["heap"]] and leans == [105.0, 105.0, 0.0, 0.0] and (town.get_node("Village/Street/StallBarrow").transform.affine_inverse() * up).origin.length() < 0.001 and town.get_node("Village/Street/StallBarrow").transform.basis.x.distance_to(up.basis.x) < 0.001,
+		"only today's goods show; the barrow lies on its side when it is tipped, once, and stands again after %s %s" % [shown, leans])
+	town.free()
 
 
 ## The director with four villagers: together at once, face to face; silent with the player far; near, the lines in order, one

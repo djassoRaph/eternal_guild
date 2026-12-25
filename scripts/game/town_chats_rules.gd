@@ -11,12 +11,17 @@ const MAX_CHARS := 80
 const NAME_STAND_IN := "XXXXXXXXXX"
 const ABOUT := "{about}"
 const LINES := Vector2i(2, 4)
+## How the cabbage man's barrow can stand (2026-12-25; the nodes under Village/Cabbages): full on an ordinary day; a chat's
+## "barrow" on its day; the last of them for good, from the day after the chat before it.
+const BARROW_FULL := "heap"
+const BARROW_LAST := "turnips"
+const BARROWS := ["tipped", "arrows", "flat", "one", BARROW_LAST]
 ## The numbers when the file (or one of them) is missing or broken.
 const DEFAULTS := {"per_day": 2, "hear_metres": 7.5, "line_seconds": 3.0, "beat_seconds": 0.5}
 
 
 ## town_chats.json `raw`, cleaned: {per_day, hear_metres, line_seconds, beat_seconds, places {host: Vector2}, ways {guest:
-## {host: [Vector2]}}, chats [{id, when, after, host, guest, lines [{by, text}]}]}. A bad number is the built-in one, a bad
+## {host: [Vector2]}}, chats [{id, when, after, barrow, host, guest, lines [{by, text}]}]}. A bad number is the built-in one, a bad
 ## place, way or chat is dropped; one line in `warn` each. Not an object, or no list of chats: nobody talks.
 static func checked(raw, warn: Array) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
@@ -61,7 +66,7 @@ static func checked(raw, warn: Array) -> Dictionary:
 			warn.append("[TownChats] fallback: chat %s dropped: %s" % [c.get("id", "?") if c is Dictionary else c, why])
 			continue
 		seen[str(c.id)] = true
-		out.chats.append({"id": str(c.id), "when": str(c.when), "after": str(c.get("after", "")), "host": str(c.host), "guest": str(c.guest),
+		out.chats.append({"id": str(c.id), "when": str(c.when), "after": str(c.get("after", "")), "barrow": str(c.get("barrow", "")), "host": str(c.host), "guest": str(c.guest),
 			"lines": (c.lines as Array).map(func(l): return {"by": str(l.by), "text": str(l.text)})})
 	return out
 
@@ -83,6 +88,8 @@ static func _fault(c, seen: Dictionary, ids: Array, places: Dictionary) -> Strin
 		return "no place beside %s" % c.host
 	if c.has("after") and (not (c.after is String) or not ids.has(str(c.after)) or str(c.after) == str(c.id)):
 		return "after '%s' is no other chat" % [c.after]
+	if c.has("barrow") and not (c.barrow is String and BARROWS.has(c.barrow)):
+		return "unknown barrow '%s'" % [c.barrow]
 	var lines = c.get("lines")
 	if not (lines is Array) or (lines as Array).size() < LINES.x or (lines as Array).size() > LINES.y:
 		return "%d to %d lines" % [LINES.x, LINES.y]
@@ -161,6 +168,20 @@ static func todays(cfg: Dictionary, heard: Dictionary, f: Dictionary) -> Array:
 			busy[c.host] = true
 			busy[c.guest] = true
 			told[w] = true
+	return out
+
+
+## How the cabbage man's barrow stands on `day`: as one of `today`'s chats has it, or one heard today (back in town, it still
+## lies there); turnips for good once the chat before them was heard on an earlier day; else full.
+static func barrow(cfg: Dictionary, heard: Dictionary, today: Array, day: int) -> String:
+	var out := BARROW_FULL
+	for c in cfg.get("chats", []):
+		if str(c.get("barrow", "")) == "":
+			continue
+		if today.has(c) or (heard.has(c.id) and int(heard[c.id]) == day):
+			return str(c.barrow)
+		if str(c.barrow) == BARROW_LAST and heard.has(c.after) and int(heard[c.after]) < day:
+			out = BARROW_LAST
 	return out
 
 

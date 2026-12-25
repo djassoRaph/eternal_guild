@@ -1,0 +1,139 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "6c3ef7f0cd5937af822ed2a5bd07dccf"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "cabbages_one",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "cabbages_one",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "name": "T_Paint"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 3960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3960,
+   "byteLength": 3960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7920,
+   "byteLength": 2640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10560,
+   "byteLength": 5280,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15840,
+   "byteLength": 2688,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 330,
+   "type": "VEC3",
+   "min": [
+    -0.21108119189739227,
+    0.4174007773399353,
+    -0.26143601536750793
+   ],
+   "max": [
+    0.21061286330223083,
+    0.7050957679748535,
+    0.16143697500228882
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 330,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    -1.0,
+    -1.0
+   ],
+   "max": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 330,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 330,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 672,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "cabbages_one.bin",
+   "byteLength": 18528
+  }
+ ]
+}

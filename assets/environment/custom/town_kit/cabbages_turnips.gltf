@@ -1,0 +1,139 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "659ae0da4021e93ea7b138be858df4e3"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "cabbages_turnips",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "cabbages_turnips",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "name": "T_Paint"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 17640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 17640,
+   "byteLength": 17640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 35280,
+   "byteLength": 11760,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 47040,
+   "byteLength": 23520,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 70560,
+   "byteLength": 22272,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1470,
+   "type": "VEC3",
+   "min": [
+    -0.2531024217605591,
+    0.3630934953689575,
+    -0.3992232382297516
+   ],
+   "max": [
+    0.25860798358917236,
+    0.975542426109314,
+    0.2706393599510193
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1470,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    -1.0,
+    -1.0
+   ],
+   "max": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1470,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1470,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 5568,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "cabbages_turnips.bin",
+   "byteLength": 92832
+  }
+ ]
+}

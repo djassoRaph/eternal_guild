@@ -5,6 +5,9 @@
 # comes of it but GameManager.town_chats (what was heard, and when), so nothing repeats in a run.
 # A dialogue box opening stops a chat; not heard to its last line, it starts again once the box is closed and the player
 # is near.
+# The cabbage man (2026-12-25, Raphael: "I wanted to also reference the cabbages from avatar", "Build him"): when a job went
+# well, some of his chats find his barrow wrecked, another way each time (RULES.barrow says how it stands today); after the
+# last he sells turnips.
 extends Node
 
 const RULES := preload("res://scripts/game/town_chats_rules.gd")
@@ -13,6 +16,12 @@ const VILLAGER := preload("res://scripts/npcs/villager.gd")
 ## A line leans this far to its speaker's own side (metres), away from the other: with the two so close, words over the
 ## middle don't say whose they are.
 const ASIDE := 1.5
+
+## The cabbage man's goods, one child for each way the barrow can stand (named for it), and the barrow; TIPPED lays it on its
+## side (its own frame, before its size).
+const CABBAGES := "Village/Cabbages"
+const BARROW := "Village/Street/StallBarrow"
+const TIPPED := Transform3D(Vector3(-0.2588, -0.9659, 0), Vector3(0.9659, -0.2588, 0), Vector3(0, 0, 1), Vector3(-0.09, 0.1556, 0))
 
 var cfg: Dictionary = {}
 var about := ""                    # the dead one's name, for {about}
@@ -42,7 +51,9 @@ func stage() -> void:
 			people[str(v.name)] = v
 	var facts: Dictionary = GameManager.town_facts()
 	about = str(facts.died)
-	for c in RULES.todays(cfg, GameManager.town_chats, facts):
+	var today: Array = RULES.todays(cfg, GameManager.town_chats, facts)
+	stand_barrow(get_parent(), RULES.barrow(cfg, GameManager.town_chats, today, int(facts.day)))
+	for c in today:
 		if not people.has(c.host) or not people.has(c.guest):
 			continue
 		var host: Node3D = people[c.host]
@@ -53,6 +64,18 @@ func stage() -> void:
 		host.meet(host.global_position, beside)
 		waiting.append({"chat": c, "host": host, "guest": guest})
 		print("[Town] %s and %s stand together today: %s" % [c.host, c.guest, c.id])
+
+
+## The barrow in `town` as `how` has it: that one's goods shown, the others' hidden. A town without them: nothing.
+static func stand_barrow(town: Node, how: String) -> void:
+	var goods := town.get_node_or_null(CABBAGES) if town != null else null
+	if goods == null:
+		return
+	for g in goods.get_children():
+		g.visible = str(g.name) == how
+	var it := town.get_node_or_null(BARROW) as Node3D
+	if it != null:   # the goods stand in the barrow's frame
+		it.transform = (goods as Node3D).transform.scaled_local(Vector3.ONE * it.scale.x) * (TIPPED if how == "tipped" else Transform3D.IDENTITY)
 
 
 func _process(delta: float) -> void:

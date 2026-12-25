@@ -1,5 +1,5 @@
 {
-	"_comment": "The town talks (2026-12-25, Raphael: 'do they talk among each other?', 'Build it'). The lines are Claude's, kept by Raphael the same day ('Keep the lines'). Two villagers of scenes/world/ExteriorWorld.tscn stand together as the player comes into town and say a few words to each other when they are near: scripts/world/town_chats.gd, the rules in scripts/game/town_chats_rules.gd. host and guest are villagers' node names: the host stays where they are, the guest is put beside them (places) and, if they are a walker, goes home after (ways: [x, z] points, then their round). when: died (someone of the guild died today or yesterday; {about} is their name), home (a job done well this morning, nobody dead), tax (the Crown's tax due today or tomorrow, or overdue), any. after: a chat heard on an earlier day. Each is heard once a run (its last line begun), per_day a day, the news first (died, home, tax, any), then this file's order; nobody talks twice a day. 2 to 4 lines, a line at most 80 characters with a ten-letter name in {about}. Keep them true whatever the player did.",
+	"_comment": "The town talks (2026-12-25, Raphael: 'do they talk among each other?', 'Build it'). The lines are Claude's, kept by Raphael the same day ('Keep the lines'). Two villagers of scenes/world/ExteriorWorld.tscn stand together as the player comes into town and say a few words to each other when they are near: scripts/world/town_chats.gd, the rules in scripts/game/town_chats_rules.gd. host and guest are villagers' node names: the host stays where they are, the guest is put beside them (places) and, if they are a walker, goes home after (ways: [x, z] points, then their round). when: died (someone of the guild died today or yesterday; {about} is their name), home (a job done well this morning, nobody dead), tax (the Crown's tax due today or tomorrow, or overdue), any. after: a chat heard on an earlier day. Each is heard once a run (its last line begun), per_day a day, the news first (died, home, tax, any), then this file's order; nobody talks twice a day. 2 to 4 lines, a line at most 80 characters with a ten-letter name in {about}. Keep them true whatever the player did. barrow: how the cabbage man's barrow stands that day (Village/Cabbages in the town: tipped, arrows, flat, one; turnips from the day after the last cabbage, for good). His five chats are Claude's, kept by Raphael the same day ('Keep the lines'; idea C9: the cabbages from Avatar).",
 	"per_day": 2,
 	"hear_metres": 7.5,
 	"line_seconds": 3.0,
@@ -7,7 +7,8 @@
 	"places": {
 		"Guard": [22.6, 11.9],
 		"Merchant": [33.7, 12.3],
-		"OldWoman": [31.95, 2.4]
+		"OldWoman": [31.95, 2.4],
+		"CabbageMan": [35.7, -4.1]
 	},
 	"ways": {
 		"Farmer": {
@@ -25,14 +26,33 @@
 			{"by": "Traveller", "text": "And when they come back?"},
 			{"by": "Guard", "text": "I've still got {about} down as out."}]},
 
+		{"id": "cabbages_tipped", "when": "home", "barrow": "tipped", "host": "CabbageMan", "guest": "Guard", "lines": [
+			{"by": "Guard", "text": "The guild's back. They won."},
+			{"by": "CabbageMan", "text": "I know."},
+			{"by": "Guard", "text": "Who told you?"},
+			{"by": "CabbageMan", "text": "My cabbages."}]},
 		{"id": "home_the_bet", "when": "home", "host": "Merchant", "guest": "Local", "lines": [
 			{"by": "Local", "text": "They came back from that job, you know."},
 			{"by": "Merchant", "text": "You sound sorry."},
 			{"by": "Local", "text": "I had two coppers on it."}]},
+		{"id": "cabbages_arrows", "when": "home", "after": "cabbages_tipped", "barrow": "arrows", "host": "CabbageMan", "guest": "OldWoman", "lines": [
+			{"by": "OldWoman", "text": "This one's got an arrow in it."},
+			{"by": "CabbageMan", "text": "They've all got an arrow in them."},
+			{"by": "OldWoman", "text": "Is that extra?"}]},
 		{"id": "home_singing", "when": "home", "host": "Guard", "guest": "Farmer", "lines": [
 			{"by": "Farmer", "text": "Singing, up at the tavern. Before sunrise."},
 			{"by": "Guard", "text": "They'd won."},
 			{"by": "Farmer", "text": "Not at singing."}]},
+		{"id": "cabbages_flat", "when": "home", "after": "cabbages_arrows", "barrow": "flat", "host": "CabbageMan", "guest": "Merchant", "lines": [
+			{"by": "Merchant", "text": "You could move your barrow."},
+			{"by": "CabbageMan", "text": "It's the best spot in town."},
+			{"by": "Merchant", "text": "Says who?"},
+			{"by": "CabbageMan", "text": "Everybody comes past here."}]},
+		{"id": "cabbages_one", "when": "home", "after": "cabbages_flat", "barrow": "one", "host": "CabbageMan", "guest": "Local", "lines": [
+			{"by": "Local", "text": "One left. How much?"},
+			{"by": "CabbageMan", "text": "That one's not for sale."},
+			{"by": "Local", "text": "Why not?"},
+			{"by": "CabbageMan", "text": "It's been through enough."}]},
 
 		{"id": "tax_knees", "when": "tax", "host": "Merchant", "guest": "Guard", "lines": [
 			{"by": "Guard", "text": "Tax rider's due. Anything to declare?"},
@@ -45,6 +65,11 @@
 			{"by": "Farmer", "text": "You had the bad leg last time."},
 			{"by": "OldWoman", "text": "Then it's got worse, hasn't it."}]},
 
+		{"id": "cabbages_turnips", "when": "any", "after": "cabbages_one", "barrow": "turnips", "host": "CabbageMan", "guest": "OldWoman", "lines": [
+			{"by": "OldWoman", "text": "No cabbages?"},
+			{"by": "CabbageMan", "text": "Turnips. They're harder."},
+			{"by": "OldWoman", "text": "Harder to cook."},
+			{"by": "CabbageMan", "text": "Harder to kill."}]},
 		{"id": "geese_counted", "when": "any", "host": "Guard", "guest": "Farmer", "lines": [
 			{"by": "Farmer", "text": "You counted them twice."},
 			{"by": "Guard", "text": "They moved."},

@@ -428,6 +428,145 @@ def rowboat(name, seed):
     return [m]
 
 
+# ================================================================ the cabbage man's barrow (2026-12-25)
+CAB_LEAF, CAB_EDGE, CAB_HEAD = (0.20, 0.34, 0.20), (0.46, 0.60, 0.34), (0.62, 0.72, 0.42)
+TURNIP, TURNIP_TOP = (0.88, 0.84, 0.76), (0.55, 0.25, 0.45)
+TRAY = ((-0.13, 0.13), (-0.24, 0.12), 0.40)      # where a heap's bottom rests in PROPS' wheelbarrow at three times its size: x, z, y
+
+
+def leaf(m, rg, c, a, r, up, lift=0.0, curl=1.0):
+    """A cabbage's outer leaf from `c`, `a` round it: broad, cupped, pale at its edge. Both faces."""
+    ca, sa = math.cos(a), math.sin(a)
+    rows = []
+    for t, w, h in ((0.25, 0.30, -0.25), (0.75, 0.62, 0.10), (1.12, 0.52, 0.55), (1.22, 0.22, 0.80)):
+        out, y = r * t, c[1] + lift + r * (h * curl + up)
+        col = tint(rg, mix(CAB_LEAF, CAB_EDGE, max(t - 0.45, 0.0) * 1.2), 0.08)
+        row = []
+        for s in (-1, 0, 1):
+            side = s * w * r * 1.1
+            dip = 0.0 if s else -0.10 * r
+            row.append(((c[0] + ca * (out + dip) - sa * side, y + abs(s) * 0.10 * r, c[2] + sa * (out + dip) + ca * side), mix(col, CAB_HEAD, 0.55) if s == 0 else col))
+        rows.append(row)
+    for lo, hi in zip(rows, rows[1:]):
+        for k in range(2):
+            q = [lo[k], lo[k + 1], hi[k + 1], hi[k]]
+            m.face([p for p, _ in q], col=[v + (1.0,) for _, v in q])
+            m.face([p for p, _ in q[::-1]], col=[mul(v, 0.72) + (1.0,) for _, v in q[::-1]])
+
+
+def cabbage(m, rg, c, r, leaves=5):
+    """One cabbage, its middle at `c`: a tight pale head in dark outer leaves."""
+    blob(m, rg, c, r, mix(CAB_LEAF, CAB_HEAD, 0.45), CAB_HEAD, c[1] - r, c[1] + r, ICO1, 0.90, 0.07)
+    turn = rg.uniform(0, TAU)
+    for k in range(leaves):
+        leaf(m, rg, c, turn + k * TAU / leaves + rg.uniform(-0.15, 0.15), r, -0.35)
+
+
+def heap(rg, r, layers):
+    """Where round things of radius `r` lie in the barrow's tray: `layers` = (across, along) counts from the bottom up."""
+    (x0, x1), (z0, z1), y = TRAY
+    out = []
+    for k, (nx, nz) in enumerate(layers):
+        for i in range(nx):
+            for j in range(nz):
+                fx = 0.5 if nx == 1 else i / (nx - 1)
+                fz = 0.5 if nz == 1 else j / (nz - 1)
+                s = 1.0 - 0.22 * k
+                out.append(((x0 + (x1 - x0) * fx) * s + rg.uniform(-0.015, 0.015), y + r * (0.75 + 1.25 * k) + rg.uniform(-0.01, 0.01),
+                            (z0 + z1) / 2 + (z1 - z0) * (fz - 0.5) * s * 1.15 + rg.uniform(-0.02, 0.02)))
+    return out
+
+
+def arrow(m, rg, c, yaw, pitch):
+    """An arrow stuck in something at `c`, its feathers out: 0.55 m of it showing."""
+    d = (math.cos(yaw) * math.cos(pitch), math.sin(pitch), math.sin(yaw) * math.cos(pitch))
+    side, up = unit((-d[2], 0.0, d[0])), None
+    up = (side[1] * d[2] - side[2] * d[1], side[2] * d[0] - side[0] * d[2], side[0] * d[1] - side[1] * d[0])
+    if up[1] < 0:
+        up = tuple(-v for v in up)
+
+    def at(t, a=0.0, b=0.0):
+        return tuple(c[i] + d[i] * t + side[i] * a + up[i] * b for i in range(3))
+    w = 0.013
+    ring = ((-w, -w), (w, -w), (w, w), (-w, w))
+    for i in range(4):
+        j = (i + 1) % 4
+        q = [at(0.0, *ring[i]), at(0.0, *ring[j]), at(0.55, *ring[j]), at(0.55, *ring[i])]
+        for f in (q, q[::-1]):
+            m.face(f, col=(0.52, 0.38, 0.22, 1.0))
+    for a, b, col in ((1, 0, (0.78, 0.22, 0.16)), (-1, 0, (0.78, 0.22, 0.16)), (0, 1, (0.86, 0.82, 0.72))):
+        q = [at(0.38), at(0.42, a * 0.055, b * 0.055), at(0.55, a * 0.055, b * 0.055), at(0.52)]
+        for f in (q, q[::-1]):
+            m.face(f, col=col + (1.0,))
+
+
+def cabbages_heap(name, seed, arrows=False):
+    """The barrow full (its own frame: PROPS' wheelbarrow stands at 0); with `arrows`, one in every cabbage that shows."""
+    rg = random.Random(seed)
+    m = Mesh(name, "T_Paint")
+    r = 0.15
+    spots = heap(rg, r, ((2, 3), (2, 2), (1, 1)))
+    for c in spots:
+        cabbage(m, rg, c, r * rg.uniform(0.92, 1.08), 4)
+    if arrows:
+        for k, c in enumerate(spots):
+            a = math.atan2(c[2] + 0.06, c[0]) if k < len(spots) - 1 else 0.9
+            arrow(m, rg, tuple(c[i] + (0.0, r * 0.5, 0.0)[i] for i in range(3)), a + rg.uniform(-0.35, 0.35), rg.uniform(0.55, 1.15))
+    return [m]
+
+
+def cabbages_spilt(name, seed):
+    """All over the stones in front of the barrow, which lies on its side."""
+    rg = random.Random(seed)
+    m = Mesh(name, "T_Paint")
+    for x, z in ((0.62, 0.10), (0.95, 0.42), (0.58, 0.62), (1.02, -0.18), (0.70, 1.02), (1.30, 0.75), (0.18, 0.98), (0.30, 1.36), (1.15, 1.22), (-0.22, 1.25)):
+        r = rg.uniform(0.14, 0.165)
+        cabbage(m, rg, (x, r * 0.86, z), r, 4)
+    for _ in range(7):                                                           # leaves that came off
+        a, d = rg.uniform(-0.6, 1.7), rg.uniform(0.5, 1.6)
+        leaf(m, rg, (math.cos(a) * d, 0.03, math.sin(a) * d), rg.uniform(0, TAU), 0.13, 0.0, 0.0, 0.18)
+    return [m]
+
+
+def cabbages_flat(name, seed):
+    """Trodden flat, in the way everybody takes past the barrow."""
+    rg = random.Random(seed)
+    m = Mesh(name, "T_Paint")
+    for x, z in ((0.75, -0.35), (1.05, 0.15), (0.70, 0.55), (1.35, 0.55), (0.95, 0.98), (1.50, 1.05), (0.45, 1.15), (1.20, 1.50), (0.80, 1.75)):
+        r = rg.uniform(0.17, 0.21)
+        blob(m, rg, (x, 0.025, z), r * 0.85, mix(CAB_LEAF, CAB_HEAD, 0.6), CAB_HEAD, -0.05, 0.08, ICO1, 0.16, 0.22)
+        turn = rg.uniform(0, TAU)
+        for k in range(6):
+            leaf(m, rg, (x, 0.03, z), turn + k * TAU / 6 + rg.uniform(-0.2, 0.2), r, 0.0, 0.0, 0.10)
+    return [m]
+
+
+def cabbages_one(name, seed):
+    """The last one, in the middle of an empty barrow."""
+    rg = random.Random(seed)
+    m = Mesh(name, "T_Paint")
+    cabbage(m, rg, (0.0, 0.56, -0.05), 0.17, 6)
+    return [m]
+
+
+def turnips(name, seed):
+    """Turnips: white below, purple at the shoulder, a tuft of green. The last cabbage sits on top."""
+    rg = random.Random(seed)
+    m = Mesh(name, "T_Paint")
+    r = 0.115
+    for c in heap(rg, r, ((3, 4), (2, 3))):
+        k = r * rg.uniform(0.9, 1.1)
+        blob(m, rg, c, k, TURNIP, TURNIP_TOP, c[1] - k * 0.2, c[1] + k * 0.9, ICO1, 0.92, 0.05)
+        turn = rg.uniform(0, TAU)
+        for q in range(3):
+            a = turn + q * TAU / 3
+            p = [(c[0] - math.sin(a) * w + math.cos(a) * d, c[1] + k * 0.8 + h, c[2] + math.cos(a) * w + math.sin(a) * d) for w, d, h in ((-0.012, 0.0, 0.0), (0.012, 0.0, 0.0), (0.035, 0.07, 0.10), (-0.02, 0.09, 0.13))]
+            for f in (p, p[::-1]):
+                m.face(f, col=tint(rg, CAB_EDGE, 0.1) + (1.0,))
+    cabbage(m, rg, (0.0, 0.84, -0.06), 0.15, 5)
+    return [m]
+
+
 # ================================================================ the list
 FIR_D, FIR_L = (0.100, 0.140, 0.108), (0.262, 0.312, 0.192)
 OAK_D, OAK_L = (0.150, 0.190, 0.100), (0.400, 0.420, 0.215)
@@ -454,6 +593,12 @@ PIECES = {
     "log_pile": lambda: log_pile("log_pile", 63, 4, 1.3),
     "jetty": lambda: jetty("jetty", 64),
     "rowboat": lambda: rowboat("rowboat", 65),
+    "cabbages_heap": lambda: cabbages_heap("cabbages_heap", 71),
+    "cabbages_arrows": lambda: cabbages_heap("cabbages_arrows", 71, True),
+    "cabbages_tipped": lambda: cabbages_spilt("cabbages_tipped", 72),
+    "cabbages_flat": lambda: cabbages_flat("cabbages_flat", 73),
+    "cabbages_one": lambda: cabbages_one("cabbages_one", 74),
+    "cabbages_turnips": lambda: turnips("cabbages_turnips", 75),
 }
 
 if __name__ == "__main__":

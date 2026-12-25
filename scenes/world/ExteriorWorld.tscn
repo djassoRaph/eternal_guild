@@ -1,4 +1,4 @@
-[gd_scene load_steps=133 format=4 uid="uid://c8yad3n2k4p7q"]
+[gd_scene load_steps=139 format=4 uid="uid://c8yad3n2k4p7q"]
 
 [ext_resource type="Script" uid="uid://m1w8a7v1jx7e" path="res://scripts/world/exteriorworld.gd" id="1_gqbs3"]
 [ext_resource type="Script" uid="uid://noiotjjcccpn" path="res://scripts/world/entrance_zone_exterior.gd" id="2_hxdmn"]
@@ -70,6 +70,12 @@
 [ext_resource type="PackedScene" uid="uid://bsojw3mhvyywb" path="res://assets/environment/custom/town_kit/oak_a.gltf" id="tv2_42"]
 [ext_resource type="Script" uid="uid://p62lg7j3efqh" path="res://scripts/world/town_dressing.gd" id="tv2_43"]
 [ext_resource type="PackedScene" path="res://scenes/world/Cemetery.tscn" id="tv2_44"]
+[ext_resource type="PackedScene" uid="uid://bqhxa6qv7afsg" path="res://assets/environment/custom/town_kit/cabbages_heap.gltf" id="tv2_45"]
+[ext_resource type="PackedScene" uid="uid://b4it6gtbfmkqe" path="res://assets/environment/custom/town_kit/cabbages_tipped.gltf" id="tv2_46"]
+[ext_resource type="PackedScene" uid="uid://c3trytokvr3jy" path="res://assets/environment/custom/town_kit/cabbages_arrows.gltf" id="tv2_47"]
+[ext_resource type="PackedScene" uid="uid://bvujar11p2fra" path="res://assets/environment/custom/town_kit/cabbages_flat.gltf" id="tv2_48"]
+[ext_resource type="PackedScene" uid="uid://c2lurkiu112of" path="res://assets/environment/custom/town_kit/cabbages_one.gltf" id="tv2_49"]
+[ext_resource type="PackedScene" uid="uid://bork13bioaf0v" path="res://assets/environment/custom/town_kit/cabbages_turnips.gltf" id="tv2_50"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_horizon_color = Color(0.646, 0.656, 0.67, 1)
@@ -1440,18 +1446,18 @@ quiet = true
 clothes = Color(0.95, 0.74, 0.56, 1)
 height = 1.03
 
-[node name="Keeper5" parent="Villagers" instance=ExtResource("s2514_villager")]
-transform = Transform3D(0.90778, 0, 0.41944, 0, 1, 0, -0.41944, 0, 0.90778, 32.498, -2.91, -3.58)
-quiet = true
-clothes = Color(0.72, 0.88, 0.72, 1)
-height = 1.02
-
 [node name="Keeper6" parent="Villagers" instance=ExtResource("s2514_villager")]
 transform = Transform3D(0.81804, 0, -0.57517, 0, 1, 0, 0.57517, 0, 0.81804, 40.803, -2.91, -2.831)
 variant_id = "merchant"
 quiet = true
 clothes = Color(1, 0.68, 0.62, 1)
 height = 0.96
+
+[node name="CabbageMan" parent="Villagers" instance=ExtResource("s2514_villager")]
+transform = Transform3D(0.91467, 0, 0.40421, 0, 1, 0, -0.40421, 0, 0.91467, 34.2, -2.91, -4.35)
+quiet = true
+clothes = Color(0.98, 0.86, 0.56, 1)
+height = 1.02
 
 [node name="FriendA" parent="Villagers" instance=ExtResource("s2514_villager")]
 transform = Transform3D(0.71596, 0, -0.69814, 0, 1, 0, 0.69814, 0, 0.71596, 38.678, -2.91, 4.975)
@@ -8160,5 +8166,31 @@ smoke = PackedVector3Array(-28.48, 12.02, 12.32, 7.51, 9.56, -33.04, 18.55, 3.45
 
 [node name="Cemetery" parent="." instance=ExtResource("tv2_44")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -18)
+
+[node name="Cabbages" type="Node3D" parent="Village" groups=["farm_kit"]]
+transform = Transform3D(0.99631, 0, 0.085844, 0, 1, 0, -0.085844, 0, 0.99631, 34.881, -2.94, -2.809)
+
+[node name="heap" parent="Village/Cabbages" instance=ExtResource("tv2_45")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="tipped" parent="Village/Cabbages" instance=ExtResource("tv2_46")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+visible = false
+
+[node name="arrows" parent="Village/Cabbages" instance=ExtResource("tv2_47")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+visible = false
+
+[node name="flat" parent="Village/Cabbages" instance=ExtResource("tv2_48")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+visible = false
+
+[node name="one" parent="Village/Cabbages" instance=ExtResource("tv2_49")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+visible = false
+
+[node name="turnips" parent="Village/Cabbages" instance=ExtResource("tv2_50")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+visible = false
 
 [editable path="CatStroll/TheCat"]

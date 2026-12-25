@@ -1,0 +1,139 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "6362f6af3a9f38664818dc1a9be750a9"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "cabbages_tipped",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "cabbages_tipped",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "name": "T_Paint"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 32112,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 32112,
+   "byteLength": 32112,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 64224,
+   "byteLength": 21408,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 85632,
+   "byteLength": 42816,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 128448,
+   "byteLength": 23136,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2676,
+   "type": "VEC3",
+   "min": [
+    -0.41370201110839844,
+    -0.014341345988214016,
+    -0.7476604580879211
+   ],
+   "max": [
+    1.48567795753479,
+    0.28295207023620605,
+    1.5372923612594604
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 2676,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    -1.0,
+    -1.0
+   ],
+   "max": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 2676,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 2676,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 5784,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "cabbages_tipped.bin",
+   "byteLength": 151584
+  }
+ ]
+}

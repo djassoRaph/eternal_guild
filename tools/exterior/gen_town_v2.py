@@ -258,7 +258,10 @@ for nm, piece, k, box in GOODS:
     tx, tz, _ = T.tents()[k]
     a = math.atan2(tz - T.SQUARE[1], tx - T.SQUARE[0]) + 0.27
     x, z = T.SQUARE[0] + math.cos(a) * 6.9, T.SQUARE[1] + math.sin(a) * 6.9
-    inst(nm, "Village/Street", PROPS + piece + ".gltf", round(x, 3), round(gy(x, z) + 0.06, 3), round(z, 3), rng.uniform(0, 6.28), 3.0)
+    yaw = rng.uniform(0, 6.28)
+    inst(nm, "Village/Street", PROPS + piece + ".gltf", round(x, 3), round(gy(x, z) + 0.06, 3), round(z, 3), yaw, 3.0)
+    if nm == "StallBarrow":
+        barrow = (round(x, 3), round(gy(x, z) + 0.06, 3), round(z, 3), yaw)
     body("Village/Street/" + nm, [box], piece)
     blocked.append((x, z, 0.6))
 
@@ -382,9 +385,9 @@ for nm, var, pts, pause in walks:
 # More people in town (2026-12-25): somebody behind each stall the Merchant doesn't stand by, two who do their shopping
 # round the fountain, three who come through the square, and five who stand about: two friends at the fountain, two
 # travellers by the smithy, one by the lamp on the bridge road. 23 with the first eight (the budget is 24). Quiet (no bark, nothing to tell); the clothes' colour and the
-# height tell them from the others of their body.
+# height tell them from the others of their body. The fifth stall is the cabbage man's, below.
 KEEPERS = [(1, "farmer", (1.0, 0.85, 0.7), 1.0), (3, "adventurer_healer", (0.72, 0.82, 1.0), 0.97), (4, "old_woman", (0.95, 0.74, 0.56), 1.03),
-           (5, "local", (0.72, 0.88, 0.72), 1.02), (6, "merchant", (1.0, 0.68, 0.62), 0.96)]
+           (6, "merchant", (1.0, 0.68, 0.62), 0.96)]
 
 
 def look_props(var, dye, tall):
@@ -399,6 +402,11 @@ for k, var, dye, tall in KEEPERS:
     inst("Keeper%d" % k, "Villagers", VILLAGER, round(x, 3), round(gy(x, z) + 0.09, 3), round(z, 3), math.atan2(SX - x, SZ - z), 1.0, (), look_props(var, dye, tall))
     walk_pts.append((x, z))
 
+
+# The cabbage man (idea C9) minds the fifth stall from behind his barrow, beside the lane everybody takes into the square.
+x, z = 34.2, -4.35
+inst("CabbageMan", "Villagers", VILLAGER, x, round(gy(x, z) + 0.09, 3), z, math.atan2(barrow[0] - x, barrow[2] - z), 1.0, (), look_props("local", (0.98, 0.86, 0.56), 1.02))
+walk_pts.append((x, z))
 
 # (name, body, colour, height, where, who or what they face)
 STANDING = [("FriendA", "old_woman", (0.72, 0.8, 1.0), 0.98, on_sq(20, 2.85), on_sq(42, 2.6)), ("FriendB", "adventurer_rogue", (1.0, 0.7, 0.64), 0.97, on_sq(42, 2.85), on_sq(20, 2.6)),
@@ -748,6 +756,12 @@ if not any(block_key(b) == "Cemetery" for b in kept if b.startswith("[node")):
 for i, b in enumerate(kept):
     if b.startswith("[node") and block_key(b) == "TavernEntranceZone":
         kept[i] = re.sub(r"interior_spawn_position = Vector3\([^)]*\)", "interior_spawn_position = Vector3(13.2, 0.5, 1.2)", b)
+
+# 9) the cabbage man's goods (2026-12-25), in the barrow's frame: one child for each way it can stand, and town_chats.gd shows
+# today's. Under Village in the farm group: exterior_look gives them the painted look.
+nodes.append('[node name="Cabbages" type="Node3D" parent="Village" groups=["farm_kit"]]\ntransform = %s\n\n' % xform(*barrow))
+for how in ("heap", "tipped", "arrows", "flat", "one", "turnips"):
+    inst(how, "Village/Cabbages", TK + "cabbages_%s.gltf" % how, 0, 0, 0, props="" if how == "heap" else "visible = false\n")
 
 # ================================================================ resources nothing uses any more, then write
 body_txt = "".join(b for b in kept if not b.startswith(("[ext_resource", "[sub_resource"))) + "".join(nodes)
