@@ -444,6 +444,7 @@ func _initialize() -> void:
 	await test_reveal_gate()   # Story 5.3: the reveal gate (the first morning reveal's notes)
 	test_two_reputations()   # Story 14.8: the tavern's and the guild's reputation
 	await test_old_stones()   # Story 10.9: the town's third clue finds the ruin beside the tavern
+	await test_town_chats()   # 2026-12-25: two of the townsfolk talking to each other
 
 	_finish()
 
@@ -37619,3 +37620,260 @@ func _check_t86_sources() -> void:
 	check(not board.contains("Unknown Ruins") and finders == [GAME_MANAGER_SCRIPT_PATH] and villager.count("town_drop_told(") == 1
 		and _code_lines(_t82_body(FileAccess.get_file_as_string(VILLAGER_SCRIPT_PATH), "func _on_drop_shown(")).contains("town_drop_told("),
 		"the board no longer says 'Unknown Ruins'; only GameManager finds the ruin; a villager tells a drop in one place, its first line %s" % [finders])
+
+
+# --- Test 87: The town talks (2026-12-25) ----------------------------------------------------------------------------
+# Two villagers stand together as the player comes into town and say a few words to each other: the lines and places of
+# data/dialogue/town_chats.json, the pure rules (scripts/game/town_chats_rules.gd), GameManager's state and its save, and
+# the director (scripts/world/town_chats.gd) with four villagers in a small town, stepped by hand.
+const T87_RULES := "res://scripts/game/town_chats_rules.gd"
+const T87_DATA := "res://data/dialogue/town_chats.json"
+const T87_DIRECTOR := "res://scripts/world/town_chats.gd"
+
+
+func test_town_chats() -> void:
+	print("[Test 87] The town talks")
+	var gm = root.get_node_or_null("GameManager")
+	var missing := [T87_RULES, T87_DIRECTOR].filter(func(p): return not ResourceLoader.exists(p))
+	if not missing.is_empty() or gm == null or not FileAccess.file_exists(T87_DATA) or not gm.has_method("town_facts"):
+		check(false, "the town's chats: rules, director, data %s, GameManager.town_facts" % [missing])
+		return
+	var R = load(T87_RULES)
+	var warn := []
+	var cfg: Dictionary = R.checked(_read_json(T87_DATA), warn)
+	_check_t87_data(cfg, warn)
+	_check_t87_rules(R, cfg)
+	var kept := {"chats": gm.town_chats.duplicate(), "day": gm.current_day, "due": gm.tax_due_day, "grace": gm.tax_grace_days, "events": gm.hall_minds().events}
+	gm.town_chats = {"geese_counted": 1}
+	var saved: Dictionary = gm._town_chats_save_data()
+	gm._load_town_chats_data(JSON.parse_string(JSON.stringify({"town_chats": {"geese_counted": 1, "": 2, "x": "y", "z": 0}})))
+	var loaded: Dictionary = gm.town_chats
+	gm._load_town_chats_data({})
+	var older: Dictionary = gm.town_chats
+	gm.town_chats = {"a": 1}
+	gm._reset_town_chats_state()
+	var src := FileAccess.get_file_as_string(GAME_MANAGER_SCRIPT_PATH)
+	check(saved == {"town_chats": {"geese_counted": 1}} and loaded == {"geese_counted": 1} and older == {} and gm.town_chats == {}
+			and _t82_body(src, "func get_save_data(").count("_town_chats_save_data()") == 1 and _t82_body(src, "func load_save_data(").count("_load_town_chats_data(") == 1
+			and _t82_body(src, "func reset_game_state(").count("_reset_town_chats_state()") == 1,
+		"what was heard is saved and read back (junk dropped, an older save: nothing), and a new run starts empty %s" % [[saved, loaded, older]])
+	gm.current_day = 1
+	gm.tax_due_day = 9
+	gm.tax_grace_days = 0
+	gm.hall_minds().events = []
+	await _check_t87_town(gm)
+	gm.town_chats = kept.chats
+	gm.current_day = kept.day
+	gm.tax_due_day = kept.due
+	gm.tax_grace_days = kept.grace
+	gm.hall_minds().events = kept.events
+	print("")
+
+
+## The lines, and that everyone in them lives in town and meets on clear ground, out of the others' way.
+func _check_t87_data(cfg: Dictionary, warn: Array) -> void:
+	var whens := {}
+	for c in cfg.chats:
+		whens[c.when] = int(whens.get(c.when, 0)) + 1
+	check(warn.is_empty() and cfg.chats.size() >= 10 and ["died", "home", "tax"].all(func(w): return int(whens.get(w, 0)) >= 2) and int(whens.get("any", 0)) >= 5,
+		"town_chats.json is clean: %d chats %s %s" % [cfg.chats.size(), whens, warn])
+	var bad := []
+	for c in cfg.chats:
+		for l in c.lines:
+			if BANNED_BARK_WORDS.any(func(w): return str(l.text).to_lower().contains(w)):
+				bad.append(l.text)
+	check(bad.is_empty(), "the lines stay in-world %s" % [bad])
+	var hf = _read_json(HEIGHTFIELD_FIXTURE)
+	var ext := _scene_nodes(EXTERIOR_SCENE_PATH)
+	var buildings := _village_footprints()
+	var street := []
+	for k in ext:
+		if str(k).begins_with("Village/Street/") and str(k).count("/") == 2:
+			street.append([(ext[k].world as Transform3D).origin, 2.0 if str(k).get_file().begins_with("StallTent") else 1.0])
+	var loops := {}
+	var posts := {}
+	for k in ext:
+		if str(k).begins_with("Villagers/") and str(k).count("/") == 1:
+			var o: Vector3 = (ext[k].world as Transform3D).origin
+			posts[str(k).get_file()] = Vector2(o.x, o.z)
+			loops[str(k).get_file()] = Array(ext[k].props.get("waypoints", PackedVector3Array())).map(func(p): return Vector2(p.x, p.z))
+	var wrong := []
+	for c in cfg.chats:
+		if not posts.has(c.host) or not posts.has(c.guest):
+			wrong.append("%s: %s or %s doesn't live in town" % [c.id, c.host, c.guest])
+			continue
+		if not (loops[c.host] as Array).is_empty():
+			wrong.append("%s: the host %s walks a round" % [c.id, c.host])
+		var at: Vector2 = cfg.places[c.host]
+		var gap := at.distance_to(posts[c.host])
+		if gap < 1.2 or gap > 2.2:
+			wrong.append("%s: %.2f m apart" % [c.id, gap])
+		for other in loops:
+			if other == c.guest or other == c.host:
+				continue
+			var stops: Array = loops[other] if not (loops[other] as Array).is_empty() else [posts[other]]
+			for i in stops.size():
+				if Geometry2D.get_closest_point_to_segment(at, stops[i], stops[(i + 1) % stops.size()]).distance_to(at) < 1.0:
+					wrong.append("%s: in %s's way" % [c.id, other])
+					break
+		var walk := [at]
+		if not (loops[c.guest] as Array).is_empty():   # home: the way, then the nearest stop of the round
+			walk.append_array((cfg.ways.get(c.guest, {}) as Dictionary).get(c.host, []))
+			var round_stops: Array = (loops[c.guest] as Array).duplicate()
+			round_stops.sort_custom(func(p, q): return p.distance_to(walk[-1]) < q.distance_to(walk[-1]))
+			walk.append(round_stops[0])
+		for i in walk.size():
+			var a: Vector2 = walk[i]
+			var b: Vector2 = walk[mini(i + 1, walk.size() - 1)]
+			for t in range(int(a.distance_to(b) / 0.5) + 1):
+				var p := a.move_toward(b, t * 0.5)
+				var why := _villager_spot_problem(hf, p, buildings, street)
+				for other in posts:
+					if other != c.host and other != c.guest and (loops[other] as Array).is_empty() and p.distance_to(posts[other]) < 1.0:
+						why = "through %s" % other
+				if why != "":
+					wrong.append("%s: %s at %s" % [c.id, why, p])
+	check(hf is Dictionary and wrong.is_empty(), "everyone in them lives in town; they meet face to face on clear ground, out of the others' way, with a clear walk home %s" % [wrong.slice(0, 4)])
+
+
+func _check_t87_rules(R, cfg: Dictionary) -> void:
+	var quiet := func(day: int) -> Dictionary: return {"day": day, "died": "", "home": false, "tax": false}
+	var ids := func(heard: Dictionary, f: Dictionary) -> Array: return R.todays(cfg, heard, f).map(func(c): return c.id)
+	var heard := {}
+	var days := []
+	for day in range(1, 8):
+		var got: Array = ids.call(heard, quiet.call(day))
+		days.append(got)
+		for id in got:
+			heard[id] = day
+	check(days[0] == ["geese_counted", "apples_yesterday"] and days[1] == ["bridge_six_times", "gossip_dont_tell"] and days[2] == ["geese_gone", "apples_half_price"] and days[6] == [],
+		"two a day, in the file's order, the second about the geese after the first; each once a run, then silence %s" % [days])
+	check(ids.call({}, quiet.call(1)) == ids.call({}, quiet.call(1)) and ids.call({"geese_counted": 1}, quiet.call(1)) == ["apples_yesterday"]
+			and ids.call({"geese_counted": 1, "apples_yesterday": 1}, quiet.call(1)) == [],
+		"back in town the same day: what is left of today's, nobody twice, no third")
+	var sad: Array = ids.call({}, {"day": 4, "died": "Rex", "home": true, "tax": true})
+	var glad: Array = ids.call({}, {"day": 4, "died": "", "home": true, "tax": true})
+	check(sad == ["died_boots", "geese_counted"] and glad == ["home_the_bet", "tax_bad_leg"],
+		"the news comes first: a death, then a homecoming (never with someone dead), then the tax; one of each a day, four different people (the Old Woman and the Merchant mourn: no tax talk) %s %s" % [sad, glad])
+	var ev := [{"day": 2, "kind": "died", "name": "Old"}, {"day": 3, "kind": "died", "name": "Rex"}, {"day": 4, "kind": "well", "name": "Mira"}, {"day": 4, "kind": "failed", "name": "Io"}, "junk"]
+	check(R.facts(4, ev, 6, 0) == {"day": 4, "died": "Rex", "home": true, "tax": false} and R.facts(5, ev, 6, 0) == {"day": 5, "died": "", "home": false, "tax": true}
+			and R.facts(5, [], 4, 0).tax == false and R.facts(5, [], 4, 1).tax,
+		"the day's facts: the newest dead of today or yesterday, a job done well this morning, the tax a day away or overdue")
+	var good := {"id": "g", "when": "any", "host": "A", "guest": "B", "lines": [{"by": "A", "text": "x"}, {"by": "B", "text": "y"}]}
+	var bads := [{"id": ""}, {"when": "never"}, {"guest": "A"}, {"host": "Z", "guest": "A"}, {"after": "nobody"}, {"lines": [{"by": "A", "text": "x"}]}, {"lines": [{"by": "A", "text": "x"}, {"by": "A", "text": "y"}]},
+		{"lines": [{"by": "A", "text": "{about}"}, {"by": "B", "text": "y"}]}, {"lines": [{"by": "A", "text": "x".repeat(81)}, {"by": "B", "text": "y"}]}, {"lines": [{"by": "C", "text": "x"}, {"by": "B", "text": "y"}]}]
+	var kept := []
+	for b in bads:
+		var c := good.duplicate(true)
+		c.merge(b, true)
+		var w := []
+		var r: Dictionary = R.checked({"places": {"A": [0, 0]}, "chats": [c, "junk"]}, w)
+		if not r.chats.is_empty() or w.size() != 2:
+			kept.append([b, w])
+	var w2 := []
+	var broken: Dictionary = R.checked({"per_day": 1.5, "line_seconds": 0, "places": {"A": [0]}, "chats": [good]}, w2)
+	var w3 := []
+	check(kept.is_empty() and broken.per_day == 2 and broken.line_seconds == 3.0 and broken.chats.is_empty() and w2.size() == 4 and R.checked(null, w3).chats.is_empty() and w3.size() == 1,
+		"a broken chat, place or number falls back with one warning each; no file: nobody talks %s %s" % [kept, w2])
+
+
+## The director with four villagers: together at once, face to face; silent with the player far; near, the lines in order, one
+## bubble at a time; heard at the last; then they part. A dialogue box cuts a chat short, and it starts again.
+func _check_t87_town(gm) -> void:
+	var VS = load(VILLAGER_SCRIPT_PATH)
+	VS._speaking = 0
+	VS._quiet_left = 0.0
+	var world := Node3D.new()
+	world.name = "T87Town"
+	root.add_child(world)
+	var player := CharacterBody3D.new()
+	player.add_to_group("player")
+	world.add_child(player)
+	player.global_position = Vector3(0, 0, -60)
+	var folk := {}
+	for row in [["Guard", "guard", Vector3(21.6, 0, 12.9)], ["Farmer", "farmer", Vector3(35.0, 0, 26.6)], ["Merchant", "merchant", Vector3(34.7, 0, 11.3)], ["OldWoman", "old_woman", Vector3(32.9, 0, 1.4)]]:
+		var v = (load(VILLAGER_SCENE_PATH) as PackedScene).instantiate()
+		v.name = row[0]
+		v.variant_id = row[1]
+		v.position = row[2]
+		if row[0] == "Farmer":
+			v.waypoints = PackedVector3Array([Vector3(35.0, 0, 26.6), Vector3(36.2, 0, 33.7)])
+		v.set_physics_process(false)
+		world.add_child(v)
+		folk[row[0]] = v
+	var others := get_nodes_in_group("player").filter(func(p): return p != player)
+	for p in others:
+		p.remove_from_group("player")
+	var d = load(T87_DIRECTOR).new()
+	world.add_child(d)
+	d.set_process(false)
+	var g = folk.Guard
+	var f = folk.Farmer
+	var to_g: Vector3 = (g.global_position - f.global_position).normalized()
+	var facing := func(v) -> Vector3: return Vector3(sin(v.global_rotation.y + v._model.rotation.y), 0, cos(v.global_rotation.y + v._model.rotation.y))
+	check(d.waiting.map(func(p): return p.chat.id) == ["geese_counted", "apples_yesterday"] and g.meeting and f.meeting and g.global_position.distance_to(f.global_position) < 2.0
+			and to_g.dot(facing.call(f)) > 0.99 and to_g.dot(facing.call(g)) < -0.99,
+		"coming into town: the Farmer stands with the Guard and the Old Woman with the Merchant, face to face")
+	var stood: Vector3 = f.global_position
+	f.talk_drop = {"id": "t87"}
+	f._talk_player = player
+	player.global_position = stood + Vector3(1.5, 0, -1.5)
+	for i in 5:
+		f._physics_process(0.1)
+	check(to_g.dot(facing.call(f)) > 0.99, "with something to tell the player beside them, the Farmer still faces the Guard")
+	f.talk_drop = {}
+	f._talk_player = null
+	f.global_position = stood
+	player.global_position = Vector3(0, 0, -60)
+	d.step(0.1)
+	var far: int = VS._speaking
+	player.global_position = g.global_position + Vector3(0, 0, -4)
+	g._cooldown = 0.0
+	g._listen = 0.0
+	g._listen_for_player(0.1)
+	check(far == 0 and _t83_bubbles(g) == 0 and d.playing.is_empty(), "nobody near: nothing said; and no muttering from somebody who is with somebody")
+	var said := []
+	var most := 0
+	var leaning := true
+	var heard_at := 0
+	var box := Node.new()
+	world.add_child(box)
+	d.step(0.1)
+	box.add_to_group("dialogue_open")
+	d.step(0.1)
+	var cut: bool = d.playing.is_empty() and gm.town_chats.is_empty() and g.meeting
+	await process_frame
+	d.step(0.1)
+	var quiet: bool = d.playing.is_empty()
+	box.remove_from_group("dialogue_open")
+	for i in 40:
+		d.step(0.5)
+		await process_frame
+		var up := 0
+		for v in [g, f]:
+			for c in v.get_children():
+				if c.get_script() == VS.BUBBLE_SCRIPT and not c.is_queued_for_deletion():
+					up += 1
+					var mate = f if v == g else g
+					var over := Vector2(c.global_position.x, c.global_position.z)   # flat: the bubble floats up as it shows
+					leaning = leaning and over.distance_to(Vector2(mate.global_position.x, mate.global_position.z)) > over.distance_to(Vector2(v.global_position.x, v.global_position.z)) + 1.0
+					var row := [str(v.name), str(c._label.text).replace("\n", " ")]
+					if said.is_empty() or said[-1] != row:
+						said.append(row)
+		most = maxi(most, up)
+		if heard_at == 0 and gm.town_chats.has("geese_counted"):
+			heard_at = said.size()
+		if not g.meeting:
+			break
+	check(cut and quiet, "a dialogue box opening cuts it short: not heard, and quiet until it closes")
+	check(said == [["Farmer", "You counted them twice."], ["Guard", "They moved."], ["Farmer", "They're geese."]] and most == 1 and leaning and heard_at == 3 and gm.town_chats == {"geese_counted": 1},
+		"near them: the lines in order, each on its speaker's own side, one bubble at a time; heard at the last one %s (%d at once, heard at line %d)" % [said, most, heard_at])
+	check(not g.meeting and not f.meeting and f._way == [Vector2(33.5, 16.2)] and f._next == 0 and g._look.is_equal_approx(g.global_transform.basis.z) and folk.Merchant.meeting,
+		"then they part: the Farmer goes home by his way, the Guard turns back; the other two still wait")
+	for p in others:
+		p.add_to_group("player")
+	world.queue_free()
+	await process_frame
+	VS._speaking = 0
+	VS._quiet_left = 0.0
+	gm.town_chats = {}

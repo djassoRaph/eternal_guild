@@ -3135,6 +3135,42 @@ func _reset_town_talk_state() -> void:
 	_town_talk_cfg = null
 	_drop_town_call()
 
+# === THE TOWN TALKS (2026-12-25) ===
+# Two villagers standing together and what they say to each other, from data/dialogue/town_chats.json. The state is
+# here (town_chats: {chat id: the day it was heard}; saved; a new run starts empty); the rules are pure, in
+# scripts/game/town_chats_rules.gd; the director is scripts/world/town_chats.gd, the only one that asks and tells.
+const TownChatsRules := preload("res://scripts/game/town_chats_rules.gd")
+const TOWN_CHATS_PATH := "res://data/dialogue/town_chats.json"
+var town_chats: Dictionary = {}
+var _town_chats_cfg = null
+
+## town_chats.json, checked once a session; its warnings are pushed then.
+func town_chats_config() -> Dictionary:
+	if _town_chats_cfg == null:
+		var warn: Array = []
+		_town_chats_cfg = TownChatsRules.checked(JSON.parse_string(FileAccess.get_file_as_string(TOWN_CHATS_PATH)) if FileAccess.file_exists(TOWN_CHATS_PATH) else null, warn)
+		for w in warn:
+			push_warning(w)
+	return _town_chats_cfg
+
+## What the town would be talking about today: the guild's dead, a job done well this morning, the Crown's tax.
+func town_facts() -> Dictionary:
+	return TownChatsRules.facts(current_day, _ensure_hall_minds().events, tax_due_day, tax_grace_days)
+
+func town_chat_heard(id: String) -> void:
+	if not town_chats.has(id):
+		town_chats[id] = current_day
+		print("[GameManager] town chat heard: '%s' (day %d; %d this run)" % [id, current_day, town_chats.size()])
+
+func _town_chats_save_data() -> Dictionary:
+	return {"town_chats": town_chats.duplicate()}
+
+func _load_town_chats_data(data: Dictionary) -> void:
+	town_chats = TownChatsRules.from_save(data.get("town_chats"))
+
+func _reset_town_chats_state() -> void:
+	town_chats = {}
+
 # === THE DAY CLOCK (Story 3.7; decision log K-14…K-19) ===
 # The time of day is GameManager's (day_clock_minutes: minutes since midnight of the day's start, 6:00 = 360, 2:00 the
 # next morning = 1560; saved, CL-9). The persistent DayClock node (scripts/game/day_clock.gd, this node's child) ticks it
@@ -4267,6 +4303,7 @@ func get_save_data() -> Dictionary:
 	data.merge(_bard_save_data())   # the Bard's visit (Epic 9)
 	data.merge(_seamstress_save_data())   # Story 28.4: her panels and her evening
 	data.merge(_town_talk_save_data())   # Story 10.8: what the town has told this run
+	data.merge(_town_chats_save_data())   # 2026-12-25: the townsfolk's chats heard this run
 	data.merge(_mail_save_data())   # the guild's unread mail (2026-11-30)
 	data.merge(_hall_save_data())   # this evening's pints (Story 28.1; the seats and tints are on the roster's records)
 	data.merge(_minds_save_data())   # Story 28.2: what happened, the spent quirks, the empty seats (the minds are on the records)
@@ -4359,6 +4396,7 @@ func load_save_data(data: Dictionary):
 	_load_bard_data(data)   # Epic 9 (an older save: no visit)
 	_load_seamstress_data(data)   # Story 28.4 (an older save: nothing earned, nothing woven)
 	_load_town_talk_data(data)   # Story 10.8 (an older save: nothing heard)
+	_load_town_chats_data(data)   # 2026-12-25 (an older save: none heard)
 	_load_mail_data(data)   # 2026-11-30 (an older save: no mail)
 	_load_hall_data(data)   # Story 28.1 (an older save: no evening; records without a seat get one in the hall)
 	_load_minds_data(data)   # Story 28.2 (after the roster and the day; an older save: the records healed, the day chosen)
@@ -4802,6 +4840,7 @@ func reset_game_state():
 	_reset_bard_state()   # Epic 9
 	_reset_seamstress_state()   # Story 28.4
 	_reset_town_talk_state()   # Story 10.8
+	_reset_town_chats_state()   # 2026-12-25
 	_reset_mail_state()   # 2026-11-30: no mail
 	_reset_hall_state()   # Story 28.1
 	_reset_minds_state()   # Story 28.2: nothing happened yet

@@ -11,6 +11,9 @@
 # owns E, opens the drop in the dialogue box; its first line shown tells it (town_drop_told) and the zone goes until
 # tomorrow. A walker with a drop stops while the player is in the zone, and turns to face them. No bark while any box
 # is open: a bubble still showing as one opens goes.
+# The town talks (2026-12-25, scripts/world/town_chats.gd): two of them can meet (meet: put in their place, face to face,
+# still), say lines to each other (say_aloud) and part (a walker goes home by its way, then its round goes on; one at a
+# post turns back). No bark from either while they stand together.
 extends CharacterBody3D
 
 const BARKS_PATH := "res://data/dialogue/villager_barks.json"
@@ -46,6 +49,7 @@ var walk_rate := 1.0                # Walking_A's playback rate on this body (V9
 var _model: Node3D = null
 var _anim: AnimationPlayer = null
 var _home := Vector3.ZERO
+var _post := Vector3.ZERO           # where the scene put them
 var _settled := false
 var _next := 0
 var _pause := 0.0
@@ -59,6 +63,10 @@ var talk_drop: Dictionary = {}      # today's drop (GameManager.town_drop_for), 
 var talk_box: Node = null           # the open dialogue box, while this villager is talked to
 var _ui: Node = null                # the scene's ZonePromptUI, found on the listen tick
 var _talk_player: Node3D = null     # the player, while in the talk zone
+# 2026-12-25: the town talks
+var meeting := false                # standing with somebody, for a chat (town_chats.gd)
+var _look := Vector3.ZERO           # where a standing villager turns to (zero: wherever they face)
+var _way: Array = []                # Vector2s still to walk home by, before the round goes on
 
 
 func _ready() -> void:
@@ -66,6 +74,7 @@ func _ready() -> void:
 	collision_layer = 0b00000010   # as patrons: the world collides with us, we don't collide with each other
 	collision_mask = 0b00000001
 	_home = global_position
+	_post = _home
 	_spawn_model()
 	_make_talk_zone()
 	_cooldown = randf_range(3.0, 10.0)   # stagger the first barks
@@ -125,6 +134,8 @@ func _physics_process(delta: float) -> void:
 		# Standing at a post: once landed, no more physics, so the player walking through can't shove
 		# them off it (villagers collide with the player; the player passes through villagers).
 		_play("Idle")
+		if _look != Vector3.ZERO:
+			_face(_look, delta)
 		_listen_for_player(delta)
 		return
 	if not is_on_floor():
@@ -135,25 +146,24 @@ func _physics_process(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	if walker:
-		if _talk_held():
+		if meeting and not _box_open():
+			_face(_look, delta)   # 2026-12-25: with somebody, face to face, even with a drop to tell the player
+		elif _talk_held():
 			# Story 10.8 (TR-7): a drop to tell and the player in the zone, or the box open: stand, face them
 			if _talk_player != null and is_instance_valid(_talk_player):
 				_face(_talk_player.global_position - global_position, delta)
+		elif not _way.is_empty():
+			moving = _walk_to(Vector3(_way[0].x, global_position.y, _way[0].y), delta)
+			if not moving:
+				_way.pop_front()
 		elif _pause > 0.0:
 			_pause -= delta
 		else:
-			var here := global_position
-			var target := waypoints[_next]
-			if Vector2(target.x - here.x, target.z - here.z).length() <= ARRIVE_DIST:
+			moving = _walk_to(waypoints[_next], delta)
+			if not moving:
 				_next = (_next + 1) % waypoints.size()
 				_pause = randf_range(pause_range.x, pause_range.y)
 				_stuck = 0.0
-			else:
-				var step := step_toward(here, target, walk_speed, delta)
-				velocity.x = (step.x - here.x) / delta
-				velocity.z = (step.z - here.z) / delta
-				_face(Vector3(velocity.x, 0.0, velocity.z), delta)
-				moving = true
 	var before := global_position
 	move_and_slide()
 	if not walker and is_on_floor():
@@ -162,10 +172,25 @@ func _physics_process(delta: float) -> void:
 		# Blocked (a player standing in the way, a prop): give up on this stop after two seconds.
 		_stuck = _stuck + delta if (global_position - before).length() < walk_speed * delta * 0.2 else 0.0
 		if _stuck > 2.0:
-			_next = (_next + 1) % waypoints.size()
+			if _way.is_empty():
+				_next = (_next + 1) % waypoints.size()
+			else:
+				_way.pop_front()
 			_stuck = 0.0
 	_play("Walking_A" if moving else "Idle")
 	_listen_for_player(delta)
+
+
+## Velocity for one step toward `target`, facing it; false when already there (no step).
+func _walk_to(target: Vector3, delta: float) -> bool:
+	var here := global_position
+	if Vector2(target.x - here.x, target.z - here.z).length() <= ARRIVE_DIST:
+		return false
+	var step := step_toward(here, target, walk_speed, delta)
+	velocity.x = (step.x - here.x) / delta
+	velocity.z = (step.z - here.z) / delta
+	_face(Vector3(velocity.x, 0.0, velocity.z), delta)
+	return true
 
 
 func _face(dir: Vector3, delta: float) -> void:
@@ -200,7 +225,7 @@ func _listen_for_player(delta: float) -> void:
 	if not near:
 		_player_was_near = false
 		return
-	if _player_was_near or _cooldown > 0.0 or _speaking > 0 or _quiet_left > 0.0:
+	if meeting or _player_was_near or _cooldown > 0.0 or _speaking > 0 or _quiet_left > 0.0:
 		return
 	if not get_tree().get_nodes_in_group("dialogue_open").is_empty():
 		return
@@ -210,20 +235,71 @@ func _listen_for_player(delta: float) -> void:
 	_recent_barks.append(line)
 	while _recent_barks.size() > RECENT_BARKS:
 		_recent_barks.pop_front()
+	say_aloud(line, 4.0)
+	_player_was_near = true
+	_cooldown = randf_range(bark_cooldown_range.x, bark_cooldown_range.y)
+
+
+## `text` in a bubble over their head for `seconds`, `aside` metres off it (a world direction); returns the bubble. While it
+## shows, nobody else in town barks.
+func say_aloud(text: String, seconds: float, aside := Vector3.ZERO) -> Node3D:
 	var bubble = BUBBLE_SCRIPT.new()
 	bubble.scale = Vector3.ONE * BUBBLE_SCALE
-	bubble.position.y = bubble_lift()
+	bubble.position = global_transform.basis.inverse() * aside + Vector3.UP * bubble_lift()
 	add_child(bubble)
 	_speaking += 1
 	bubble.tree_exited.connect(_on_bubble_gone)
-	bubble.say(line, 4.0)
-	_player_was_near = true
-	_cooldown = randf_range(bark_cooldown_range.x, bark_cooldown_range.y)
+	bubble.say(text, seconds)
+	return bubble
+
+
+## Whether a villager's bubble is up anywhere in town.
+static func anyone_speaking() -> bool:
+	return _speaking > 0
 
 
 func _on_bubble_gone() -> void:
 	_speaking = maxi(_speaking - 1, 0)
 	_quiet_left = randf_range(QUIET_GAP.x, QUIET_GAP.y)
+
+
+# --- 2026-12-25: the town talks (scripts/world/town_chats.gd) ---
+
+## Stands at `at` from now on, turned at once toward `toward`: together with somebody, until part().
+func meet(at: Vector3, toward: Vector3) -> void:
+	meeting = true
+	_way = []
+	if at != global_position:
+		global_position = at
+		_home = at
+		_settled = false
+		velocity = Vector3.ZERO
+	_look = Vector3(toward.x - at.x, 0.0, toward.z - at.z)
+	if _model != null and _look.length() > 0.001:
+		_model.rotation.y = atan2(_look.x, _look.z) - global_rotation.y
+
+
+## The chat is over. A walker goes by `way` (Vector2s, x and z), then on with their round from its nearest stop; somebody at
+## their own post turns back as they stood; a guest without a round stays.
+func part(way: Array) -> void:
+	meeting = false
+	_player_was_near = true   # no bark on the heels of it
+	if waypoints.size() < 2:
+		_look = global_transform.basis.z if way.is_empty() and _own_post() else _look
+		return
+	_look = Vector3.ZERO
+	_way = way.duplicate()
+	_pause = 0.0
+	_stuck = 0.0
+	var from := Vector2(global_position.x, global_position.z) if _way.is_empty() else (_way[-1] as Vector2)
+	_next = 0
+	for i in waypoints.size():
+		if from.distance_to(Vector2(waypoints[i].x, waypoints[i].z)) < from.distance_to(Vector2(waypoints[_next].x, waypoints[_next].z)):
+			_next = i
+
+
+func _own_post() -> bool:
+	return _home.distance_to(_post) < 0.01
 
 
 # --- Story 10.8: the talk ---

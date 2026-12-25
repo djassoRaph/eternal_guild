@@ -52,6 +52,7 @@ func _ready() -> void:
 	var look: Node = preload("res://scripts/world/exterior_look.gd").new()
 	look.name = "ExteriorLook"
 	add_child(look)
+	add_child(preload("res://scripts/world/town_chats.gd").new())   # 2026-12-25: two of the townsfolk talking to each other
 
 	await get_tree().process_frame
 	

@@ -1,0 +1,75 @@
+{
+	"_comment": "The town talks (2026-12-25, Raphael: 'do they talk among each other?', 'Build it'). The lines are Claude's, kept by Raphael the same day ('Keep the lines'). Two villagers of scenes/world/ExteriorWorld.tscn stand together as the player comes into town and say a few words to each other when they are near: scripts/world/town_chats.gd, the rules in scripts/game/town_chats_rules.gd. host and guest are villagers' node names: the host stays where they are, the guest is put beside them (places) and, if they are a walker, goes home after (ways: [x, z] points, then their round). when: died (someone of the guild died today or yesterday; {about} is their name), home (a job done well this morning, nobody dead), tax (the Crown's tax due today or tomorrow, or overdue), any. after: a chat heard on an earlier day. Each is heard once a run (its last line begun), per_day a day, the news first (died, home, tax, any), then this file's order; nobody talks twice a day. 2 to 4 lines, a line at most 80 characters with a ten-letter name in {about}. Keep them true whatever the player did.",
+	"per_day": 2,
+	"hear_metres": 7.5,
+	"line_seconds": 3.0,
+	"beat_seconds": 0.5,
+	"places": {
+		"Guard": [22.6, 11.9],
+		"Merchant": [33.7, 12.3],
+		"OldWoman": [31.95, 2.4]
+	},
+	"ways": {
+		"Farmer": {
+			"Guard": [[33.5, 16.2]],
+			"OldWoman": [[31.6, 6.3], [29.0, 6.6], [29.0, 14.6], [33.5, 16.2]]
+		}
+	},
+	"chats": [
+		{"id": "died_boots", "when": "died", "host": "Merchant", "guest": "OldWoman", "lines": [
+			{"by": "Merchant", "text": "{about} bought boots from me. Good ones."},
+			{"by": "OldWoman", "text": "Don't."},
+			{"by": "Merchant", "text": "I said they'd last."}]},
+		{"id": "died_the_book", "when": "died", "host": "Guard", "guest": "Traveller", "lines": [
+			{"by": "Guard", "text": "I write them down when they go out."},
+			{"by": "Traveller", "text": "And when they come back?"},
+			{"by": "Guard", "text": "I've still got {about} down as out."}]},
+
+		{"id": "home_the_bet", "when": "home", "host": "Merchant", "guest": "Local", "lines": [
+			{"by": "Local", "text": "They came back from that job, you know."},
+			{"by": "Merchant", "text": "You sound sorry."},
+			{"by": "Local", "text": "I had two coppers on it."}]},
+		{"id": "home_singing", "when": "home", "host": "Guard", "guest": "Farmer", "lines": [
+			{"by": "Farmer", "text": "Singing, up at the tavern. Before sunrise."},
+			{"by": "Guard", "text": "They'd won."},
+			{"by": "Farmer", "text": "Not at singing."}]},
+
+		{"id": "tax_knees", "when": "tax", "host": "Merchant", "guest": "Guard", "lines": [
+			{"by": "Guard", "text": "Tax rider's due. Anything to declare?"},
+			{"by": "Merchant", "text": "Bad knees."},
+			{"by": "Guard", "text": "He can't tax knees."},
+			{"by": "Merchant", "text": "Don't put the idea in his head."}]},
+		{"id": "tax_bad_leg", "when": "tax", "host": "OldWoman", "guest": "Farmer", "lines": [
+			{"by": "Farmer", "text": "Tax rider's coming."},
+			{"by": "OldWoman", "text": "I'll have my bad leg, then."},
+			{"by": "Farmer", "text": "You had the bad leg last time."},
+			{"by": "OldWoman", "text": "Then it's got worse, hasn't it."}]},
+
+		{"id": "geese_counted", "when": "any", "host": "Guard", "guest": "Farmer", "lines": [
+			{"by": "Farmer", "text": "You counted them twice."},
+			{"by": "Guard", "text": "They moved."},
+			{"by": "Farmer", "text": "They're geese."}]},
+		{"id": "apples_yesterday", "when": "any", "host": "Merchant", "guest": "OldWoman", "lines": [
+			{"by": "OldWoman", "text": "How much are the apples?"},
+			{"by": "Merchant", "text": "Same as yesterday."},
+			{"by": "OldWoman", "text": "I didn't buy them yesterday either."}]},
+		{"id": "bridge_six_times", "when": "any", "host": "Guard", "guest": "Traveller", "lines": [
+			{"by": "Guard", "text": "That's six times you've crossed this bridge."},
+			{"by": "Traveller", "text": "It's a good bridge."},
+			{"by": "Guard", "text": "Nobody likes a bridge that much."}]},
+		{"id": "gossip_dont_tell", "when": "any", "host": "Merchant", "guest": "Local", "lines": [
+			{"by": "Local", "text": "Don't tell anyone this."},
+			{"by": "Merchant", "text": "You told me yesterday."},
+			{"by": "Local", "text": "Did I say not to tell anyone?"},
+			{"by": "Merchant", "text": "You said that to everyone."}]},
+		{"id": "geese_gone", "when": "any", "after": "geese_counted", "host": "Guard", "guest": "Farmer", "lines": [
+			{"by": "Guard", "text": "I still need a number for the geese."},
+			{"by": "Farmer", "text": "They've gone. Flew off, all of them."},
+			{"by": "Guard", "text": "That's not a number."}]},
+		{"id": "apples_half_price", "when": "any", "after": "apples_yesterday", "host": "Merchant", "guest": "OldWoman", "lines": [
+			{"by": "Merchant", "text": "Half price today, the apples."},
+			{"by": "OldWoman", "text": "What's wrong with them?"},
+			{"by": "Merchant", "text": "Nothing."},
+			{"by": "OldWoman", "text": "Then why are they half price?"}]}
+	]
+}

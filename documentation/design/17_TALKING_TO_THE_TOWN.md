@@ -46,6 +46,10 @@ add a second bias on top.
    then the order in the file. No dice, so loading a save gives the same drop as playing on.
 5. **The overheard barks stay as they are** (`villager_barks.json`, Story 25.14). The barks are the town's mood; the drops are its
    memory. A villager being talked to doesn't bark.
+6. **They talk to each other** *(2026-12-25, Raphael: "do they talk among each other?", "Build it")*. As the player comes into town, one
+   or two pairs already stand face to face; when the player is near, they say two to four lines in bubbles, then part. Everyday things,
+   or the guild's news: somebody died, a party came home, the tax is due. Two a day at most, each once a run. The lines, kept by Raphael 2026-12-25 ("Keep the lines"):
+   `data/dialogue/town_chats.json`.
 
 ## 2. The kinds of people and their bias
 
