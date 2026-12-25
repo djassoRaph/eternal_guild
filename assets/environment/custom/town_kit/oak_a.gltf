@@ -1,0 +1,140 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "859513501747a6cb8453020cd1b8e1d8"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "oak_a",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "oak_a",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "doubleSided": true,
+   "name": "T_Leaf"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 4800,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4800,
+   "byteLength": 4800,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9600,
+   "byteLength": 3200,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12800,
+   "byteLength": 6400,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 19200,
+   "byteLength": 9144,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 400,
+   "type": "VEC3",
+   "min": [
+    -2.3860106468200684,
+    -0.30000001192092896,
+    -2.0735058784484863
+   ],
+   "max": [
+    2.128432035446167,
+    6.150252342224121,
+    2.288926839828491
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 400,
+   "type": "VEC3",
+   "min": [
+    -0.9925239682197571,
+    -1.0,
+    -0.9992703199386597
+   ],
+   "max": [
+    1.0,
+    1.0,
+    0.9997891187667847
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 400,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 400,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 2286,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "oak_a.bin",
+   "byteLength": 28344
+  }
+ ]
+}

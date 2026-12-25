@@ -47,7 +47,7 @@ MILL_HOUSE = (9.0, MILLBRIDGE["z"] - 2.6 - 3.3)    # on its platform north of th
 
 # name: (kind, half width, control points). Kinds: cobble, dirt, track.
 ROADS = {
-    "tavern_road": ("cobble", 1.6, [DOOR, (-13, 10.5), (-7, 13.2), (-1.5, 13.4), (3.0, 12.0), (9.0, 12.0), (15.0, 12.0), (21, 9.8), (25.5, 7.5)]),
+    "tavern_road": ("cobble", 1.6, [DOOR, (-15.0, 10.6), (-10.2, 12.0), (-3.6, 13.4), (0.2, 13.0), (3.0, 12.0), (9.0, 12.0), (15.0, 12.0), (21, 9.8), (25.5, 7.5)]),
     "main_east": ("cobble", 1.6, [(47.5, 4.5), (58, 7), (70, 4), (82, 6), (94, 5), (104, 5), (118, 4), (142, 2)]),
     "north_lane": ("dirt", 1.3, [(31, -7), (28, -18), (31, -30), (38, -39), (47, -41), (51, -43)]),
     "church_stair": ("track", 1.2, [(51, -43), (56, -47), (60, -50), (63, -53)]),
@@ -72,7 +72,20 @@ HILLS = {   # name: (cx, cz, rx, rz, top y, width of the slope as a share of the
 }
 RIDGE_CLIFF = (-25.0, 75.0)                        # the ridge's south-east face, degrees (x to z): a rock wall
 MAX_GRADE = math.tan(math.radians(24.0))
-GRADED = {"ruin_track": 24.0, "church_stair": 15.0, "south_lane": 10.0, "tavern_road": 9.0, "pasture_lane": 8.0}
+GRADED = {"ruin_track": 24.0, "church_stair": 15.0, "south_lane": 10.0, "pasture_lane": 8.0}
+
+# The tavern's terrace (2026-12-24, toward "Town 2", the redraw Raphael picked): a dry-stone wall holds the plateau's edge
+# in two bulges, a stair goes down between them to the bridge. TERRACE: the line the ground drops at, north to south (z
+# grows along it); it fades into the old 5 m slope at both ends. The stair replaces the graded road there.
+TERRACE = [(-11.0, -9.5), (-7.2, -7.0), (-5.4, -2.0), (-5.5, 4.0), (-7.6, 8.2), (-9.7, 10.2), (-9.6, 14.0), (-7.4, 16.6), (-6.2, 21.0), (-7.8, 26.0), (-11.5, 28.6)]
+TERRACE_DROP = 0.9                                  # metres the ground takes to fall, hidden inside the wall
+WALL = (1.0, 1.28)                                  # the wall's outer face past the line: at its top, at its foot
+STAIR = ((-10.2, 12.0), (-3.6, 13.4), 1.55, 16)     # top, foot, half width, steps
+# fences that close nothing: name -> points (terrain_v2.py builds them like the pastures')
+YARD_FENCES = {
+    "bee_yard": [(-17.2, 23.6), (-16.2, 27.6), (-12.6, 30.4), (-10.6, 34.6), (-11.4, 40.0)],
+    "north_yard": [(-24.0, -3.4), (-29.0, -4.4), (-34.5, -3.0), (-39.6, -5.6)],
+}
 
 # fixed kit buildings: name -> (asset, x, z, yaw degrees); the mill house stands on its bridge (MILL_HOUSE)
 SPECIALS = {
@@ -106,7 +119,12 @@ PASTURES = {"east_pasture": ([(85.5, -32), (101, -30), (101, -7), (87, -5.5)], "
 ORCHARDS = [(-64.0, -44.0, 2.0, 22.0, 5.0), (48.5, 60.0, 30.0, 42.5, 4.2)]      # x0, x1, z0, z1, step
 HAY = [(91, -24, 20), (95, -18, 70), (92.5, -12, 140), (97.5, -26, 100), (21, 58.5, 30), (26, 60, 80), (-42.5, 56, 15),
        (-46, 57.5, 60), (12.5, 83, 10), (84.4, -24.6, 35)]                                        # x, z, yaw degrees
-WAGONS = [(13.0, 71.0, 35), (76.4, -23.6, 100), (-15.6, 30.5, 10), (45.4, -6.5, 60)]
+WAGONS = [(13.0, 71.0, 35), (76.4, -23.6, 100), (-16.0, 42.4, 70), (45.4, -6.5, 60)]
+HAYSTACKS = [(-15.6, 37.2, 0, 1.0), (-13.4, 39.6, 80, 0.86), (-33.4, -7.2, 30, 1.05), (-37.0, -9.4, 200, 0.9), (-39.4, -7.6, 120, 1.0), (92.6, -20.6, 40, 1.0),
+             (96.4, -15.0, 10, 0.85), (27.0, 57.0, 0, 1.0), (57.4, 24.6, 0, 0.8)]                    # x, z, yaw degrees, scale
+BEEHIVES = [(-15.4, 31.4, 30), (-13.7, 33.2, 50), (-15.3, 34.0, 20), (-28.4, 21.9, 60)]
+JETTY = 18.2                                       # z along the river; it stands on the west bank, below the bridge
+ROWBOAT = (22.6, -2.9, -14)                         # z, metres off the river's middle, yaw degrees off the stream
 LANDMARKS = [   # the town's own landmarks, Spellcast3D models (art batch 03, 2026-12-07; their two drawn sides face +X/+Z,
     # the town camera's): name, res, x, z, yaw degrees, scale. Houses keep clear of them (lot_problem).
     ("PriorRuins", "res://assets/environment/custom/e30_prior_chapel_seed1_spellcast.gltf", -67.0, -58.0, 0.0, 1.0),   # E30
@@ -120,9 +138,10 @@ LANDMARKS = [   # the town's own landmarks, Spellcast3D models (art batch 03, 20
 # The other three go straight down to the ground. Test 9 (the seated check) reads the same number (SUNK_LANDMARKS).
 LANDMARK_SINK = {"PriorRuins": 2.4}
 TENTS = 6
+_TR = 32.726                                      # the terrace's stair made the tavern road 27 cm shorter: the same lots as before it
 LOTS = [   # road, side (+1 left of travel, -1 right), from/to metres along it, gap near the square/far, which houses
-    ("tavern_road", 1, 33, 50, (2.6, 3.5), "big"),
-    ("tavern_road", -1, 33, 50, (2.6, 3.5), "big"),
+    ("tavern_road", 1, _TR, _TR + 17, (2.6, 3.5), "big"),
+    ("tavern_road", -1, _TR, _TR + 17, (2.6, 3.5), "big"),
     ("river_lane", 1, 2, 36, (4.0, 7.0), "mid"),
     ("river_lane", -1, 2, 36, (4.0, 7.0), "mid"),
     ("main_east", 1, 2, 50, (3.5, 9.0), "big"),
@@ -141,6 +160,14 @@ LOTS = [   # road, side (+1 left of travel, -1 right), from/to metres along it, 
     ("mill_lane", 1, 8, 36, (7.0, 10.0), "small"),
 ]
 RING_HOUSES = 9
+# the woods: centre x, z, radius, kind (P firs, T firs and a few round trees, B round trees). 2026-12-24, toward Town 2: mostly firs,
+# and nothing tall in front of the tavern's terrace.
+CLUMPS = [(-82, -28, 13, "P"), (-84, 2, 11, "P"), (-84, 30, 11, "T"), (-80, 62, 15, "T"), (-58, 72, 13, "T"), (-36, 70, 10, "T"), (-69, 8, 6, "P"),
+          (-72, 46, 8, "P"), (-50, -8, 7, "P"), (-42, -30, 7, "P"), (-12, -32, 7, "P"), (-10, -54, 11, "P"), (-32, -62, 12, "P"), (-9, -16, 4, "P"),
+          (-84, -66, 12, "P"), (-58, -70, 9, "P"), (-82, -48, 8, "P"), (30, -66, 8, "P"), (44, -62, 9, "P"), (84, -52, 12, "P"), (97, -58, 9, "P"),
+          (98, -40, 7, "P"), (76, -34, 6, "T"), (52, -14, 4, "B"), (64, 34, 5, "B"), (97, 56, 9, "T"), (92, 74, 11, "T"), (66, 76, 9, "T"),
+          (-14, 60, 9, "T"), (-24, 78, 8, "P"), (30, 46, 3, "B"), (100, -2, 5, "T"), (56, 62, 4, "B"), (84, 34, 4, "B"), (-1, 74, 5, "T"),
+          (-45, 8, 4, "P"), (46, 66, 3, "B"), (-40, -3, 4, "P"), (2, -44, 5, "P"), (-5, -40, 5, "P")]
 HOUSES_MAX = 31
 HOUSES = {  # name: (w, d, floors) of the walls; front = +Z local (as gen_town.py)
     "H01": (4, 4, 2), "H02": (4, 6, 2), "H03": (6, 6, 1), "H04": (6, 8, 2), "H05": (8, 10, 3), "H06": (4, 6, 1),
@@ -274,6 +301,9 @@ class Rect:
 
 
 def overlap(a, b, gap):
+    ra, rb = (math.hypot(max(abs(r.x0), abs(r.x1)), max(abs(r.z0), abs(r.z1))) for r in (a, b))
+    if math.hypot(a.x - b.x, a.z - b.z) > ra + rb + 1.5 * gap:
+        return False
     axes = []
     for r in (a, b):
         c, s = math.cos(r.yaw), math.sin(r.yaw)
@@ -399,6 +429,55 @@ def plateau_edge(z):
     return base + 1.8 * math.sin(z / 9.0 + 0.7)
 
 
+TERRACE_S = catmull(TERRACE, 0.35)
+_TZ = [p[1] for p in TERRACE_S]
+assert all(b > a for a, b in zip(_TZ, _TZ[1:])), "the terrace line must run north to south"
+
+
+def terrace_x(z):
+    i = min(max(bisect.bisect_left(_TZ, z), 1), len(_TZ) - 1)
+    a, b = TERRACE_S[i - 1], TERRACE_S[i]
+    return lerp(a[0], b[0], clamp01((z - a[1]) / (b[1] - a[1])))
+
+
+def terrace_k(z):
+    """1 where the wall stands, 0 where the old slope is, between at the wall's two ends."""
+    return smooth((z - TERRACE[0][1]) / 3.0) * smooth((TERRACE[-1][1] - z) / 3.0)
+
+
+def terrace_d(x, z):
+    """Metres outside (+, the valley's side) or inside (-) the terrace line; None far from it."""
+    if not (TERRACE[0][1] - 4.0 < z < TERRACE[-1][1] + 4.0 and -16.0 < x < 1.0):
+        return None
+    d = dist_poly(x, z, TERRACE_S)
+    return d if x > terrace_x(z) else -d
+
+
+def _ramp(x, z):
+    """How far down from the plateau (0) to the valley (1)."""
+    old = clamp01((x - plateau_edge(z)) / 5.0)
+    k = terrace_k(z)
+    if k <= 0.0:
+        return old
+    d = terrace_d(x, z)
+    new = (1.0 if x > terrace_x(z) else 0.0) if d is None else clamp01(d / TERRACE_DROP)
+    return lerp(old, new, k)
+
+
+def stair_at(x, z):
+    """(metres along the stair from its top, metres off its middle)."""
+    (ax, az), (bx, bz), _, _ = STAIR
+    L = math.dist(*STAIR[:2])
+    ux, uz = (bx - ax) / L, (bz - az) / L
+    return (x - ax) * ux + (z - az) * uz, (x - ax) * -uz + (z - az) * ux
+
+
+def stair_y(t):
+    """The stair's slope at t metres along it (its steps stand on this line)."""
+    L = math.dist(*STAIR[:2])
+    return lerp(_ground(*STAIR[0]), _ground(*STAIR[1]), clamp01(t / L))
+
+
 def _undulation(x, z):
     return (math.sin(x * 0.093 + z * 0.051 + 0.4) * 0.5 + math.sin(x * 0.047 - z * 0.121 + 1.7) * 0.35
             + math.sin(x * 0.19 + z * 0.17 + 3.1) * 0.15)
@@ -439,8 +518,7 @@ def _hill_mask(x, z, name):
 
 def _ground(x, z):
     """The ground before the river, the graded roads and the pads."""
-    ramp = clamp01((x - plateau_edge(z)) / 5.0)
-    y = VALLEY * ramp
+    y = VALLEY * _ramp(x, z)
     # gentle swells away from the town, the river, the tavern's yard and the square
     flat_town = math.hypot((x - 46.0) / 40.0, (z - 2.0) / 38.0)
     m = smooth((flat_town - 1.0) * 2.6)
@@ -502,6 +580,9 @@ def h(x, z, pads=True):
             i = min(int(w), len(prof) - 2)
             py = lerp(prof[i], prof[i + 1], w - i)
             y = lerp(py, y, smooth((d - half) / (reach - half)))
+    t, off = stair_at(x, z)
+    if -0.5 < t < math.dist(*STAIR[:2]) + 0.5 and abs(off) < STAIR[2] + 0.75:
+        y = lerp(stair_y(t), y, smooth((abs(off) - STAIR[2] - 0.2) / 0.55))
     if pads:
         for r, py in PADS:
             if abs(x - r.x) > 16 or abs(z - r.z) > 16:
@@ -521,6 +602,37 @@ def water_y(z):
     return lerp(WATER_Y, UPPER_WATER_Y, clamp01((-65.4 - z) / 1.8))
 
 
+# ================================================================ what the ground is painted with
+def ground_masks(x, z):
+    """(worn earth, wet bank, forest floor), 0..1 each: the grass shader paints them (terrain_v2.py writes them as the
+    ground's vertex colours). Call place_town() first."""
+    worn = 0.0
+    out = math.hypot(max(TAVERN_RECT[0] - x, 0.0, x - TAVERN_RECT[1]), max(TAVERN_RECT[2] - z, 0.0, z - TAVERN_RECT[3]))
+    worn = max(worn, 0.75 * smooth((2.6 - out) / 2.2), 0.95 * smooth(1.35 - math.hypot((x + 16.6) / 5.0, (z - 11.6) / 4.2)))
+    for nm, res, bx, bz, yaw, r, roof, parent in placed:
+        if abs(x - bx) > 12.0 or abs(z - bz) > 12.0 or nm in ("Watermill", "Fountain"):
+            continue
+        dx, dz = r.to_world((r.x0 + r.x1) / 2.0, r.z1 + 1.0)                     # the ground before the door
+        worn = max(worn, 0.62 * smooth((1.7 - r.outside(x, z)) / 1.5), 0.9 * smooth((3.1 - math.hypot(x - dx, z - dz)) / 2.2))
+    ring = math.hypot(x - SQUARE[0], z - SQUARE[1]) - SQUARE[2]
+    if ring < 3.0:
+        worn = max(worn, 0.7 * smooth((2.0 - ring) / 2.0))
+    t, off = stair_at(x, z)
+    L = math.dist(*STAIR[:2])
+    worn = max(worn, 0.8 * smooth((3.4 - math.hypot(t - L - 0.8, off)) / 2.4))
+    for name, (poly, *_rest) in list(FIELDS.items()) + list(PASTURES.items()):
+        if near_polygon(x, z, poly, 1.4):
+            worn = max(worn, 0.35)
+    e = river_edge(x, z)
+    wet = 1.0 - smooth((e - 0.9) / 1.9)
+    woods = 1.0 if not (PLAY[0] < x < PLAY[1] and PLAY[2] < z < PLAY[3]) else 0.0
+    for cx, cz, cr, kind in CLUMPS:
+        d = math.hypot(x - cx, z - cz)
+        if d < cr * 1.35:
+            woods = max(woods, smooth((cr * 1.35 - d) / (cr * 0.6)) * (0.6 if kind == "B" else 1.0))
+    return worn, wet, woods
+
+
 # ================================================================ the lots
 placed = []            # (name, res, x, z, yaw, Rect, roof, node parent)
 REASONS = {}
@@ -531,6 +643,16 @@ def field_polys():
 
 
 def lot_problem(r, kind, special=False):
+    # the quick tests first (2026-12-24): the answer is the same in any order, only faster
+    if any(r.contains(cx, cz, 2.0) for cx, cz in CAT):
+        return "cat"
+    for nm, res, lx, lz, deg, s in LANDMARKS:
+        lo, hi = glb_bounds(res)
+        if overlap(r, Rect(lx, lz, math.radians(deg), lo[0] * s, hi[0] * s, lo[2] * s, hi[2] * s), 1.6):
+            return "landmark"
+    for p in placed:
+        if overlap(r, p[5], 2.4 if p[0].startswith("House") and kind.startswith("H") else 1.6):
+            return "building"
     for x, z in r.edge_points():
         if not (PLAY[0] + 3 < x < PLAY[1] - 3 and PLAY[2] + 3 < z < PLAY[3] - 3):
             return "outside"
@@ -557,15 +679,6 @@ def lot_problem(r, kind, special=False):
                 return "field"
             if any(o[0] - 2 < x < o[1] + 2 and o[2] - 2 < z < o[3] + 2 for o in ORCHARDS):
                 return "orchard"
-    if any(r.contains(cx, cz, 2.0) for cx, cz in CAT):
-        return "cat"
-    for nm, res, lx, lz, deg, s in LANDMARKS:
-        lo, hi = glb_bounds(res)
-        if overlap(r, Rect(lx, lz, math.radians(deg), lo[0] * s, hi[0] * s, lo[2] * s, hi[2] * s), 1.6):
-            return "landmark"
-    for p in placed:
-        if overlap(r, p[5], 2.4 if p[0].startswith("House") and kind.startswith("H") else 1.6):
-            return "building"
     return ""
 
 
@@ -694,6 +807,9 @@ def lamp_points():
                 out.append((px, pz))
             s += step
             side = -side
+    foot, top = STAIR[1], STAIR[0]                       # none on the stair: two at its top, two at its foot
+    braziers = [q for q in braziers if not (-0.5 - 3.0 < stair_at(*q)[0] < math.dist(foot, top) + 2.5)]
+    braziers += [(-11.7, 9.6), (-11.5, 14.6), (-2.3, 11.0), (-2.9, 16.2)]
     b = MILLBRIDGE                                       # one at each end of the mill bridge
     lamps += [(b["x0"] - 0.7, b["z"] + 3.1), (b["x1"] + 0.7, b["z"] - 3.1)]
     return lamps, braziers

@@ -1,0 +1,140 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "b811332375024d133b4777f09b92088e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "apple_a",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "apple_a",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "doubleSided": true,
+   "name": "T_Leaf"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 5592,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5592,
+   "byteLength": 5592,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11184,
+   "byteLength": 3728,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14912,
+   "byteLength": 7456,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22368,
+   "byteLength": 9912,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 466,
+   "type": "VEC3",
+   "min": [
+    -1.1457833051681519,
+    -0.30000001192092896,
+    -1.4013652801513672
+   ],
+   "max": [
+    1.3495972156524658,
+    3.4585914611816406,
+    1.414544939994812
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 466,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    -1.0,
+    -1.0
+   ],
+   "max": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 466,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 466,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 2478,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "apple_a.bin",
+   "byteLength": 32280
+  }
+ ]
+}

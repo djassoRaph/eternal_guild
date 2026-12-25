@@ -21734,6 +21734,9 @@ static func _t41_strings(v, out: Array, key := "") -> void:
 # windows one shared glowing pane; off puts every surface back.
 const TOWN_KIT_DIR := "res://assets/environment/village_kit/"
 const NATURE_KIT_DIR := "res://assets/environment/nature_kit/"
+const PAINTED_KIT_DIR := "res://assets/environment/custom/town_kit/"
+const TERRACE_PATH := "res://assets/environment/custom/a6_terrace.gltf"
+const TOWN_DRESSING_PATH := "res://scripts/world/town_dressing.gd"
 const TOWN_STREETS_PATH := "res://assets/environment/custom/a6_town_streets.gltf"
 const WATER_WHEEL_PATH := "res://scripts/world/water_wheel.gd"
 const EXTERIOR_LOOK_PATH_2535 := "res://scripts/world/exterior_look.gd"
@@ -21807,6 +21810,129 @@ func _check_mill_bridge(ext: Dictionary) -> void:
 	check(bodies.size() >= 5, "the mill bridge carries its deck, its parapets and the platform as colliders %s" % [bodies])
 
 
+## Toward "Town 2" (2026-12-24): the tavern's terrace. Its stair goes down from the lawn to the bridge in one walkable
+## slope, a wall taller than a step stands along the rest of the lawn's edge, and a save from before it that stands
+## where the wall is now is refused.
+func _check_terrace(ext: Dictionary) -> void:
+	var hf = _read_json(HEIGHTFIELD_FIXTURE)
+	var ok: bool = hf is Dictionary and hf.get("terrace") is Dictionary and ext.has("Terrain/Terrace") and ext["Terrain/Terrace"].instance == TERRACE_PATH
+	check(ok and "farm_kit" in ext["Terrain/Terrace"].groups and _scene_has_shape(TERRACE_PATH, "ConcavePolygonShape3D"), "the terrace is under Terrain, with a collider")
+	if not ok:
+		return
+	var faces := PackedVector3Array()
+	var nodes := _scene_nodes(TERRACE_PATH)
+	for k in nodes:
+		if nodes[k].props.get("shape") is ConcavePolygonShape3D:
+			faces.append_array((nodes[k].props.shape as ConcavePolygonShape3D).get_faces())
+	var over := func(p: Vector2) -> float:     # the highest thing of the terrace over a spot, or the ground
+		var y := _hf_height(hf, p.x, p.y)
+		for i in range(0, faces.size() - 2, 3):
+			var hit = Geometry3D.ray_intersects_triangle(Vector3(p.x, 9.0, p.y), Vector3.DOWN, faces[i], faces[i + 1], faces[i + 2])
+			if hit is Vector3:
+				y = maxf(y, (hit as Vector3).y)
+		return y
+	var top := Vector2(hf.terrace.top[0], hf.terrace.top[1])
+	var foot := Vector2(hf.terrace.foot[0], hf.terrace.foot[1])
+	var along := (foot - top).normalized()
+	var half := float(hf.terrace.half)
+	var steepest := 0.0
+	for side in [-0.7, 0.0, 0.7]:
+		var last := INF
+		var t := -1.0
+		while t <= top.distance_to(foot) + 1.0:
+			var y: float = over.call(top + along * t + along.orthogonal() * half * float(side))
+			if last != INF:
+				steepest = maxf(steepest, absf(y - last) / 0.25)
+			last = y
+			t += 0.25
+	check(steepest > 0.2 and rad_to_deg(atan(steepest)) < 40.0, "the stair is one slope a player can walk: at most %.0f degrees" % rad_to_deg(atan(steepest)))
+	var gaps := []
+	var tall := 0
+	var edge: Array = hf.terrace.edge
+	for i in range(1, edge.size() - 1):
+		var p := Vector2(edge[i][0], edge[i][1])
+		var out := (Vector2(edge[i + 1][0], edge[i + 1][1]) - Vector2(edge[i - 1][0], edge[i - 1][1])).normalized()
+		out = Vector2(out.y, -out.x)
+		var t := (p - top).dot(along)
+		var off := absf((p - top).dot(along.orthogonal()))
+		if _hf_height(hf, p.x + out.x * 3.0, p.y + out.y * 3.0) > -1.2 or (off < half + 1.0 and t > -4.0 and t < 9.0):
+			continue                                  # its ends, where the slope is a slope again; and the stair
+		if over.call(p + out * 0.6) < 1.0:
+			gaps.append(p)
+		else:
+			tall += 1
+	check(tall >= 15 and gaps.is_empty(), "a wall stands along the terrace's edge: %d spots, gaps %s" % [tall, gaps.slice(0, 3)])
+	var world := (load(EXTERIOR_SCENE_PATH) as PackedScene).instantiate()
+	var mid: Array = edge[edge.size() / 4]
+	var pm = load(PLAYER_MANAGER_PATH)
+	var d := (Vector2(edge[edge.size() / 4 + 1][0], edge[edge.size() / 4 + 1][1]) - Vector2(mid[0], mid[1])).normalized()
+	var inside := Vector3(mid[0] + d.y * 0.6, -0.4, mid[1] - d.x * 0.6)
+	var step := top + along * 3.0
+	check(pm.spawn_reject_reason(world, inside) != "" and pm.spawn_reject_reason(world, Vector3(step.x, over.call(step) + 0.75, step.y)) == "",
+		"a save inside the new wall is refused, one on the stair is kept")
+	world.free()
+
+
+## The small things (scripts/world/town_dressing.gd): every piece exists and is painted, none lies on the tavern's road,
+## in the river's middle or on the square, the chimneys smoke; and the two meshes whose paint lives inside them keep it far away.
+func _check_town_dressing(ext: Dictionary) -> void:
+	var hf = _read_json(HEIGHTFIELD_FIXTURE)
+	check(ext.has("Dressing") and ext["Dressing"].props.get("script") == load(TOWN_DRESSING_PATH), "the town has its Dressing node")
+	if not ext.has("Dressing") or not hf is Dictionary:
+		return
+	var pieces: Dictionary = ext["Dressing"].props.get("pieces", {})
+	var smoke: PackedVector3Array = ext["Dressing"].props.get("smoke", PackedVector3Array())
+	var bad := []
+	var total := 0
+	for piece in pieces:
+		var spots: PackedFloat32Array = pieces[piece]
+		if not ResourceLoader.exists(PAINTED_KIT_DIR + str(piece) + ".gltf") or spots.is_empty() or spots.size() % 5 != 0:
+			bad.append(piece)
+			continue
+		for i in range(0, spots.size(), 5):
+			total += 1
+			var p := Vector2(spots[i], spots[i + 2])
+			if _dist_to_polyline(p, hf.path) < float(hf.path_half) - 0.3 or p.distance_to(Vector2(hf.square[0], hf.square[1])) < float(hf.square[2]) \
+					or absf(p.x - _hf_stream_x(hf, p.y)) < _hf_stream_half(hf, p.y) - 1.6:
+				bad.append("%s at %s" % [piece, p])
+	check(total >= 800 and bad.is_empty(), "%d reeds, stones and tufts, none on the road, the square or mid-river %s" % [total, bad.slice(0, 4)])
+	check(smoke.size() >= 8, "%d chimneys smoke" % smoke.size())
+	var node: Node3D = load(TOWN_DRESSING_PATH).new()
+	node.pieces = {"reeds_a": PackedFloat32Array([1, 0, 1, 0, 1, 3, 0, 3, 0, 1, 90, 0, 1, 0, 1])}
+	node.smoke = PackedVector3Array([Vector3(1, 5, 1)])
+	node._ready()
+	var kids := node.get_children()
+	check(kids.size() == 3 and kids.all(func(c): return c is MultiMeshInstance3D and c.multimesh.mesh != null) and node.smoke_material != null,
+		"the dressing builds one multimesh per kind and stretch of ground, and the smoke")
+	node.free()
+	for f in ["a6_town_streets", "a6_exterior_terrain"]:
+		var imp := ConfigFile.new()
+		check(imp.load("res://assets/environment/custom/%s.gltf.import" % f) == OK and imp.get_value("params", "meshes/generate_lods") == false,
+			"%s has no far versions (they lost the square's stones)" % f)
+
+
+## The guild tavern is one mesh with several window surfaces: the look owns every one of them, and gives them all back.
+func _check_tavern_windows() -> void:
+	var look = load(EXTERIOR_LOOK_PATH_2535).new()
+	var w := Node3D.new()
+	var a1 := (load(A1_PATH) as PackedScene).instantiate()
+	a1.name = "GuildTavern"
+	w.add_child(a1)
+	look._world = w
+	var panes := []
+	for mi in a1.find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			if look._is_tavern_window(mi.mesh.surface_get_material(s)):
+				panes.append([mi, s])
+	look._set_tavern_windows(true)
+	var owned := panes.filter(func(p): return p[0].get_surface_override_material(p[1]) != null).size()
+	look._set_tavern_windows(false)
+	var back := panes.filter(func(p): return p[0].get_surface_override_material(p[1]) == null).size()
+	check(panes.size() >= 2 and owned == panes.size() and back == panes.size(), "the look owns all %d window surfaces of the tavern (%d) and gives them back (%d)" % [panes.size(), owned, back])
+	w.free()
+	look.free()
+
+
 func test_town_kit() -> void:
 	print("[Test 72] The kit town (Story 25.35)")
 	for f in ["S_smithy", "S_pottery", "S_watermill", "S_millhouse", "S_millbridge", "S_fountain", "H01", "H05", "H12"]:
@@ -21852,9 +21978,13 @@ func test_town_kit() -> void:
 		var key := str(k)
 		if key.begins_with("Forest/") and key.count("/") == 1:
 			forest += 1
-			if not str(ext[k].instance).begins_with(NATURE_KIT_DIR) or not "nature_kit" in ext[k].groups or not ext.has(key + "/Body/CollisionShape3D"):
+			var piece := str(ext[k].instance)
+			if not (piece.begins_with(NATURE_KIT_DIR) or piece.begins_with(PAINTED_KIT_DIR)) or not "nature_kit" in ext[k].groups or not ext.has(key + "/Body/CollisionShape3D"):
 				stray.append(key)
-	check(forest >= 300 and stray.is_empty(), "the forest: %d nature-kit pieces, each in nature_kit with a body (off: %s)" % [forest, stray.slice(0, 4)])
+	check(forest >= 300 and stray.is_empty(), "the forest: %d kit or painted pieces, each in nature_kit with a body (off: %s)" % [forest, stray.slice(0, 4)])
+	_check_terrace(ext)
+	_check_town_dressing(ext)
+	_check_tavern_windows()
 
 	# the assets themselves: the wheel is its own node, the streets' mesh is named for the cobble look
 	var mill_scene := load(TOWN_KIT_DIR + "S_millhouse.gltf") as PackedScene

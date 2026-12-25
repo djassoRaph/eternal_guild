@@ -11,6 +11,9 @@
 # - (Story 25.35) the kit town: buildings in group village_kit and forest pieces in group nature_kit keep their own
 #   textured kit materials (Quaternius, CC0), tinted toward the hall's palette and toon-shaded, each building's roof in
 #   its own colour (metadata roof_tint), the kit windows glowing by phase (apply_kit).
+# - (2026-12-24, toward "Town 2", the redraw Raphael picked) olive ground painted by the terrain's vertex colours, calm slate
+#   water, bigger cobbles that thin out at the edge, cooler haze and warmer light, amber windows; our own trees, stones and
+#   the terrace (materials T_Leaf, T_Paint, T_Stone: town_paint.gdshader); town_dressing.gd's smoke follows the phase's light.
 # Off (dev key 5) puts the scene's own environment, sun and materials back and frees the props. Dev key 2 steps the
 # phase. Nothing is written into ExteriorWorld.tscn. Loaded by path: no class_name.
 extends Node
@@ -22,6 +25,7 @@ const DIRT_SHADER := preload("res://assets/shaders/ext_dirt.gdshader")
 const FALLS_SHADER := preload("res://assets/shaders/ext_falls.gdshader")
 const BUILDING_SHADER := preload("res://assets/shaders/ext_building.gdshader")
 const KIT_ROOF_SHADER := preload("res://assets/shaders/kit_roof.gdshader")
+const PAINT_SHADER := preload("res://assets/shaders/town_paint.gdshader")
 const PHASES := ["morning", "day", "dusk", "evening", "late_night", "dawn"]
 const PHASE_ALIASES := {"reveal": "late_night"}
 const DEFAULT_PHASE := "day"
@@ -32,8 +36,9 @@ const PROPS_NAME := "ExteriorLookProps"
 const TERRAIN_PATH := "Terrain/TerrainMesh"
 ## Story 25.35: the town's street ribbons (a6_town_streets.gltf, mesh terrain_paths) take the same ground pass.
 const STREETS_PATH := "Terrain/Streets"
+const TERRACE_PATH := "Terrain/Terrace"          # its strip of turf is painted as the ground is
 ## Town v2: the lanes (terrain_dirt), the farm tracks (terrain_track) and the waterfall (terrain_falls).
-const GROUND := {"terrain": "grass", "terrain_paths": "cobble", "terrain_water": "water", "terrain_dirt": "dirt",
+const GROUND := {"terrain_turf": "grass", "terrain": "grass", "terrain_paths": "cobble", "terrain_water": "water", "terrain_dirt": "dirt",
 	"terrain_track": "track", "terrain_falls": "falls"}
 const VILLAGE_PATH := "Village"
 const VILLAGE_SKIP := ["Street", "Well", "Fountain"]   # not buildings with windows: no atlas look, no glow
@@ -51,7 +56,11 @@ const KIT_PARENTS := ["Village", "Farms", "Landmarks", "Forest", "Backdrop", "Te
 const KIT_SAVED_META := &"exterior_look_kit_saved"
 const KIT_ROOF := "MI_RoundTiles"
 const KIT_WINDOW := "MI_WindowGlass"
-const KIT_WINDOW_ENERGY := 2.2
+const KIT_WINDOW_ENERGY := 1.7
+## The painted pieces' materials (town_kit, the terrace) start with this; the ones named PAINT_LEAF sway in the wind.
+const PAINT_PREFIX := "T_"
+const PAINT_LEAF := "T_Leaf"
+const DRESSING_PATH := "Dressing"
 ## The wood, plaster, brick and stone tints are rough-hewn since 2026-12-02 (Raphael: "rough-hewn, not run down"): neutral
 ## wood instead of red, duller walls. Roofs are muted in kit_roof.gdshader: ROOF_KEEP of a building's own roof_tint
 ## survives (the guild tavern keeps more of its dark red, ROOF_KEEP_TAVERN).
@@ -72,29 +81,30 @@ const KIT_TINT := {
 ## (never below TAVERN_WINDOW_FLOOR: the guild's light is always a little on).
 const TAVERN_PATH := "GuildTavern"
 const TAVERN_WINDOW_MAT := "emissive_window_mat"
-const TAVERN_WINDOW_FLOOR := 0.15
+const TAVERN_AMBER := Color(1.0, 0.56, 0.22)       # 2026-12-24: the glass read white by day
+const TAVERN_WINDOW_FLOOR := 0.45
 ## The ground rays only take hits under this node (the terrain's collider), never a tent, a cart or the player.
 const GROUND_ROOT := "Terrain"
 ## The light and the air per phase. Colours are [r, g, b]; lamps and windows are 0..1 scales.
 const LOOKS := {
-	"morning": {"sun_color": [1.0, 0.85, 0.7], "sun_energy": 0.6, "ambient_color": [0.5, 0.56, 0.68], "ambient_energy": 0.65,
-		"bg_color": [0.62, 0.68, 0.78], "fog_color": [0.72, 0.76, 0.84], "fog": 0.4, "mist": 0.06, "glow": 0.4,
-		"lamps": 0.25, "windows": 0.3, "saturation": 0.82, "exposure": 1.0},
-	"day": {"sun_color": [1.0, 0.95, 0.85], "sun_energy": 0.95, "ambient_color": [0.6, 0.64, 0.7], "ambient_energy": 0.6,
-		"bg_color": [0.55, 0.68, 0.8], "fog_color": [0.72, 0.8, 0.9], "fog": 0.16, "mist": 0.0, "glow": 0.3,
-		"lamps": 0.0, "windows": 0.0, "saturation": 0.88, "exposure": 1.0},
-	"dusk": {"sun_color": [1.0, 0.55, 0.35], "sun_energy": 0.65, "ambient_color": [0.42, 0.38, 0.52], "ambient_energy": 0.6,
-		"bg_color": [0.35, 0.3, 0.42], "fog_color": [0.55, 0.45, 0.55], "fog": 0.34, "mist": 0.04, "glow": 0.7,
-		"lamps": 0.7, "windows": 0.8, "saturation": 0.85, "exposure": 1.0},
-	"evening": {"sun_color": [0.55, 0.65, 0.95], "sun_energy": 0.32, "ambient_color": [0.2, 0.28, 0.48], "ambient_energy": 0.58,
-		"bg_color": [0.08, 0.12, 0.22], "fog_color": [0.22, 0.3, 0.46], "fog": 0.42, "mist": 0.05, "glow": 1.0,
-		"lamps": 1.0, "windows": 1.0, "saturation": 0.92, "exposure": 1.15},
-	"late_night": {"sun_color": [0.45, 0.55, 0.9], "sun_energy": 0.22, "ambient_color": [0.14, 0.2, 0.38], "ambient_energy": 0.52,
-		"bg_color": [0.05, 0.07, 0.14], "fog_color": [0.16, 0.22, 0.36], "fog": 0.48, "mist": 0.06, "glow": 1.0,
-		"lamps": 1.0, "windows": 0.8, "saturation": 0.88, "exposure": 1.2},
-	"dawn": {"sun_color": [0.9, 0.7, 0.65], "sun_energy": 0.45, "ambient_color": [0.4, 0.42, 0.58], "ambient_energy": 0.6,
-		"bg_color": [0.4, 0.42, 0.55], "fog_color": [0.6, 0.6, 0.7], "fog": 0.42, "mist": 0.07, "glow": 0.5,
-		"lamps": 0.4, "windows": 0.4, "saturation": 0.8, "exposure": 1.0},
+	"morning": {"sun_color": [1.0, 0.86, 0.68], "sun_energy": 0.85, "ambient_color": [0.48, 0.57, 0.72], "ambient_energy": 0.66,
+		"bg_color": [0.70, 0.74, 0.80], "fog_color": [0.60, 0.69, 0.79], "fog": 0.46, "mist": 0.05, "glow": 0.4,
+		"lamps": 0.25, "windows": 0.4, "saturation": 0.88, "exposure": 1.02},
+	"day": {"sun_color": [1.0, 0.91, 0.76], "sun_energy": 1.12, "ambient_color": [0.52, 0.60, 0.74], "ambient_energy": 0.62,
+		"bg_color": [0.60, 0.70, 0.80], "fog_color": [0.52, 0.64, 0.76], "fog": 0.36, "mist": 0.0, "glow": 0.3,
+		"lamps": 0.0, "windows": 0.22, "saturation": 0.92, "exposure": 1.0},
+	"dusk": {"sun_color": [1.0, 0.72, 0.42], "sun_energy": 1.12, "ambient_color": [0.42, 0.50, 0.66], "ambient_energy": 0.54,
+		"bg_color": [0.93, 0.74, 0.60], "fog_color": [0.44, 0.54, 0.66], "fog": 0.42, "mist": 0.03, "glow": 0.8,
+		"lamps": 0.9, "windows": 0.95, "saturation": 0.95, "exposure": 1.04},
+	"evening": {"sun_color": [0.55, 0.65, 0.95], "sun_energy": 0.32, "ambient_color": [0.20, 0.28, 0.48], "ambient_energy": 0.62,
+		"bg_color": [0.08, 0.12, 0.22], "fog_color": [0.20, 0.29, 0.46], "fog": 0.46, "mist": 0.05, "glow": 1.0,
+		"lamps": 1.0, "windows": 1.0, "saturation": 0.92, "exposure": 1.2},
+	"late_night": {"sun_color": [0.45, 0.55, 0.9], "sun_energy": 0.22, "ambient_color": [0.14, 0.2, 0.38], "ambient_energy": 0.55,
+		"bg_color": [0.05, 0.07, 0.14], "fog_color": [0.15, 0.22, 0.37], "fog": 0.5, "mist": 0.06, "glow": 1.0,
+		"lamps": 1.0, "windows": 0.8, "saturation": 0.88, "exposure": 1.25},
+	"dawn": {"sun_color": [1.0, 0.74, 0.62], "sun_energy": 0.60, "ambient_color": [0.42, 0.47, 0.64], "ambient_energy": 0.64,
+		"bg_color": [0.74, 0.62, 0.64], "fog_color": [0.52, 0.56, 0.68], "fog": 0.48, "mist": 0.06, "glow": 0.5,
+		"lamps": 0.5, "windows": 0.5, "saturation": 0.86, "exposure": 1.0},
 }
 const LOOK_KEYS := ["sun_color", "sun_energy", "ambient_color", "ambient_energy", "bg_color", "fog_color", "fog", "mist",
 	"glow", "lamps", "windows", "saturation", "exposure"]
@@ -113,7 +123,7 @@ const BRAZIERS := [Vector2(-16.5, 12.4), Vector2(-11.0, 7.6), Vector2(-4.0, 12.8
 const LAMP_POSTS := [Vector2(12.0, 2.5), Vector2(23.5, 2.5), Vector2(24.6, 12.2), Vector2(10.6, 12.0)]   # ~0.7 m clear of the stall tents
 const SQUARE_CENTER := Vector2(17.5, 8.0)
 const TAVERN_GLOWS := [Vector3(4.9, 1.6, -1.0), Vector3(4.6, 1.8, 2.8), Vector3(1.0, 1.8, 8.6)]   # 25.36: door, front window, brewhouse
-const BRAZIER_ENERGY := 3.0
+const BRAZIER_ENERGY := 2.0
 const LAMP_ENERGY := 2.0
 const HOUSE_ENERGY := 1.2
 const FIRE_COLOR := Color(1.0, 0.55, 0.25)
@@ -254,7 +264,7 @@ static func ground_material(mesh_name: String) -> ShaderMaterial:
 ## `building_mat` is the first of them.
 static func apply_materials(world: Node, on: bool, building_mats: Dictionary = {}) -> Dictionary:
 	var out := {"ground": 0, "buildings": 0, "building_mats": building_mats, "building_mat": null}
-	for ground_path in [TERRAIN_PATH, STREETS_PATH]:
+	for ground_path in [TERRAIN_PATH, STREETS_PATH, TERRACE_PATH]:
 		var terrain := world.get_node_or_null(ground_path)
 		if terrain == null:
 			continue
@@ -262,6 +272,10 @@ static func apply_materials(world: Node, on: bool, building_mats: Dictionary = {
 			var m: ShaderMaterial = ground_material(mi.name) if on else null
 			if on and m == null:
 				continue
+			if m and m.shader == GRASS_SHADER and mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0 and (mi.mesh as ArrayMesh).surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR:
+				m.set_shader_parameter("masks", 1.0)     # the town's ground says where it is worn, wet or wooded
+			elif m and m.shader == COBBLE_SHADER:
+				m.set_shader_parameter("rim", 1.0)
 			if _set_material(mi, m, on):
 				out.ground += 1
 	var village := world.get_node_or_null(VILLAGE_PATH)
@@ -373,10 +387,18 @@ static func _kit_material(src: Material, roof: Color, cache: Dictionary, keep :=
 			w.albedo_color = Color(0.10, 0.09, 0.11)
 			w.roughness = 1.0
 			w.emission_enabled = true
-			w.emission = Color(1.0, 0.62, 0.30)
+			w.emission = Color(1.0, 0.55, 0.20)
 			w.emission_energy_multiplier = 0.0
 			cache["window"] = w
 		return cache["window"]
+	if kind.begins_with(PAINT_PREFIX):          # our own painted pieces: one material for all that sway, one for all that stand
+		var pk := "paint_leaf" if kind == PAINT_LEAF else "paint"
+		if not cache.has(pk):
+			var pm := ShaderMaterial.new()
+			pm.shader = PAINT_SHADER
+			pm.set_shader_parameter("sway", 1.0 if kind == PAINT_LEAF else 0.0)
+			cache[pk] = pm
+		return cache[pk]
 	var key := "%d" % base.get_instance_id()
 	if kind == KIT_ROOF:
 		key += ":" + roof.to_html() + ":%.2f" % keep
@@ -496,8 +518,10 @@ func _set_tavern_windows(on: bool) -> void:
 		for w in _tavern_windows:
 			var mi := w[0] as MeshInstance3D
 			if is_instance_valid(mi) and mi.has_meta(SAVED_META):
-				mi.set_surface_override_material(int(w[1]), (mi.get_meta(SAVED_META) as Array)[0])
-				mi.remove_meta(SAVED_META)
+				mi.set_surface_override_material(int(w[1]), (mi.get_meta(SAVED_META) as Dictionary).get(int(w[1])))
+		for w in _tavern_windows:
+			if is_instance_valid(w[0]) and (w[0] as MeshInstance3D).has_meta(SAVED_META):
+				(w[0] as MeshInstance3D).remove_meta(SAVED_META)
 		_tavern_windows.clear()
 		return
 	var tavern := _world.get_node_or_null(TAVERN_PATH)
@@ -505,14 +529,20 @@ func _set_tavern_windows(on: bool) -> void:
 		return
 	for node in tavern.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
+		if mi.has_meta(SAVED_META):
+			continue
+		var saved := {}                          # surface -> its override: the tavern's one mesh has several window surfaces
 		for s in (mi.mesh.get_surface_count() if mi.mesh else 0):
 			var src := mi.get_active_material(s) as BaseMaterial3D
-			if src == null or src.resource_name != TAVERN_WINDOW_MAT or mi.has_meta(SAVED_META):
+			if src == null or src.resource_name != TAVERN_WINDOW_MAT:
 				continue
-			mi.set_meta(SAVED_META, [mi.get_surface_override_material(s)])
+			saved[s] = mi.get_surface_override_material(s)
+			mi.set_meta(SAVED_META, saved)
 			var copy := src.duplicate() as BaseMaterial3D
 			mi.set_surface_override_material(s, copy)
-			_tavern_windows.append([mi, s, copy, src.emission_energy_multiplier])
+			copy.emission = TAVERN_AMBER
+			copy.emission_energy_multiplier = minf(copy.emission_energy_multiplier, KIT_WINDOW_ENERGY)
+			_tavern_windows.append([mi, s, copy, copy.emission_energy_multiplier])
 
 
 func _start_phase() -> String:
@@ -531,6 +561,7 @@ func _setup_env(e: Environment) -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_sky_affect = 0.25                      # the strip of sky over the hills keeps the phase's own colour
 	e.fog_depth_begin = FOG_BEGIN
 	e.fog_depth_end = FOG_END
 	e.fog_depth_curve = 1.4
@@ -543,6 +574,10 @@ func _setup_env(e: Environment) -> void:
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	e.adjustment_enabled = true
 	e.adjustment_contrast = 1.06
+	e.ssao_enabled = true                        # soft contact shade under eaves, trees and the terrace's stones
+	e.ssao_radius = 1.4
+	e.ssao_intensity = 1.5
+	e.ssao_power = 1.4
 
 
 func _apply(v: Dictionary) -> void:
@@ -556,6 +591,7 @@ func _apply(v: Dictionary) -> void:
 		_env.glow_intensity = float(v.glow)
 		_env.adjustment_saturation = float(v.saturation)
 		_env.tonemap_exposure = float(v.exposure)
+	_apply_sky(v)
 	if _sun:
 		_sun.light_color = v.sun_color
 		_sun.light_energy = float(v.sun_energy)
@@ -576,6 +612,17 @@ func _apply(v: Dictionary) -> void:
 	var flames: Array = get_tree().get_nodes_in_group("exterior_look_flame") if is_inside_tree() else []
 	for f in flames:
 		(f as Node3D).visible = float(v.lamps) > 0.05
+
+
+## The sky's colour on the river, and the light on the chimneys' smoke.
+func _apply_sky(v: Dictionary) -> void:
+	var terrain := _world.get_node_or_null(TERRAIN_PATH) if _world else null
+	var water := terrain.find_child("terrain_water", true, false) as MeshInstance3D if terrain else null
+	if water and water.material_override is ShaderMaterial:
+		(water.material_override as ShaderMaterial).set_shader_parameter("sky", (v.fog_color as Color).lerp(v.bg_color, 0.15))
+	var dressing := _world.get_node_or_null(DRESSING_PATH) if _world else null
+	if dressing and dressing.has_method("set_light"):
+		dressing.set_light((v.ambient_color as Color) * (0.75 * float(v.ambient_energy)) + (v.sun_color as Color) * (0.42 * float(v.sun_energy)))
 
 
 # ---------------------------------------------------------------- the props ---------------------------------------

@@ -3,7 +3,10 @@
 Input: the scene as it was before (git BASE_REV, or --from REV), so a re-run never stacks on its own output. Kept from
 it: the environment, sun, camera, spawn point, tavern, its entrance zone, Scatter, Yard, the candles, the cat's stroll
 (its parent moved to the new square). Added here: the Cemetery (Story 19.2), in its clearing. Dropped and rebuilt: Terrain, Village, Forest, Bounds,
-Villagers, Props (the two brown boxes that were the farm plots). New: Farms, Landmarks, Backdrop.
+Villagers, Props (the two brown boxes that were the farm plots). New: Farms, Landmarks, Backdrop, Dressing.
+2026-12-24, toward "Town 2" (the redraw Raphael picked): our own firs, round trees, bushes and stones (town_kit,
+build_town_pieces.py) instead of most of the nature kit; the terrace under the tavern (terrace.py); haystacks, beehives,
+log piles, a landing and a boat; Dressing = the reeds, pebbles and grass as multimeshes and the chimneys that smoke.
 Run terrain_v2.py first: pieces are seated by the fixture it writes (the same heights Test 9 checks).
 Hand edits made to the rebuilt nodes after BASE_REV are lost on a re-run unless they are made here.
 Usage: python tools/exterior/gen_town_v2.py [--dry]
@@ -25,6 +28,8 @@ DRY = "--dry" in sys.argv
 BASE_REV = sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else "93c38ff"
 SCENE = T.ROOT + "scenes/world/ExteriorWorld.tscn"
 CUSTOM = "res://assets/environment/custom/"
+TK = CUSTOM + "town_kit/"
+DRESSING = "res://scripts/world/town_dressing.gd"
 PROPS = "res://assets/environment/hexagons/props/"
 WATER_WHEEL = "res://scripts/world/water_wheel.gd"
 VILLAGER = "res://scenes/npcs/Villager.tscn"
@@ -74,7 +79,7 @@ def xf_of(b):
     return [float(v) for v in m.group(1).split(",")] if m else None
 
 
-DROP = ["Terrain", "Village", "Forest", "Bounds", "Villagers", "Props", "Farms", "Landmarks", "Backdrop"]
+DROP = ["Terrain", "Village", "Forest", "Bounds", "Villagers", "Props", "Farms", "Landmarks", "Backdrop", "Dressing"]
 kept, dropped = [], 0
 for b in blocks:
     k = block_key(b) if b.startswith("[node") else None
@@ -84,9 +89,9 @@ for b in blocks:
     if b.startswith("[ext_resource") or b.startswith("[sub_resource"):
         kept.append(b)
         continue
-    if k == "barrel2":                  # a lone barrel by the stream: it stays, on the new ground beside the path
+    if k == "barrel2":                  # a lone barrel by the stream: it stays, in the tavern's yard since the terrace
         v = xf_of(b)
-        v[9], v[11] = -3.9, 4.0
+        v[9], v[11] = -14.4, 7.4
         v[10] = round(gy(v[9], v[11]), 3)
         b = re.sub(r"transform = Transform3D\([^)]*\)", "transform = Transform3D(" + ", ".join("%.6g" % x for x in v) + ")", b, count=1)
     if k == "CatStroll":
@@ -178,6 +183,11 @@ inst("Bridge", "Terrain", CUSTOM + "a6_bridge_main.gltf", (T.BRIDGE["x0"] + T.BR
 inst("MillBridge", "Terrain", T.VK + "S_millbridge.gltf", (T.MILLBRIDGE["x0"] + T.MILLBRIDGE["x1"]) / 2, T.VALLEY, T.MILLBRIDGE["z"],
      groups=("farm_kit",))
 inst("Streets", "Terrain", CUSTOM + "a6_town_streets.gltf", 0, 0, 0)
+inst("Terrace", "Terrain", CUSTOM + "a6_terrace.gltf", 0, 0, 0, groups=("farm_kit",))
+_jx = T.stream_x(T.JETTY) - T.river_half(T.JETTY) - 1.7
+inst("Jetty", "Terrain", TK + "jetty.gltf", round(_jx, 3), T.VALLEY + 0.16, T.JETTY, math.radians(82), 1.0, ("farm_kit",))
+_bz, _bo, _by = T.ROWBOAT
+inst("Rowboat", "Terrain", TK + "rowboat.gltf", round(T.stream_x(_bz) + _bo, 3), T.WATER_Y + 0.02, _bz, math.radians(_by), 1.0, ("farm_kit",))
 
 # ================================================================ the buildings
 BOXES = {
@@ -266,6 +276,33 @@ for k, (x, z, deg) in enumerate(T.WAGONS):
     body("Farms/Wagon%d" % (k + 1), [(0, 0.6, -0.4, 1.8, 1.2, 2.5)], "P_wagon")
     blocked.append((x, z, 2.6))
 
+YARD_BOX = {"haystack": (0, 1.0, 0, 2.0, 2.0, 2.0), "beehive": (0, 0.6, 0, 0.8, 1.2, 0.7), "log_pile": (0, 0.6, 0, 2.2, 1.2, 1.4)}
+
+
+def yard_piece(nm, piece, x, z, yaw, s=1.0):
+    inst(nm, "Farms", TK + piece + ".gltf", round(x, 3), round(gy(x, z) - 0.03, 3), round(z, 3), yaw, s, ["village_kit"])
+    body("Farms/" + nm, [YARD_BOX[piece]], piece)
+    blocked.append((x, z, 1.5 * s if piece != "beehive" else 0.8))
+
+
+for k, (x, z, deg, s) in enumerate(T.HAYSTACKS):
+    yard_piece("Haystack%d" % (k + 1), "haystack", x, z, math.radians(deg), s)
+for k, (x, z, deg) in enumerate(T.BEEHIVES):
+    yard_piece("Beehive%d" % (k + 1), "beehive", x, z, math.radians(deg))
+logs = 0
+for p in placed:                                                                  # firewood against a side wall of every third house
+    if p[0].startswith("House") and int(p[0][5:]) % 3 == 0:
+        r = p[5]
+        w, d, fl = T.HOUSES[os.path.basename(p[1])[:-5]]
+        for side in (1, -1):
+            wx, wz = r.to_world(side * (w / 2 + 1.05), -0.2)
+            if T.road_gap(wx, wz, 1.2) or T.river_edge(wx, wz) < T.BANK + 1.5 or any(q is not p and q[5].outside(wx, wz) < 1.6 for q in placed) \
+                    or math.hypot(wx - T.SQUARE[0], wz - T.SQUARE[1]) < T.SQUARE[2] + 1.6 or any(math.hypot(wx - lx, wz - lz) < 1.6 for lx, lz in lamps):
+                continue
+            logs += 1
+            yard_piece("LogPile%d" % logs, "log_pile", wx, wz, p[4] + side * math.pi / 2)
+            break
+
 holder("Landmarks")
 for nm, res, x, z, deg, s in T.LANDMARKS:
     lo, hi = T.glb_bounds(res)
@@ -343,15 +380,17 @@ for nm, var, pts, pause in walks:
         walk_pts += [(ax + (bx - ax) * t / n, az + (bz - az) * t / n) for t in range(n)]
 
 # ================================================================ the forest
-TREES = ["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5", "Pine_5", "Pine_3", "CommonTree_1", "CommonTree_2", "CommonTree_3",
-         "CommonTree_4", "CommonTree_5"]
-PINES = ["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5", "Pine_5"]
-BROAD = ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5"]
+FIRS = ["fir_a", "fir_a", "fir_b", "fir_b", "fir_c", "fir_d"]
+OAKS = ["oak_a", "oak_b"]
+TREES = FIRS + ["oak_b"]
+PINES, BROAD = FIRS, OAKS
 ODD = ["DeadTree_1", "DeadTree_2"]
-ROCKS = ["Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3"]
-UNDER = ["Fern_1", "Plant_1_Big", "Grass_Wispy_Tall", "Grass_Wispy_Tall", "Fern_1", "Bush_Common"]
+ROCKS = ["boulder_a", "boulder_b", "boulder_c"]
+UNDER = ["bush_a", "bush_a", "bush_b", "Fern_1", "tuft_a", "tuft_b"]
+OURS = set(FIRS + OAKS + ROCKS + UNDER + ["apple_a"]) - {"Fern_1"}
 trees, counts = [], {}
 FARMS = [f[0] for f in T.FIELDS.values()] + [p[0] for p in T.PASTURES.values()]
+FENCE_LINES = [T.catmull(f, 0.5) for f in T.YARD_FENCES.values()]
 KEPT_POINTS = []
 for b in kept:
     k = block_key(b) if b.startswith("[node") else None
@@ -372,6 +411,18 @@ def free(x, z, r, orchard=False):
     for b in (T.BRIDGE, T.MILLBRIDGE):
         if b["x0"] - 2.5 - r < x < b["x1"] + 2.5 + r and abs(z - b["z"]) < 3.0 + r:
             return False
+    t, off = T.stair_at(x, z)
+    if -3.0 < t < 11.0 and abs(off) < 3.2 + r:                                    # the stair, its top and its foot
+        return False
+    d = T.terrace_d(x, z)
+    if d is not None and T.terrace_k(z) > 0.0 and -0.6 - r < d < 1.9 + r:         # the wall
+        return False
+    if r > 1.2 and -22.0 < x < 2.0 and -8.0 < z < 34.0:                           # nothing tall between the tavern and the river
+        return False
+    if any(T.dist_poly(x, z, f) < 0.7 + r for f in FENCE_LINES):
+        return False
+    if abs(x - _jx - 1.5) < 4.0 + r and abs(z - T.JETTY) < 2.0 + r:
+        return False
     if T.in_rect(x, z, T.TAVERN_RECT, 2.5 + r) or T.in_rect(x, z, (-24, -15.5, 5.5, 14.5), r):
         return False
     if math.hypot(x - SX, z - SZ) < SR + 1.2 + r or math.hypot(x - T.CEMETERY[0], z - T.CEMETERY[1]) < T.CEMETERY[2] + 0.8 + r:
@@ -411,7 +462,7 @@ def plant(x, z, pool, scale=(0.75, 1.1), parent="Forest", gap=0.8, yaw=None, for
         return False
     n = len(trees)
     nm = "%s_%03d" % (kind, n)
-    inst(nm, parent, T.NK + piece + ".gltf", round(x, 3), round(gy(x, z) - 0.05, 3), round(z, 3), rng.uniform(0, math.tau) if yaw is None else yaw, s, ["nature_kit"])
+    inst(nm, parent, (TK if piece in OURS else T.NK) + piece + ".gltf", round(x, 3), round(gy(x, z) - 0.05, 3), round(z, 3), rng.uniform(0, math.tau) if yaw is None else yaw, s, ["nature_kit"])
     if parent == "Forest":                     # every piece the player can reach blocks them (Test 9)
         shape = {"Tree": ("trunk", "height = 4.0\nradius = 0.45\n", 2.0 / s), "Rock": ("rock", "height = 2.0\nradius = 1.3\n", 0.6),
                  "Bush": ("bush", "height = 1.2\nradius = 0.5\n", 0.6)}[kind]
@@ -434,8 +485,8 @@ for x0, x1, z0, z1, step in T.ORCHARDS:
     nx, nz = int((x1 - x0) / step) + 1, int((z1 - z0) / step) + 1
     for i in range(nx):
         for j in range(nz):
-            plant(x0 + i * step + rng.uniform(-0.3, 0.3), z0 + j * step + rng.uniform(-0.3, 0.3), ["CommonTree_5", "CommonTree_1", "CommonTree_2"],
-                  (0.46, 0.58), orchard=True)
+            plant(x0 + i * step + rng.uniform(-0.3, 0.3), z0 + j * step + rng.uniform(-0.3, 0.3), ["apple_a"],
+                  (0.85, 1.1), orchard=True)
 # 2) gardens: a bush or two at each house's corners
 for p in placed:
     if not p[0].startswith("House"):
@@ -444,17 +495,11 @@ for p in placed:
     for lx, lz in ((r.x0 - 0.9, r.z1 - 0.6), (r.x1 + 0.9, r.z1 - 0.8), (r.x0 - 0.9, r.z0 + 0.8), (r.x1 + 0.9, r.z0 + 0.6)):
         if rng.random() < 0.55:
             wx, wz = r.to_world(lx, lz)
-            plant(wx, wz, ["Plant_1_Big", "Fern_1", "Grass_Wispy_Tall", "Bush_Common"], (0.5, 0.75))
+            plant(wx, wz, ["bush_a", "bush_b", "Fern_1", "tuft_a"], (0.7, 1.05))
 # 3) the clumps: woods at the edges, groves between the farms, a wooded ridge
-CLUMPS = [(-82, -28, 13, "T"), (-84, 2, 11, "T"), (-84, 30, 11, "T"), (-80, 62, 15, "T"), (-58, 72, 13, "T"), (-36, 70, 10, "T"), (-66, 8, 6, "B"),
-          (-72, 46, 8, "T"), (-50, -8, 7, "T"), (-42, -30, 7, "P"), (-12, -32, 7, "P"), (-10, -54, 11, "P"), (-32, -62, 12, "P"), (-9, -12, 4, "B"),
-          (-84, -66, 12, "P"), (-58, -70, 9, "P"), (-82, -48, 8, "P"), (30, -66, 8, "P"), (44, -62, 9, "P"), (84, -52, 12, "P"), (97, -58, 9, "T"),
-          (98, -40, 7, "T"), (76, -34, 6, "T"), (52, -14, 4, "B"), (64, 34, 5, "B"), (97, 56, 9, "T"), (92, 74, 11, "T"), (66, 76, 9, "T"),
-          (-8, 30, 5, "B"), (-14, 60, 9, "T"), (-24, 78, 8, "T"), (30, 46, 3, "B"), (100, -2, 5, "B"), (56, 62, 4, "B"), (84, 34, 4, "B"), (-1, 74, 5, "B"),
-          (-44, 12, 5, "B"), (-12, 20, 4, "B"), (46, 66, 3, "B")]
-for cx, cz, cr, kind in CLUMPS:
+for cx, cz, cr, kind in T.CLUMPS:
     pool = {"T": TREES, "P": PINES, "B": BROAD}[kind]
-    for _ in range(int(cr * cr / 3.2)):
+    for _ in range(int(cr * cr / 2.6)):
         a, rr = rng.uniform(0, math.tau), cr * math.sqrt(rng.random())
         x, z = cx + rr * math.cos(a), cz + rr * math.sin(a)
         if T.in_rect(x, z, (px0 + 1, px1 - 1, pz0 + 1, pz1 - 1)):
@@ -481,7 +526,7 @@ while z < pz1:
     z += step
 # 5) singles, undergrowth, rocks on the plateau's edge, the cliff's foot and the banks
 for _ in range(60):
-    plant(rng.uniform(px0 + 4, px1 - 4), rng.uniform(pz0 + 4, pz1 - 4), BROAD if rng.random() < 0.8 else ODD, (0.7, 1.0), gap=1.6)
+    plant(rng.uniform(px0 + 4, px1 - 4), rng.uniform(pz0 + 4, pz1 - 4), (FIRS if rng.random() < 0.5 else BROAD) if rng.random() < 0.9 else ODD, (0.7, 1.0), gap=1.6)
 for _ in range(230):
     plant(rng.uniform(px0 + 4, px1 - 4), rng.uniform(pz0 + 4, pz1 - 4), UNDER, (0.6, 1.0), gap=1.4)
 for z in range(int(pz0) + 3, int(pz1) - 2, 4):
@@ -514,9 +559,123 @@ while z < ez1 - 3:
             else:
                 p = 0.4 if se < 12 else 0.12
             if rng.random() < p:
-                plant(qx, qz, PINES if rng.random() < 0.75 else BROAD, (0.85, 1.25), parent="Backdrop")
+                plant(qx, qz, PINES, (0.95, 1.4), parent="Backdrop")
         x += 6.0
     z += 6.0
+
+# 6b) the dressing: reeds and stones on the river's banks, grass in the meadows, at the wall's foot and on its top
+dress = {}
+drg = random.Random(T.SEED + 31)
+
+
+def put(piece, x, z, y=None, s=1.0, yaw=None):
+    t, off = T.stair_at(x, z)
+    if -2.5 < t < 10.5 and abs(off) < 2.35:                                        # never on the stair or in front of it
+        return
+    dress.setdefault(piece, []).extend((round(x, 2), round(gy(x, z) if y is None else y, 2), round(z, 2), round(drg.uniform(0, math.tau) if yaw is None else yaw, 2), round(s, 2)))
+
+
+def by_bridge(x, z, m=1.2):
+    return any(b["x0"] - 3 < x < b["x1"] + 3 and abs(z - b["z"]) < b["width"] / 2 + m for b in (T.BRIDGE, T.MILLBRIDGE)) or (abs(z - T.JETTY) < 1.9 and x < T.stream_x(z) + 1)
+
+
+z = pz0 - 8.0
+while z < pz1 + 14.0:
+    if -69.5 < z < -64.0:                                                          # the falls keep their own rocks
+        z += 0.7
+        continue
+    for side in (-1, 1):
+        thick = 0.5 + 0.5 * math.sin(z * 0.31 + side * 1.9) * math.sin(z * 0.117 + side)   # beds of reeds with gaps between
+        half = T.river_half(z) + (0.0 if math.hypot(T.stream_x(z) - T.POOL[0], z - T.POOL[1]) > T.POOL[2] else 3.0)
+        edge = lambda o: (T.stream_x(z) + side * (half + o), z + drg.uniform(-0.4, 0.4))
+        if thick > 0.62 and drg.random() < 0.95:
+            x, zz = edge(drg.uniform(0.2, 1.3))
+            if not by_bridge(x, zz):
+                put(drg.choice(("reeds_a", "reeds_a", "reeds_b")), x, zz, s=drg.uniform(0.8, 1.15))
+        if thick < 0.72 and drg.random() < 0.30:
+            x, zz = edge(drg.uniform(-0.7, 1.5))
+            if not by_bridge(x, zz):
+                put(drg.choice(("boulder_a", "boulder_b", "boulder_b")), x, zz, s=drg.uniform(0.35, 0.9))
+        if drg.random() < 0.5:
+            x, zz = edge(drg.uniform(1.0, 2.6))
+            if not by_bridge(x, zz) and not T.road_gap(x, zz, 0.2):
+                put("pebbles_a", x, zz, s=drg.uniform(0.7, 1.2))
+        if drg.random() < 0.8:
+            x, zz = edge(drg.uniform(1.8, 4.2))
+            if free(x, zz, 0.1):
+                put(drg.choice(("tuft_a", "tuft_a", "tuft_b")), x, zz, s=drg.uniform(0.8, 1.4))
+    z += 0.7
+n = 0
+for _ in range(9000):                                                             # meadow grass, in patches
+    x, z = drg.uniform(px0 + 1, px1 - 1), drg.uniform(pz0 + 1, pz1 - 1)
+    if math.sin(x * 0.21 + z * 0.13) + math.sin(x * 0.09 - z * 0.24 + 2.0) + drg.uniform(-0.5, 0.5) < 0.55 or not free(x, z, 0.05):
+        continue
+    put("tuft_b" if drg.random() < 0.3 else "tuft_a", x, z, s=drg.uniform(0.6, 1.25))
+    n += 1
+    if n >= 1500:
+        break
+s_ = 0.4                                                                          # the wall: what grows at its foot and over its top
+wl = T.arclen(T.TERRACE_S)
+while s_ < wl[-1] - 0.4:
+    (x, z), (tx, tz) = T.at(T.TERRACE_S, wl, s_)
+    nx, nz = tz, -tx
+    t, off = T.stair_at(x, z)
+    if T.terrace_k(z) > 0.5 and not (-1.5 < t < 10.0 and abs(off) < 2.7):
+        if drg.random() < 0.75:
+            d = drg.uniform(1.55, 2.2)
+            put(drg.choice(("tuft_a", "tuft_a", "bush_a", "pebbles_a", "boulder_b")), x + nx * d, z + nz * d, s=drg.uniform(0.4, 0.85))
+        if drg.random() < 0.5:
+            d = drg.uniform(-0.8, -0.35)
+            put(drg.choice(("tuft_a", "tuft_b", "bush_a", "bush_b")), x + nx * d, z + nz * d, y=0.0, s=drg.uniform(0.45, 0.85))
+    s_ += 0.8
+
+
+def chimney(res):
+    """The middle of a building's chimney top, in its own space: the highest masonry."""
+    g = json.load(open(T.ROOT + res[len("res://"):], encoding="utf-8"))
+    import struct
+    blob = open(os.path.join(T.ROOT, os.path.dirname(res[len("res://"):]), g["buffers"][0]["uri"]), "rb").read()
+    pts = []
+    for nd in g["nodes"]:
+        if "mesh" not in nd or nd["name"].endswith("colonly"):
+            continue
+        o = nd.get("translation", [0, 0, 0])
+        for pr in g["meshes"][nd["mesh"]]["primitives"]:
+            if not any(w in g["materials"][pr["material"]]["name"] for w in ("Brick", "RockTrim")):
+                continue
+            a = g["accessors"][pr["attributes"]["POSITION"]]
+            v = g["bufferViews"][a["bufferView"]]
+            off, st = v.get("byteOffset", 0) + a.get("byteOffset", 0), v.get("byteStride", 12)
+            pts += [tuple(c + q for c, q in zip(struct.unpack_from("<3f", blob, off + k * st), o)) for k in range(a["count"])]
+    hi = max(q[1] for q in pts)
+    top = [q for q in pts if q[1] > hi - 0.35]
+    spread = max(max(q[k] for q in top) - min(q[k] for q in top) for k in (0, 2))
+    return (sum(q[0] for q in top) / len(top), hi, sum(q[2] for q in top) / len(top)), spread
+
+
+smoke = []
+cache = {}
+for p in placed:
+    kind = os.path.basename(p[1])[:-5]
+    if not (kind in ("S_smithy", "S_millhouse", "H06", "H03") or p[0].startswith("House") and int(p[0][5:]) % 2 == 0):
+        continue
+    if kind not in cache:
+        cache[kind] = chimney(p[1])
+    (cx, cy, cz), spread = cache[kind]
+    if spread > 1.8:
+        print("no chimney found on", kind, round(spread, 1))
+        continue
+    c_, s_n = math.cos(p[4]), math.sin(p[4])
+    base = T.VALLEY + T.MILLBRIDGE["deck"] if kind == "S_millhouse" else gy(p[2], p[3])
+    smoke.append((p[2] + c_ * cx + s_n * cz, base + cy, p[3] - s_n * cx + c_ * cz))
+(tx, ty, tz), spread = chimney(CUSTOM + "a1_guild_tavern.gltf")
+tv = next(xf_of(b) for b in kept if b.startswith("[node") and block_key(b) == "GuildTavern")
+smoke.insert(0, (tv[0] * tx + tv[1] * ty + tv[2] * tz + tv[9], tv[3] * tx + tv[4] * ty + tv[5] * tz + tv[10], tv[6] * tx + tv[7] * ty + tv[8] * tz + tv[11]))
+print("chimneys", {k: (tuple(round(q, 1) for q in v[0]), round(v[1], 1)) for k, v in cache.items()}, "tavern", [round(q, 1) for q in smoke[0]], round(spread, 1))
+nodes.append('[node name="Dressing" type="Node3D" parent="."]\nscript = ExtResource("%s")\npieces = {\n%s\n}\nsmoke = PackedVector3Array(%s)\n\n' % (
+    ext_id(DRESSING, "Script"), ",\n".join('"%s": PackedFloat32Array(%s)' % (k, ", ".join(fmt(q) for q in v)) for k, v in sorted(dress.items())),
+    ", ".join(fmt(round(q, 2)) for v in smoke for q in v)))
+print("dressing", {k: len(v) // 5 for k, v in dress.items()}, "smoke", len(smoke))
 
 # 7) the cemetery (Story 19.2): its scene in the clearing kept for it (T.CEMETERY); it builds its own stones and wall.
 # The base scene (BASE_REV) is older than the cemetery, so it is added here: a re-run keeps it.

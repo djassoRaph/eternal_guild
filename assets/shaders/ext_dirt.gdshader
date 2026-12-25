@@ -4,9 +4,10 @@
 shader_type spatial;
 render_mode diffuse_burley;
 
-uniform vec3 earth_a : source_color = vec3(0.40, 0.32, 0.23);
-uniform vec3 earth_b : source_color = vec3(0.31, 0.24, 0.17);
+uniform vec3 earth_a : source_color = vec3(0.430, 0.352, 0.268);
+uniform vec3 earth_b : source_color = vec3(0.325, 0.255, 0.192);
 uniform vec3 pebble : source_color = vec3(0.48, 0.44, 0.38);
+uniform vec3 puddle : source_color = vec3(0.250, 0.310, 0.360);
 uniform float track : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world_pos;
@@ -57,9 +58,12 @@ void fragment() {
 	vec2 fp = fract(p * 5.0) - 0.2 - 0.6 * vec2(hash(cell), hash(cell + 3.1));
 	float stone = step(hash(cell + 7.7), 0.16) * (1.0 - smoothstep(0.10, 0.16, length(fp)));
 	c = mix(c, pebble * mix(0.75, 1.05, hash(cell + 1.7)), stone);
+	// after rain: water standing in the ruts, here and there
+	float pool = smoothstep(0.755, 0.785, noise(p * vec2(0.42, 0.42) + 50.0) + (noise(p * 1.9) - 0.5) * 0.16) * (1.0 - smoothstep(0.30, 0.44, abs(side - 0.55)));
+	c = mix(c, puddle, pool);
 	ALBEDO = c;
 	ALPHA = step(0.0, keep);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	ROUGHNESS = 0.97;
-	SPECULAR = 0.15;
+	ROUGHNESS = mix(0.97, 0.10, pool);
+	SPECULAR = mix(0.15, 0.6, pool);
 }

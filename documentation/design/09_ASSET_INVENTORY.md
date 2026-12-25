@@ -156,12 +156,12 @@ them, §3). The town v2 items are in §2.1; how each is built is in `11_TOWN_LAY
 |---|---|---|---|
 | A1 The Guild Tavern (walkable) | — | replaces `building_tavern_blue` ×3 | `in game` (2026-09-25, Story 25.8: `custom/a1_guild_tavern.gltf`; 2026-11-05, Story 25.36: rebuilt from the kit, 88k tris; solid, door faces the camera side) |
 | A3 Yard dressing: firewood, lantern post, hitching rail, farm plots | — | backlog in `08` | `planned` (KayKit placeholders placed in Story 25.29: firewood, wheelbarrow, sacks, bucket by the plots) |
-| A6 The hill, path and town bridge | — | terrain + path + stream + bridge | `in game` (2026-09-25, Story 25.29: `custom/a6_exterior_terrain.gltf` 16,232 tris with a trimesh collider; `custom/a6_bridge.gltf` 840 tris; 2026-11-04: the street ribbons `custom/a6_town_streets.gltf`; **v2 2026-12-03:** the 270 x 200 m terrain (107k tris, its own collider), the cobbled, dirt and track ribbons, `custom/a6_bridge_main.gltf` on the tavern road, `village_kit/S_millbridge` (three arches and the mill's platform, 4.3k tris), `custom/a6_farm_fields.gltf` (fields, crops, walls, fences, hedges)) |
+| A6 The hill, path and town bridge | — | terrain + path + stream + bridge | `in game` (2026-09-25, Story 25.29: `custom/a6_exterior_terrain.gltf` 16,232 tris with a trimesh collider; `custom/a6_bridge.gltf` 840 tris; 2026-11-04: the street ribbons `custom/a6_town_streets.gltf`; **v2 2026-12-03:** the 270 x 200 m terrain (107k tris, its own collider), the cobbled, dirt and track ribbons, `custom/a6_bridge_main.gltf` on the tavern road, `village_kit/S_millbridge` (three arches and the mill's platform, 4.3k tris), `custom/a6_farm_fields.gltf` (fields, crops, walls, fences, hedges); **2026-12-24:** the tavern's terrace `custom/a6_terrace.gltf` (dry-stone wall, 16 steps, colliders; `tools/exterior/terrace.py`), the ground painted by vertex colours) |
 | E11 Village (Story 25.35) | village_kit | 16 houses on a street grid (H01, H08, H11 of the 12 variants), roofs in many colours | `in game` (2026-11-04) |
 | E7 / E19 / E20 / E21 Smithy, pottery, watermill, fountain | village_kit | `S_smithy`, `S_pottery`, `S_millhouse` (2026-12-03, made from `S_watermill` for the mill bridge: no trough, a bigger wheel turned by `water_wheel.gd`; `S_watermill` is only its source now), `S_fountain` | `in game` (2026-11-04; the mill house 2026-12-03) |
 | E29 and the farms | village_kit | `S_barn`, `S_cartshed`, `S_hopyard`, `S_garden`, `S_haybale`, `P_wagon` (`export_farm.py`) | `in game` (2026-12-03) |
 | Houses H01–H12 | village_kit | rough-baked, 17k–88k tris each; 9 variants not placed yet | `exported` (3 `in game`) |
-| Forest | nature_kit | all 22 exported pieces, 522 placed (46 more in the raw kit) | `in game` (2026-11-04) |
+| Forest | town_kit, nature_kit | our own firs, round trees, apple trees, bushes and stones since 2026-12-24; the nature kit keeps the ferns and dead trees; 625 pieces inside the walls, 327 outside | `in game` (2026-11-04; 2026-12-24) |
 | `building_tavern_blue` | hexagons/blue | replaced by A1 | `replaced` (2026-09-25; file kept on disk) |
 | `building_blacksmith_blue`, `building_home_A_blue`, `building_market_blue`, `building_watermill_blue`, `building_well_blue` | hexagons/blue | the map still uses the first four | `replaced` here (2026-11-04, Story 25.35) |
 | `rock_single_A/B`, `tree_single_A/B` | hexagons/nature | shared with the map kit | `replaced` here by the nature kit (2026-11-04) |
@@ -324,6 +324,12 @@ until bespoke town art: the layouts are lists in the build tool.
 1,200 triangles from `tools/blender/map_landmarks/build_map_pieces.py` (headless Blender): `peak_a..d`, `wood_pine_a..c`,
 `wood_oak_a..c`, `hill_pine/oak/bare`, `knoll_a/b`, `copse_pine/oak`, `tree_pine/oak`. `scripts/world/hex_look.gd` swaps them in for
 KayKit's toppers in the "painted" look; KayKit's rocks, water plants and buildings stay. `in game`.
+
+**The town's own pieces (toward "Town 2", 2026-12-24):** `assets/environment/custom/town_kit/`, 22 glTFs from
+`tools/exterior/build_town_pieces.py` (plain Python): `fir_a..d` (424 to 696 triangles), `oak_a/b`, `apple_a`, `bush_a/b`, `reeds_a/b`,
+`tuft_a/b`, `boulder_a..c`, `pebbles_a`, `haystack`, `beehive`, `log_pile`, `jetty` (own collider), `rowboat`. Vertex colours, no
+textures; `town_paint.gdshader` puts the light and the wind on. Placed by `gen_town_v2.py`; the reeds, stones, grass and chimney smoke
+by `scripts/world/town_dressing.gd`. `in game`.
 
 **The dark land (C6, D9, 2026-12-24):** `assets/environment/custom/dark_land/`, from `tools/blender/map_landmarks/build_dark_land.py`
 (headless Blender): `demon_fortress.glb` (11,205 triangles, after the picked concept "Fortress 4", over seven hexes, 5.7 m tall),

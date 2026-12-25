@@ -51,6 +51,8 @@ An honest check against your own docs:
 > The world map has its own look since 2026-12-24 (`hex_look.gd`, "painted", after the redraw K8 "Map 1"): olive and ochre
 > grass, turquoise shallows, grey-brown mountains with cream snow, dark pines and round oaks under a warm sun. New map
 > pieces should sit in it.
+> The town outside has its own look since the same day (`exterior_look.gd`, after the redraw K7 "Town 2"): olive grass, worn
+> brown earth, slate-blue water, grey-buff stone with moss, dark firs in blue haze, amber windows. Vertex colours, no textures.
 
 The style rule has two halves (A-1, 2026-09-26; the characters' half realistic since R-1, 2026-10-04):
 

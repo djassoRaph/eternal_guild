@@ -34,6 +34,7 @@ Raphael, 2026-11-30: the outdoor town is too cramped; he wants it spread out lik
 | Picture | File |
 |---|---|
 | The proposed layout (the sketch) | `11_town/11_town_v2_sketch.png` |
+| **The look to aim for** (picked by Raphael 2026-12-24, "Town 2 it is!"; the built town redrawn: stone terraces and stairs under the tavern, reeds and rocks on the river, yards, haze in the pines). **Built 2026-12-24** (tracker row 25-42): the terrace and its stair, our own trees and stones, the river bank, the yards, the smoke and the light. Not built: the ruins beside the tavern, the farmhouse behind it, the low yard walls | `11_town/11_town_redraw_2026-12-24.jpg` |
 | Today's layout, every object plotted from the scene file | `11_town/11_town_now_plot.png` |
 | Today in-game: spawn, bridge, square, streets, dusk, top-down, zoom limits | `11_town/11_town_now_shots.jpg` |
 | The camera: today vs the ortho fallback vs the proposal (zoom in, zoom out, dusk, door, bridge, street) | `11_town/11_town_camera_options.jpg` |

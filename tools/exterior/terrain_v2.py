@@ -4,6 +4,9 @@
   assets/environment/custom/a6_town_streets.gltf      terrain_paths (cobble), terrain_dirt, terrain_track
   assets/environment/custom/a6_bridge_main.gltf       a6_bridge.gltf stretched over the wider river
   assets/environment/custom/a6_farm_fields.gltf       furrows, wheat, cabbages, stone walls, fences
+  assets/environment/custom/a6_terrace.gltf           the tavern's terrace: its dry-stone wall and its stair (terrace.py)
+  (a6_town_streets.gltf.import and a6_exterior_terrain.gltf.import: generate_lods=false. Godot's far versions keep a flat
+  mesh's outline and drop its inside: the square's stones, which read UV.x, and the ground's painted earth went with it.)
   test/fixtures/exterior_heightfield.json             the heights the tests (and gen_town_v2's seating) read
 
 Pure Python. Each glTF carries its .bin's md5 in asset.extras: Godot re-imports a .gltf only when its text changes.
@@ -22,116 +25,11 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import town_v2_plan as T                                                       # noqa: E402
+from gltf_mesh import Mesh, plain, write_gltf                                  # noqa: E402
 
 CUSTOM = T.ROOT + "assets/environment/custom/"
 FIXTURE = T.ROOT + "test/fixtures/exterior_heightfield.json"
 TEX = "../kit_textures/"
-
-
-# ================================================================ a glTF writer
-class Mesh:
-    def __init__(self, name, material=None):
-        self.name, self.material = name, material
-        self.pos, self.nrm, self.uv, self.col, self.idx = [], [], [], [], []
-
-    def vert(self, p, n=(0.0, 1.0, 0.0), uv=(0.0, 0.0), col=None):
-        self.pos.append(p)
-        self.nrm.append(n)
-        self.uv.append(uv)
-        if col is not None:
-            self.col.append(col)
-        return len(self.pos) - 1
-
-    def face(self, pts, uvs=None, col=None):
-        """A flat polygon (a fan), counter-clockwise seen from its front."""
-        ax, ay, az = [pts[1][k] - pts[0][k] for k in range(3)]
-        bx, by, bz = [pts[2][k] - pts[0][k] for k in range(3)]
-        n = (ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx)
-        L = math.sqrt(sum(c * c for c in n)) or 1.0
-        n = tuple(c / L for c in n)
-        base = [self.vert(p, n, uvs[i] if uvs else (0.0, 0.0), col if col is None or isinstance(col[0], float) else col[i])
-                for i, p in enumerate(pts)]
-        for i in range(1, len(base) - 1):
-            self.idx += [base[0], base[i], base[i + 1]]
-
-    def tris(self):
-        return len(self.idx) // 3
-
-
-def write_gltf(name, meshes, materials, images=()):
-    """materials: name -> dict (glTF material); a texture is given as {"tex": "file.png"} under baseColorTexture."""
-    blob = b""
-    g = {"asset": {"version": "2.0", "generator": "tools/exterior/terrain_v2.py (Town v2)"}, "scene": 0,
-         "scenes": [{"nodes": list(range(len(meshes)))}], "nodes": [], "meshes": [], "materials": [], "bufferViews": [],
-         "accessors": []}
-    mat_i = {}
-    tex_i = {}
-    for mn, md in materials.items():
-        md = json.loads(json.dumps(md))
-        pbr = md.setdefault("pbrMetallicRoughness", {})
-        for slot, holder in (("baseColorTexture", pbr), ("normalTexture", md)):
-            if slot in holder:
-                f = holder[slot]["tex"]
-                if f not in tex_i:
-                    tex_i[f] = len(tex_i)
-                    g.setdefault("images", []).append({"uri": f})
-                    g.setdefault("textures", []).append({"source": tex_i[f], "sampler": 0})
-                    g["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
-                holder[slot] = {"index": tex_i[f]}
-        md["name"] = mn
-        mat_i[mn] = len(g["materials"])
-        g["materials"].append(md)
-
-    def view(data, target):
-        nonlocal blob
-        while len(blob) % 4:
-            blob += b"\0"
-        g["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
-        blob += data
-        return len(g["bufferViews"]) - 1
-
-    def acc(values, n, kind):
-        v = view(struct.pack("<%df" % (len(values) * n), *[c for p in values for c in p]), 34962)
-        a = {"bufferView": v, "componentType": 5126, "count": len(values), "type": kind}
-        if n == 3:
-            # min/max as the stored float32 values
-            f32 = struct.unpack("<%df" % (len(values) * n), struct.pack("<%df" % (len(values) * n), *[c for p in values for c in p]))
-            a["min"] = [min(f32[k::n]) for k in range(n)]
-            a["max"] = [max(f32[k::n]) for k in range(n)]
-        g["accessors"].append(a)
-        return len(g["accessors"]) - 1
-
-    for m in meshes:
-        assert m.pos and m.idx, m.name
-        at = {"POSITION": acc(m.pos, 3, "VEC3"), "NORMAL": acc(m.nrm, 3, "VEC3"), "TEXCOORD_0": acc(m.uv, 2, "VEC2")}
-        if m.col:
-            assert len(m.col) == len(m.pos), m.name
-            # the plan's colours are sRGB; glTF vertex colours are linear
-            at["COLOR_0"] = acc([tuple(max(c, 0.0) ** 2.2 for c in q[:3]) + (1.0,) for q in m.col], 4, "VEC4")
-        iv = view(struct.pack("<%dI" % len(m.idx), *m.idx), 34963)
-        g["accessors"].append({"bufferView": iv, "componentType": 5125, "count": len(m.idx), "type": "SCALAR"})
-        prim = {"attributes": at, "indices": len(g["accessors"]) - 1}
-        if m.material:
-            prim["material"] = mat_i[m.material]
-        g["nodes"].append({"name": m.name, "mesh": len(g["meshes"])})
-        g["meshes"].append({"name": m.name, "primitives": [prim]})
-    g["buffers"] = [{"uri": name + ".bin", "byteLength": len(blob)}]
-    g["asset"]["extras"] = {"bin_md5": hashlib.md5(blob).hexdigest()}
-    if not g["materials"]:
-        del g["materials"]
-    with open(CUSTOM + name + ".bin", "wb") as f:
-        f.write(blob)
-    with open(CUSTOM + name + ".gltf", "w", encoding="utf-8", newline="\n") as f:
-        json.dump(g, f, indent=1)
-        f.write("\n")
-    print("  %-22s %s" % (name, ", ".join("%s %d tris" % (m.name, m.tris()) for m in meshes)))
-
-
-def plain(color, rough=1.0, double=False):
-    m = {"pbrMetallicRoughness": {"baseColorFactor": list(color) + [1.0], "metallicFactor": 0.0, "roughnessFactor": rough}}
-    if double:
-        m["doubleSided"] = True
-    return m
 
 
 # ================================================================ the terrain's grid
@@ -155,9 +53,23 @@ def axis(lo, hi, parts):
 
 
 XS = axis(ex0, ex1, [(-18.0, 23.0, 0.5), (px0 - 6, px1 + 6, 1.0)])
-ZS = axis(ez0, ez1, [(-70.0, -62.0, 0.5), (pz0 - 10, pz1 + 6, 1.0)])
-HT = [[T.h(x, z) for x in XS] for z in ZS]
+ZS = axis(ez0, ez1, [(-70.0, -62.0, 0.5), (-11.0, 30.0, 0.5), (pz0 - 10, pz1 + 6, 1.0)])     # -11..30: the terrace's wall and stair
 NX, NZ = len(XS), len(ZS)
+
+
+def grid_row(z):
+    """One row of the grid: the heights and the paint masks (a worker's job: the rows are built side by side)."""
+    return [T.h(x, z) for x in XS], [T.ground_masks(x, z) for x in XS]
+
+
+def build_grid():
+    import multiprocessing as mp
+    with mp.Pool(max(1, min(8, (os.cpu_count() or 2) - 1))) as pool:
+        rows = pool.map(grid_row, ZS, chunksize=6)
+    return [r[0] for r in rows], [r[1] for r in rows]
+
+
+HT, MASKS = build_grid() if __name__ == "__main__" else (None, None)
 
 
 def mesh_h(x, z):
@@ -175,13 +87,14 @@ def mesh_h(x, z):
 
 def build_terrain(name, material):
     m = Mesh(name, material)
+    m.masks = True
     for j, z in enumerate(ZS):
         for i, x in enumerate(XS):
             il, ir, jl, jr = max(i - 1, 0), min(i + 1, NX - 1), max(j - 1, 0), min(j + 1, NZ - 1)
             dx = (HT[j][ir] - HT[j][il]) / (XS[ir] - XS[il])
             dz = (HT[jr][i] - HT[jl][i]) / (ZS[jr] - ZS[jl])
             L = math.sqrt(dx * dx + dz * dz + 1.0)
-            m.vert((x, HT[j][i], z), (-dx / L, 1.0 / L, -dz / L), (x / 4.0, z / 4.0))
+            m.vert((x, HT[j][i], z), (-dx / L, 1.0 / L, -dz / L), (x / 4.0, z / 4.0), MASKS[j][i] if material else None)
     for j in range(NZ - 1):
         for i in range(NX - 1):
             a, b = j * NX + i, j * NX + i + 1
@@ -293,10 +206,12 @@ def build_roads():
     # the square: a disc in rings
     m = out["cobble"]
     cx, cz, r = T.SQUARE
-    prev = [m.vert((cx, mesh_h(cx, cz) + 0.07, cz))]
+    prev = [m.vert((cx, mesh_h(cx, cz) + 0.07, cz), uv=(0.5, 0.0))]
+    r += 0.7                                                                     # the cobble shader breaks up the last stones of the rim
     for ring in range(1, 13):
         rr = r * ring / 12
-        row = [m.vert((cx + math.cos(a) * rr, mesh_h(cx + math.cos(a) * rr, cz + math.sin(a) * rr) + 0.07, cz + math.sin(a) * rr))
+        side = min((r - rr) / 1.6, 1.0) / 2                                       # UV.x as on a road: 0 at the edge, 0.5 from 1.6 m in
+        row = [m.vert((cx + math.cos(a) * rr, mesh_h(cx + math.cos(a) * rr, cz + math.sin(a) * rr) + 0.07, cz + math.sin(a) * rr), uv=(side, 0.0))
                for a in [k * math.tau / 48 for k in range(48)]]
         for k in range(48):
             k2 = (k + 1) % 48
@@ -564,16 +479,35 @@ def build_edges():
                     prism(walls, pts[k], pts[k + 1], 0.62, 0.46, (ys[k] - 0.15, ys[k + 1] - 0.15), (tops[k], tops[k + 1]), 0.5,
                           cap=k in (0, n - 1))
                 else:
-                    for rail in (0.42, 0.82):
-                        prism(fences, pts[k], pts[k + 1], 0.07, 0.07,
-                              (ys[k] + rail - 0.06 + rng2.uniform(-0.03, 0.03), ys[k + 1] + rail - 0.06 + rng2.uniform(-0.03, 0.03)),
-                              (ys[k] + rail + 0.07, ys[k + 1] + rail + 0.07), 0.5, 0.02, 0.10, cap=False)
+                    fence_rails(fences, rng2, pts[k], pts[k + 1], ys[k], ys[k + 1])
             if edge == "fence":
                 for (x, z), y in zip(pts, ys):
-                    r = 0.085
-                    prism(fences, (x - r, z), (x + r, z), 2 * r, 2 * r * 0.85, (y - 0.15, y - 0.15),
-                          (y + 1.08 + rng2.uniform(-0.06, 0.08),) * 2, 0.5, 0.02, 0.30)
+                    fence_post(fences, rng2, x, z, y)
+    # the yards' open fences (2026-12-24): a post every 2 m along a curve
+    rng3 = random.Random(T.SEED + 9)
+    for line in T.YARD_FENCES.values():
+        curve = T.catmull(line, 0.25)
+        sl = T.arclen(curve)
+        n = int(round(sl[-1] / 2.0))
+        pts = [T.at(curve, sl, sl[-1] * k / n)[0] for k in range(n + 1)]
+        ys = [mesh_h(x, z) for x, z in pts]
+        for k in range(n):
+            prism(col, pts[k], pts[k + 1], 0.4, 0.4, (ys[k] - 0.3, ys[k + 1] - 0.3), (ys[k] + 1.1, ys[k + 1] + 1.1), 1.0)
+            fence_rails(fences, rng3, pts[k], pts[k + 1], ys[k], ys[k + 1])
+        for (x, z), y in zip(pts, ys):
+            fence_post(fences, rng3, x, z, y)
     return walls, fences, hedges, col
+
+
+def fence_rails(m, rg, a, b, ya, yb):
+    for rail in (0.42, 0.82):
+        prism(m, a, b, 0.07, 0.07, (ya + rail - 0.06 + rg.uniform(-0.03, 0.03), yb + rail - 0.06 + rg.uniform(-0.03, 0.03)),
+              (ya + rail + 0.07, yb + rail + 0.07), 0.5, 0.02, 0.10, cap=False)
+
+
+def fence_post(m, rg, x, z, y):
+    r = 0.085
+    prism(m, (x - r, z), (x + r, z), 2 * r, 2 * r * 0.85, (y - 0.15, y - 0.15), (y + 1.08 + rg.uniform(-0.06, 0.08),) * 2, 0.5, 0.02, 0.30)
 
 
 # ================================================================ the fixture (1 m grid, bilinear: the tests' ground)
@@ -587,6 +521,8 @@ def write_fixture():
                      "the bridge, written by tools/exterior/terrain_v2.py with a6_exterior_terrain.gltf. Regenerate together.",
          "x0": ex0, "z0": ez0, "step": 1.0, "nx": nx, "nz": nz, "heights": heights, "play": list(T.PLAY), "path": path,
          "path_half": 1.6, "stream": stream, "stream_half": 4.4, "bridge": T.BRIDGE, "mill_bridge": T.MILLBRIDGE, "square": list(T.SQUARE),
+         "terrace": {"edge": [[round(x, 3), round(z, 3)] for x, z in T.TERRACE_S[::3]], "top": list(T.STAIR[0]), "foot": list(T.STAIR[1]),
+                     "half": T.STAIR[2]},
          "fields": [[list(p) for p in f[0]] for f in T.FIELDS.values()]}
     with open(FIXTURE, "w", encoding="utf-8", newline="\n") as f:
         json.dump(d, f, separators=(",", ":"))
@@ -611,4 +547,6 @@ if __name__ == "__main__":
             "doubleSided": True}
     write_gltf("a6_farm_fields", [soil, crop, walls, fences, hedges, col],
                {"farm_soil": vc, "farm_crops": dict(vc, doubleSided=True), "MI_UnevenBrick": brick, "MI_WoodTrim": wood})
+    import terrace
+    write_gltf("a6_terrace", terrace.build(T, mesh_h), {"T_Stone": vc, "turf": plain((0.34, 0.37, 0.19))})
     write_fixture()

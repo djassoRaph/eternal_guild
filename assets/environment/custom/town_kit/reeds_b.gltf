@@ -1,0 +1,140 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "f2ca9712f6da4e0d0bf4c8a03155cff4"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "reeds_b",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "reeds_b",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "doubleSided": true,
+   "name": "T_Leaf"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 1956,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1956,
+   "byteLength": 1956,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3912,
+   "byteLength": 1304,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5216,
+   "byteLength": 2608,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7824,
+   "byteLength": 1716,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 163,
+   "type": "VEC3",
+   "min": [
+    -0.663568377494812,
+    0.0,
+    -0.633364737033844
+   ],
+   "max": [
+    0.8388340473175049,
+    1.9543546438217163,
+    0.8248208165168762
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 163,
+   "type": "VEC3",
+   "min": [
+    -0.80901700258255,
+    0.15000000596046448,
+    -0.9510565400123596
+   ],
+   "max": [
+    1.0,
+    1.0,
+    0.9510565400123596
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 163,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 163,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 429,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "reeds_b.bin",
+   "byteLength": 9540
+  }
+ ]
+}

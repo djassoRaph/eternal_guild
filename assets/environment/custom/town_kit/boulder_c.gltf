@@ -1,0 +1,139 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "c8b74c57bfa5e9106d0196260f164d5d"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "boulder_c",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "boulder_c",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "name": "T_Paint"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 20160,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20160,
+   "byteLength": 20160,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 40320,
+   "byteLength": 13440,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53760,
+   "byteLength": 26880,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 80640,
+   "byteLength": 6720,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1680,
+   "type": "VEC3",
+   "min": [
+    -1.4407070875167847,
+    -0.46000000834465027,
+    -2.1530442237854004
+   ],
+   "max": [
+    1.7134455442428589,
+    1.1106570959091187,
+    1.4629913568496704
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 1680,
+   "type": "VEC3",
+   "min": [
+    -0.9980779886245728,
+    -0.9988601803779602,
+    -0.9975099563598633
+   ],
+   "max": [
+    0.9968938827514648,
+    0.999996542930603,
+    0.9997336268424988
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 1680,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1680,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 1680,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "boulder_c.bin",
+   "byteLength": 87360
+  }
+ ]
+}

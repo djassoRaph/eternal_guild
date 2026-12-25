@@ -1,0 +1,139 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "b43099ead70a68a71c64e05fe192eafa"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "haystack",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "haystack",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "name": "T_Paint"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 6168,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6168,
+   "byteLength": 6168,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12336,
+   "byteLength": 4112,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 16448,
+   "byteLength": 8224,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 24672,
+   "byteLength": 5796,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 514,
+   "type": "VEC3",
+   "min": [
+    -1.3116085529327393,
+    -0.112730972468853,
+    -1.3182049989700317
+   ],
+   "max": [
+    1.3352837562561035,
+    2.8519999980926514,
+    1.3144185543060303
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 514,
+   "type": "VEC3",
+   "min": [
+    -0.9999547004699707,
+    0.15000000596046448,
+    -0.9999787211418152
+   ],
+   "max": [
+    1.0,
+    1.0,
+    0.9997159242630005
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 514,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 514,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 1449,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "haystack.bin",
+   "byteLength": 30468
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "tools/exterior/terrain_v2.py (Town v2)",
+  "extras": {
+   "bin_md5": "8e7dfa754e91a78991a10167ef6c8a8d"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "fir_b",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "fir_b",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "pbrMetallicRoughness": {
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0
+   },
+   "doubleSided": true,
+   "name": "T_Leaf"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 3216,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3216,
+   "byteLength": 3216,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6432,
+   "byteLength": 2144,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8576,
+   "byteLength": 4288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12864,
+   "byteLength": 5952,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 268,
+   "type": "VEC3",
+   "min": [
+    -2.1083152294158936,
+    -0.30000001192092896,
+    -2.0908925533294678
+   ],
+   "max": [
+    2.2208099365234375,
+    8.08314323425293,
+    1.9755299091339111
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 268,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    -1.0,
+    -0.8660253882408142
+   ],
+   "max": [
+    1.0,
+    1.0,
+    0.8660253882408142
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 268,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 268,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5125,
+   "count": 1488,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "fir_b.bin",
+   "byteLength": 18816
+  }
+ ]
+}

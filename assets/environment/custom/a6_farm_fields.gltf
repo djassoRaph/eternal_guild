@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "tools/exterior/terrain_v2.py (Town v2)",
   "extras": {
-   "bin_md5": "144b86f9d2e4781060569d2748c83b6c"
+   "bin_md5": "abb75cb120c13344197888cdd697c2c7"
   }
  },
  "scene": 0,
@@ -262,79 +262,79 @@
   {
    "buffer": 0,
    "byteOffset": 4023440,
-   "byteLength": 50064,
+   "byteLength": 59520,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4073504,
-   "byteLength": 50064,
+   "byteOffset": 4082960,
+   "byteLength": 59520,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4123568,
-   "byteLength": 33376,
+   "byteOffset": 4142480,
+   "byteLength": 39680,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4156944,
-   "byteLength": 25032,
+   "byteOffset": 4182160,
+   "byteLength": 29760,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 4181976,
+   "byteOffset": 4211920,
    "byteLength": 49896,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4231872,
+   "byteOffset": 4261816,
    "byteLength": 49896,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4281768,
+   "byteOffset": 4311712,
    "byteLength": 33264,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4315032,
+   "byteOffset": 4344976,
    "byteLength": 66528,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4381560,
+   "byteOffset": 4411504,
    "byteLength": 79380,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 4460940,
-   "byteLength": 56880,
+   "byteOffset": 4490884,
+   "byteLength": 60960,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4517820,
-   "byteLength": 56880,
+   "byteOffset": 4551844,
+   "byteLength": 60960,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4574700,
-   "byteLength": 37920,
+   "byteOffset": 4612804,
+   "byteLength": 40640,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4612620,
-   "byteLength": 28440,
+   "byteOffset": 4653444,
+   "byteLength": 30480,
    "target": 34963
   }
  ],
@@ -396,12 +396,12 @@
    "type": "VEC3",
    "min": [
     -53.13398742675781,
-    -3.2291762828826904,
+    -3.2292098999023438,
     23.211135864257812
    ],
    "max": [
     101.34991455078125,
-    1.1077898740768433,
+    1.1080557107925415,
     78.02494812011719
    ]
   },
@@ -467,7 +467,7 @@
    ],
    "max": [
     0.9994059801101685,
-    0.9999986290931702,
+    0.999998152256012,
     1.0
    ]
   },
@@ -486,45 +486,45 @@
   {
    "bufferView": 14,
    "componentType": 5126,
-   "count": 4172,
+   "count": 4960,
    "type": "VEC3",
    "min": [
-    16.915000915527344,
-    -3.4816527366638184,
+    -39.685001373291016,
+    -3.481703042984009,
     -32.084999084472656
    ],
    "max": [
     102.08499908447266,
-    -1.518886923789978,
+    1.2044247388839722,
     80.58499908447266
    ]
   },
   {
    "bufferView": 15,
    "componentType": 5126,
-   "count": 4172,
+   "count": 4960,
    "type": "VEC3",
    "min": [
     -1.0,
     0.0,
-    -0.9999523758888245
+    -0.999952495098114
    ],
    "max": [
     1.0,
     1.0,
-    0.9999523758888245
+    0.999952495098114
    ]
   },
   {
    "bufferView": 16,
    "componentType": 5126,
-   "count": 4172,
+   "count": 4960,
    "type": "VEC2"
   },
   {
    "bufferView": 17,
    "componentType": 5125,
-   "count": 6258,
+   "count": 7440,
    "type": "SCALAR"
   },
   {
@@ -580,11 +580,11 @@
   {
    "bufferView": 23,
    "componentType": 5126,
-   "count": 4740,
+   "count": 5080,
    "type": "VEC3",
    "min": [
     -54.24982833862305,
-    -3.63165283203125,
+    -3.6317031383514404,
     -32.24794387817383
    ],
    "max": [
@@ -596,7 +596,7 @@
   {
    "bufferView": 24,
    "componentType": 5126,
-   "count": 4740,
+   "count": 5080,
    "type": "VEC3",
    "min": [
     -1.0,
@@ -612,13 +612,13 @@
   {
    "bufferView": 25,
    "componentType": 5126,
-   "count": 4740,
+   "count": 5080,
    "type": "VEC2"
   },
   {
    "bufferView": 26,
    "componentType": 5125,
-   "count": 7110,
+   "count": 7620,
    "type": "SCALAR"
   }
  ],
@@ -658,7 +658,7 @@
  "buffers": [
   {
    "uri": "a6_farm_fields.bin",
-   "byteLength": 4641060
+   "byteLength": 4683924
   }
  ]
 }

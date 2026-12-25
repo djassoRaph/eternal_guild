@@ -1,15 +1,19 @@
 // ext_cobble.gdshader: the road and the village square as cobbles in world space (the exterior look; brainstorm #29,
 // the Octopath shot's textured cobbles): rounded stones of mixed greys and browns, dark earth between them, a little sheen
 // on the stones. exterior_look.gd puts it on the terrain's path mesh.
+// 2026-12-24, toward "Town 2": bigger, flatter, cooler stones; with `rim` on (the town's roads and square, whose UV.x runs
+// 0..1 across them) the last stones at the edge stand apart in the grass and moss creeps into the joints there.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec3 stone_a : source_color = vec3(0.46, 0.44, 0.41);
-uniform vec3 stone_b : source_color = vec3(0.36, 0.33, 0.31);
-uniform vec3 stone_c : source_color = vec3(0.42, 0.36, 0.30);
-uniform vec3 joint : source_color = vec3(0.14, 0.12, 0.10);
-uniform float stone_size = 0.32;
-uniform float joint_width = 0.07;
+uniform vec3 stone_a : source_color = vec3(0.490, 0.480, 0.475);
+uniform vec3 stone_b : source_color = vec3(0.385, 0.375, 0.385);
+uniform vec3 stone_c : source_color = vec3(0.500, 0.450, 0.400);
+uniform vec3 joint : source_color = vec3(0.175, 0.155, 0.125);
+uniform float stone_size = 0.50;
+uniform float joint_width = 0.085;
+uniform vec3 moss : source_color = vec3(0.235, 0.265, 0.140);
+uniform float rim : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world_pos;
 
@@ -59,7 +63,15 @@ void fragment() {
 	float edge = f2 - f1;
 	float j = 1.0 - smoothstep(joint_width * 0.5, joint_width, edge);
 	s *= mix(0.7, 1.0, smoothstep(0.0, 0.35, edge));                  // rounded: darker toward each stone's rim
-	vec3 c = mix(s, joint, j);
+	float side = min(UV.x, 1.0 - UV.x) * 2.0;                         // 0 at the edge, 1 in the middle
+	float worn = smoothstep(0.35, 0.75, noise(world_pos.xz * 0.55 + 3.0)) * 0.5 + (1.0 - smoothstep(0.0, 0.9, side)) * 0.8 * rim;
+	vec3 c = mix(s, mix(joint, moss, clamp(worn, 0.0, 1.0)), j);
+	if (rim > 0.0) {
+		float loose = 1.0 - smoothstep(0.05, 0.62, side);            // more of the last stones are missing, and their joints with them
+		if (hash(id + 9.0) < loose * 0.9 || (j > 0.55 && loose > 0.30)) {
+			discard;
+		}
+	}
 	ALBEDO = c;
 	ROUGHNESS = mix(0.55, 0.95, j);
 	SPECULAR = 0.4;

@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 
-uniform vec3 deep : source_color = vec3(0.14, 0.28, 0.34);
+uniform vec3 deep : source_color = vec3(0.165, 0.255, 0.325);
 uniform vec3 streak : source_color = vec3(0.62, 0.74, 0.80);
 uniform vec3 foam : source_color = vec3(0.86, 0.92, 0.95);
 
