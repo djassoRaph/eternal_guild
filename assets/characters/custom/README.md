@@ -27,7 +27,10 @@ The pipeline's **characters** (Epic 25 demo cast, Epic 26 full cast): one rigged
     scripts in `<art>/spellcast/old_soldier/`). One surface, about 19,500 tris; no IK controls. The player
     before him, `g1_player_real.glb` (RL), stays to go back (`data/characters/player.json` `_note`).
     The Bartender too (`g12_bartender_painted_real.glb`, 2026-12-26; scripts in `<art>/spellcast/bartender/`);
-    `g12_bartender_real.glb` (RL) stays to go back (`data/characters/staff.json` `_note`).
+    `g12_bartender_real.glb` (RL) stays to go back (`data/characters/staff.json` `_note`). And the Quest
+    Dealer (`g13_quest_dealer_painted_real.glb`, 2026-12-26, her second painted body; scripts in
+    `<art>/spellcast/quest_dealer/` `paint2/` and `skeleton2/`, the first one in `first_body_in_game/`);
+    `g13_quest_dealer_real.glb` (RL) stays to go back (the same `_note`).
   - **Custom armature**: only where KayKit proportions don't fit (Den Fa, the Cat; restyled in
     Story 25.32).
 - **Rules:** the build contract in `documentation/design/08_ASSET_PROMPT_PACK.md` §1 applies
@@ -51,7 +54,7 @@ The pipeline's **characters** (Epic 25 demo cast, Epic 26 full cast): one rigged
   keeps a `fallback_model_path` (`data/characters/player.json`, `staff.json`, `townsfolk.json`,
   `classes.json`; 08 §1 "Data" lists the fields); staff `body` numbers apply only when the entry's
   own body loads (a fallback uses the script constants). Example: `staff.json`
-  `desk_manager.variants.silver_elf` has `model_path` → `g13_quest_dealer_real.glb` and
+  `desk_manager.variants.silver_elf` has `model_path` → `g13_quest_dealer_painted_real.glb` and
   `fallback_model_path` → `g13_quest_dealer_anime_v2.glb`; the anime and the 25.13 KayKit
   `g13_quest_dealer.glb` stay here (with their `.import` and PNGs). Repoint a fallback before ever
   removing its file. After the Kickstarter a paid artist's body goes in by changing `model_path` to

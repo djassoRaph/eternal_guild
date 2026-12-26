@@ -206,7 +206,11 @@ const BARTENDER_BEFORE_PATH := "res://assets/characters/custom/g12_bartender_rea
 const BARTENDER_BONES := 28               # his fitted rig: 27 (no IK controls, a collar bone a side, two apron bones), and the cloth on his hand slot, which Godot imports as one more
 const BARTENDER_TRI_CAP := 20000          # a Spellcast body from close up; the realistic cast's own budget is lower
 const BARTENDER_FALLBACK_PATH := "res://assets/characters/custom/g12_bartender.glb"   # the 25.13 KayKit-rig Bartender: his fallback
-const DEALER_PATH := "res://assets/characters/custom/g13_quest_dealer_real.glb"        # Story 25.31 (R-2): the realistic body
+const DEALER_PATH := "res://assets/characters/custom/g13_quest_dealer_painted_real.glb"   # redrawn from her portrait (2026-12-26)
+const DEALER_BEFORE_PATH := "res://assets/characters/custom/g13_quest_dealer_real.glb"    # Story 25.31 (R-2): the realistic body before her, kept to go back
+const DEALER_BONES := 28                  # her fitted rig: 27 (no IK controls, a collar bone a side, two coat bones), and the quill on her hand slot, which Godot imports as one more
+const DEALER_TRI_CAP := 20000             # a Spellcast body from close up, like the Bartender's
+const DEALER_SEATED_SHOULDER_MIN := 0.97  # her seated shoulders measure 0.98: she is 1.70 m, and the desk top is at 0.85
 const DEALER_FALLBACK_PATH := "res://assets/characters/custom/g13_quest_dealer_anime_v2.glb"   # her anime body, the face-seam fix (Q3)
 const DEALER_KAYKIT_PATH := "res://assets/characters/custom/g13_quest_dealer.glb"      # the 25.13 KayKit dealer (on disk, unused)
 const BARTENDER_SCENE := "res://scenes/game/Bartender.tscn"
@@ -3991,6 +3995,9 @@ func test_staff() -> void:
 			if vpath == BARTENDER_PATH:
 				_check_painted_bartender()          # a Spellcast body on its own rig: its own check
 				vpath = BARTENDER_BEFORE_PATH       # and the man before him keeps route RL's
+			elif vpath == DEALER_PATH:
+				_check_painted_dealer()             # the same for her
+				vpath = DEALER_BEFORE_PATH
 			_check_staff_glb(vpath, glb_rules[role])
 	# Review 2026-10-03: a custom fallback body (the 25.13 KayKit-rig dealer behind the anime one) is a staff body
 	# too and gets the same checks under its own rule (a stock KayKit fallback, the Bartender's Barbarian, does not).
@@ -5692,6 +5699,53 @@ func _check_painted_bartender() -> void:
 	inst.free()
 
 
+## The Dealer's GLB (2026-12-26): the third Spellcast body, like the Bartender's: her bones, the 76 clips and her three desk
+## clips with their loops, one painted body and her quill sharing one Lossless texture, no LODs, no metal, her height.
+func _check_painted_dealer() -> void:
+	var inst: Node = (load(DEALER_PATH) as PackedScene).instantiate() if ResourceLoader.exists(DEALER_PATH) else Node3D.new()
+	var sks := inst.find_children("*", "Skeleton3D", true, false)
+	var sk: Skeleton3D = sks[0] if sks.size() == 1 else null
+	check(sk != null and sk.get_bone_count() == DEALER_BONES
+		and ["handslot.l", "handslot.r", "hips", "head", "skirt.l", "skirt.r"].all(func(b): return sk.find_bone(b) >= 0),
+		"the painted Dealer: her fitted rig (%d bones, handslots, hips, head, her coat's two)" % (sk.get_bone_count() if sk else 0))
+	var aps := inst.find_children("*", "AnimationPlayer", true, false)
+	var ap: AnimationPlayer = aps[0] if not aps.is_empty() else null
+	var clips: Array = Array(ap.get_animation_list()) if ap else []
+	var missing := (CAST_CLIPS + DEALER_CLIPS).filter(func(c): return not clips.has(c))
+	var wrong := DEALER_LOOPS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_LINEAR) \
+		+ DEALER_ONE_SHOTS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_NONE)
+	check(clips.size() == 79 and missing.is_empty() and wrong.is_empty() and clips.all(func(c): return not str(c).contains(".00")),
+		"the painted Dealer: 79 clips, the cast's and her three; the work loops loop, the one-shots play once (%d; missing %s, wrong %s)" % [clips.size(), missing, wrong])
+	var names := inst.find_children("*", "MeshInstance3D", true, false).map(func(m): return str(m.name))
+	names.sort()
+	var texs := {}
+	var mats_ok := true
+	var top := 0.0
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if str(mi.name) == "Dealer_Body" and mesh:
+			top = mesh.get_aabb().size.y
+		for s in (mesh.get_surface_count() if mesh else 0):
+			var mat = mesh.surface_get_material(s)
+			var tex: Texture2D = (mat as BaseMaterial3D).albedo_texture if mat is BaseMaterial3D else null
+			if tex == null or (mat as BaseMaterial3D).metallic > 0.01:
+				mats_ok = false
+			else:
+				texs[tex.resource_path] = tex.get_width()
+	var tex_ok := texs.size() == 1
+	for p in texs:
+		var cf := ConfigFile.new()
+		tex_ok = tex_ok and int(texs[p]) == 2048 and cf.load(str(p) + ".import") == OK and int(cf.get_value("params", "compress/mode", -1)) == 0 \
+			and bool(cf.get_value("params", "mipmaps/generate", false)) and int(cf.get_value("params", "detect_3d/compress_to", -1)) == 0
+	var gcf := ConfigFile.new()
+	var lods_off: bool = gcf.load(DEALER_PATH + ".import") == OK and not bool(gcf.get_value("params", "meshes/generate_lods", true))
+	check(names == ["Dealer_Body", "Dealer_Quill"] and mats_ok and tex_ok and lods_off,
+		"the painted Dealer: her body and the quill in her hand (%s), one 2048 px texture (Lossless, mipmaps, Detect 3D off), no LODs, no metal" % [names])
+	var tris: int = _mesh_stats(DEALER_PATH).tris if not names.is_empty() else 0
+	check(tris > 0 and tris <= DEALER_TRI_CAP and top >= RL_TOP[0] and top <= RL_TOP[1], "the painted Dealer: %d tris (≤ %d), %.2f m tall" % [tris, DEALER_TRI_CAP, top])
+	inst.free()
+
+
 ## Story 25.31 review P4: the look check follows the active preset (25.23's D2 pick only changes game_config). Run once
 ## under a darker shader preset, switched here in the test (game_config.json untouched), on the Bartender and on the
 ## Healer (her crystal staff: V5's prop glow), then switched back and re-applied: every surface must pass.
@@ -5813,7 +5867,8 @@ func _check_sit_refit(world: Node) -> void:
 	var dv = dm_v.get("variants", {}).get(str(dm_v.get("default_variant", "")), {}) if dm_v is Dictionary and dm_v.get("variants") is Dictionary else {}
 	var rl: bool = dv is Dictionary and str(dv.get("look", "")) == "realistic"
 	var hips_want: float = RL_SIT_HIPS_Y_W if rl else AN_SIT_HIPS_Y
-	var shoulder_min: float = RL_SEATED_SHOULDER_MIN_W if rl else AN_SEATED_SHOULDER_MIN
+	var painted: bool = dv is Dictionary and str(dv.get("model_path", "")) == DEALER_PATH
+	var shoulder_min: float = DEALER_SEATED_SHOULDER_MIN if painted else (RL_SEATED_SHOULDER_MIN_W if rl else AN_SEATED_SHOULDER_MIN)
 	var sk: Skeleton3D = null
 	if sr.model:
 		var sks: Array = sr.model.find_children("*", "Skeleton3D", true, false)
