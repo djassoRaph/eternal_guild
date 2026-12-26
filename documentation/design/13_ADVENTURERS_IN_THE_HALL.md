@@ -28,7 +28,7 @@ den fa."*
 | Fact | Where |
 |---|---|
 | The roster's cap is 8, so everyone can have a body: no render cap needed | `game_config.json:7` |
-| 44 seats, 7 patrons at most in the evening: 37 are free | `RoundBar.tscn`, `MainTavern.tscn`, `game_config.json` `patron_phase_rates` |
+| 46 seats (44 until 2026-12-26), 7 patrons at most in the evening: 39 are free | `RoundBar.tscn`, `MainTavern.tscn`, `game_config.json` `patron_phase_rates` |
 | A body per class (6, realistic), with sit / idle / stand / cheer / interact clips | `classes.json` `model_path` |
 | Den Fa's window already takes any speaker name, and can open text built at run time (`Runner.compile_text`) | `dialogue_runner.gd:40, 119` |
 | The clock holds while the window is open, so talk costs no time | `day_clock.gd:113` |

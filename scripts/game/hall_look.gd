@@ -55,6 +55,9 @@ const CHAIN_TOP := 4.0
 const LANTERN_ENERGY := 1.3
 const LANTERN_RANGE := 4.6
 const LANTERN_COLOR := Color(1.0, 0.66, 0.36)
+## The entrance planter's two lanterns (2026-12-26, EntrancePlanter.tscn in MainTavern): standing on its end posts, no
+## chain. They light the corner between the tables and the door, dark until then.
+const PLANTER_LANTERNS := [Vector3(5.6, 1.2, 4.02), Vector3(10.0, 1.2, 4.02)]
 ## Faded banners on the back wall, either side of the guild desk on the dais (top centre of the cloth; QuadMesh faces
 ## +z). They hung on the partition until the tavern rebuild (2026-11-29) took it out.
 const BANNERS := [
@@ -72,7 +75,7 @@ static var _glass_mat: StandardMaterial3D
 
 
 ## Put the look on (or take it off) the hall under `nav` (MainTavern's TavernNavigation); the props go under `host`.
-## Returns how many pieces of each kind it set: {floor, wall, low_wall, timber, lanterns, banners}.
+## Returns how many pieces of each kind it set: {floor, wall, low_wall, timber, lanterns, banners, planter_lanterns}.
 static func apply(nav: Node, host: Node, on: bool) -> Dictionary:
 	var out := {"floor": 0, "wall": 0, "low_wall": 0, "timber": 0, "lanterns": 0, "banners": 0}
 	var shell := nav.get_node_or_null(SHELL_PATH) if nav else null
@@ -98,9 +101,12 @@ static func apply(nav: Node, host: Node, on: bool) -> Dictionary:
 		host.add_child(props)
 		for i in LANTERNS.size():
 			props.add_child(_lantern(i, LANTERNS[i]))
+		for i in PLANTER_LANTERNS.size():
+			props.add_child(_standing_lantern(i, PLANTER_LANTERNS[i]))
 		for b in BANNERS:
 			props.add_child(_banner(b))
 		out.lanterns = props.find_children("Lantern*", "", false, false).size()
+		out["planter_lanterns"] = props.find_children("PlanterLantern*", "", false, false).size()
 		out.banners = props.find_children("Banner*", "", false, false).size()
 		out.merge(HALL_DRESSING.build(props, nav))
 	return out
@@ -259,6 +265,15 @@ static func _lantern(i: int, at: Vector2) -> Node3D:
 	light.visible = false
 	light.add_to_group("tavern_candle")
 	root.add_child(light)
+	return root
+
+
+## The same lantern standing on something: `at` is under its base.
+static func _standing_lantern(i: int, at: Vector3) -> Node3D:
+	var root := _lantern(i, Vector2(at.x, at.z))
+	root.name = "PlanterLantern%d" % (i + 1)
+	root.position = at
+	root.get_child(0).free()   # the chain
 	return root
 
 

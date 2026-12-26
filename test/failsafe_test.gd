@@ -8792,6 +8792,7 @@ func test_light_and_mood() -> void:
 	var hl_lights: Array = hl_host.find_children("*", "OmniLight3D", true, false)
 	var hl_on_ok: bool = hl_on.floor >= 1 and hl_on.wall >= 1 and hl_on.low_wall >= 1 and hl_on.timber >= 1 \
 		and hl_on.lanterns == HL.LANTERNS.size() and hl_on.banners == HL.BANNERS.size() and HL.is_on(hl_host) \
+		and hl_on.planter_lanterns == HL.PLANTER_LANTERNS.size() and hl_on.get("door_rug", 0) == 1 \
 		and hl_floor_mesh.material_override == HL.floor_material() and hl_low_mesh.material_override == HL.wall_material(true) \
 		and hl_lights.size() >= HL.LANTERNS.size() \
 		and hl_lights.all(func(l): return l.is_in_group("tavern_candle") and not l.visible and l.has_meta("base_energy")) \
@@ -28273,7 +28274,37 @@ func _check_t79_spawner(PS) -> void:
 		"the spawner: pick_seat and build_seats are as they were, to the letter; a hall with markers has no table spots")
 
 
-## AC 4: the real hall's seats: 44, each with its own name, none on the dais, and the data's words find them.
+## The corner by the front door (2026-12-26, "Plants and table"): the table's chairs face it and come last (a save keeps
+## a seat's place in the list), the planter and the plant stand are solid, the walking map goes round them, and the
+## planter's lanterns stand on its end posts.
+func _check_door_corner(scene: Node, seats: Array) -> void:
+	var table: Node3D = scene.find_child("DoorTable", true, false)
+	var planter: Node3D = scene.find_child("EntrancePlanter", true, false)
+	var stand: Node3D = scene.find_child("PlantStand", true, false)
+	if table == null or planter == null or stand == null:
+		check(false, "the hall has DoorTable, EntrancePlanter and PlantStand")
+		return
+	var turned := []
+	for n in ["DoorTableChair1", "DoorTableChair2"]:
+		var c: Node3D = scene.find_child(n, true, false)
+		var to := (table.global_position - c.global_position) * Vector3(1, 0, 1)
+		if c.global_basis.z.angle_to(to) > deg_to_rad(5.0) or absf(to.length() - 0.92) > 0.03:
+			turned.append(n)
+	check(turned.is_empty() and seats.slice(-2).map(func(s): return s.id) == ["DoorTableChair1/SeatPoint", "DoorTableChair2/SeatPoint"],
+		"the table by the door: both chairs face it (wrong: %s), their seats last in the list" % [turned])
+	var nav := _tavern_navmesh()
+	var spawn := scene.find_child("PlayerSpawnPoint", true, false) as Node3D
+	var solid := [planter, stand].all(func(n): return n.get_node_or_null("Body") is StaticBody3D and (n.get_node("Body") as StaticBody3D).collision_layer & 1 == 1)
+	check(solid and not _nav_contains(nav, planter.global_position.x, planter.global_position.z) and not _nav_contains(nav, stand.global_position.x, stand.global_position.z)
+		and not _nav_contains(nav, table.global_position.x, table.global_position.z) and _nav_contains(nav, spawn.global_position.x, spawn.global_position.z),
+		"the planter and the plant stand are solid, the navmesh goes round them and the table, and the player still starts on it")
+	var HL = load("res://scripts/game/hall_look.gd")
+	var posts := ["PostWest", "PostEast"].map(func(n): return (planter.get_node(n) as Node3D).global_position + Vector3(0, 0.55, 0))
+	check(HL.PLANTER_LANTERNS.size() == 2 and range(2).all(func(i): return (posts[i] as Vector3).distance_to(HL.PLANTER_LANTERNS[i]) < 0.03),
+		"the planter's lanterns stand on its end posts (%s)" % [posts])
+
+
+## AC 4: the real hall's seats: 46 (44 until the table by the door, 2026-12-26), each with its own name, none on the dais, and the data's words find them.
 func _check_t79_real_hall(R, PS) -> void:
 	var scene: Node = (load(TAVERN_SCENE_PATH) as PackedScene).instantiate()
 	_strip_scripts(scene)
@@ -28284,8 +28315,9 @@ func _check_t79_real_hall(R, PS) -> void:
 	var ids := {}
 	for s in seats:
 		ids[str(s.get("id", ""))] = true
-	check(marks.size() == 44 and seats.size() == 44 and ids.size() == 44 and not ids.has(""),
-		"the hall: 44 seats, each a marker with its own name, and no table spot (%d markers, %d seats, %d names)" % [marks.size(), seats.size(), ids.size()])
+	check(marks.size() == 46 and seats.size() == 46 and ids.size() == 46 and not ids.has(""),
+		"the hall: 46 seats, each a marker with its own name, and no table spot (%d markers, %d seats, %d names)" % [marks.size(), seats.size(), ids.size()])
+	_check_door_corner(scene, seats)
 	var dais := scene.find_child("Dais", true, false)
 	var on_dais := []
 	if dais is VisualInstance3D:

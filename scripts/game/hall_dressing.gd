@@ -74,6 +74,9 @@ const TABLE_TANKARD_EVERY := 3
 ## armchairs (their inner edges 2.6 m from the arc's centre) and the cat's basket.
 const RUG_CENTER := Vector3(-1.9, 0.1, -9.3)
 const RUG_RADII := Vector2(0.95, 1.25)
+## The rug inside the front door (2026-12-26): its middle on the floor, and its size (x, z).
+const DOOR_RUG_CENTER := Vector3(12.3, 0.1, 0.9)
+const DOOR_RUG_SIZE := Vector2(1.6, 2.3)
 
 static var _mats := {}
 
@@ -94,6 +97,7 @@ static func build(props: Node3D, nav: Node = null) -> Dictionary:
 		props.add_child(_root(k))
 	props.add_child(_dust())
 	props.add_child(_hearth_rug())
+	props.add_child(_door_rug())
 	var tables := _table_dressing(props, nav)
 	props.add_child(tables)
 	# counted from what was built, not from the loops' bounds
@@ -101,7 +105,7 @@ static func build(props: Node3D, nav: Node = null) -> Dictionary:
 	return {"trophy": count.call(props, "BeastTrophy"),
 		"tankards": count.call(ring, "Tankard*"), "bar_top": top.get_child_count(), "notices": count.call(props, "OldNotice*"),
 		"portraits": count.call(props, "Portrait*"), "roots": count.call(props, "Root*"), "dust": count.call(props, "Dust"),
-		"rug": count.call(props, "HearthRug"), "table_candles": count.call(tables, "TableCandle*"),
+		"rug": count.call(props, "HearthRug"), "door_rug": count.call(props, "DoorRug"), "table_candles": count.call(tables, "TableCandle*"),
 		"table_tankards": count.call(tables, "TableTankard*")}
 
 
@@ -470,6 +474,24 @@ static func _hearth_rug() -> Node3D:
 		var s: float = layers[k][0]
 		r.add_child(_part(_cyl(1.0, 1.0, h, 40), _mat("rug%d" % k, layers[k][1], 0.0, 0.95), Vector3(0, h * 0.5, 0),
 			Vector3.ZERO, Vector3(RUG_RADII.x * s, 1.0, RUG_RADII.y * s)))
+	return r
+
+
+## The rug inside the front door, in the hearth rug's colours: flat rectangles, each a hair higher than the last.
+static func _door_rug() -> Node3D:
+	var r := Node3D.new()
+	r.name = "DoorRug"
+	r.position = DOOR_RUG_CENTER
+	var layers := [
+		[0.0, Color(0.17, 0.09, 0.12)],    # the ink edge
+		[0.08, Color(0.34, 0.08, 0.09)],   # the border
+		[0.30, Color(0.60, 0.42, 0.17)],   # the gold band
+		[0.40, Color(0.50, 0.13, 0.12)],   # the field
+	]
+	for k in layers.size():
+		var h := 0.008 + 0.002 * k
+		var size := Vector3(DOOR_RUG_SIZE.x - layers[k][0], h, DOOR_RUG_SIZE.y - layers[k][0])
+		r.add_child(_part(_box(size), _mat("rug%d" % k, layers[k][1], 0.0, 0.95), Vector3(0, h * 0.5, 0)))
 	return r
 
 

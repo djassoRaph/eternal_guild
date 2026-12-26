@@ -1,0 +1,99 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Fern_1.gltf" id="fern"]
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Plant_1_Big.gltf" id="plant"]
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.27, 0.16, 0.09, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.16, 0.11, 0.075, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Earth"]
+albedo_color = Color(0.07, 0.05, 0.035, 1)
+
+[sub_resource type="BoxMesh" id="Trough"]
+size = Vector3(4.4, 0.62, 0.5)
+
+[sub_resource type="BoxMesh" id="Soil"]
+size = Vector3(4.30, 0.04, 0.42)
+
+[sub_resource type="BoxMesh" id="Post"]
+size = Vector3(0.18, 1.1, 0.56)
+
+[sub_resource type="BoxMesh" id="Mid"]
+size = Vector3(0.12, 0.72, 0.56)
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(4.58, 1.1, 0.56)
+
+[node name="EntrancePlanter" type="Node3D"]
+metadata/_note = "2026-12-26 (Raphael: \"Plants and table\"): the planter along the hall's low front wall, by the door. Origin: its middle, on the floor; 4.4 m along X. Solid (the navmesh bake carves it). Its two lanterns are the hall look's (hall_look.gd PLANTER_LANTERNS), on the end posts' tops, 1.1 m up. Plants: two of the Quaternius nature kit's (CC0), a fern and a broad-leaved plant."
+
+[node name="Trough" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
+material_override = SubResource("Wood")
+cast_shadow = 0
+mesh = SubResource("Trough")
+
+[node name="Soil" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.63, 0)
+material_override = SubResource("Earth")
+cast_shadow = 0
+mesh = SubResource("Soil")
+
+[node name="PostWest" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.55, 0)
+material_override = SubResource("Dark")
+cast_shadow = 0
+mesh = SubResource("Post")
+
+[node name="PostEast" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.55, 0)
+material_override = SubResource("Dark")
+cast_shadow = 0
+mesh = SubResource("Post")
+
+[node name="PostMiddle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+material_override = SubResource("Dark")
+cast_shadow = 0
+mesh = SubResource("Mid")
+
+[node name="Plant1" parent="." instance=ExtResource("fern")]
+transform = Transform3D(0.4046, 0, 0.0000, 0, 0.4046, 0, -0.0000, 0, 0.4046, -1.850, 0.651, 0.030)
+
+[node name="Plant2" parent="." instance=ExtResource("plant")]
+transform = Transform3D(0.0709, 0, 0.3071, 0, 0.3152, 0, -0.3071, 0, 0.0709, -1.450, 0.631, -0.030)
+
+[node name="Plant3" parent="." instance=ExtResource("fern")]
+transform = Transform3D(-0.3958, 0, 0.1930, 0, 0.4403, 0, -0.1930, 0, -0.3958, -1.050, 0.654, 0.030)
+
+[node name="Plant4" parent="." instance=ExtResource("plant")]
+transform = Transform3D(-0.1823, 0, -0.2251, 0, 0.2896, 0, 0.2251, 0, -0.1823, -0.650, 0.630, -0.030)
+
+[node name="Plant5" parent="." instance=ExtResource("fern")]
+transform = Transform3D(0.2931, 0, -0.3751, 0, 0.4761, 0, 0.3751, 0, 0.2931, -0.250, 0.657, 0.030)
+
+[node name="Plant6" parent="." instance=ExtResource("fern")]
+transform = Transform3D(0.3991, 0, 0.1861, 0, 0.4403, 0, -0.1861, 0, 0.3991, 0.250, 0.654, -0.030)
+
+[node name="Plant7" parent="." instance=ExtResource("plant")]
+transform = Transform3D(-0.0487, 0, 0.2291, 0, 0.2343, 0, -0.2291, 0, -0.0487, 0.650, 0.628, 0.030)
+
+[node name="Plant8" parent="." instance=ExtResource("fern")]
+transform = Transform3D(-0.4760, 0, 0.0083, 0, 0.4761, 0, -0.0083, 0, -0.4760, 1.050, 0.657, -0.030)
+
+[node name="Plant9" parent="." instance=ExtResource("plant")]
+transform = Transform3D(-0.0639, 0, -0.2562, 0, 0.2641, 0, 0.2562, 0, -0.0639, 1.450, 0.629, 0.030)
+
+[node name="Plant10" parent="." instance=ExtResource("fern")]
+transform = Transform3D(0.3605, 0, -0.1837, 0, 0.4046, 0, 0.1837, 0, 0.3605, 1.850, 0.651, -0.030)
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("Shape")

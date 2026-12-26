@@ -1,0 +1,61 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/nature_kit/Plant_1_Big.gltf" id="plant"]
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.24, 0.13, 0.08, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.16, 0.11, 0.075, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Clay"]
+albedo_color = Color(0.45, 0.2, 0.12, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="Cabinet"]
+size = Vector3(0.75, 0.8, 0.5)
+
+[sub_resource type="BoxMesh" id="Top"]
+size = Vector3(0.85, 0.05, 0.58)
+
+[sub_resource type="CylinderMesh" id="Pot"]
+top_radius = 0.17
+bottom_radius = 0.12
+height = 0.24
+radial_segments = 10
+rings = 1
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(0.85, 0.85, 0.58)
+
+[node name="PlantStand" type="Node3D"]
+metadata/_note = "2026-12-26 (Raphael: \"Plants and table\"): a small cabinet with a potted plant, in the corner by the front door. Origin on the floor. Solid."
+
+[node name="Cabinet" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+material_override = SubResource("Wood")
+cast_shadow = 0
+mesh = SubResource("Cabinet")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.825, 0)
+material_override = SubResource("Dark")
+cast_shadow = 0
+mesh = SubResource("Top")
+
+[node name="Pot" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.97, 0)
+material_override = SubResource("Clay")
+cast_shadow = 0
+mesh = SubResource("Pot")
+
+[node name="Plant" parent="." instance=ExtResource("plant")]
+transform = Transform3D(0.2951, 0, 0.1704, 0, 0.3407, 0, -0.1704, 0, 0.2951, 0.000, 1.072, 0.000)
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.425, 0)
+shape = SubResource("Shape")
