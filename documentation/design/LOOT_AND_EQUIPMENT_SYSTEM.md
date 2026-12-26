@@ -128,10 +128,10 @@ exactly like they do today.
   adventurer's stat field (same pattern the class bonuses already use in
   `generate_fallback_recruits()`). Do not build a "derived stats" system that
   recomputes bonuses from equipped items each time they're read — that's a
-  bigger architecture change than this system needs. If the item is later
-  replaced, the old bonus is *not* subtracted back out (matches "no
-  inventory to manage" — the adventurer keeps trending stronger over a long
-  career, which is a fine, quiet form of the "evolving individual" pillar).
+  bigger architecture change than this system needs. *Changed
+  2026-12-25:* when a new item comes, the old one's bonus goes with it, and a
+  find weaker than the worn item is left aside (`GameManager._equip`). It used
+  to stay for good, so finds added up without end.
 - **Known pitfall, hit twice already this session**: Godot's `JSON.parse`
   floatifies saved ints. If `bonus` round-trips through a save, cast with
   `int()` wherever it's read back, the same way `_normalize_adventurer_ints()`
@@ -255,5 +255,5 @@ of this — it's all `GameManager`/`SaveSystem` logic), commit, update
 - No multiple equipment slots.
 - No item rarity tiers beyond the existing three-way gold/equipment/artifact
   split.
-- No stat recalculation system — bonuses apply once, at the moment of
-  equipping, permanently.
+- No stat recalculation system — a bonus applies once, at the moment of
+  equipping, and comes off when the item is replaced (2026-12-25).

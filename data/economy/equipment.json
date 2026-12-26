@@ -1,5 +1,5 @@
 {
-	"_comment": "Epic 12 — equipment-tier loot. Flat, small, permanent stat bumps (+1/+2). Deliberately unglamorous per 01_VISION.md's tone ceiling — no magic-shop language, no rarity tiers. One item equips at a time (RealisticPatron.equipped_item on the adventurer dict), silently replacing whatever was there before.",
+	"_comment": "Epic 12 — equipment-tier loot. Flat, small stat bumps (+1/+2), one item at a time. Deliberately unglamorous per 01_VISION.md's tone ceiling — no magic-shop language, no rarity tiers. One item equips at a time (RealisticPatron.equipped_item on the adventurer dict), silently replacing whatever was there before.",
 	"dented_shield": {
 		"display_name": "Dented Shield",
 		"description": "Stopped one blade too many. Still holds.",

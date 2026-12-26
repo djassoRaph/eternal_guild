@@ -1429,7 +1429,8 @@ func calculate_mission_success_chance(adventurer: Dictionary, mission: Dictionar
 
 	final_chance += trait_bonus
 
-	return clampi(final_chance, 10, 95)
+	# A beer shortage comes off the finished odds, as the Ledger announces it (2026-12-25: it was announced, never applied)
+	return clampi(clampi(final_chance, 10, 95) - get_beer_shortage_penalty(), 10, 95)
 
 
 func complete_mission(adventurer: Dictionary, mission: Dictionary, success: bool, announce := true, enemy: Dictionary = {}) -> int:
@@ -1534,7 +1535,9 @@ func complete_party_mission(party: Array, mission: Dictionary, success: bool, an
 			check_adventurer_level_up(adventurer)
 		reward += bonuses
 		add_gold(reward)
+		total_missions_completed += 1   # once a contract, like a solo one (2026-12-25: a group's success wasn't counted)
 		_gain_reputation("rep_party_mission_success", "party_mission_success")   # Story 14.6: once a mission (0 in the full game)
+		check_tier_unlocks()
 
 		if announce:
 			_log_party_success(mission, reward)
@@ -1545,6 +1548,9 @@ func complete_party_mission(party: Array, mission: Dictionary, success: bool, an
 			handle_party_failure_consequences(adventurer, mission)
 			# CRITICAL FIX: Emit signal so UI updates
 			adventurer_roster_changed.emit()
+
+	for adventurer in party:
+		adventurer.erase("current_mission")   # as complete_mission does
 
 	return reward
 
@@ -4918,6 +4924,11 @@ func apply_beer_shortage_consequences():
 		_:
 			apply_extended_shortage()
 			
+## Those who can walk out over beer: not somebody away on a contract, who would quit from the road while the contract went
+## on and paid (2026-12-25). They face the next dry morning once they are home.
+func _at_the_guild() -> Array:
+	return adventurers.filter(func(a): return status_of(a) != AStatus.ON_MISSION)
+
 func apply_day_1_shortage():
 	"""Day 1 shortage: Immediate mission penalty"""
 	log_message("Day 1 Shortage Effects:")
@@ -4947,7 +4958,7 @@ func apply_day_2_shortage():
 	
 	# 50% chance each adventurer leaves
 	var leaving_adventurers = []
-	for adventurer in adventurers:
+	for adventurer in _at_the_guild():
 		if randf() < 0.5:
 			leaving_adventurers.append(adventurer)
 	
@@ -4968,12 +4979,15 @@ func apply_extended_shortage():
 	"""Day 3+ shortage: Guaranteed departures"""
 	log_message("Day " + str(beer_shortage_days) + " Shortage - Critical!")
 	log_message("• Guild conditions are unbearable")
+	log_message("• Mission success rates reduced by 75%")
 	log_message("• Adventurers abandoning their posts")
 	log_message("• Reputation plummeting throughout the region")
 	
-	# Guaranteed departures after day 2
-	if adventurers.size() > 0:
-		var leaving = adventurers.pop_back()
+	# Guaranteed departures after day 2: the last one hired of those who are here
+	var here := _at_the_guild()
+	if not here.is_empty():
+		var leaving: Dictionary = here.back()
+		adventurers.erase(leaving)
 		adventurer_morale.erase(leaving.get("id", leaving.name))
 		log_message("" + leaving.name + " (" + leaving.class + ") abandoned the guild!")
 		
@@ -5133,12 +5147,25 @@ func _process(_delta):
 
 
 
-func calculate_patron_tip() -> Dictionary:
-	"""Calculate tip based on fireplace comfort level + reputation (Epic 14). Returns breakdown for UI feedback."""
-	var base_tip = 6.0
+const TIP_RANGE_DEFAULT := [2, 5]
+const TIP_MIN_FUEL := 25   # under this the bar at the top says "no tips" (hud_stats.gd)
+
+## game_config patron_tip_range as [low, high] whole gold: anything that isn't two numbers from 0 up, in order, is the default.
+static func tip_range_from(v) -> Array:
+	if v is Array and v.size() == 2 and v.all(func(x): return (x is int or x is float) and x >= 0) and v[0] <= v[1]:
+		return [int(v[0]), int(v[1])]
+	return TIP_RANGE_DEFAULT.duplicate()
+
+## The tip a patron leaves on a pint: base (drawn from patron_tip_range, or the one given) x the fire's warmth x the
+## tavern tier's tip_bonus (Epic 14), rounded; none from a fire under TIP_MIN_FUEL. RealisticPatron adds it to the price
+## when they pay (2026-12-25: nothing had since the old instant serve went).
+func calculate_patron_tip(base := -1) -> Dictionary:
+	if base < 0:
+		var r := tip_range_from(DataManager.get_config("patron_tip_range", TIP_RANGE_DEFAULT))
+		base = randi_range(r[0], r[1])
 	var comfort_ratio = fireplace_fuel / 100.0
 	var reputation_bonus: float = get_reputation_tier().get("tip_bonus", 0.0)
-	var tip_amount = int(base_tip * comfort_ratio * (1.0 + reputation_bonus))
+	var tip_amount := roundi(base * comfort_ratio * (1.0 + reputation_bonus)) if int(fireplace_fuel) >= TIP_MIN_FUEL else 0
 
 	var comfort_desc = ""
 	if comfort_ratio >= 0.75:
@@ -5288,14 +5315,7 @@ func _roll_and_apply_loot(recipient: Dictionary, base_reward: int) -> Dictionary
 			var def: Dictionary = DataManager.equipment.get(item_id, {})
 			var stat: String = def.get("stat", "")
 			var bonus: int = int(def.get("bonus", 0))
-			if stat != "" and recipient.has(stat):
-				recipient[stat] = int(recipient.get(stat, 0)) + bonus
-			recipient["equipped_item"] = {
-				"id": item_id,
-				"name": def.get("display_name", item_id),
-				"stat": stat,
-				"bonus": bonus,
-			}
+			_equip(recipient, {"id": item_id, "name": def.get("display_name", item_id), "stat": stat, "bonus": bonus})
 			return {"tier": "equipment", "name": def.get("display_name", item_id)}
 		"artifact":
 			var artifact_id := DataManager.get_random_artifact_id()
@@ -5307,6 +5327,21 @@ func _roll_and_apply_loot(recipient: Dictionary, base_reward: int) -> Dictionary
 		_:  # "gold"
 			var bonus := int(base_reward * randf_range(0.10, 0.25))
 			return {"tier": "gold", "bonus": bonus}
+
+## One item at a time (GDD, epics 12.3; 2026-12-25: every find's bonus used to stay for good): the new item's bonus comes
+## in and the old one's goes out. Until 12.3 asks the player "keep or take", a weaker find is left aside.
+func _equip(recipient: Dictionary, item: Dictionary) -> void:
+	var worn = recipient.get("equipped_item")
+	if worn is Dictionary and not worn.is_empty():
+		var had := int(worn.get("bonus", 0))   # a loaded save holds a float
+		if had > int(item.bonus):
+			return
+		var of := str(worn.get("stat", ""))
+		if recipient.has(of):
+			recipient[of] = int(recipient[of]) - had
+	if recipient.has(item.stat):
+		recipient[item.stat] = int(recipient[item.stat]) + int(item.bonus)
+	recipient["equipped_item"] = item
 
 func calculate_death_chance(adventurer_level: int, mission_danger: int) -> float:
 	"""Calculate death chance based on your design requirements"""

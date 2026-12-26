@@ -448,6 +448,7 @@ func _initialize() -> void:
 	test_two_reputations()   # Story 14.8: the tavern's and the guild's reputation
 	await test_old_stones()   # Story 10.9: the town's third clue finds the ruin beside the tavern
 	await test_town_chats()   # 2026-12-25: two of the townsfolk talking to each other
+	await test_five_rules()   # 2026-12-25: tips, the dry morning's odds, who can quit, a group's success, one item at a time
 
 	_finish()
 
@@ -15490,7 +15491,8 @@ func _check_t37_sources() -> void:
 	var pat := _func_body(FileAccess.get_file_as_string("res://scripts/npcs/RealisticPatron.gd"), "on_drinking_timer_timeout")
 	# Story 9.2 (updated on purpose): the payment goes through GameManager.patron_paid (the one seam: the guild's
 	# add_gold, less the Bard's share while he plays), still before patron_satisfied()
-	var gold_at := pat.find("GameManager.patron_paid(payment_amount)")
+	# 2026-12-25 (updated on purpose): what they pay is the pint and the tip (`paid`)
+	var gold_at := pat.find("GameManager.patron_paid(paid)")
 	var sat_at := pat.find("GameManager.patron_satisfied()")
 	var paid_body := _func_body(FileAccess.get_file_as_string(GAME_MANAGER_SCRIPT_PATH), "patron_paid")
 	check(gold_at >= 0 and sat_at > gold_at and paid_body.contains("add_gold(amount - share)"),
@@ -20849,8 +20851,9 @@ func _check_t40_share(gm, eb, capture) -> void:
 	check(gm.bard_payment_note(2) == " (the Bard keeps 2)" and gm.bard_payment_note(0) == "",
 		"the patron's log line names his share (' (the Bard keeps 2)'), nothing when he kept nothing")
 	var pat := _func_body(FileAccess.get_file_as_string(PATRON_SCRIPT_PATH), "on_drinking_timer_timeout")
-	check(pat.contains("GameManager.patron_paid(payment_amount)") and not pat.contains("add_gold(payment_amount)")
-		and pat.contains("GameManager.bard_payment_note(payment_amount - kept)"),
+	# 2026-12-25 (updated on purpose): what they pay is the pint and the tip (`paid`), and the Bard's share is of both
+	check(pat.contains("var paid := payment_amount + tip") and pat.contains("GameManager.patron_paid(paid)") and not pat.contains("add_gold(")
+		and pat.contains("GameManager.bard_payment_note(paid - kept)"),
 		"RealisticPatron: the payment goes through patron_paid (no bare add_gold left) and the log line names the Bard's share")
 	gm.bard_visit = {}
 	gm.bard_tips_today = 0
@@ -36930,15 +36933,15 @@ func _check_t85_ladders(gm, dm) -> void:
 	var tavern_mean: float = mean.call()
 	check(guild_mean - base_mean >= 3.0 and absf(tavern_mean - base_mean) < 1.0,
 		"a rolled recruit's stats take the guild's recruit_stat_bonus, not the tavern's (average stat: none %.1f, guild Honored %.1f, tavern Honored %.1f)" % [base_mean, guild_mean, tavern_mean])
-	# The tips are the tavern's: a full fire, base 6.
+	# The tips are the tavern's: a full fire, base 5 (2026-12-25: 2-5 drawn from patron_tip_range; it was a flat 6).
 	gm.fireplace_fuel = 100.0
 	gm.tavern_reputation = 70
 	gm.guild_reputation = 0
-	var t1: Dictionary = gm.calculate_patron_tip()
+	var t1: Dictionary = gm.calculate_patron_tip(5)
 	gm.tavern_reputation = 0
 	gm.guild_reputation = 20
-	var t2: Dictionary = gm.calculate_patron_tip()
-	check(int(t1.amount) == 8 and is_equal_approx(float(t1.reputation_bonus), 0.4) and int(t2.amount) == 6 and float(t2.reputation_bonus) == 0.0,
+	var t2: Dictionary = gm.calculate_patron_tip(5)
+	check(int(t1.amount) == 7 and is_equal_approx(float(t1.reputation_bonus), 0.4) and int(t2.amount) == 5 and float(t2.reputation_bonus) == 0.0,
 		"a patron's tip takes the tavern's tip_bonus, never the guild's (%s, %s)" % [t1.amount, t2.amount])
 	_unpin_profile(dm, keep)
 
@@ -38049,3 +38052,206 @@ func _check_t87_town(gm) -> void:
 	VS._speaking = 0
 	VS._quiet_left = 0.0
 	gm.town_chats = {}
+
+
+# --- Test 88: Five rules that didn't do what they said (2026-12-25) --------------------------------------------------
+# planning-artifacts/functional-spec-2026-12-25.md, Part 1: a patron tips for a warm hall and a known tavern; a dry morning
+# comes off the odds; nobody quits from the road; a group's success is a contract completed; one item at a time.
+const T88_DIR := "user://failsafe_t88"
+const T88_MISSION := {"id": "t88_job", "name": "T88 Mill Road", "tier": 1, "danger": 1, "base_chance": 50, "success_factors": ["strength"],
+	"reward_range": [10, 10], "duration_days": 1, "category": "delivery"}
+
+
+func _t88_adv(id: int, extra := {}) -> Dictionary:
+	var a := {"id": id, "name": "T88 %d" % id, "class": "Fighter", "status": AdventurerStatus.Status.READY, "recovery": 0, "missions_completed": 0,
+		"missions_failed": 0, "gold_earned": 0, "injuries_sustained": 0, "strength": 5, "dexterity": 5, "intelligence": 5, "endurance": 5,
+		"daily_wage": 2, "personality": "", "tarot_card": ""}
+	a.merge(extra, true)
+	return a
+
+
+func test_five_rules() -> void:
+	print("[Test 88] Five rules that didn't do what they said")
+	var gm = root.get_node_or_null("GameManager")
+	var wm = root.get_node_or_null("WorldManager")
+	var dm = root.get_node_or_null("DataManager")
+	var ss = root.get_node_or_null("SaveSystem")
+	if gm == null or wm == null or dm == null or ss == null or not gm.has_method("tip_range_from") or not gm.has_method("_equip"):
+		check(false, "the autoloads, GameManager.tip_range_from and _equip")
+		return
+	var real_shas := [_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)]
+	var snap := _t28_snapshot(gm, wm, dm)
+	var ss_saved := [ss.save_path, ss.codex_path, ss.run_active]
+	ss.run_active = false
+	ss.save_path = T88_DIR + "/eternal_guild_save.json"
+	ss.codex_path = T88_DIR + "/codex.dat"
+	var capture := _t28_capture()
+	_d1_set_scene(capture)
+	dm.set("run_profile", "full")
+	gm.game_over_active = false
+	gm.bard_visit = {}
+	gm.active_missions = []
+	gm.beer_shortage_days = 0
+	_check_t88_tip_rule(gm, dm)
+	await _check_t88_patron(gm, dm, capture)
+	_check_t88_odds(gm, capture)
+	_check_t88_quitting(gm)
+	_check_t88_group(gm)
+	_check_t88_equipment(gm)
+	ss.save_path = ss_saved[0]
+	ss.codex_path = ss_saved[1]
+	ss.run_active = ss_saved[2]
+	_t28_restore(snap, gm, wm, dm)
+	capture.free()
+	await process_frame
+	check([_d1_sha(REAL_SAVE_PATH), _d1_sha(REAL_CODEX_PATH)] == real_shas, "Test 88 never touched the real save or codex")
+	print("")
+
+
+func _check_t88_tip_rule(gm, dm) -> void:
+	var bad := [null, "2", [], [2], [5, 2], [-1, 4], ["a", 5], [1, 2, 3], [NAN, 5]].map(func(v): return gm.tip_range_from(v))
+	check(bad.all(func(r): return r == [2, 5]) and gm.tip_range_from([3.0, 4.0]) == [3, 4] and gm.tip_range_from([0, 0]) == [0, 0]
+		and gm.tip_range_from(dm.get_config("patron_tip_range")) == [2, 5],
+		"patron_tip_range: two numbers from 0 up, in order; anything else is 2-5; the config says 2-5")
+	gm.tavern_reputation = 0
+	var at := func(fuel: float, base: int) -> int:
+		gm.fireplace_fuel = fuel
+		return int(gm.calculate_patron_tip(base).amount)
+	check(at.call(100.0, 5) == 5 and at.call(50.0, 4) == 2 and at.call(25.0, 5) == 1 and at.call(24.9, 5) == 0 and at.call(0.0, 5) == 0,
+		"the tip follows the fire: 5 of 5 at 100%, 2 of 4 at 50%, 1 at 25%, none under it (the bar at the top says 'no tips' there)")
+	var seen := {}
+	gm.fireplace_fuel = 100.0
+	for i in 200:
+		seen[int(gm.calculate_patron_tip().amount)] = true
+	var amounts: Array = seen.keys()
+	amounts.sort()
+	check(amounts == [2, 3, 4, 5], "a full fire in an unknown tavern: a tip of 2 to 5 %s" % [amounts])
+
+
+## A real patron finishing a real pint.
+func _check_t88_patron(gm, dm, capture) -> void:
+	var hall := Node3D.new()
+	root.add_child(hall)
+	dm.game_config["patron_tip_range"] = [4, 4]
+	gm.beer_stock = 50
+	var got := []
+	var lines := []
+	for row in [[0.0, 0, ""], [100.0, 0, ""], [100.0, 200, ""], [100.0, 0, "performing"]]:
+		gm.fireplace_fuel = row[0]
+		gm.tavern_reputation = row[1]
+		gm.day_clock_minutes = 1000.0
+		gm.bard_visit = {} if row[2] == "" else {"day": gm.current_day, "state": row[2]}
+		var p = load("res://scenes/npcs/RealisticPatron.tscn").instantiate()
+		hall.add_child(p)
+		p.set_process(false)
+		p.set_physics_process(false)
+		p.setup_for_table(Vector3.ZERO, Vector3.ONE, 0)
+		p.payment_amount = 8
+		p.current_state = p.PatronState.DRINKING
+		var g: int = gm.gold
+		capture.lines.clear()
+		p.on_drinking_timer_timeout()
+		got.append(gm.gold - g)
+		var paid_lines: Array = capture.lines.filter(func(l): return l.contains("finished drinking"))
+		lines.append(str(paid_lines[0]).get_slice("Pays ", 1) if paid_lines.size() == 1 else "%d lines" % paid_lines.size())
+	gm.bard_visit = {}
+	hall.queue_free()
+	await process_frame
+	check(got == [8, 12, 14, 9],
+		"a patron with an 8 gold pint pays 8 by a dead fire, 12 by a full one, 14 when the tavern is Honored too; the Bard keeps his quarter of the 12 %s" % [got])
+	check(lines == ["8 gold", "8 gold and tips 4", "8 gold and tips 6", "8 gold and tips 4 (the Bard keeps 3)"], "the Ledger names the tip %s" % [lines])
+
+
+func _check_t88_odds(gm, capture) -> void:
+	var weak := _t88_adv(1)                        # 50 + 15 - 8 = 57
+	var strong := _t88_adv(2, {"strength": 40})    # far over 95
+	gm.adventurers = [weak, strong]
+	var odds := []
+	for d in [0, 1, 2, 3, 6]:
+		gm.beer_shortage_days = d
+		odds.append([gm.estimate_success([weak], T88_MISSION), gm.estimate_success([strong], T88_MISSION), gm.estimate_success([weak, strong], T88_MISSION)])
+	check(odds == [[57, 95, 81], [32, 70, 56], [10, 45, 32], [10, 20, 20], [10, 20, 20]],
+		"a dry morning comes off the finished odds: 25, 50, then 75 points, never under 10; a group's are its members' %s" % [odds])
+	gm.beer_shortage_days = 1
+	gm.send_on_mission(weak, T88_MISSION.duplicate(true), "")
+	gm.beer_shortage_days = 0
+	gm.send_on_mission(strong, T88_MISSION.duplicate(true), "")
+	gm.beer_shortage_days = 2
+	check(gm.active_missions.map(func(e): return int(e.success_chance)) == [32, 95], "who leaves on a dry day leaves with those odds; who already left keeps theirs")
+	gm.active_missions = []
+	var told := []
+	for d in 3:
+		gm.adventurers = [_t88_adv(3)]
+		gm.beer_shortage_days = d
+		gm.beer_stock = 0
+		capture.lines.clear()
+		gm.process_adventurer_beer_consumption()
+		told.append(capture.lines.has("• Mission success rates reduced by %d%%" % gm.get_beer_shortage_penalty()))
+	check(told == [true, true, true], "each dry morning the Ledger says the very number that comes off %s" % [told])
+	gm.beer_shortage_days = 0
+
+
+func _check_t88_quitting(gm) -> void:
+	var S = AdventurerStatus.Status
+	gm.adventurers = []
+	for i in 60:
+		gm.adventurers.append(_t88_adv(100 + i, {"status": S.ON_MISSION if i % 2 == 0 else S.READY}))
+	gm.beer_stock = 0
+	gm.beer_shortage_days = 1
+	gm.process_adventurer_beer_consumption()
+	var away: int = gm.adventurers.filter(func(a): return a.status == S.ON_MISSION).size()
+	check(away == 30 and gm.adventurers.size() < 60, "the second dry morning: some of those at the guild quit (%d of 30), nobody who is away" % [60 - gm.adventurers.size()])
+	gm.adventurers = [_t88_adv(201), _t88_adv(202, {"status": S.RESTING}), _t88_adv(203, {"status": S.ON_MISSION})]
+	var left := []
+	for i in 4:
+		gm.process_adventurer_beer_consumption()
+		left.append(gm.adventurers.map(func(a): return a.id))
+	check(left == [[201, 203], [203], [203], [203]], "after that the last one hired of those at home goes each morning; one away on a contract stays on the roster %s" % [left])
+	gm.adventurers = []
+	gm.beer_shortage_days = 0
+
+
+func _check_t88_group(gm) -> void:
+	gm.total_missions_completed = 8
+	gm.mission_tier_unlocked = 2
+	gm.guild_reputation = 50
+	gm.current_day = 60
+	var two := [_t88_adv(301), _t88_adv(302)]
+	gm.adventurers = two.duplicate()
+	var seen := []
+	for i in 2:
+		gm.send_party_on_mission(two, T88_MISSION.duplicate(true), "")
+		gm.active_missions[0].success_chance = 100
+		gm.process_mission_returns()
+		seen.append([gm.total_missions_completed, gm.mission_tier_unlocked, two.any(func(a): return a.has("current_mission"))])
+	check(seen == [[9, 2, false], [10, 3, false]], "a group's success is one contract completed, opens tier 3 on the tenth, and leaves no old contract on anyone's record %s" % [seen])
+	var safe: Dictionary = T88_MISSION.duplicate(true)
+	safe["danger"] = -3   # a failure that cannot kill (Test 55's drill)
+	gm.send_party_on_mission(two, safe, "")
+	gm.active_missions[0].success_chance = 0
+	gm.process_mission_returns()
+	check(gm.total_missions_completed == 10 and not two.any(func(a): return a.has("current_mission")), "a group's failure isn't counted, and clears the record too")
+	gm._clear_unsaved_reports()
+	gm.adventurers = []
+
+
+func _check_t88_equipment(gm) -> void:
+	var a := _t88_adv(401)
+	var stats := func() -> Array: return [a.strength, a.dexterity, a.intelligence, a.endurance, str(a.get("equipped_item", {}).get("id", ""))]
+	var steps := []
+	for item in [{"id": "stone", "stat": "strength", "bonus": 1}, {"id": "dagger", "stat": "dexterity", "bonus": 2}, {"id": "boots", "stat": "dexterity", "bonus": 1},
+			{"id": "satchel", "stat": "intelligence", "bonus": 2}]:
+		gm._equip(a, item)
+		steps.append(stats.call())
+	check(steps == [[6, 5, 5, 5, "stone"], [5, 7, 5, 5, "dagger"], [5, 7, 5, 5, "dagger"], [5, 5, 7, 5, "satchel"]],
+		"one item at a time: the new one's bonus in, the old one's out; a weaker find is left aside %s" % [steps])
+	a["equipped_item"] = JSON.parse_string(JSON.stringify(a.equipped_item))
+	gm._equip(a, {"id": "bracer", "stat": "endurance", "bonus": 2})
+	check(stats.call() == [5, 5, 5, 7, "bracer"] and a.intelligence is int, "an item read back from a save comes off the same way %s" % [stats.call()])
+	var b := _t88_adv(402)
+	var finds := 0
+	for i in 400:
+		if gm._roll_and_apply_loot(b, 0).tier == "equipment":
+			finds += 1
+	check(finds > 40 and b.strength + b.dexterity + b.intelligence + b.endurance == 20 + int(b.equipped_item.bonus) and int(b.equipped_item.bonus) == 2,
+		"%d finds later: one item, and one bonus" % finds)

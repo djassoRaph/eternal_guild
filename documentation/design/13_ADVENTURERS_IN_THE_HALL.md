@@ -48,7 +48,7 @@ den fa."*
 | The window's portrait is fixed per speaker | Needs a portrait passed in: the Tarot card art (`PortraitSocket.resolve_card_art`) |
 | The background is erased at hire; nobody remembers anything | `GameManager.gd:3292`; counters only |
 | No signal when someone recovers or when a party succeeds | `GameManager.gd:1594, 1356`: the hall wouldn't notice |
-| Morale is set by beer but the mission maths never reads it (`calculate_mission_success_with_beer_effects` has no callers) | Leave it alone here; a question for later |
+| Morale is set by beer but the mission maths never reads it (`calculate_mission_success_with_beer_effects` has no callers) | Since 2026-12-25 a beer shortage comes off the odds (25, 50, 75 points); morale still changes nothing |
 | No drinking clip (planned, 25.16), no sweeping, no sleeping | A tankard on the table and lying down have to do |
 
 **The docs disagree.** The GDD says "hired adventurers occupy the tavern" (gdd.md:183). The epics and the architecture say

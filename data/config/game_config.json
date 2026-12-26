@@ -18,6 +18,8 @@
 	"_soft_lock_comment": "Story 13.4 and its review (P2, no way back): the guild falls (soft_lock) on a morning when no adventurer is alive, no applicant can be hired with the gold (GameManager.hire_block_reason) and the bar can't earn: no beer to sell and less gold than beer_pint_price (the bar's one-pint price). With the whole deck dealt, no one alive and no one hireable is the end too (Story 4.2). soft_lock_gold_below is the low-gold line: no one to send and less gold than it logs a warning, not a fall.",
 	"soft_lock_gold_below": 8,
 	"beer_pint_price": 1,
+	"_patron_tip_comment": "The tip on each pint a patron drinks, in gold: a draw from patron_tip_range [low, high] x the fire (100% = all of it) x the tavern tier's tip_bonus, rounded; none under 25% fire (GameManager.calculate_patron_tip). GDD: 2-5 at a full fire.",
+	"patron_tip_range": [2, 5],
 	"daily_operating_cost": 1,
 
 	"warn_gold_below": 20,

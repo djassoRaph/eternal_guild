@@ -148,6 +148,12 @@ Cross-references `epics.md` against working code in `shiningsun/`.
 - [x] **Patron spawn** — PatronSpawner with timer-based spawn, up to 3 concurrent (configurable)
 - [x] **Beer economy** — buy pints (1g each), sell to patrons (6g + comfort tip)
 - [x] **Fireplace/Comfort** — fuel affects patron tips via `calculate_patron_tip()`. Comfort tiers: Cozy/Warm/Chilly/Freezing
+- [x] **Five rules fixed (2026-12-25)** — found by writing down what the code does; failsafe Test 88, suite 3097 pass / 0 fail:
+  - tips are paid (2-5 gold x the fire x the tavern's tier; no code had paid one since 9c180ce);
+  - a beer shortage comes off the odds, as the Ledger said it did (25 / 50 / 75 points);
+  - nobody away on a contract quits over beer;
+  - a group's success counts in `total_missions_completed` and can open a tier; `current_mission` is cleared;
+  - one item at a time: the old bonus comes off, a weaker find is left aside (`_equip`).
 - [x] **Firewood system** — purchase bundles, stoke fire (+25% fuel per bundle), max storage cap
 - [x] **Single firewood drain authority** — `set_fireplace_fuel()` on GameManager is the single write point; `fireplace_zone.gd` manages burn state machine (DORMANT→BURNING_HIGH→BURNING_LOW→DYING)
 - [x] **Morning briefing** — `MorningBriefing.tscn` shows sequential mission reports
@@ -338,7 +344,7 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - [x] **The map is a clean screen** (review P14) — the board draws on its own CanvasLayer (105) above the hall's GameUI (100: the top bar, the event log, the roster strip), with its own top line ("Day 37 · 782 gold · 3 of 6 ready")
 - [x] **Code review (14 patches)** — a resolved contract leaves its hex and the pool (it could be run twice); a stale lock isn't "taken"; no click through a closing scroll and no double-click undoing a pick; tokens name the class; the dispatch line and whole days in the log; the no-template warning; the legacy board's party chance
 - [x] **Tests** — failsafe Test 28 (88 checks); suite 1108/0. Stage D on copies of Raphael's save and codex: `eternal_guild_art/shots/demo/6-5/` (6-5_1…6-5_12; the pre-review shots in `before_review/`)
-- [ ] Deferred (in Story 6.5's file and deferred-work.md): beer/morale never touch missions; traits never reach the roster (Story 4.2); ~~WorldManager's hex distance~~ (fixed 2026-11-08, Test 58); the legacy hidden MissionBoard; stale locks pruned on reset/load; the notice board's template-id match
+- [ ] Deferred (in Story 6.5's file and deferred-work.md): ~~beer never touches missions~~ (2026-12-25: a shortage comes off the odds; morale still does nothing); traits never reach the roster (Story 4.2); ~~WorldManager's hex distance~~ (fixed 2026-11-08, Test 58); the legacy hidden MissionBoard; stale locks pruned on reset/load; the notice board's template-id match
 - [x] **The tutorial's anchors (Story 5.5, 2026-12-10)** — `tutorial_anchors()` reports where the dispatch step's notes point, in screen coordinates: `marker` (a square round the first open contract's marker, 6.10's slime contract first; never a taken hex, a town or an errand), `scroll` (the open contract scroll as drawn, read as it grows) and `send` (its Send button); null when there is none. Read-only: it writes no member and emits nothing (Test 67). The notes are a child layer (106) of the board that ignores the mouse: the board's clicks, hover and Esc behave as before (Test 28 passes)
 
 ### Story 6.10: Slimes on the First Board — built 2026-12-02, in review (demo roadmap D10b; idea Q2)
@@ -694,7 +700,7 @@ Epic 5 is a thin *guiding layer* over other systems (it narrates them, it doesn'
 - **The lines** are Claude's, made warmer on his "Yes" (2026-12-08), and read and kept by Raphael on 2026-12-09 ("accept the draft of the text of the seamstress"); the DRAFT mark is off. The rule is his: what is between them stays under the surface, nobody names it, nothing happens, and no line says what the guild master is. The words in `seamstress.json` (the prompts, the banners, the panels' titles) were not part of that read and stay DRAFT.
 - Test 82 (57 checks). The suite's watchdog went from 120 to 150 s of frame time: the suite was at its limit before this story. Suite 2615 / 0 (121.4 s of the 150), last run 2026-12-09 with the DRAFT mark off. Stage D in the real game, Days 1 to 6: three visits, three panels. Shots: `<art>/shots/demo/28-4/`.
 - **Open for Raphael:**
-  - The Road Back needs a solo success: a party's return doesn't raise `total_missions_completed`.
+  - ~~The Road Back needs a solo success~~ (2026-12-25: a party's success raises `total_missions_completed` too).
   - Her portrait still shows the two tankards the maid job drew.
   - She reads dark in the hall's unlit middle, as the player does; that's the hall's light.
   - The panels' cloth shows the old guild's emblem faintly.
