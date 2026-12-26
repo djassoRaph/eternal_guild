@@ -1075,10 +1075,19 @@ func _next_or_idle() -> void:
 
 ## The card's words, written only when they change (a write re-fits the card).
 func _show(title: String, text: String, objective: String) -> void:
+	text = _keys(text)
 	var w := [title, text, objective]
 	if w != _words:
 		_words = w
 		card.show_card(title, text, objective)
+
+
+## {run_key} and {keep_running_key}: the keys as the player has them set (Settings can change them).
+func _keys(text: String) -> String:
+	if not text.contains("_key}"):
+		return text
+	return text.replace("{run_key}", SettingsManager.get_action_key_label("run")) \
+		.replace("{keep_running_key}", SettingsManager.get_action_key_label("run_toggle"))
 
 
 # === The ring ===

@@ -1,7 +1,11 @@
 {
-	"_note": "Story 25.31 (AC 5, AH-1, V9, V10): the player's body, read by scripts/player/player.gd at _ready (FileAccess, no autoload). model_path: his body (route RL, tools/blender/realistic/real_player.py: one man for the demo, a weathered retired adventurer); fallback_model_path: the body when the model is missing or broken (then player.gd's LAST_RESORT_BODY, the same Rogue); look: \"realistic\" (anime_look.gd tones his own body; \"anime\" is the same path; none on a fallback); run_ground_speed: Running_A's measured ground speed on his own body (m/s; real_player.rate()): Running_A plays at speed / run_ground_speed, so the gameplay speed (player.gd speed, 5.0) stays and his feet don't skate. A future New Game body choice swaps this data, not the scene.",
-	"model_path": "res://assets/characters/custom/g1_player_real.glb",
+	"_note": "The player's body, read by scripts/player/player.gd at _ready (FileAccess, no autoload; Story 25.31, AC 5, AH-1, V9, V10). model_path: the old soldier (2026-12-26, Raphael's pick of portrait 41 and his \"Put him in\"): drawn in a T-pose, modelled in Spellcast, painted from the drawings, on a rig fitted to him (<art>/spellcast/old_soldier). The man before him stays in the repo: to go back, set model_path to res://assets/characters/custom/g1_player_real.glb, run_ground_speed to 6.996, and remove run_clip and the walk_ keys (he always runs then: take the run keys' line off the tutorial's first card, data/tutorial/tutorial_paths.json). fallback_model_path: the body when the model is missing or broken (then player.gd's LAST_RESORT_BODY, the same Rogue); look: \"realistic\" (anime_look.gd tones his own body; \"anime\" is the same path; none on a fallback). run_clip and walk_clip: his two paces (without walk_clip he always runs); run_ground_speed and walk_ground_speed: the ground speeds the clips were made for (m/s): each plays at his speed / its ground speed (player.gd speed, 5.0, and walk_speed), so his feet don't skate. A future New Game body choice swaps this data, not the scene.",
+	"model_path": "res://assets/characters/custom/g1_player_soldier_real.glb",
 	"fallback_model_path": "res://assets/characters/models/kaykit_adventurers/Rogue.glb",
 	"look": "realistic",
-	"run_ground_speed": 6.996
+	"run_ground_speed": 5.0,
+	"run_clip": "Run_Soldier",
+	"walk_clip": "Walk_Brisk",
+	"walk_speed": 1.8,
+	"walk_ground_speed": 1.44
 }

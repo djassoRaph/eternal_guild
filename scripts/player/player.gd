@@ -6,6 +6,10 @@
 # Rogue's yaw (BODY_YAW_DEG), and on its own body takes anime_look.gd's toon look when look is "realistic" (or
 # "anime"). Running_A plays at speed / run_ground_speed (V9: the clip's measured ground speed on that body), so the feet
 # don't skate at the gameplay speed; Idle at 1.0; a fallback body plays at 1.0.
+# 2026-12-26 (Raphael: "a shift for running or a toggle button for running? maybe both", then "Put him in"): he walks
+# unless the action run (Shift) is held; run_toggle (C) keeps him running, and then run held makes him walk. The clips
+# and the walking speed come from player.json (run_clip, walk_clip, walk_speed, walk_ground_speed); without them, and on
+# a fallback body, he always runs, as before.
 extends CharacterBody3D
 
 # =============================================================================
@@ -45,7 +49,13 @@ var body_model: Node3D = null
 var body_path := ""                 # the scene the body was instanced from
 var body_look := ""                 # the look applied ("" on a fallback or an imported-look body)
 var using_fallback := false
-var run_rate := 1.0                 # Running_A's playback rate (speed / run_ground_speed on his own body)
+var run_rate := 1.0                 # the run clip's playback rate (speed / run_ground_speed on his own body)
+var run_clip := "Running_A"
+var walk_clip := "Running_A"
+var walk_speed := 5.0               # m/s when he doesn't run (= speed until player.json gives one)
+var walk_rate := 1.0                # the walk clip's playback rate (walk_speed / walk_ground_speed)
+static var always_run := false      # run_toggle's switch: kept when he goes from the hall to the town and back
+var _was_running := false
 @onready var animation_player: AnimationPlayer = null
 
 # =============================================================================
@@ -58,7 +68,7 @@ func _ready():
 	
 	print("Player controller ready")
 	print("   Position: ", global_position)
-	print("   Controls: WASD/ZQSD Move | E Interact | Space Jump")
+	print("   Controls: WASD/ZQSD Move | Shift Run | C Keep running | E Interact | Space Jump")
 	
 	# Setup model
 	_load_body()
@@ -73,6 +83,7 @@ func _ready():
 ## The body from player.json: model_path, fallback_model_path, then LAST_RESORT_BODY (a missing file or a scene
 ## whose root is not a Node3D moves on to the next).
 func _load_body() -> void:
+	walk_speed = speed
 	var spec := {}
 	if FileAccess.file_exists(data_path):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(data_path))
@@ -113,9 +124,16 @@ func _load_body() -> void:
 			push_warning("[Player] missing: the look script %s; the body keeps its imported look" % ANIME_LOOK)
 	elif look != "":
 		push_warning("[Player] unknown look '%s'; the body keeps its imported look" % look)
-	var ground = spec.get("run_ground_speed")
-	if (ground is float or ground is int) and is_finite(float(ground)) and float(ground) > 0.0:
-		run_rate = speed / float(ground)
+	run_rate = speed / _positive(spec.get("run_ground_speed"), speed)
+	run_clip = str(spec.get("run_clip", run_clip))
+	walk_clip = str(spec.get("walk_clip", run_clip))
+	if walk_clip == run_clip:
+		return
+	walk_speed = _positive(spec.get("walk_speed"), speed)
+	walk_rate = walk_speed / _positive(spec.get("walk_ground_speed"), walk_speed)
+
+func _positive(v, otherwise: float) -> float:
+	return float(v) if (v is float or v is int) and is_finite(float(v)) and float(v) > 0.0 else otherwise
 
 func _setup_animations():
 	"""Find and configure the AnimationPlayer of the body"""
@@ -167,8 +185,8 @@ func _physics_process(delta: float) -> void:
 	# Apply horizontal movement
 	var was_moving = is_moving
 	if direction.length() > 0.1:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+		velocity.x = direction.x * pace()
+		velocity.z = direction.z * pace()
 		is_moving = true
 		
 		# Rotate model to face movement direction
@@ -181,7 +199,8 @@ func _physics_process(delta: float) -> void:
 		is_moving = false
 	
 	# Handle animation state changes
-	if was_moving != is_moving:
+	if was_moving != is_moving or _was_running != is_running():
+		_was_running = is_running()
 		_update_movement_animation()
 	
 	# Jump
@@ -189,6 +208,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	
 	move_and_slide()
+
+func is_running() -> bool:
+	"""The run key gives the other pace: it runs, or walks while run_toggle keeps him running"""
+	return always_run != Input.is_action_pressed("run")
+
+func pace() -> float:
+	return speed if is_running() else walk_speed
 
 func _jump_blocked() -> bool:
 	"""No jump while a screen holds the player (a dialogue box, a popup), nor on the frame a dialogue box
@@ -246,12 +272,12 @@ func _play_animation(anim_name: String, blend_time: float = 0.2) -> void:
 	if anim:
 		anim.loop_mode = Animation.LOOP_LINEAR
 	
-	animation_player.play(anim_name, blend_time, run_rate if anim_name == "Running_A" else 1.0)
+	animation_player.play(anim_name, blend_time, run_rate if anim_name == run_clip else walk_rate if anim_name == walk_clip else 1.0)
 
 func _update_movement_animation() -> void:
 	"""Update animation based on movement state"""
 	if is_moving:
-		_play_animation("Running_A")
+		_play_animation(run_clip if is_running() else walk_clip)
 	else:
 		_play_animation("Idle")
 
@@ -263,6 +289,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	# E key interaction is handled by zone_interactions.gd
 	# This is a backup for direct patron interaction
 	if not get_tree().get_nodes_in_group("dialogue_open").is_empty():   # the dialogue box has Enter/Space (Story 10.2)
+		return
+	if event.is_action_pressed("run_toggle"):
+		always_run = not always_run
 		return
 	if event.is_action_pressed("ui_accept"):
 		_try_interact_with_patron()

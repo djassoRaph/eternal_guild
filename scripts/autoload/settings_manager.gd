@@ -8,7 +8,7 @@ const DEFAULT_VOLUMES := {"Master": 1.0, "Music": 1.0, "Ambient": 1.0, "SFX": 1.
 const DEFAULT_FULLSCREEN := false
 
 ## Player-rebindable actions (engine ui_* actions are intentionally excluded)
-const REBINDABLE_ACTIONS := ["move_forward", "move_backward", "move_left", "move_right", "jump", "interact"]
+const REBINDABLE_ACTIONS := ["move_forward", "move_backward", "move_left", "move_right", "run", "run_toggle", "jump", "interact"]
 
 var _volumes := {"Master": 1.0, "Music": 1.0, "Ambient": 1.0, "SFX": 1.0}
 var _fullscreen := false

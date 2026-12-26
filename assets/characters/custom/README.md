@@ -22,6 +22,12 @@ The pipeline's **characters** (Epic 25 demo cast, Epic 26 full cast): one rigged
   - **RS**: a new inked mesh bound to the existing KayKit rig (25.9's `healer.glb` / `ranger.glb`,
     25.13's `g12_bartender.glb` / `g13_quest_dealer.glb`, 25.14's `townsfolk_*.glb`). *(Retired
     2026-09-26; since Story 25.31 these files are fallback bodies only.)*
+  - **Spellcast** (2026-12): a mesh from Spellcast3D with a rig fitted inside: Tamsin
+    (`g28_seamstress_real.glb`) and the player, the old soldier (`g1_player_soldier_real.glb`, 2026-12-26;
+    scripts in `<art>/spellcast/old_soldier/`). One surface, about 19,500 tris; no IK controls. The player
+    before him, `g1_player_real.glb` (RL), stays to go back (`data/characters/player.json` `_note`).
+    The Bartender too (`g12_bartender_painted_real.glb`, 2026-12-26; scripts in `<art>/spellcast/bartender/`);
+    `g12_bartender_real.glb` (RL) stays to go back (`data/characters/staff.json` `_note`).
   - **Custom armature**: only where KayKit proportions don't fit (Den Fa, the Cat; restyled in
     Story 25.32).
 - **Rules:** the build contract in `documentation/design/08_ASSET_PROMPT_PACK.md` §1 applies

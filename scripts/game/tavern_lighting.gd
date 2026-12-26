@@ -21,6 +21,10 @@
 # renders volumetric fog as a flat haze). The round bar shows no flame: BarPool is a warm light over it with no lamp
 # of its own (bar_pool_energy, today 0), the moody presets' answer to faces at the bar (AC 5).
 #
+# The player's own light (2026-12-26, Raphael: "Add the light"; he was nearly black away from the lamps): player_light, a
+# soft warm unshadowed OmniLight that follows the player from the camera's side and lights only his body (render layer
+# PLAYER_LAYER_MASK, added to his meshes), so the room keeps its dark. Today 0 = off; no phase scales it.
+#
 # Phase triggers: GameBus.day_phase_changed(phase), sent only by the day clock (Story 3.7, scripts/game/day_clock.gd:
 # morning 6:00, day 9:00, dusk 17:00, evening 19:00, late_night 23:00 or sleep). "reveal" (Story 24.2's word) is
 # late_night. In a day scene the hall starts at the clock's phase (GameManager.day_clock_phase()), so a Continue at 18:40
@@ -43,6 +47,10 @@ const ANIME_LOOK := preload("res://scripts/game/anime_look.gd")
 const HALL_LOOK := preload("res://scripts/game/hall_look.gd")
 const TODAY := "today"
 const INK_LAYER_MASK := 524288      # render layer 20 alone (the removed edge pass quad's): no node draws on it
+const PLAYER_LAYER_MASK := 131072    # render layer 18: the player's body, what his own light lights
+const PLAYER_LIGHT_OFFSET := Vector3(1.13, 1.7, 1.13)   # from the player's middle: up, and toward the hall's camera
+const PLAYER_LIGHT_RANGE := 6.0
+const PLAYER_LIGHT_COLOR := Color(1.0, 0.8, 0.58)
 const PHASES := ["morning", "day", "dusk", "evening", "late_night", "dawn"]
 const PHASE_ALIASES := {"reveal": "late_night"}
 const SHADOW_NAMES := ["hearth", "bar", "desk", "fill"]
@@ -70,6 +78,7 @@ const TODAY_VALUES := {
 	"omni_shadow_mode": "cube",
 	"pillar_glow": 1.0,
 	"exposure": 1.0,
+	"player_light": 0.0,
 }
 ## A mood's keys: [kind, min, max]. A missing or bad value takes "today"'s, with a warning.
 const MOOD_KEYS := {
@@ -88,6 +97,7 @@ const MOOD_KEYS := {
 	"omni_shadow_mode": ["mode"],
 	"pillar_glow": ["number", 0.6, 2.0],
 	"exposure": ["number", 0.25, 4.0],
+	"player_light": ["number", 0.0, 4.0],
 }
 ## A phase's multipliers [min, max]; window_color (optional: absent = the mood's) replaces the mood's colour.
 const PHASE_SCALES := {
@@ -142,6 +152,8 @@ var _bar_pool: Light3D
 var _hearth: Node3D
 var _fire: OmniLight3D
 var _pillar: Node3D
+var _player_light: OmniLight3D = null
+var _lit_player: Node3D = null     # whose body is on the player's light layer
 var _probes: Array = []
 var _scope: Node
 var _saved := {}                   # node -> {property: saved value} (restored when a mood doesn't use them)
@@ -443,6 +455,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_follow_player()
 	if _label_left > 0.0:
 		_label_left -= delta
 		if _label_left <= 0.0 and is_instance_valid(_label):
@@ -675,6 +688,38 @@ func _apply(v: Dictionary) -> void:
 		mi.visible = c.a > 0.002
 		n += 1
 	applied_count = n
+
+
+## The player's own light goes where he goes (he joins the hall after this node, and leaves it for the town).
+func _follow_player() -> void:
+	var energy := float(applied.get("player_light", 0.0))
+	var player: Node3D = null
+	if energy > 0.0005:
+		for p in get_tree().get_nodes_in_group("player"):
+			if p is Node3D and (_scope == null or _scope.is_ancestor_of(p)):
+				player = p
+				break
+	if player == null:
+		if _player_light:
+			_player_light.visible = false
+		return
+	if _player_light == null:
+		_player_light = OmniLight3D.new()
+		_player_light.name = "PlayerLight"
+		_player_light.light_color = PLAYER_LIGHT_COLOR
+		_player_light.light_specular = 0.0
+		_player_light.light_cull_mask = PLAYER_LAYER_MASK
+		_player_light.omni_range = PLAYER_LIGHT_RANGE
+		_player_light.omni_attenuation = 0.8
+		_player_light.shadow_enabled = false
+		add_child(_player_light)
+	if player != _lit_player:
+		_lit_player = player
+		for mi in player.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).layers |= PLAYER_LAYER_MASK
+	_player_light.light_energy = energy
+	_player_light.global_position = player.global_position + PLAYER_LIGHT_OFFSET
+	_player_light.visible = true
 
 
 ## A light casts (hard edges) when listed, else its saved shadow settings come back.

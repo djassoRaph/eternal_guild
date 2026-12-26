@@ -14,6 +14,8 @@ const ACTION_LABELS := {
 	"move_backward": "Move Backward",
 	"move_left": "Move Left",
 	"move_right": "Move Right",
+	"run": "Run (hold)",
+	"run_toggle": "Keep Running",
 	"jump": "Jump",
 	"interact": "Interact",
 }

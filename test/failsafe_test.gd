@@ -274,11 +274,16 @@ const PLAYER_SCENE := "res://scenes/player/Player.tscn"
 ## Test 24 (Story 25.31, AC 5, V9, V10): the player's body from data.
 const PLAYER_DATA_PATH := "res://data/characters/player.json"
 const PLAYER_SCRIPT := "res://scripts/player/player.gd"
-const PLAYER_BODY_PATH := "res://assets/characters/custom/g1_player_real.glb"
+const PLAYER_BODY_PATH := "res://assets/characters/custom/g1_player_soldier_real.glb"   # the old soldier (2026-12-26)
+const PLAYER_BEFORE_PATH := "res://assets/characters/custom/g1_player_real.glb"   # the man before him, kept to go back
+const PLAYER_BONES := 26                   # his fitted rig (Spellcast body: no IK controls, a collar bone a side, the shoulder plate)
+const PLAYER_TRI_CAP := 20000              # a Spellcast body, like Tamsin's (19,499)
 const PLAYER_FALLBACK_PATH := "res://assets/characters/models/kaykit_adventurers/Rogue.glb"
 const PLAYER_MISSING_FIXTURE := "res://test/fixtures/player_missing_body.json"
 const PLAYER_MISSING_BOTH_FIXTURE := "res://test/fixtures/player_missing_both.json"   # the model and the fallback missing (P14)
-const PLAYER_RUN_GROUND_SPEED := 6.996     # Running_A's ground speed on his body (real_player.rate(), m/s): V9's measure
+const PLAYER_RUN_GROUND_SPEED := 5.0       # Run_Soldier is made for the gameplay speed (run_him.py), so it plays at 1.0
+const PLAYER_WALK_GROUND_SPEED := 1.44     # Walk_Brisk's (walk_him.py)
+const PLAYER_WALK_SPEED := 1.8             # his pace when he doesn't run
 const PLAYER_SPEED := 5.0                  # the gameplay speed (V9: unchanged)
 ## Test 25 (Story 25.23): the hall's light and mood, the day phases, the fireplace's floor rune.
 const TAVERN_LIGHTING_SCRIPT := "res://scripts/game/tavern_lighting.gd"
@@ -8333,6 +8338,109 @@ func test_anime_look_presets() -> void:
 	print("")
 
 
+## The old soldier's GLB (2026-12-26): a Spellcast body on a rig fitted to him, so not route RL's checker (41 bones, a
+## worn sword, two surfaces, 10,000 tris): his bones, the 76 clips and his own three, one painted body, a Lossless
+## texture Detect 3D can't switch, no LODs, no metal, his height.
+func _check_player_soldier() -> void:
+	var inst: Node = (load(PLAYER_BODY_PATH) as PackedScene).instantiate() if ResourceLoader.exists(PLAYER_BODY_PATH) else Node3D.new()
+	var sks := inst.find_children("*", "Skeleton3D", true, false)
+	var sk: Skeleton3D = sks[0] if sks.size() == 1 else null
+	check(sk != null and sk.get_bone_count() == PLAYER_BONES and ["handslot.l", "handslot.r", "hips", "head"].all(func(b): return sk.find_bone(b) >= 0),
+		"the old soldier: his fitted rig (%d bones, handslots, hips, head)" % (sk.get_bone_count() if sk else 0))
+	var aps := inst.find_children("*", "AnimationPlayer", true, false)
+	var clips: Array = Array((aps[0] as AnimationPlayer).get_animation_list()) if not aps.is_empty() else []
+	var missing := (CAST_CLIPS + ["Run_Soldier", "Walk_Brisk", "Walk_Soldier"]).filter(func(c): return not clips.has(c))
+	check(clips.size() == 79 and missing.is_empty() and clips.all(func(c): return not str(c).contains(".00")),
+		"the old soldier: 79 clips, the cast's and his run and two walks (%d; missing %s)" % [clips.size(), missing])
+	var meshes := inst.find_children("*", "MeshInstance3D", true, false)
+	var mesh: Mesh = (meshes[0] as MeshInstance3D).mesh if meshes.size() == 1 else null
+	var mat = mesh.surface_get_material(0) if mesh and mesh.get_surface_count() == 1 else null
+	var tex: Texture2D = (mat as BaseMaterial3D).albedo_texture if mat is BaseMaterial3D else null
+	var cf := ConfigFile.new()
+	var tex_ok: bool = tex != null and tex.get_width() == 2048 and cf.load(tex.resource_path + ".import") == OK \
+		and int(cf.get_value("params", "compress/mode", -1)) == 0 and bool(cf.get_value("params", "mipmaps/generate", false)) \
+		and int(cf.get_value("params", "detect_3d/compress_to", -1)) == 0
+	var gcf := ConfigFile.new()
+	var lods_off: bool = gcf.load(PLAYER_BODY_PATH + ".import") == OK and not bool(gcf.get_value("params", "meshes/generate_lods", true))
+	check(tex_ok and lods_off and (mat as BaseMaterial3D).metallic <= 0.01,
+		"the old soldier: one painted body, a 2048 px texture (Lossless, mipmaps, Detect 3D off), no LODs, no metal")
+	var tris: int = _mesh_stats(PLAYER_BODY_PATH).tris if mesh else 0
+	var tall: float = mesh.get_aabb().size.y if mesh else 0.0
+	check(tris > 0 and tris <= PLAYER_TRI_CAP and tall >= RL_TOP[0] and tall <= RL_TOP[1], "the old soldier: %d tris (≤ %d), %.2f m tall" % [tris, PLAYER_TRI_CAP, tall])
+	inst.free()
+
+
+## His two paces (2026-12-26): he walks; run held runs; run_toggle keeps him running, and then run held walks. The switch
+## outlives the scene (the hall and the town each have a Player). Shift and C are actions the settings page can change.
+## The player's own light in the hall (2026-12-26, "Add the light"): on in the mood the game uses, on him alone, with him.
+func _check_player_light(TL, ctl) -> void:
+	var on: Dictionary = TL.mood_params("history", TL.TODAY_VALUES)
+	var late: Dictionary = TL.combine(on, TL.phase_params("late_night"))
+	check(float(TL.TODAY_VALUES.player_light) == 0.0 and float(on.player_light) > 0.0 and is_equal_approx(float(late.player_light), float(on.player_light))
+		and TL.configured_mood() == "history", "the player's light: on in the hall's mood (%s), the same late at night, off in today" % on.player_light)
+	var him := Node3D.new()
+	var mesh := MeshInstance3D.new()
+	him.add_child(mesh)
+	him.add_to_group("player")
+	(ctl._scope if ctl._scope != null else ctl.get_parent()).add_child(him)
+	him.global_position = Vector3(3, 1, 2)
+	var was: String = ctl.mood
+	ctl.set_mood("history")
+	ctl._follow_player()
+	var l: OmniLight3D = ctl._player_light
+	var first: bool = l != null and l.visible and is_equal_approx(l.light_energy, float(on.player_light)) and not l.shadow_enabled \
+		and l.light_cull_mask == TL.PLAYER_LAYER_MASK and mesh.layers == (1 | TL.PLAYER_LAYER_MASK) \
+		and l.global_position.is_equal_approx(Vector3(3, 1, 2) + TL.PLAYER_LIGHT_OFFSET)
+	him.global_position = Vector3(-4, 1, 0)
+	ctl._follow_player()
+	var follows: bool = l != null and l.global_position.is_equal_approx(Vector3(-4, 1, 0) + TL.PLAYER_LIGHT_OFFSET)
+	ctl.set_mood("today")
+	ctl._follow_player()
+	var off: bool = l != null and not l.visible
+	ctl.set_mood("history")
+	him.free()
+	ctl._follow_player()
+	check(first and follows and off and not l.visible, "the player's light: his body alone, unshadowed, it follows him; off in today and with no player (%s %s %s)" % [first, follows, off])
+	ctl.set_mood(was)
+
+
+func _check_player_paces(pl) -> void:
+	var keys := ["run", "run_toggle"].map(func(a): return (InputMap.action_get_events(a)[0] as InputEventKey).physical_keycode if InputMap.has_action(a) else 0)
+	var sm = root.get_node_or_null("SettingsManager")
+	var labels: Dictionary = load("res://scripts/menus/settings_menu.gd").ACTION_LABELS
+	var listed: bool = sm != null and ["run", "run_toggle"].all(func(a): return sm.get_rebindable_actions().has(a) and labels.has(a))
+	check(keys == [KEY_SHIFT, KEY_C] and listed, "Shift is run, C is run_toggle, and the settings page can change both %s" % [keys])
+	var kept: bool = pl.always_run
+	pl.always_run = false
+	pl.is_moving = true
+	var got := []
+	var look := func() -> void:
+		pl._update_movement_animation()
+		got.append([snappedf(pl.pace(), 0.01), pl.animation_player.current_animation, snappedf(pl.animation_player.get_playing_speed(), 0.01)])
+	var toggle := InputEventAction.new()
+	toggle.action = "run_toggle"
+	toggle.pressed = true
+	look.call()
+	Input.action_press("run")
+	look.call()
+	Input.action_release("run")
+	pl._unhandled_input(toggle)
+	look.call()
+	var other = load(PLAYER_SCRIPT).new()
+	var outlives: bool = other.always_run
+	other.free()
+	Input.action_press("run")
+	look.call()
+	Input.action_release("run")
+	pl._unhandled_input(toggle)
+	look.call()
+	var walk := [PLAYER_WALK_SPEED, "Walk_Brisk", snappedf(PLAYER_WALK_SPEED / PLAYER_WALK_GROUND_SPEED, 0.01)]
+	var run := [PLAYER_SPEED, "Run_Soldier", 1.0]
+	check(got == [walk, run, run, walk, walk] and outlives, "his paces: walks, run held runs, run_toggle keeps him running (in the next scene too), run held then walks, run_toggle again walks %s" % [got])
+	pl.always_run = kept
+	pl.is_moving = false
+
+
 # --- Test 24: The player's body (Story 25.31, AC 5) ---
 # One man for the demo (AH-1), on route RL: Player.tscn bakes no body; player.gd loads data/characters/player.json's
 # model (else its fallback, else the old Rogue), keeps the old yaw, tones his own body (look "realistic"), and plays
@@ -8346,17 +8454,18 @@ func test_player_body() -> void:
 		and str(spec.get("look", "")) == "realistic" and str(spec.get("_note", "")).length() > 10,
 		"player.json: his realistic body, the KayKit Rogue as its fallback, look realistic, a _note")
 	var ground := float(spec.get("run_ground_speed", 0.0)) if spec is Dictionary else 0.0
-	check(absf(ground - PLAYER_RUN_GROUND_SPEED) < 0.005, "player.json run_ground_speed %.3f is Running_A's measured ground speed on his body (%.3f m/s)" % [ground, PLAYER_RUN_GROUND_SPEED])
+	check(absf(ground - PLAYER_RUN_GROUND_SPEED) < 0.005, "player.json run_ground_speed %.3f is the speed his run was made for (%.3f m/s)" % [ground, PLAYER_RUN_GROUND_SPEED])
 	var tscn := FileAccess.get_file_as_string(PLAYER_SCENE)
 	check(not tscn.contains("Rogue.glb") and not tscn.contains("[node name=\"Rogue\"") and not tscn.contains("instance=ExtResource"),
 		"Player.tscn bakes no body (the body comes from player.json)")
 	var src := FileAccess.get_file_as_string(PLAYER_SCRIPT)
 	check(not src.contains("$Rogue") and not src.contains("rogue_model") and src.contains("PLAYER_DATA") and not src.contains("/root/"),
 		"player.gd: no $Rogue, no rogue_model, the body from PLAYER_DATA, no autoload path")
-	_check_staff_glb(PLAYER_BODY_PATH, [[], "Player_", ["Player_Sword"], [], ["Walk_Bar", "Wipe", "Pour", "Serve", "Restock", "Write", "Brief"],
+	_check_player_soldier()
+	_check_staff_glb(PLAYER_BEFORE_PATH, [[], "Player_", ["Player_Sword"], [], ["Walk_Bar", "Wipe", "Pour", "Serve", "Restock", "Write", "Brief"],
 		["Idle", "Running_A"], [], RL_TRI_BUDGET, RL_BODY_SURFACES, "realistic"])
 	# R-9: the sword is worn (a prop on hips), nothing on his hand slots
-	var inst := (load(PLAYER_BODY_PATH) as PackedScene).instantiate() if ResourceLoader.exists(PLAYER_BODY_PATH) else Node3D.new()
+	var inst := (load(PLAYER_BEFORE_PATH) as PackedScene).instantiate() if ResourceLoader.exists(PLAYER_BEFORE_PATH) else Node3D.new()
 	var atts := inst.find_children("*", "BoneAttachment3D", true, false)
 	var psks := inst.find_children("*", "Skeleton3D", true, false)
 	var on := {}
@@ -8371,7 +8480,7 @@ func test_player_body() -> void:
 		on[bn] = a.find_children("*", "MeshInstance3D", true, false).map(func(m): return str(m.name))
 	inst.free()
 	check(on.get("hips", []).has("Player_Sword") and not on.has("handslot.r") and not on.has("handslot.l"),
-		"his sword is a prop on hips (worn, the pick's), nothing on his hand slots (R-9) (%s)" % [on])
+		"the man before him: his sword is a prop on hips (worn, the pick's), nothing on his hand slots (R-9) (%s)" % [on])
 
 	var world := Node3D.new()
 	root.add_child(world)
@@ -8395,18 +8504,19 @@ func test_player_body() -> void:
 				surfaces += 1
 				if look.is_toon((mi as MeshInstance3D).get_surface_override_material(s)):
 					toned += 1
-		if surfaces < 2 or toned != surfaces:
+		if surfaces < 1 or toned != surfaces:
 			why.append("toned %d of %d surfaces" % [toned, surfaces])
 		if absf(pl.speed - PLAYER_SPEED) > 1e-6 or absf(pl.run_rate - PLAYER_SPEED / PLAYER_RUN_GROUND_SPEED) > 0.001:
 			why.append("speed %.2f, run rate %.3f" % [pl.speed, pl.run_rate])
-		pl._play_animation("Running_A", 0.0)
+		pl._play_animation("Run_Soldier", 0.0)
 		var ap: AnimationPlayer = pl.animation_player
-		if ap == null or ap.current_animation != "Running_A" or absf(ap.get_playing_speed() * PLAYER_RUN_GROUND_SPEED - PLAYER_SPEED) > 0.01:
-			why.append("Running_A at %.3f" % (ap.get_playing_speed() if ap else -1.0))
+		if ap == null or ap.current_animation != "Run_Soldier" or absf(ap.get_playing_speed() * PLAYER_RUN_GROUND_SPEED - PLAYER_SPEED) > 0.01:
+			why.append("Run_Soldier at %.3f" % (ap.get_playing_speed() if ap else -1.0))
 		pl._play_animation("Idle", 0.0)
 		if ap == null or absf(ap.get_playing_speed() - 1.0) > 1e-6:
 			why.append("Idle at %.3f" % (ap.get_playing_speed() if ap else -1.0))
-	check(why.is_empty(), "Player.tscn: his body from player.json, the old yaw (172.07°) at the capsule's foot, the realistic look on every surface, Running_A at speed / run_ground_speed (the feet slide at 5.0 m/s: no skating), Idle at 1.0 (wrong: %s)" % [why])
+	check(why.is_empty(), "Player.tscn: his body from player.json, the old yaw (172.07°) at the capsule's foot, the realistic look on every surface, his run at speed / run_ground_speed (the feet slide at 5.0 m/s: no skating), Idle at 1.0 (wrong: %s)" % [why])
+	_check_player_paces(pl)
 	pl.queue_free()
 	# the fallback: his model missing -> the KayKit Rogue, its imported look, Running_A at 1.0; and V10's third step (the
 	# 25.31 review's P14): the model AND the fallback missing -> LAST_RESORT_BODY, the same way. Every surface untoned.
@@ -8424,7 +8534,8 @@ func test_player_body() -> void:
 		var fwhy := []
 		if case[1] == "" or not ResourceLoader.exists(str(case[1])):
 			fwhy.append("no such body %s" % case[1])
-		if fb.body_model == null or fb.body_path != case[1] or not fb.using_fallback or fb.body_look != "" or fb.run_rate != 1.0:
+		if fb.body_model == null or fb.body_path != case[1] or not fb.using_fallback or fb.body_look != "" or fb.run_rate != 1.0 \
+				or fb.walk_speed != fb.speed or fb.walk_clip != "Running_A":
 			fwhy.append("%s, fallback %s, look '%s', rate %s" % [fb.body_path, fb.using_fallback, fb.body_look, fb.run_rate])
 		else:
 			var fsurf := 0
@@ -8615,6 +8726,7 @@ func test_light_and_mood() -> void:
 	rig_ok = rig_ok and not rig.fill.shadow_enabled and not rig.bar.shadow_enabled and not rig.desk.shadow_enabled
 	rig_ok = rig_ok and cand.all(func(c): return c.visible and not c.shadow_enabled and is_equal_approx(c.light_energy, float(c.get_meta("base_energy")) * float(ma.candle_scale)))
 	rig_ok = rig_ok and (rig.window as SpotLight3D).visible and not (rig.window as SpotLight3D).shadow_enabled and (rig.window as SpotLight3D).light_color.is_equal_approx(ma.window_color)
+	_check_player_light(TL, ctl)
 	check(rig_ok, "moody_a on the rig: the explicit ambient, the sun on layer 20 only, fill/bar/desk at its energies, the hearth's light_scale and hard shadow, candles lit and unshadowed, the window lit")
 	# review 2026-10-04: a light saved without base_energy keeps its authored energy as the base (snapshotted once at
 	# _ready), so "today" (scale 0) can't zero it for good; the rig went through today and every mood x phase above
@@ -34340,6 +34452,12 @@ func _check_t63_director(gm, dm, gb) -> void:
 		"the clock held by the director from the start (hold_reason names it); nothing while the opening panel is due; then the card ('Walk to the bar') and the ring at the bar; no Sleep block in discovery")
 	check(d.card.layer == 102 and d.card.find_children("*", "Control", true, false).all(func(n): return n.mouse_filter == Control.MOUSE_FILTER_IGNORE),
 		"the card: layer 102 (over the HUD at 100, under the map at 105), every control ignores the mouse")
+	# 2026-12-26: the first card tells the run keys, as the player has them set
+	var first_text := str(R.step_by_id(R.load_paths().paths.demo.steps, "discovery").card.text)
+	var sm = root.get_node("SettingsManager")
+	check(first_text.contains("{run_key}") and first_text.contains("{keep_running_key}")
+		and d._keys(first_text).contains("Hold %s to run, or press %s to keep running." % [sm.get_action_key_label("run"), sm.get_action_key_label("run_toggle")])
+		and not d._keys(first_text).contains("{"), "the demo's first card tells the run keys (%s)" % d._keys(first_text).replace("\n", " / "))
 	# Stage D 2026-12-09: the card's first show was screen-tall (its wrapped lines measured before it had a width)
 	var cp: PanelContainer = d.card.panel
 	var fit_first := [cp.size, cp.get_combined_minimum_size(), d.card.text_label.get_line_count()]

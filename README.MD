@@ -75,7 +75,7 @@ Real talk: this is **playable but raw**. You're an early tester, not a player.
 5. **Advance the day** by resting in your quarters — then watch who returns.
 6. **Don't go broke, don't lose everyone.**
 
-**Controls:** `WASD` / `ZQSD` move · `E` interact · mouse for UI · `Esc` pauses. All rebindable in **Settings**.
+**Controls:** `WASD` / `ZQSD` move · hold `Shift` to run, `C` to keep running · `E` interact · mouse for UI · `Esc` pauses. All rebindable in **Settings**.
 
 ---
 
