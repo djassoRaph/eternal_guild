@@ -310,6 +310,11 @@ func try_serve_nearby_patron() -> RealisticPatron:
 			serveable.append(patron)
 	
 	if serveable.is_empty():
+		if GameManager.get_beer() <= 0:   # Story 29.1: the nearest one waiting says the barrels are empty
+			var dry := all_patrons.filter(func(p): return p.has_method("waits_near") and p.waits_near(global_position))
+			dry.sort_custom(func(a, b): return global_position.distance_squared_to(a.global_position) < global_position.distance_squared_to(b.global_position))
+			if not dry.is_empty():
+				dry[0].say_no_beer()
 		return null
 	
 	# Find closest

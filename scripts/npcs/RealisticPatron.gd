@@ -672,13 +672,13 @@ func _drop_tankard() -> void:
 # SERVICE SYSTEM
 # =============================================================================
 
+## With no beer nobody can be served, so a waiting guest doesn't hold E: at the bar it opens the stock (Story 29.1).
 func can_be_served_by(player_position: Vector3) -> bool:
-	if current_state != PatronState.WAITING_SERVICE:
-		return false
-	if has_been_served:
-		return false
-	var distance = global_position.distance_to(player_position)
-	return distance <= 3.0
+	return GameManager.get_beer() > 0 and waits_near(player_position)
+
+## Waiting for a drink within the player's reach (3 m), whatever is left in the barrels.
+func waits_near(player_position: Vector3) -> bool:
+	return is_waiting_for_service() and global_position.distance_to(player_position) <= 3.0
 
 ## Waiting for a drink and not served yet, wherever the server stands (Story 16.3: the Bartender's brain asks).
 func is_waiting_for_service() -> bool:
@@ -693,7 +693,6 @@ func serve_patron(server := "player"):
 		return false
 
 	if not GameManager.consume_beer_pints(1):
-		print("Out of beer!")
 		return false
 
 	sitting_timer.stop()
@@ -799,12 +798,27 @@ func _start_ambient_chatter() -> void:
 	var line := _pick_ambient_line()
 	if line == "" or line == "...":
 		return
+	_float_line(line)
+
+## Story 29.1: the player tried to serve them and the barrels are empty (patron_lines.json "no_beer"). One bubble at a time.
+func say_no_beer() -> void:
+	if get_node_or_null("NoBeer") != null:
+		return
+	var dry = DataManager.dialogue_lines.get("no_beer", {})
+	var lines = dry.get("default", []) if dry is Dictionary else []
+	if lines is Array and not lines.is_empty():
+		_float_line(str(lines.pick_random()), "NoBeer", 1.0)   # over the beer icon, which stays up while they wait
+
+## A line in a bubble above their head.
+func _float_line(line: String, bubble_name := "", lift := 0.0) -> void:
 	# preload by path (like coin_reward) so this compiles even before the editor scans the
 	# new script into the global class registry.
 	var bubble_script := preload("res://scripts/fx/patron_speech_bubble.gd")
 	var bubble = bubble_script.new()
+	if bubble_name != "":
+		bubble.name = bubble_name
 	var hh := float(bubble_script.HEAD_HEIGHT)
-	bubble.position.y = seated_head_height(BUBBLE_GAP, hh) - hh   # above a measured seated head (25.31 S2)
+	bubble.position.y = seated_head_height(BUBBLE_GAP, hh) - hh + lift   # above a measured seated head (25.31 S2)
 	add_child(bubble)  # child of the patron, so it rides along and cleans up with them
 	bubble.say(line)
 

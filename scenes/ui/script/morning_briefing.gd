@@ -40,6 +40,7 @@ const ARTIFACT_PREFIX := "The Bard: "
 const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")   # 2026-11-30: a listener's return (Listen for work)
 const ENEMY_RULES := preload("res://scripts/game/enemy_rules.gd")     # Story 6.11: the enemy a solo job met
 const LISTEN_INK := Color(0.85, 0.72, 0.40)
+const FAILED_LINE := "It went wrong."   # DRAFT (Story 29.1): was "MISSION FAILED" over the dice
 static var _last_intro := {}       # pool -> the last line it gave (a new briefing every morning: remembered here)
 static var _last_artifact := ""
 var intro_lines_path := INTRO_LINES_PATH   # the suite points it at a fixture
@@ -361,30 +362,29 @@ func _display_report(report: Dictionary):
 		if loot != null:
 			details_label.text += "\n· found: " + str(loot.get("name", "something"))
 
-		details_label.text += "\nRoll: " + str(report.roll) + " vs " + str(report.success_chance) + "% chance"
 	else:
-		result_label.text = "MISSION FAILED"
+		result_label.text = FAILED_LINE   # Story 29.1: no dice, no "MISSION FAILED"
 		result_label.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
 
-		details_label.text = "Roll: " + str(report.roll) + " vs " + str(report.success_chance) + "% chance"
-
+		var after: PackedStringArray = []
 		if report.type == "party":
 			var casualties = report.get("casualties", [])
 			var injured_list = report.get("injured", [])
 			if casualties.size() > 0:
-				details_label.text += "\nLost: " + ", ".join(casualties)
+				after.append("Lost: " + ", ".join(casualties))
 			if injured_list.size() > 0:
-				details_label.text += "\nInjured: " + ", ".join(injured_list)
+				after.append("Injured: " + ", ".join(injured_list))
 		else:
 			if not report.get("alive", true):
-				details_label.text += "\n" + report.get("adventurer_name", "They") + " did not return."
+				after.append(report.get("adventurer_name", "They") + " did not return.")
 			elif report.get("injured", false):
-				details_label.text += "\n" + report.get("adventurer_name", "They") + " returned injured."
+				after.append(report.get("adventurer_name", "They") + " returned injured.")
 			elif report.get("enemy") is Dictionary:   # Story 6.11: sick, or robbed
 				var rest: String = ENEMY_RULES.rest_line(str(report.enemy.get("does", "")), report.get("adventurer_name", "They"),
 					int(DataManager.enemies.get("sick_days", ENEMY_RULES.SICK_DAYS_DEFAULT)))
 				if rest != "":
-					details_label.text += "\n" + rest
+					after.append(rest)
+		details_label.text = "\n".join(after)
 
 	_report_footer(fate)
 

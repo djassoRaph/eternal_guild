@@ -454,6 +454,7 @@ func _initialize() -> void:
 	await test_old_stones()   # Story 10.9: the town's third clue finds the ruin beside the tavern
 	await test_town_chats()   # 2026-12-25: two of the townsfolk talking to each other
 	await test_five_rules()   # 2026-12-25: tips, the dry morning's odds, who can quit, a group's success, one item at a time
+	await test_small_things()   # Story 29.1: no beer at the bar, no dice, leaving the fire, no console line on E
 
 	_finish()
 
@@ -25232,18 +25233,18 @@ func _check_t78_panel(E, dm) -> void:
 	var died: Array = show.call({"alive": false, "enemy": {"id": "x", "name": "X", "does": "fight"}, "enemy_line": "The beast had the path."})
 	check(hurt[0] == line and hurt[1].ends_with("Ada returned injured.") and hurt[4] and sick[0] == line and sick[1].ends_with(E.rest_line("sick", "Ada", 2))
 		and robbed[0] == line and robbed[1].ends_with(E.rest_line("rob", "Ada", 2)) and not robbed[1].contains("injured"),
-		"the panel: the enemy's line in the flavor label, in its ink; injured, sick or robbed said under the roll %s" % [[sick[1], robbed[1]]])
+		"the panel: the enemy's line in the flavor label, in its ink; injured, sick or robbed said under it %s" % [[sick[1], robbed[1]]])
 	check(died[0] == "The beast had the path." and died[1].ends_with("Ada did not return.") and not died[2] and died[3],
 		"a death keeps its pause and its words, with the enemy's line")
 	var well: Array = show.call({"success": true, "roll": 12, "reward": 13, "enemy": {"id": "x", "name": "X", "does": "fight"}, "enemy_line": "Ada met the beast."})
-	check(well[0] == "Ada met the beast." and well[1] == "Reward earned: 13 gold\nRoll: 12 vs 70% chance", "a good day with a prize: the total alone, no line for the prize %s" % [well[1]])
+	check(well[0] == "Ada met the beast." and well[1] == "Reward earned: 13 gold", "a good day with a prize: the total alone, no line for the prize %s" % [well[1]])
 	var art: Array = show.call({"success": true, "reward": 10, "loot": {"tier": "artifact", "id": "hollow_bell", "name": "Hollow Bell"},
 		"enemy": {"id": "x", "name": "X", "does": "fight"}, "enemy_line": "Ada met the beast."}, true)
 	check(art[0] != "Ada met the beast." and art[0].begins_with("The Bard: "), "the Bard's line on an artifact still wins %s" % [art[0]])
 	var old: Array = show.call({"injured": true})
 	var empty: Array = show.call({"enemy": null, "enemy_line": ""})
-	check(old[0] != "" and old[0] != line and old[1] == "Roll: 88 vs 70% chance\nAda returned injured." and empty[1] == "Roll: 88 vs 70% chance" and empty[0] != "",
-		"a report with no enemy looks as before")
+	check(old[0] != "" and old[0] != line and old[1] == "Ada returned injured." and empty[1] == "" and empty[0] != "",
+		"a report with no enemy: who, how they came back, and no dice (Story 29.1)")
 
 
 # --- Test 49: the death record (Story 19.5) ---
@@ -38405,3 +38406,97 @@ func _check_t88_equipment(gm) -> void:
 			finds += 1
 	check(finds > 40 and b.strength + b.dexterity + b.intelligence + b.endurance == 20 + int(b.equipped_item.bonus) and int(b.equipped_item.bonus) == 2,
 		"%d finds later: one item, and one bonus" % finds)
+
+
+# --- Test 89: Small things a new player would trip on (Story 29.1, 2026-12-26) ---------------------------------------
+# With no beer a waiting guest doesn't hold E and says the barrels are empty; no dice on the morning report or in the
+# log; closing the fire minigame before the bellows changes nothing; E outside every zone prints nothing.
+func test_small_things() -> void:
+	print("[Test 89] Small things a new player would trip on")
+	var gm = root.get_node_or_null("GameManager")
+	if gm == null:
+		check(false, "GameManager autoload present")
+		return
+	var saved := [gm.beer_stock, gm.get_fireplace_fuel(), gm.game_over_active, gm.get_firewood_stock()]
+	gm.game_over_active = false
+	# 1. no beer
+	var guest_src := GDScript.new()
+	guest_src.source_code = "extends \"res://scripts/npcs/RealisticPatron.gd\"\nfunc _ready() -> void:\n\tadd_to_group(\"patrons\")\nfunc _physics_process(_d) -> void:\n\tpass\nfunc _process(_d) -> void:\n\tpass\n"
+	guest_src.reload()
+	var host_src := GDScript.new()
+	host_src.source_code = "extends \"res://scripts/player/player.gd\"\nfunc _ready() -> void:\n\tpass\nfunc _physics_process(_d) -> void:\n\tpass\nfunc _process(_d) -> void:\n\tpass\nfunc _input(_e) -> void:\n\tpass\n"
+	host_src.reload()
+	var hall := Node3D.new()
+	root.add_child(hall)
+	var guests := []
+	for x in [1.0, 2.0, 9.0]:
+		var g = guest_src.new()
+		hall.add_child(g)
+		g.global_position = Vector3(x, 0, 0)
+		g.current_state = g.PatronState.WAITING_SERVICE
+		guests.append(g)
+	var host = host_src.new()
+	hall.add_child(host)
+	var zp = load("res://scripts/game/ZonePromptUI.gd").new()
+	root.add_child(zp)
+	var bubbles := func() -> Array: return guests.map(func(g): return g.find_children("NoBeer*", "", false, false).size())
+	gm.beer_stock = 5
+	var with_beer := [guests[0].can_be_served_by(Vector3.ZERO), zp._gate_open(host)]
+	gm.beer_stock = 0
+	var without := [guests[0].can_be_served_by(Vector3.ZERO), zp._gate_open(host), guests[0].waits_near(Vector3.ZERO), guests[2].waits_near(Vector3.ZERO)]
+	var served = host.try_serve_nearby_patron()
+	var once: Array = bubbles.call()
+	host.try_serve_nearby_patron()
+	check(with_beer == [true, false] and without == [false, true, true, false],
+		"a waiting guest holds E while there is beer, and lets the bar have it when there is none %s %s" % [with_beer, without])
+	check(served == null and once == [1, 0, 0] and bubbles.call() == [1, 0, 0] and guests.all(func(g): return g.is_waiting_for_service()),
+		"serving with no beer: the nearest one says so, one bubble at a time, and still waits %s" % [once])
+	var dm = root.get_node("DataManager")
+	check((dm.dialogue_lines.get("no_beer", {}).get("default", []) as Array).size() >= 2, "patron_lines.json has their lines for it")
+	hall.free()
+	zp.free()
+	# 2. no dice, no console line
+	var brief := FileAccess.get_file_as_string("res://scenes/ui/script/morning_briefing.gd")
+	var shown := brief.get_slice("func _display_report", 1)
+	check(not shown.contains("report.roll") and not shown.contains("report.success_chance") and not shown.contains("text = \"MISSION FAILED")
+		and not FileAccess.get_file_as_string("res://scripts/GameManager.gd").contains("(Rolled: "), "no roll, no percentage and no MISSION FAILED on the report; none in the log")
+	check(not _func_body(FileAccess.get_file_as_string("res://scripts/game/zone_interactions.gd"), "handle_zone_interactions").contains("DEBUG"), "E outside every zone prints nothing")
+	# 3. leaving the fire
+	var panel_script = load(MINIGAME_SCRIPT_PATH)
+	var ms: Dictionary = panel_script.get_script_constant_map().MinigameState
+	var z := Area3D.new()
+	z.set_script(load(FIRE_ZONE_SCRIPT_PATH))
+	gm.set_fireplace_fuel(35.0)
+	gm.firewood_stock = 5
+	root.add_child(z)
+	z.set_process(false)
+	var fs: Dictionary = (z.get_script() as Script).get_script_constant_map().get("FireplaceState", {})
+	var before := [z.current_state, z.fire_quality, z.cooldown_remaining, gm.get_fireplace_fuel(), gm.get_firewood_stock()]
+	z._open_minigame()
+	var open_state = z.current_state
+	var held := paused
+	var game = z.active_minigame
+	game._on_close_button_pressed()
+	var after := [z.current_state, z.fire_quality, z.cooldown_remaining, gm.get_fireplace_fuel(), gm.get_firewood_stock()]
+	check(before[0] == fs.BURNING_LOW and open_state == fs.IGNITING and held and not paused and after == before and z.active_minigame == null and game.is_queued_for_deletion(),
+		"closing the fire minigame before the bellows: the fire, its fuel, the wood and the cooldown are as they were %s" % [[before, after]])
+	z._open_minigame()
+	z.active_minigame.current_state = ms.PUMPING
+	z.active_minigame._on_close_button_pressed()
+	check(z.current_state == fs.COOLDOWN and gm.get_fireplace_fuel() == 0.0 and not paused, "given up with the bellows in hand: it still counts as a failure")
+	z.sync_from_fuel(35.0)
+	z._open_minigame()
+	var won = z.active_minigame
+	won.current_state = ms.SUCCESS
+	won._on_close_button_pressed()
+	check(not won.is_queued_for_deletion() and z.active_minigame == won and z.current_state == fs.IGNITING, "closing while it says the fire is lit doesn't turn it into a failure")
+	won.queue_free()
+	z.active_minigame = null
+	paused = false
+	z.queue_free()
+	await process_frame
+	gm.beer_stock = saved[0]
+	gm.set_fireplace_fuel(saved[1])
+	gm.game_over_active = saved[2]
+	gm.firewood_stock = saved[3]
+	print("")

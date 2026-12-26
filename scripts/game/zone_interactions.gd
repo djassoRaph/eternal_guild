@@ -175,7 +175,6 @@ func handle_zone_interactions() -> bool:
 	elif player_in_recruitment and _owns_e(recruitment_area):
 		open_recruitment_desk()
 	elif player_in_bedroom and _owns_e(bedroom_area):
-		print("DEBUG: Calling advance_day()...") 
 		advance_day()
 	elif player_in_fireplace:
 		# Fireplace interaction is handled by fireplace_zone.gd's own _input()
@@ -183,7 +182,6 @@ func handle_zone_interactions() -> bool:
 		# fireplace_zone.gd opens the minigame when player presses E nearby
 		return false
 	else:
-		print("DEBUG: No zone owns E here")
 		return false
 	return true
 

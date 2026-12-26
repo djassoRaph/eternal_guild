@@ -146,8 +146,7 @@ func _on_player_interact():
 	
 	# Check if in cooldown state
 	if current_state == FireplaceState.COOLDOWN:
-		var minutes_left = int(cooldown_remaining / 60.0)
-		GameManager.log_message("Still feeling dizzy from overbreathing... Try again in %d minutes" % minutes_left)
+		GameManager.log_message("Still dizzy from blowing. Give it %d seconds." % ceili(cooldown_remaining))
 		return
 	
 	# Check if fire is already burning well
@@ -197,12 +196,23 @@ func _open_minigame():
 	# Connect minigame signals
 	if active_minigame.has_signal("minigame_completed"):
 		active_minigame.minigame_completed.connect(_on_minigame_completed)
+	if active_minigame.has_signal("minigame_cancelled"):
+		active_minigame.minigame_cancelled.connect(_on_minigame_cancelled)
 	# Each placed log shows up on the hearth's andirons while the minigame is open
 	if _hearth and active_minigame.has_signal("log_placed"):
 		active_minigame.log_placed.connect(_hearth.set_placed_logs)
 	
 	# Update state
 	current_state = FireplaceState.IGNITING
+	state_changed.emit(current_state)
+
+## Closed before the bellows (Story 29.1): the fire, its fuel and the firewood are as they were; no cooldown, no line.
+func _on_minigame_cancelled() -> void:
+	if _hearth:
+		_hearth.set_placed_logs(0)
+	get_tree().paused = false
+	active_minigame = null   # it frees itself
+	sync_from_fuel(fire_quality)
 	state_changed.emit(current_state)
 
 func _on_minigame_completed(success: bool, quality: float):

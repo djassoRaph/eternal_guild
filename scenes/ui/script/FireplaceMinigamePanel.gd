@@ -3,6 +3,7 @@ extends Control
 
 # ===== SIGNALS =====
 signal minigame_completed(success: bool, quality: float)
+signal minigame_cancelled  # closed before the bellows: the fire stays as it was (Story 29.1)
 signal log_placed(count: int)  # each log that lands; the 3D hearth shows it on the andirons (Story 25.5)
 
 # ===== NODE REFERENCES =====
@@ -342,7 +343,6 @@ func _input(event):
 				_stop_dragging_log(mouse_pos)
 			elif is_pumping:
 				# Stop pumping
-				print("MANUALLY DETECTED PUMP RELEASE - Stopping pump!")
 				_on_pump_button_up()
 		
 		# CRITICAL: Don't consume the event so buttons can still work!
@@ -355,7 +355,6 @@ func _check_log_click(click_pos: Vector2):
 	if current_state == MinigameState.PUMPING and pump_gauge_container:
 		var gauge_rect = pump_gauge_container.get_global_rect()
 		if gauge_rect.has_point(click_pos):
-			print("MANUALLY DETECTED PUMP GAUGE CLICK - Starting pump!")
 			_on_pump_button_down()
 			return
 	
@@ -363,7 +362,6 @@ func _check_log_click(click_pos: Vector2):
 	if start_button and not start_button.disabled:
 		var button_rect = start_button.get_global_rect()
 		if button_rect.has_point(click_pos):
-			print("MANUALLY DETECTED START BUTTON CLICK!")
 			_on_start_pumping_pressed()
 			return
 	
@@ -371,7 +369,6 @@ func _check_log_click(click_pos: Vector2):
 	if close_button:
 		var close_rect = close_button.get_global_rect()
 		if close_rect.has_point(click_pos):
-			print("MANUALLY DETECTED CLOSE BUTTON CLICK!")
 			_on_close_button_pressed()
 			return
 	
@@ -752,13 +749,13 @@ func _update_status(message: String):
 
 func _on_close_button_pressed():
 	"""Give up and close minigame"""
-	print("CLOSE BUTTON PRESSED - Player gave up on minigame")
-	
-	# Unpause game first
+	if is_queued_for_deletion() or current_state == MinigameState.SUCCESS or current_state == MinigameState.FAILURE:
+		return   # already closing: the outcome is on its way
 	get_tree().paused = false
-	
-	# Emit failure signal
-	minigame_completed.emit(false, 0.0)
+	if current_state == MinigameState.PUMPING:
+		minigame_completed.emit(false, 0.0)   # given up with the bellows in hand
+	else:
+		minigame_cancelled.emit()
 	
 	# Remove window
 	queue_free()

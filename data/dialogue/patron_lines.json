@@ -18,6 +18,13 @@
 			"I don't have all day!"
 		]
 	},
+	"no_beer": {
+		"default": [
+			"None left? Not even the bad one?",
+			"I can hear the barrel. It's empty.",
+			"I'll wait. I've waited for worse."
+		]
+	},
 	"payment": {
 		"default": [
 			"Here's your payment, thanks!",

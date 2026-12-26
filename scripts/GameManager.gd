@@ -5282,7 +5282,6 @@ func handle_party_failure_consequences(adventurer: Dictionary, mission: Dictiona
 	var death_roll = randf()
 	
 	log_message("" + adventurer.name + " faces danger (Level " + str(adventurer_level) + " vs Danger " + str(mission.danger) + ")")
-	log_message("Death chance: " + str(int(death_chance * 100)) + "% (Rolled: " + str(int(death_roll * 100)) + ")")
 	
 	if death_roll < death_chance:
 		# ADVENTURER DIES
