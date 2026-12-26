@@ -5,7 +5,8 @@
 # scoped to BackBar, never a global find_child("work_point") (the desk's glTF has one too).
 # Inside the ring he shuffles (Walk_Bar) along arcs round its centre, never straight chords, at a radius
 # that clears the shelf, the kegs and the counter (walk_radius_at: ring_r, keg_r by the kegs, gap_r in the
-# flap gap; measured on his skinned body, Story 25.13 T3). He enters and leaves through the flap.
+# flap gap; measured on his skinned body, Story 25.13 T3). He enters and leaves through the flap, which opens for
+# him (flap_wanted, round_bar.gd). Every radius grew by 0.30 m with the wider bar of 2026-12-26 (design 21).
 # Story 25.31 (F29): the radii, the Walk_Bar half-widths and the held tankard's scale follow the body loaded — his
 # variant's body block in staff.json (serve_r, restock_r, ring_r, keg_r, gap_r, walk_bar_half_low / _shelf / _mid,
 # tankard_scale) read through _body(), with the constants below as the fallback body's (the 25.13 KayKit numbers).
@@ -19,18 +20,20 @@ extends "res://scripts/game/staff_npc.gd"
 
 signal drink_handed(target: Vector3)
 
-const RING_R := 1.80               # the serve markers' radius (the constants: the fallback body's numbers)
-const KEG_R := 1.90                # past the kegs (|φ - 180| <= 30°): clears the kegs and the counter
+const RING_R := 2.10               # the serve markers' radius (the constants: the fallback body's numbers)
+const KEG_R := 2.20                # past the kegs (|φ - 180| <= 30°): clears the kegs and the counter
 const KEG_HALF_DEG := 30.0
 const KEG_RAMP_DEG := 12.0
-const GAP_R := 1.98                # inside the counter's flap gap (|φ - 180| <= 6°)
+const GAP_R := 2.28                # inside the counter's flap gap (|φ - 180| <= 6°)
 const GAP_HALF_DEG := 6.0
 const GAP_RAMP_TO_DEG := 12.0
-const RESTOCK_R := 1.98            # the restock station (B12's work_point is at 1.80: his stride hits the rack there)
-const SERVE_R := 1.76              # 0.04 in from the serve markers: his beard clears the counter top
-const FLAP_R := 3.70               # the flap entrance, on the navmesh (the end of his arrive_route)
-const FLAP_IN_R := 2.70            # the flap leg's inner point (flap_point), inside the counter's gap
-const BAR_INNER := 3.2             # inside this radius he shuffles
+const RESTOCK_R := 2.28            # the restock station (B12's work_point is at 2.10: his stride hits the rack there)
+const SERVE_R := 2.06              # 0.04 in from the serve markers: his beard clears the counter top
+const FLAP_R := 4.00               # the flap entrance, on the navmesh (the end of his arrive_route)
+const FLAP_IN_R := 3.00            # the flap leg's inner point (flap_point), inside the counter's gap
+const BAR_INNER := 3.5             # inside this radius he shuffles
+const COUNTER_R := 2.6             # past this he is on the flap leg, not inside the ring (the oak starts at 2.65)
+const FLAP_NEAR := Vector2(3.2, 2.3)   # how far to the side of the flap he has it open: coming, going
 const WALK_BAR_HALF_LOW := 0.408   # Walk_Bar's half-width at the kegs' height (0.26-0.49 m), measured
 const WALK_BAR_HALF_SHELF := 0.413 # ... at the shelf's lowest tier (0.3-0.6 m)
 const WALK_BAR_HALF_MID := 0.445   # ... up to the counter top (0.6-1.12 m)
@@ -142,7 +145,7 @@ func _check_route_end() -> void:
 
 # ------------------------------------------------------------------ the ring (statics)
 
-## The walk radius at ring angle phi (radians; 0 = +Z): ring (1.80), swinging out past the kegs (keg) and into the
+## The walk radius at ring angle phi (radians; 0 = +Z): ring (2.10), swinging out past the kegs (keg) and into the
 ## flap gap (gap). The defaults are the fallback body's; walk_radius_at passes the loaded body's.
 static func ring_radius_at(phi: float, ring := RING_R, keg := KEG_R, gap := GAP_R) -> float:
 	var d := absf(rad_to_deg(wrapf(phi - PI, -PI, PI)))
@@ -329,7 +332,7 @@ func _route_to(index: int) -> PackedVector3Array:
 	var here := global_position - _center
 	var r := Vector2(here.x, here.z).length()
 	var phi := atan2(here.x, here.z)
-	if r > 2.5:                                         # outside the counter: in through the flap first
+	if r > COUNTER_R:                                   # outside the counter: in through the flap first
 		for rr in [FLAP_IN_R, _radii()[2]]:             # to where the arc starts: walk_radius_at(PI) == gap_r
 			out.append(ring_point(_center, PI, rr))
 		phi = PI
@@ -356,6 +359,17 @@ func _go_to(index: int, then := Callable()) -> void:
 				then.call()))
 
 
+## Whether the counter's flap and swing doors should be open for him (round_bar.gd asks): on his way in or out, near
+## them outside, on the flap leg, and already on the last steps of the ring when he leaves.
+func flap_wanted() -> bool:
+	if not present or not (_leaving or _route_phase != ""):
+		return false
+	var d := global_position - _center
+	if Vector2(d.x, d.z).length() < COUNTER_R:
+		return _leaving and absf(wrapf(atan2(d.x, d.z) - PI, -PI, PI)) < deg_to_rad(40.0)
+	return d.z < -COUNTER_R and d.z > -FLAP_R - 0.6 and absf(d.x) < (FLAP_NEAR.y if _leaving else FLAP_NEAR.x)
+
+
 func _take_station(then: Callable) -> void:
 	_go_to(0, func():
 		_work = "IDLE"
@@ -368,7 +382,7 @@ func _leave_station(then: Callable) -> void:
 	var here := global_position - _center
 	var phi := atan2(here.x, here.z)
 	var out := PackedVector3Array()
-	if Vector2(here.x, here.z).length() > 2.5:          # already on the flap leg (fired on his way in): straight out
+	if Vector2(here.x, here.z).length() > COUNTER_R:    # already on the flap leg (fired on his way in): straight out
 		out.append(ring_point(_center, PI, FLAP_R))
 	else:
 		out.append(ring_point(_center, phi, walk_radius_at(phi)))

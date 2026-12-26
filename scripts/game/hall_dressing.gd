@@ -16,7 +16,7 @@ const ROOT_SHADER := preload("res://assets/shaders/hall_root.gdshader")
 const TANKARD := preload("res://assets/environment/custom/h1_tankard_empty.gltf")
 
 const BAR_CENTER := Vector3(7.74015, 0.0, -8.21504)
-const COUNTER_TOP := 1.215          # the round bar's counter, between radius 2.2 and 3.0
+const COUNTER_TOP := 1.215          # the round bar's counter, between radius 2.65 and 3.40
 # The tavern rebuild (2026-11-29, layout C2): the partition is gone; the back 5 m of the hall is the guild dais (top
 # 0.7 m, scenes/game/GuildDais.tscn) along the back wall. The wall of the fallen (MemorialWall.tscn) and the board's old
 # notices hang on that wall now, raised by the dais.
@@ -38,9 +38,9 @@ const TROPHY_LIGHT_ENERGY := 0.9
 const TROPHY_LIGHT_RANGE := 2.2
 ## The bar top (angle in degrees round the bar centre, atan2(z, x); the staff opening is at -90): candles, plants, bell.
 const BAR_CANDLES := [-30.0, 160.0, -150.0]
-const BAR_PLANTS := [15.0, -125.0]
+const BAR_PLANTS := [22.0, -125.0]
 const BAR_BELL := 55.0
-const TANKARD_RING_R := 1.83
+const TANKARD_RING_R := 2.13
 const TANKARD_RING_Y := 2.5
 const TANKARD_COUNT := 12
 ## Old notices round the board (x, y, tilt in degrees, width, height) on the wall behind its edges.
@@ -352,11 +352,11 @@ static func _bar_top() -> Node3D:
 	var top := Node3D.new()
 	top.name = "BarTop"
 	for deg in BAR_CANDLES:
-		top.add_child(_candle(_round(deg, 2.75, COUNTER_TOP)))
+		top.add_child(_candle(_round(deg, 3.05, COUNTER_TOP)))
 	for i in BAR_PLANTS.size():
 		var p := Node3D.new()
 		p.name = "Plant%d" % (i + 1)
-		p.position = _round(BAR_PLANTS[i], 2.8, COUNTER_TOP)
+		p.position = _round(BAR_PLANTS[i], 3.1, COUNTER_TOP)
 		p.add_child(_part(_cyl(0.07, 0.05, 0.1), _mat("pot", Color(0.5, 0.28, 0.18), 0.0, 0.9), Vector3(0, 0.05, 0)))
 		var leaf := _mat("leaf", Color(0.24, 0.36, 0.17), 0.0, 0.8)
 		for k in 5:
@@ -365,7 +365,7 @@ static func _bar_top() -> Node3D:
 		top.add_child(p)
 	var bell := Node3D.new()
 	bell.name = "ServiceBell"
-	bell.position = _round(BAR_BELL, 2.85, COUNTER_TOP)
+	bell.position = _round(BAR_BELL, 3.15, COUNTER_TOP)
 	bell.add_child(_part(_cyl(0.06, 0.065, 0.012), _wood(), Vector3(0, 0.006, 0)))
 	bell.add_child(_part(_cyl(0.015, 0.05, 0.06), _brass(), Vector3(0, 0.042, 0)))
 	bell.add_child(_part(_sphere(0.012, 8), _brass(), Vector3(0, 0.08, 0)))

@@ -1768,6 +1768,686 @@
       "prompt": "The attached image is a STYLE GUIDE only: match its material finish, its muted earthy palette, its soft overcast light and its level of detail (a stylized low-poly 3D game model with hand-painted textures, no outlines, no ink lines). Do NOT copy its subject, its objects or its layout; draw only the subject described next, from scratch. THE TAVERN'S ROUND BAR, on its own: a full ring of counter about 4.5 metres across and 1.1 metres high with one hinged flap to get inside. The top is made of thick hand-split oak slabs, worn smooth in the middle and left rough at the edge, pegged on a base of upright half-logs bound with two hammered iron hoops; a foot rail of a peeled branch on iron brackets; every third panel of the base is an old smooth pale stone slab with faint teal abstract marks (arcs, small circles, notches), clearly older than the bar. On the counter a few wooden tankards, a jug and a coarse cloth; around it six heavy three-legged stools cut from logs, no two alike. In the empty centre of the ring a round opening in the plank floor, where a pillar will stand: show the opening only, no pillar. Warm and well used. ROUGH-HEWN, NOT RUN DOWN: made by hand with simple tools by hardy people who expect trouble; strong, plain and cared for. Oversized, heavy proportions: thick axe-cut timbers with visible tool marks, bark left on some edges, slightly crooked lines and no two pieces alike; big uneven fieldstones; coarse undyed cloth with thick stitching; heavy rope lashings; hand-hammered dark iron straps and nails. Honest wear from use. Everything is whole, sturdy and in working order: no holes, no broken parts, no rot, no ruins, no horror. Muted natural colours: oak brown, bone, slate, moss green, iron grey, dull bronze; no pure white, no bright yellow-green, no candy colours, no toy-like plastic smoothness. Single subject only, centred, the whole of it in frame, isometric view from 30 degrees above, standing on a small round patch of wide floor planks, plain flat light-mid-grey background, no other buildings, no people, no text, no letters, no readable runes, no watermark."
     },
     {
+      "id": "B2_bar_pixel_oak",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "picked/panel_tutorial_bar.png",
+        "picked/B2_bar.png"
+      ],
+      "prompt": "THREE IMAGES ARE ATTACHED, all from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE: draw the whole picture in exactly its art: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering, a strong warm rim of light on one side and cool blue shadow on the other. Do NOT draw the man of image 1 or any other person. IMAGE 2, a picture of the tavern, is the guide for the LIGHT AND MOOD only: big heavy ink-black shadow shapes, warm amber light from the left against cold teal light from the right, a muted earthy palette; but do NOT copy its smooth pen lines, its room or its camera: translate that mood into the pixel art of image 1. IMAGE 3 shows the BASIC SHAPE of the thing to draw: a full round ring of tavern counter seen from above at 30 degrees, with a flat top, stools round it and an empty middle. Keep that shape, those proportions and that camera angle, but the design, the materials and the details are NEW, as described next. DRAW: THE GUILD'S OAK COUNTER: proud, solid and lovingly kept for generations. The top is made of thick honey-coloured oak planks curved round the ring, polished by a thousand elbows along the outer edge, with a rounded lip. The outer wall is dark carved oak: tall panels framed by stout square posts, each post with a small carved lion's-paw foot; in every panel one large softly glowing teal mark cut deep into the wood. A burnished brass foot rail on heavy brackets runs all round. Under the lip of the top hang small brass lanterns, one at every second post, each throwing a pool of warm amber light down the carved panels. Eight sturdy round stools with worn dark red leather seats and brass studs. On the counter: a few pewter tankards, one full with foam, a thick candle in a brass dish, a small brass service bell, an open ledger with blank pages, a folded cloth. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap, so somebody can get in. The marks on it are abstract signs (arcs, small circles, notches, short lines), NOT letters and NOT readable runes. It must look like a real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor, on a plain, very dark blue-black background. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_pixel_stone",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "picked/panel_tutorial_bar.png",
+        "picked/B2_bar.png"
+      ],
+      "prompt": "THREE IMAGES ARE ATTACHED, all from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE: draw the whole picture in exactly its art: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering, a strong warm rim of light on one side and cool blue shadow on the other. Do NOT draw the man of image 1 or any other person. IMAGE 2, a picture of the tavern, is the guide for the LIGHT AND MOOD only: big heavy ink-black shadow shapes, warm amber light from the left against cold teal light from the right, a muted earthy palette; but do NOT copy its smooth pen lines, its room or its camera: translate that mood into the pixel art of image 1. IMAGE 3 shows the BASIC SHAPE of the thing to draw: a full round ring of tavern counter seen from above at 30 degrees, with a flat top, stools round it and an empty middle. Keep that shape, those proportions and that camera angle, but the design, the materials and the details are NEW, as described next. DRAW: THE OLD RING: the counter is far older than the tavern. Its outer wall is one ancient ring of big pale weathered stone blocks, chest high, smoothed by time, chipped at the corners and cracked in two or three places, the cracks held together with hammered dark iron clamps. A wide band of teal marks is carved deep into the stone all the way round, glowing softly, brighter inside the cracks. Thick dark tree roots grow up out of the floor and grip the stone here and there, with a little moss at its foot. On top of this old stone the tavern keepers have laid a plain thick oak counter top, clearly much younger: rough planks pegged down with big wooden pegs, overhanging the stone a little. No brass. A simple iron foot rail. Eight stools, no two alike: some three-legged wooden ones, two of them old round stone drums with a cushion of folded sacking. On the counter: clay mugs, a jug, several half-melted candles whose wax has run down over the edge onto the stone, a wooden bowl of nuts, a coarse cloth. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap, so somebody can get in. The marks on it are abstract signs (arcs, small circles, notches, short lines), NOT letters and NOT readable runes. It must look like a real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor, on a plain, very dark blue-black background. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_pixel_cask",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "picked/panel_tutorial_bar.png",
+        "picked/B2_bar.png"
+      ],
+      "prompt": "THREE IMAGES ARE ATTACHED, all from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE: draw the whole picture in exactly its art: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering, a strong warm rim of light on one side and cool blue shadow on the other. Do NOT draw the man of image 1 or any other person. IMAGE 2, a picture of the tavern, is the guide for the LIGHT AND MOOD only: big heavy ink-black shadow shapes, warm amber light from the left against cold teal light from the right, a muted earthy palette; but do NOT copy its smooth pen lines, its room or its camera: translate that mood into the pixel art of image 1. IMAGE 3 shows the BASIC SHAPE of the thing to draw: a full round ring of tavern counter seen from above at 30 degrees, with a flat top, stools round it and an empty middle. Keep that shape, those proportions and that camera angle, but the design, the materials and the details are NEW, as described next. DRAW: THE GREAT CASK: the whole counter is built like one gigantic beer barrel cut down to chest height. Its outer wall is made of broad upright curved barrel staves of dark reddish oak, stained by years of beer, bound by three wide riveted black iron hoops all the way round. Brass taps stick out of the staves here and there, each with a small drip bucket under it, and four real barrels lie built into the wall with their round lids facing out, each lid branded with one softly glowing teal mark. Between them the guild's adventurers have nailed up keepsakes: a dented round shield, a crossed pair of old swords, a horned skull, a torn little banner with no sign on it. Under the lip of the top a row of iron hooks with wooden tankards hanging from them. The top is made of thick barrel-lid planks with an iron rim nailed along the outer edge. A thick knotted rope runs round the foot instead of a rail. Eight stools made of small upright kegs with round wooden seats. On the counter: wooden tankards, one full with foam, a small keg on a cradle, a lantern, a plate with bread and cheese, a wet cloth. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap, so somebody can get in. The marks on it are abstract signs (arcs, small circles, notches, short lines), NOT letters and NOT readable runes. It must look like a real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor, on a plain, very dark blue-black background. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_ring_a",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "generated/concept/B2_bar_pixel_stone/B2_bar_pixel_stone__nb21__v1__1b21d3be.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE only: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering. Do NOT draw the man of image 1 or any other person. IMAGE 2 is an earlier design of the thing to draw, a counter whose base is an ancient ring of pale stone with a younger oak top: keep its idea, its materials, its camera (seen from above at 30 degrees), its light (warm amber from the left, cold teal from the right, big heavy ink-black shadow shapes), its size in the frame and its plain, very dark blue-black background. Draw a NEW VERSION of it, clearly different in its details, as described next; do not simply repeat image 2. DRAW: THE MENDED RING. The base is one ancient ring of very big, smooth, pale weathered stone blocks, only two courses high, their corners rounded by time. Several long cracks run through it and a soft teal light glows from deep inside the cracks; hammered dark iron clamps and two thick iron straps hold the broken places together, neatly done by a good smith. Only five or six marks on the whole ring. One slim root and a little moss at the foot. The top is a thick, clean, honey-coloured oak ring with wooden pegs and a rounded edge, overhanging the stone. Small brass oil lamps stand on it. Eight matching three-legged oak stools. On the counter: clay mugs, one with foam, a jug, a folded cloth. SHAPE AND SIZE: a full round ring, low and wide, about five times as wide as it is high. Its flat top is at the height of a standing man's elbow, and the seats of the stools reach two thirds of that height, so guests can sit at it comfortably. THE GLOWING TEAL MARKS: each mark is ONE single simple shape on its own: a ring, a half circle, a dot inside a ring, a wave, three short parallel strokes, or a small notch. Few of them, large, far apart from one another. They must not look like letters, numbers or runes of any alphabet, and never stand in a row like writing. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap with visible iron hinges, so somebody can get in. A real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_ring_b",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "generated/concept/B2_bar_pixel_stone/B2_bar_pixel_stone__nb21__v1__1b21d3be.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE only: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering. Do NOT draw the man of image 1 or any other person. IMAGE 2 is an earlier design of the thing to draw, a counter whose base is an ancient ring of pale stone with a younger oak top: keep its idea, its materials, its camera (seen from above at 30 degrees), its light (warm amber from the left, cold teal from the right, big heavy ink-black shadow shapes), its size in the frame and its plain, very dark blue-black background. Draw a NEW VERSION of it, clearly different in its details, as described next; do not simply repeat image 2. DRAW: THE ROOT RING. Huge old tree roots are the heart of this design: thick, dark, twisting roots rise from the floor, wrap all the way round the pale stone ring, cross each other and grow up to the top, so that they carry the wooden counter like hands; one long smooth root runs round the foot as a foot rail, polished by boots. Between the roots the ancient stone shows, with a mark glowing here and there. Moss, a few small pale mushrooms and tiny ferns grow in the corners. The top is made of wide slabs of dark wood with a natural wavy bark edge. Small glass lanterns with warm candlelight hang from the root ends. Eight stools cut from tree stumps, each with a few short roots as feet. On the counter: wooden cups, one with foam, thick half-melted candles, a bowl of nuts and berries. SHAPE AND SIZE: a full round ring, low and wide, about five times as wide as it is high. Its flat top is at the height of a standing man's elbow, and the seats of the stools reach two thirds of that height, so guests can sit at it comfortably. THE GLOWING TEAL MARKS: each mark is ONE single simple shape on its own: a ring, a half circle, a dot inside a ring, a wave, three short parallel strokes, or a small notch. Few of them, large, far apart from one another. They must not look like letters, numbers or runes of any alphabet, and never stand in a row like writing. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap with visible iron hinges, so somebody can get in. A real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_ring_c",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "generated/concept/B2_bar_pixel_stone/B2_bar_pixel_stone__nb21__v1__1b21d3be.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE only: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering. Do NOT draw the man of image 1 or any other person. IMAGE 2 is an earlier design of the thing to draw, a counter whose base is an ancient ring of pale stone with a younger oak top: keep its idea, its materials, its camera (seen from above at 30 degrees), its light (warm amber from the left, cold teal from the right, big heavy ink-black shadow shapes), its size in the frame and its plain, very dark blue-black background. Draw a NEW VERSION of it, clearly different in its details, as described next; do not simply repeat image 2. DRAW: THE STANDING STONES. The base is a small stone circle: ten separate, upright, rough pale standing stones, each a little different in width and lean, standing in a ring with gaps between them. Each second stone carries one large glowing mark; in the others a small niche is cut, with a burning candle inside it that gives a warm amber glow. The gaps between the stones are closed by the tavern keepers with dark oak boards and iron nails. A heavy round oak top rests on the stones, bound at its edge by a narrow band of dark hammered iron. No roots, just a little moss and some small pebbles at the foot of the stones. A foot rail of rough iron. Eight simple dark wooden stools with sheepskin on the seats. On the counter: clay mugs, one with foam, an iron candlestick with three candles, a jug, a loaf of bread on a board. SHAPE AND SIZE: a full round ring, low and wide, about five times as wide as it is high. Its flat top is at the height of a standing man's elbow, and the seats of the stools reach two thirds of that height, so guests can sit at it comfortably. THE GLOWING TEAL MARKS: each mark is ONE single simple shape on its own: a ring, a half circle, a dot inside a ring, a wave, three short parallel strokes, or a small notch. Few of them, large, far apart from one another. They must not look like letters, numbers or runes of any alphabet, and never stand in a row like writing. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap with visible iron hinges, so somebody can get in. A real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_cask_a",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "generated/concept/B2_bar_pixel_cask/B2_bar_pixel_cask__nb21__v1__441dcc43.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE only: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering. Do NOT draw the man of image 1 or any other person. IMAGE 2 is an earlier design of the thing to draw, a counter built like one giant beer barrel: keep its idea, its materials, its camera (seen from above at 30 degrees), its light (warm amber from the left, cold teal from the right, big heavy ink-black shadow shapes), its size in the frame and its plain, very dark blue-black background. Draw a NEW VERSION of it, clearly different in its details, as described next; do not simply repeat image 2. DRAW: THE LOW CASK. The outer wall is made of broad, upright, slightly bulging barrel staves of warm reddish oak, bound by two wide riveted black iron hoops, one near the top and one near the foot. Six round barrel lids are built into the wall at even distances, each with a polished brass tap and a small wooden drip bucket under it; every second lid carries one glowing mark. Clean, tidy and well kept: no trophies. A burnished brass foot rail on brackets runs all round. The top is a ring of thick oak planks with a flat iron rim, level with the planks. Eight stools with round wooden seats on three turned legs with an iron ring as a footrest. On the counter: rows of wooden tankards, two full with foam, a small keg on a cradle, a brass lantern, a cloth. SHAPE AND SIZE: a full round ring, low and wide, about five times as wide as it is high. Its flat top is at the height of a standing man's elbow, and the seats of the stools reach two thirds of that height, so guests can sit at it comfortably. THE GLOWING TEAL MARKS: each mark is ONE single simple shape on its own: a ring, a half circle, a dot inside a ring, a wave, three short parallel strokes, or a small notch. Few of them, large, far apart from one another. They must not look like letters, numbers or runes of any alphabet, and never stand in a row like writing. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap with visible iron hinges, so somebody can get in. A real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_cask_b",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "generated/concept/B2_bar_pixel_cask/B2_bar_pixel_cask__nb21__v1__441dcc43.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE only: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering. Do NOT draw the man of image 1 or any other person. IMAGE 2 is an earlier design of the thing to draw, a counter built like one giant beer barrel: keep its idea, its materials, its camera (seen from above at 30 degrees), its light (warm amber from the left, cold teal from the right, big heavy ink-black shadow shapes), its size in the frame and its plain, very dark blue-black background. Draw a NEW VERSION of it, clearly different in its details, as described next; do not simply repeat image 2. DRAW: THE TROPHY CASK. A wall of old dark barrel staves with two black iron hoops, covered all the way round with what the guild's adventurers brought home and nailed up: dented round shields painted in faded red, blue and ochre, a horned skull, a big curved dragon claw, a row of monster teeth on a string, a broken sword, a cracked helmet, a bow without a string, a coil of rope, two torn little banners with no sign on them, a horseshoe. They are well spaced, so that each one reads clearly, with the wood visible between them. Only three glowing marks, burnt into the staves between the trophies. Small iron lanterns hang under the lip of the top and light the trophies in warm amber. The top is of thick scarred planks with knife cuts and mug rings, and an iron rim. Eight stools made of small upright kegs with leather cushions. On the counter: wooden tankards, one with foam, a pair of dice, a knife stuck in the wood, a lantern, a plate with bread and cheese. SHAPE AND SIZE: a full round ring, low and wide, about five times as wide as it is high. Its flat top is at the height of a standing man's elbow, and the seats of the stools reach two thirds of that height, so guests can sit at it comfortably. THE GLOWING TEAL MARKS: each mark is ONE single simple shape on its own: a ring, a half circle, a dot inside a ring, a wave, three short parallel strokes, or a small notch. Few of them, large, far apart from one another. They must not look like letters, numbers or runes of any alphabet, and never stand in a row like writing. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap with visible iron hinges, so somebody can get in. A real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_cask_c",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/P10_npc_bartender.png",
+        "generated/concept/B2_bar_pixel_cask/B2_bar_pixel_cask__nb21__v1__441dcc43.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both from the same game. IMAGE 1, a portrait, is the guide for the DRAWING STYLE only: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading with a little dithering. Do NOT draw the man of image 1 or any other person. IMAGE 2 is an earlier design of the thing to draw, a counter built like one giant beer barrel: keep its idea, its materials, its camera (seen from above at 30 degrees), its light (warm amber from the left, cold teal from the right, big heavy ink-black shadow shapes), its size in the frame and its plain, very dark blue-black background. Draw a NEW VERSION of it, clearly different in its details, as described next; do not simply repeat image 2. DRAW: THE RING OF BARRELS. This one is not one giant barrel but many: twelve real, full-sized wooden beer barrels stand upright side by side in a ring, each a little different in colour, age and hoops, and heavy curved planks are laid over their tops to make the counter, tied down with thick rope lashings. Between the barrels there are dark narrow gaps with a little warm lantern light shining out from inside. Three of the barrels have a brass tap and a puddle-stained bucket under it; four of them carry one glowing mark burnt into their belly. A thick knotted ship's rope runs round all of them at half height. It looks quickly built by practical people and then loved for years. Eight stools made of half barrels turned upside down. On the counter: wooden tankards, two with foam, a stack of plates, a candle in a bottle, a string of onions, a cloth. SHAPE AND SIZE: a full round ring, low and wide, about five times as wide as it is high. Its flat top is at the height of a standing man's elbow, and the seats of the stools reach two thirds of that height, so guests can sit at it comfortably. THE GLOWING TEAL MARKS: each mark is ONE single simple shape on its own: a ring, a half circle, a dot inside a ring, a wave, three short parallel strokes, or a small notch. Few of them, large, far apart from one another. They must not look like letters, numbers or runes of any alphabet, and never stand in a row like writing. THE MIDDLE OF THE RING STAYS EMPTY: inside it only the plank floor and, in its centre, a dark round opening where a pillar will stand later; draw no pillar. One piece of the counter top is a hinged flap with visible iron hinges, so somebody can get in. A real, solid piece of tavern furniture that a guild uses every night: warm, inviting, a little mysterious. Single subject, centred, the whole of it in frame with a small margin, standing on a small round patch of worn wooden floor. No walls, no room, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_cask_a_low",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_c/B2_bar_ring_c__nb21__v1__83673f0c.png",
+        "generated/concept/B2_bar_cask_a/B2_bar_cask_a__nb21__v1__50b65c06.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both pixel art from the same game. IMAGE 1 is a LOW round tavern counter with a stone base: it is the exact guide for the SHAPE AND THE HEIGHT. IMAGE 2 is another counter, whose wall is far too tall: use it ONLY for the design, the materials and the details. DRAW the design of image 2 rebuilt on the shape of image 1. THE HEIGHT IS THE MOST IMPORTANT THING: the outer wall must be exactly as LOW as the stone wall in image 1, about HALF as tall as the wall in image 2; the ring has the same width, the same thin counter top, the same place in the frame and the same camera angle as in image 1. The stools have the same size as the stools of image 1: their seats reach three quarters of the height of the counter, so that a guest can sit at it comfortably. NONE of the stone, the candle niches or the standing stones of image 1 may appear. THE DESIGN: the low cask: a wall of short, broad, slightly bulging barrel staves of warm reddish oak between only TWO riveted black iron hoops, one right under the top and one at the foot; round barrel lids set into the wall at even distances, each almost as high as the wall, with a polished brass tap and a small drip bucket below; every second lid carries one glowing mark; a brass foot rail; a flat iron rim round the plank top; stools with round wooden seats on turned legs; wooden tankards, two with foam, a small keg on a cradle, a brass lantern, a cloth. Exactly the same drawing as both images: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, warm amber light from the left, cold teal light from the right, a plain very dark blue-black background. Each glowing teal mark is one single simple shape on its own (a ring, a dot inside a ring, a wave, three short strokes), never like letters. The middle of the ring stays empty: plank floor with a dark round opening in its centre. One piece of the counter top is a hinged flap, lying flat and closed in line with the rest of the top. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_cask_b_low",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_c/B2_bar_ring_c__nb21__v1__83673f0c.png",
+        "generated/concept/B2_bar_cask_b/B2_bar_cask_b__nb21__v1__8e848875.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both pixel art from the same game. IMAGE 1 is a LOW round tavern counter with a stone base: it is the exact guide for the SHAPE AND THE HEIGHT. IMAGE 2 is another counter, whose wall is far too tall: use it ONLY for the design, the materials and the details. DRAW the design of image 2 rebuilt on the shape of image 1. THE HEIGHT IS THE MOST IMPORTANT THING: the outer wall must be exactly as LOW as the stone wall in image 1, about HALF as tall as the wall in image 2; the ring has the same width, the same thin counter top, the same place in the frame and the same camera angle as in image 1. The stools have the same size as the stools of image 1: their seats reach three quarters of the height of the counter, so that a guest can sit at it comfortably. NONE of the stone, the candle niches or the standing stones of image 1 may appear. THE DESIGN: the trophy cask: a wall of short dark reddish barrel staves between only TWO black iron hoops, one right under the top and one at the foot, with the adventurers' trophies nailed on it side by side in ONE row all the way round, well spaced: a painted round shield, a horned skull, a big curved claw, a string of monster teeth, a broken sword lying slantwise, a cracked helmet, a torn little banner without a sign; two or three glowing marks burnt into the staves between them; small iron lanterns under the lip of the top; a scarred plank top with an iron rim; stools made of small upright kegs with leather cushions; wooden tankards, one with foam, a pair of dice, a knife stuck in the wood, a lantern, a plate with bread and cheese. Exactly the same drawing as both images: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, warm amber light from the left, cold teal light from the right, a plain very dark blue-black background. Each glowing teal mark is one single simple shape on its own (a ring, a dot inside a ring, a wave, three short strokes), never like letters. The middle of the ring stays empty: plank floor with a dark round opening in its centre. One piece of the counter top is a hinged flap, lying flat and closed in line with the rest of the top. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_cask_c_low",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_c/B2_bar_ring_c__nb21__v1__83673f0c.png",
+        "generated/concept/B2_bar_cask_c/B2_bar_cask_c__nb21__v1__71a5891e.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, both pixel art from the same game. IMAGE 1 is a LOW round tavern counter with a stone base: it is the exact guide for the SHAPE AND THE HEIGHT. IMAGE 2 is another counter, whose wall is far too tall: use it ONLY for the design, the materials and the details. DRAW the design of image 2 rebuilt on the shape of image 1. THE HEIGHT IS THE MOST IMPORTANT THING: the outer wall must be exactly as LOW as the stone wall in image 1, about HALF as tall as the wall in image 2; the ring has the same width, the same thin counter top, the same place in the frame and the same camera angle as in image 1. The stools have the same size as the stools of image 1: their seats reach three quarters of the height of the counter, so that a guest can sit at it comfortably. NONE of the stone, the candle niches or the standing stones of image 1 may appear. THE DESIGN: the ring of barrels: twelve real but SHORT, squat, fat beer kegs standing upright side by side in a ring, each a little different in colour and age, only as high as the stone wall of image 1, with heavy curved planks laid over them as the counter top, tied down with thick rope lashings; a little warm lantern light shining out of the narrow dark gaps between the kegs; three kegs with a brass tap and a bucket under it; four kegs with one glowing mark; a knotted ship's rope running round all of them; stools made of half barrels; wooden tankards, two with foam, a stack of plates, a candle in a bottle, a string of onions, a cloth. Exactly the same drawing as both images: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, warm amber light from the left, cold teal light from the right, a plain very dark blue-black background. Each glowing teal mark is one single simple shape on its own (a ring, a dot inside a ring, a wave, three short strokes), never like letters. The middle of the ring stays empty: plank floor with a dark round opening in its centre. One piece of the counter top is a hinged flap, lying flat and closed in line with the rest of the top. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_ring_a_flap",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a/B2_bar_ring_a__nb21__v1__a6da6e65.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED. Draw exactly the same picture again, the same pixel art, the same counter, the same stones, marks, iron straps, stools, lamps, mugs, light, colours, size and place in the frame, with ONE correction: at the left, a round leaf of wood with two iron hinges sticks out of the counter, outside the ring and over a stool. Remove that leaf completely: there the outer edge of the counter top runs on in one clean, unbroken curve like everywhere else, and one ordinary round three-legged oak stool stands in front of it on the floor. Instead, one ordinary section of the ring-shaped top at the back left is the flap: it lies flat, closed and level, exactly in line with the rest of the ring, with two small flat iron hinges across one of its seams. Change nothing else. No people, no text, no letters, no watermark."
+    },
+    {
+      "id": "B2_bar_cask_a_low2",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter with a stone wall, pixel art from our game. Edit this picture: keep the camera, the size and place in the frame, the round floor, the light, the empty middle, the dark opening in the floor, the thickness and the outline of the counter top, and above all the HEIGHT of the wall exactly as they are: the wall stays as LOW as it is now, only about as high as one and a half stools. Change ONLY the materials and the things on it, as follows. ALL the stone, the cracks, the root, the moss and the iron straps disappear. THE NEW COUNTER, the low cask: outside and inside, the wall is now made of short upright barrel staves of warm reddish oak, held by TWO thin riveted black iron hoops, one directly under the counter top and one at the foot. Small round barrel lids are set into the outer wall at even distances, each a little lower than the wall, with a polished brass tap and a small wooden drip bucket on the floor below it; every second lid has one glowing teal mark (a ring, a dot in a ring, a wave). The foot rail is burnished brass. The top is dark reddish oak planks with a narrow flat iron rim. The stools stay the same size, with round wooden seats. On the counter: wooden tankards, two with foam, a small keg on a cradle, a brass lantern, a cloth. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, warm amber light from the left, cold teal light from the right, a plain very dark blue-black background. Each glowing teal mark is one single simple shape on its own, never like a letter. The flap stays flat and closed in line with the ring. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_cask_b_low2",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter with a stone wall, pixel art from our game. Edit this picture: keep the camera, the size and place in the frame, the round floor, the light, the empty middle, the dark opening in the floor, the thickness and the outline of the counter top, and above all the HEIGHT of the wall exactly as they are: the wall stays as LOW as it is now, only about as high as one and a half stools. Change ONLY the materials and the things on it, as follows. ALL the stone, the cracks, the root, the moss and the iron straps disappear. THE NEW COUNTER, the trophy cask: outside and inside, the wall is now made of short upright barrel staves of dark reddish oak, held by TWO thin riveted black iron hoops, one directly under the counter top and one at the foot. On the outer wall the guild's adventurers have nailed their trophies side by side in ONE row, each a little lower than the wall, with wood visible between them: a round shield painted red, ochre and blue, a small horned skull, a big curved claw, a string of monster teeth, a broken sword lying almost flat, a cracked helmet, a short torn banner without a sign; between them three glowing teal marks burnt into the wood (a ring, a dot in a ring, a wave). Two small iron lanterns hang under the edge of the top. The foot rail is a thick knotted rope. The top is scarred dark oak planks with a narrow iron rim. The stools stay the same size but are small upright kegs with brown leather cushions. On the counter: wooden tankards, one with foam, a pair of dice, a knife stuck in the wood, a lantern, a plate with bread and cheese. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, warm amber light from the left, cold teal light from the right, a plain very dark blue-black background. Each glowing teal mark is one single simple shape on its own, never like a letter. The flap stays flat and closed in line with the ring. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_wild_dragon",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Everything else is NEW: replace the whole counter by the wild, surprising design described next. Be bold: the outer wall may have a completely different silhouette, and its stone, iron straps, root and moss all disappear. It is still a working tavern counter: a full ring, with a flat, level top all the way round where mugs can stand and guests can lean. THE NEW COUNTER: THE DRAGON'S BONES. The skeleton of a dragon lies curled in a ring on the floor, nose to tail, and carries the counter. Its big old ivory skull with curved horns rests at the front left, its jaw on the floor, a soft teal glow deep in the eye sockets; the long spine runs round the ring just under the counter top; the ribs curve down to the floor all the way round like the bars of a cage, with dark red leather stretched between them; the tail bones end next to the skull. The top is thick dark oak planks laid on the spine, tied on with leather cords. A few loose dragon scales as coasters. Stools with seats of dragon hide on crossed bones. On the counter: horn cups, one tankard with foam, candles in small skull-shaped iron holders, a dagger. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no living animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_wild_sand",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Everything else is NEW: replace the whole counter by the wild, surprising design described next. Be bold: the outer wall may have a completely different silhouette, and its stone, iron straps, root and moss all disappear. It is still a working tavern counter: a full ring, with a flat, level top all the way round where mugs can stand and guests can lean. THE NEW COUNTER: THE RUNNING SAND. The outer wall is made of tall curved panes of thick old greenish glass in a heavy frame of dark bronze, and behind the glass glowing teal sand trickles down in thin streams and lies in soft dunes at the bottom, like one huge hourglass bent into a ring; the glow lights the floor and the legs of the stools. In the dunes behind the glass lie half-buried small old things: a key, a ring, a coin, a tiny bell. The bronze frame has small round rivets and a sun and a moon worked in relief. The top is very dark polished wood with a thin bronze inlay in the shape of a circle. A bronze foot rail. Stools shaped like small hourglasses of dark wood with round seats. On the counter: pewter tankards, one with foam, a small ordinary hourglass, a candle, a cloth. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no living animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_wild_mimic",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Everything else is NEW: replace the whole counter by the wild, surprising design described next. Be bold: the outer wall may have a completely different silhouette, and its stone, iron straps, root and moss all disappear. It is still a working tavern counter: a full ring, with a flat, level top all the way round where mugs can stand and guests can lean. THE NEW COUNTER: THE SLEEPING MIMIC. The whole counter is one enormous round treasure chest that is secretly a monster, and it is asleep. The wall is curved dark wooden chest planks with heavy worn brass bands, brass corners and big rivets; between the wall and the counter top, all along the front, a row of big blunt ivory teeth pokes out like a sleepy smile; on the front sits a big brass lock whose keyhole is one half-closed glowing teal eye with a heavy eyelid; a long thick dark pink tongue hangs out of the mouth at the right and lies on the floor like a doormat. Short stubby wooden claw feet stand under the wall. It looks funny and good-natured, not frightening. The top is chest-lid planks with brass edges. The stools are small treasure chests with round cushions. On the counter: tankards, one with foam, a heap of gold coins, a candle, a bowl of nuts. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no living animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_wild_crown",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Everything else is NEW: replace the whole counter by the wild, surprising design described next. Be bold: the outer wall may have a completely different silhouette, and its stone, iron straps, root and moss all disappear. It is still a working tavern counter: a full ring, with a flat, level top all the way round where mugs can stand and guests can lean. THE NEW COUNTER: THE GIANT'S CROWN. The counter is the lost crown of a giant, lying on the tavern floor: a huge ring of old, dull, scratched and dented gold, with a thick rolled band at the foot and another just under the counter top, hammered leaf shapes between them, and big rough-cut gemstones as large as shields set at even distances, glowing softly teal from inside, one of them missing, its empty setting patched with a round barrel lid. The points of the crown rise as short, blunt, worn gold knobs along the outer edge, only a hand high, and between them the tavern keepers have laid a thick oak top. The gold is mostly brown and shadowed, with warm highlights. A foot rail made of an old golden chain with thick links. Oak stools with dark purple velvet cushions. On the counter: tankards, one with foam, a candle on a gold plate, a polishing rag, a jug. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no living animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_wild_cat",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Everything else is NEW: replace the whole counter by the wild, surprising design described next. Be bold: the outer wall may have a completely different silhouette, and its stone, iron straps, root and moss all disappear. It is still a working tavern counter: a full ring, with a flat, level top all the way round where mugs can stand and guests can lean. THE NEW COUNTER: THE SLEEPING CAT. The counter is one enormous cat carved out of warm honey-brown wood, curled up asleep in a ring, nose to tail, like a cat by the fire. The big carved head lies on its paws at the front left, eyes closed in two happy curved lines, round cheeks, small ears that rise only a little above the counter; the long carved back forms the wall of the ring with simple carved tufts of fur and darker stripes; the thick carved tail comes round and ends beside the nose. Round its neck a leather collar with a brass bell and one small glowing teal stone; a few glowing teal marks (a ring, a wave, a dot in a ring) are carved in its flank. Clearly a wooden carving, polished by many hands, with visible wood grain and tool marks. On its back lies the flat, level counter top of pale oak. Stools with cushions shaped like cat paws. On the counter: tankards, one with foam, a saucer of milk, a ball of red wool, a candle, a small fish on a plate. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no living animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_wild_ship",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Everything else is NEW: replace the whole counter by the wild, surprising design described next. Be bold: the outer wall may have a completely different silhouette, and its stone, iron straps, root and moss all disappear. It is still a working tavern counter: a full ring, with a flat, level top all the way round where mugs can stand and guests can lean. THE NEW COUNTER: THE SHIPWRECK. The counter is built from the hull of an old wrecked ship bent into a ring: overlapping, tarred, salt-bleached dark planks with rows of nails, a thick rubbing strake, patches of green copper at the foot, a few barnacles and a starfish. Round brass portholes sit in the wall at even distances with glowing teal sea water behind the glass. At the front left the ship's carved wooden figurehead, a sea serpent's head with faded paint, juts out a little under the counter edge. An old fishing net with cork floats hangs over a part of the wall, and a rusty anchor leans against it. The top is worn deck planking with dark tar seams and a rope edge. The foot rail is a thick mooring rope through iron rings. The stools are short mooring posts with canvas cushions. On the counter: tankards, one with foam, a ship's lantern, a brass spyglass, a bottle with a candle, a plate with two small fish. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no living animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_rune_belt",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Redesign the counter itself: replace its wall, its top and its stools by the design described next, made ONLY of very old carved stone, dark iron and honest wood. The iron straps, the root and the wall of the attached picture disappear. It is still a working tavern counter: a full ring with a flat, level top all the way round. THE NEW COUNTER: THE RUNE BELT. The wall has three layers like a belt round a waist: a foot of dark oak beams, then one wide smooth belt of pale old stone blocks running all the way round the middle, then dark oak again under the counter top. The signs sit in the stone belt, one large sign on every block, evenly spaced, and a thin carved line runs above and below them. Short square oak posts with iron nails divide the wall into even panels. The top is thick honey-brown oak planks with a rounded edge. A foot rail of dark iron. Sturdy oak stools with round seats. On the counter: wooden tankards, one with foam, two candles, a folded cloth, a jug. THE CARVED SIGNS are cut deep into the material with straight chisel edges and glow softly teal from inside the cut, no brighter than a candle. They are large, few, clearly spaced and simple, each one a single geometric sign: an hourglass made of two triangles touching at their tips, a ring, a ring with a dot in it, a diamond, a spiral, a crescent, three short parallel strokes, a wave. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_rune_stonetop",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Redesign the counter itself: replace its wall, its top and its stools by the design described next, made ONLY of very old carved stone, dark iron and honest wood. The iron straps, the root and the wall of the attached picture disappear. It is still a working tavern counter: a full ring with a flat, level top all the way round. THE NEW COUNTER: THE STONE TABLE. Here the stone is on top and the wood is below. The counter top is one ancient ring of thick pale grey stone, like a giant millstone, worn smooth and a little hollow by centuries of elbows, with chipped edges and one long crack closed with three small iron clamps; the signs are carved into the flat upper surface, in a ring all the way round, clearly seen from above. The stone ring rests on a wall of short, thick, upright oak logs standing side by side, with bark left on some of them, dark gaps between them and visible axe marks. Only the hinged flap is made of oak planks, because that piece of stone was lost long ago. A foot rail of a long thin log. Stools of cut oak logs with three legs. On the counter: clay mugs, one with foam, a candle melted onto the stone, a wooden bowl of apples. THE CARVED SIGNS are cut deep into the material with straight chisel edges and glow softly teal from inside the cut, no brighter than a candle. They are large, few, clearly spaced and simple, each one a single geometric sign: an hourglass made of two triangles touching at their tips, a ring, a ring with a dot in it, a diamond, a spiral, a crescent, three short parallel strokes, a wave. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_rune_arches",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Redesign the counter itself: replace its wall, its top and its stools by the design described next, made ONLY of very old carved stone, dark iron and honest wood. The iron straps, the root and the wall of the attached picture disappear. It is still a working tavern counter: a full ring with a flat, level top all the way round. THE NEW COUNTER: THE ARCHES. The wall is a ring of small round arches of pale old stone, like the lower row of a ruined arcade; the keystone over each arch carries one sign. Under the arches the tavern keepers store their things on oak shelves: split firewood stacked neatly in one, small oak kegs lying on their side in the next, dusty bottles in another, folded sacks, and one arch is closed by a little oak door with iron hinges. The thick top is dark brown oak planks with an iron edge. A little moss at the foot of the stones. Plain oak stools. On the counter: tankards, one with foam, a lantern of dark iron, a bunch of keys, a loaf of bread. THE CARVED SIGNS are cut deep into the material with straight chisel edges and glow softly teal from inside the cut, no brighter than a candle. They are large, few, clearly spaced and simple, each one a single geometric sign: an hourglass made of two triangles touching at their tips, a ring, a ring with a dot in it, a diamond, a spiral, a crescent, three short parallel strokes, a wave. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_rune_dark",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Redesign the counter itself: replace its wall, its top and its stools by the design described next, made ONLY of very old carved stone, dark iron and honest wood. The iron straps, the root and the wall of the attached picture disappear. It is still a working tavern counter: a full ring with a flat, level top all the way round. THE NEW COUNTER: THE DARK STONE. The wall is made of dark blue-grey, almost black basalt: upright six-sided stone columns standing tightly side by side in a ring, some a little further out, some a little further back, their feet at slightly uneven depths, with sharp facets that catch the amber light on the left. On about every third column one sign is cut, and the teal stands out strongly against the dark stone. The top, in strong contrast, is pale ash wood, almost cream coloured, in wide planks with a clear grain, held by flat iron pegs. A narrow ledge of the same dark stone runs round the foot instead of a foot rail. Pale ash stools with dark iron feet. On the counter: pewter tankards, one with foam, three candles of different heights, a small wooden box. THE CARVED SIGNS are cut deep into the material with straight chisel edges and glow softly teal from inside the cut, no brighter than a candle. They are large, few, clearly spaced and simple, each one a single geometric sign: an hourglass made of two triangles touching at their tips, a ring, a ring with a dot in it, a diamond, a spiral, a crescent, three short parallel strokes, a wave. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_rune_posts",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Redesign the counter itself: replace its wall, its top and its stools by the design described next, made ONLY of very old carved stone, dark iron and honest wood. The iron straps, the root and the wall of the attached picture disappear. It is still a working tavern counter: a full ring with a flat, level top all the way round. THE NEW COUNTER: THE CARVED POSTS. A cosy, homely counter like a cottage hearth. The wall is built of small round field stones in warm greys and browns, laid in pale mortar, no two alike. Between the stretches of field stone stand ten thick square posts of dark old oak, each post carved from top to foot: a simple woven braid pattern along its edges and one glowing sign in the middle. Small oak brackets, carved like curling leaves, hold up the top. The top is thick warm golden-brown oak planks with a row of shallow notches carved along its edge. A foot rail of a smooth oak branch on iron hooks. Oak stools with woven straw seats. On the counter: wooden tankards, one with foam, a copper lamp, a pie on a board, a small pot of herbs. THE CARVED SIGNS are cut deep into the material with straight chisel edges and glow softly teal from inside the cut, no brighter than a candle. They are large, few, clearly spaced and simple, each one a single geometric sign: an hourglass made of two triangles touching at their tips, a ring, a ring with a dot in it, a diamond, a spiral, a crescent, three short parallel strokes, a wave. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_rune_knot",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a low round tavern counter, pixel art from our fantasy game. Use it as the exact guide for the camera, the size and place in the frame, the round patch of plank floor, the light, the empty middle with the dark round opening in the floor, the size of the stools, and above all the LOW HEIGHT of the counter: only about one and a half stools high. Redesign the counter itself: replace its wall, its top and its stools by the design described next, made ONLY of very old carved stone, dark iron and honest wood. The iron straps, the root and the wall of the attached picture disappear. It is still a working tavern counter: a full ring with a flat, level top all the way round. THE NEW COUNTER: THE WOVEN KNOT. The wall is made of eight large curved slabs of pale old stone, and one endless carved ribbon runs right round the ring from slab to slab, over and under itself in big, open, easy-to-read loops, like a rope braid cut in stone; the ribbon itself is raised plain stone, and only the thin groove along it glows faintly teal; in the middle of each big loop sits one sign. One slab was broken and lost, and the keepers have filled its place with a panel of dark oak on which they carved the missing piece of the ribbon by hand, a bit clumsily and without any glow. Thin dark oak posts stand between the slabs. The top is thick reddish-brown oak planks with a carved rope pattern along its edge. A foot rail of dark iron. Oak stools with a simple braid carved round the seat. On the counter: tankards, one with foam, an iron candlestick, a jug, dice. THE CARVED SIGNS are cut deep into the material with straight chisel edges and glow softly teal from inside the cut, no brighter than a candle. They are large, few, clearly spaced and simple, each one a single geometric sign: an hourglass made of two triangles touching at their tips, a ring, a ring with a dot in it, a diamond, a spiral, a crescent, three short parallel strokes, a wave. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. Exactly the same drawing as the attached image: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One piece of the counter top is a hinged flap, lying flat and closed in line with the ring. The middle stays empty. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_mix_2a2c",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "generated/concept/B2_bar_ring_a_flap/B2_bar_ring_a_flap__nb21__v1__33777762.png",
+        "generated/concept/B2_bar_ring_c/B2_bar_ring_c__nb21__v1__83673f0c.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, two versions of the same low round tavern counter, pixel art from our fantasy game. Draw ONE new counter that is a mix of the two. IMAGE 1 is the base: keep its camera, its size and place in the frame, its LOW HEIGHT (only about one and a half stools high), its round patch of plank floor, its light, its thick honey-brown oak plank top with the hinged flap closed and flat, and the empty middle with the dark round opening in the floor. FROM IMAGE 1, THE WALL: a ring of big, smooth, pale old stones fitted closely together, with a soft thin teal light in the cracks between them, held together by three wide dark hammered-iron straps that run from the foot up and over the edge of the counter top. FROM IMAGE 2: the stones are now as large as the standing stones of image 2, each one a single block reaching from the floor to the counter top, slightly uneven, with chipped, rounded corners. On every second stone is one LARGE, clear, deep-cut sign that glows teal; on the stones between them a small arched niche is cut, with a burning candle inside it giving a warm amber glow. Also from image 2: the sheepskins on the seats of the stools, the narrow dark iron band round the edge under the counter top, the iron candlestick with three candles, the loaf of bread on its board, and the few pebbles and the little moss at the foot of the stones. There are NO wooden boards between the stones: stone touches stone, with only the glowing crack between. THE SIGNS are few, large and simple, each a single geometric shape: a plain circle, a circle with a dot in it, an hourglass made of two triangles touching at their tips, a wave, three short parallel strokes, a diamond. A plain circle is only a circle, never a piece of jewellery. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. The candle light and the teal light are both soft; the signs are the brightest teal, the cracks are fainter. A foot rail of dark iron. On the counter also: clay mugs, one with foam, and a jug. Exactly the same drawing as the attached images: detailed 16-bit pixel art, crisp square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette, a plain very dark blue-black background. The middle stays empty. The whole of it in frame with a small margin. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_mix_wide",
+      "stage": "concept",
+      "aspect": "3:2",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/true_size_guide.png",
+        "refs/counter_wide/mix16_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of a WIDE round tavern counter: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, the wide flat ring, the LOW height of the counter compared to its great width, the narrow width of the counter top, the big open floor inside the ring, the round dark opening in the middle, the six iron straps in their places, the foot rail, and the twelve SMALL stools in exactly their places and at exactly their small size. Do not make the counter taller, do not make the ring smaller, do not make the stools bigger, do not move closer. The big details of image 2 must be drawn SMALL here, because the counter is seen from further away. THE MATERIALS, FROM IMAGE 2: the wall is a ring of big, smooth, pale old stones standing side by side, each one reaching from the floor to the counter top, slightly uneven, with chipped rounded corners, here and there a smaller stone wedged between them, and a soft thin teal light in the cracks. Going round, a stone with one large deep-cut glowing teal sign alternates with a stone that has a small arched niche with a burning candle inside it. The signs are simple single shapes: a plain circle, a circle with a dot in it, an hourglass made of two triangles touching at their tips, a wave, three short parallel strokes, a diamond; the hourglass is on the stone in the middle of the front. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. The top is thick honey-brown oak planks with visible grain and a narrow dark iron band under its edge. The six straps are dark hammered iron with rivets. The section of the top at the very back is the hinged flap, closed and flat, a slightly different oak, with two small iron hinges, and the wall is open under it, as in image 1. Some of the stools have a white sheepskin on the seat, the others plain wood. The floor is old dark planks. A few pebbles and a little moss at the foot of the stones. On the counter, small and well spread out round the ring: six or seven clay mugs, some with foam, one iron candlestick with three candles, a jug, a loaf of bread on a board, a pie. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One single picture of the whole counter, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_mix_wide2",
+      "stage": "concept",
+      "aspect": "3:2",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/true_size_guide_6m80.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of a WIDE round tavern counter: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, the wide flat ring, the LOW height of the counter compared to its great width, the narrow width of the counter top, the big open floor inside the ring, the round dark opening in the middle, the six iron straps in their places, the foot rail, and the twelve SMALL stools in exactly their places and at exactly their small size; the stretch of counter at the front right has NO stools, leave that floor empty. Do not make the counter taller, do not make the ring smaller, do not make the stools bigger, do not move closer. The big details of image 2 must be drawn SMALL here, because the counter is seen from further away. THE MATERIALS, FROM IMAGE 2: the wall is a ring of big, smooth, pale old stones standing side by side, each one reaching from the floor to the counter top, slightly uneven, with chipped rounded corners, here and there a smaller stone wedged between them, and a soft thin teal light in the cracks. Going round, a stone with one large deep-cut glowing teal sign alternates with a stone that has a small arched niche with a burning candle inside it. The signs are simple single shapes: a plain circle, a circle with a dot in it, an hourglass made of two triangles touching at their tips, a wave, three short parallel strokes, a diamond; the hourglass is on the stone in the middle of the front. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. The top is thick honey-brown oak planks with visible grain and a narrow dark iron band under its edge. The six straps are dark hammered iron with rivets. AT THE VERY BACK IS THE WAY IN, with two things, one above the other, as in image 1. ABOVE: one big hinged flap, a piece of the counter top of its own in a slightly darker oak, closed and lying flat, level with the rest of the top, with a clear dark gap at its left and right ends, two long black iron strap hinges lying across the gap at its right end, and an iron ring handle at its left end; nothing stands on the flap. BELOW IT, under the flap: a pair of small wooden swing doors with a gently curved upper edge, side by side and closed, meeting in the middle, on iron hinges fixed to the stones left and right, with a gap below them above the floor. Both the flap and the swing doors must be clearly visible. Some of the stools have a white sheepskin on the seat, the others plain wood. The floor is old dark planks. A few pebbles and a little moss at the foot of the stones. On the counter, small and well spread out round the ring: six or seven clay mugs, some with foam, one iron candlestick with three candles, a jug, a loaf of bread on a board, a pie. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One single picture of the whole counter, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_back_bar_mix",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/table_guide_front.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of a round two-step serving table: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. This is the barkeeper's table that stands inside a round tavern counter and is built around an old stone pillar; the pillar itself is not shown, its place is the round opening in the middle, which stays empty and dark. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, the two round steps, their widths and their LOW heights, the round opening in the middle, the wooden posts, the low stone foot, the round patch of floor. THE MATERIALS, FROM IMAGE 2: the foot is a low ring of old pale stone. The lower step has a thick honey-brown oak top with visible grain and a narrow dark iron band under its edge, standing on short square oak posts; between the posts it is open like a shelf, dark inside, and there the barkeeper keeps his things: stacked clay mugs, small jugs, folded cloths, a round loaf, a little wooden box, a small keg. The upper step is a ring of smooth pale old stones with chipped rounded corners and a soft thin teal light in the cracks; every second stone carries one small deep-cut glowing teal sign; on it lies the same thick oak top with an iron band. The signs are simple single shapes: a plain circle, a circle with a dot in it, a diamond, a wave, three short parallel strokes. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. ON THE TWO STEPS, where image 1 shows simple cylinders: well-drawn bottles of green and brown glass with corks, clay jugs, a few upside-down clean mugs, two short candles, one small brass oil lamp, a string of onions hanging from the edge. Nicely spread out, not crowded, with free wood visible between them. A little moss and a few pebbles at the foot of the stones. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_back_bar_mix_back",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/table_guide_back.png",
+        "generated/concept/B12_back_bar_mix/B12_back_bar_mix__nb21__v2__fa306a44.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of a round two-step serving table seen from its BACK: it is the exact blueprint. IMAGE 2 is our finished pixel art of the same table seen from the FRONT: it shows the materials, the colours and the drawing style. Paint the BACK of the table: IMAGE 1 as finished pixel art, clearly the same piece of furniture as in IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything, the two round steps, the round opening in the middle, which stays empty and dark, and above all the gap in the lower step at the front of this view with the two beer kegs lying side by side in it on a low wooden rack, their round fronts towards us, each with one brass tap. In the gap the wall of old pale stones reaches down to the stone foot. The kegs are dark oak with iron hoops; one small bucket stands under one of the taps. Honey-brown oak tops with dark iron bands and iron straps, square oak posts, open shelves with mugs, jugs, cloths and bread, the ring of pale stones with glowing teal signs and thin light in the cracks, the pale stone foot with a little moss, the bottles and jugs on the steps, the plank floor: all as in image 2. The signs are simple single shapes: a plain circle, a circle with a dot in it, a diamond, a wave, three short parallel strokes. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. STYLE: exactly the same drawing as image 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_bar_mix_all",
+      "stage": "concept",
+      "aspect": "3:2",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/table_guide_all.png",
+        "generated/concept/B2_bar_mix_wide2/B2_bar_mix_wide2__nb21__v2__0c292957.png",
+        "generated/concept/B12_back_bar_mix/B12_back_bar_mix__nb21__v2__fa306a44.png",
+        "refs/counter_wide/pillar_real.png"
+      ],
+      "prompt": "FOUR IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of a whole tavern bar: a wide round counter, a round two-step table inside it, and an hourglass pillar standing in the middle of the table. It is the exact blueprint for every size and position. IMAGE 2 is our finished pixel art of the counter, seen from the same camera and at the same size, still empty inside. IMAGE 3 is our finished pixel art of the round two-step table. IMAGE 4 is the pillar as it stands in our game. MAKE ONE PICTURE: take IMAGE 2 and keep it as it is, and put the table of IMAGE 3 and the pillar of IMAGE 4 into the middle, exactly where IMAGE 1 shows them and exactly as big as IMAGE 1 shows them. THE TABLE is redrawn small enough to fit its place in image 1, with a wide empty ring of plank floor between the table and the counter all the way round, so that a man can walk there: do not make the table bigger, nothing stands on that floor. The front of the counter hides the lowest part of the table, as in image 1. THE PILLAR rises out of the round opening of the table: a low eight-sided pale grey stone base, thin dark bronze rods around a tall glass hourglass filled with glowing teal sand, above it an eight-sided pale stone collar, and on top a crown of broken, slanting pale stone blocks. Its shape and size as in image 1, repainted in our pixel art. The flap and the swing doors of the counter stay behind it at the back. TWO SMALL CORRECTIONS on the counter of image 2: the front stones that are blank each get either one small arched niche with a burning candle or one glowing teal sign, so that signs and candles alternate all the way round; and there are only twelve stools, in the places shown in image 1, so the two stools at the front right are gone and the floor there is empty. The signs are simple single shapes: a plain circle, a circle with a dot in it, a diamond, a wave, three short parallel strokes. Never like letters, never like the runes of a real alphabet, no arrows, no crosses, no lightning. STYLE: exactly the same drawing as image 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, warm amber light from the left, cold teal light from the right, a muted earthy palette with the glowing teal as the only bright cold colour, a plain very dark blue-black background. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_turn_counter_front",
+      "stage": "concept",
+      "aspect": "3:2",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_counter_front.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS A WIDE ROUND TAVERN COUNTER, seen from the FRONT: the hourglass sign is in the middle of the near side, the way in is at the far side. The wall: big, smooth, pale old stones side by side from the foot to the counter top, chipped rounded corners, a soft thin teal light in the cracks between them, a little moss at the foot. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. Each candle niche is a small arched hollow with a burning candle. The top: thick honey-brown oak planks with visible grain; a narrow dark iron band under its edge; six dark hammered-iron straps with rivets over the top and down the wall; a round iron foot rail on short brackets. The way in: one big hinged flap of slightly darker oak lying flat in the counter top with two long black strap hinges at one end and an iron ring handle at the other, and under it two small wooden swing doors with a gently curved upper edge on iron hinges. The counter is completely EMPTY and alone: no mugs, no candlestick, no food, nothing on the top, no stools, nothing inside the ring. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_turn_counter_side",
+      "stage": "concept",
+      "aspect": "3:2",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_counter_side.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS A WIDE ROUND TAVERN COUNTER, seen from the SIDE: the way in, with its flap, is at the far right edge. The wall: big, smooth, pale old stones side by side from the foot to the counter top, chipped rounded corners, a soft thin teal light in the cracks between them, a little moss at the foot. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. Each candle niche is a small arched hollow with a burning candle. The top: thick honey-brown oak planks with visible grain; a narrow dark iron band under its edge; six dark hammered-iron straps with rivets over the top and down the wall; a round iron foot rail on short brackets. The way in: one big hinged flap of slightly darker oak lying flat in the counter top with two long black strap hinges at one end and an iron ring handle at the other, and under it two small wooden swing doors with a gently curved upper edge on iron hinges. The counter is completely EMPTY and alone: no mugs, no candlestick, no food, nothing on the top, no stools, nothing inside the ring. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_turn_counter_back",
+      "stage": "concept",
+      "aspect": "3:2",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_counter_back.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS A WIDE ROUND TAVERN COUNTER, seen from the BACK: the way in, with its flap and its two swing doors, is in the middle of the near side, and the hourglass sign is on the inside of the far side. The wall: big, smooth, pale old stones side by side from the foot to the counter top, chipped rounded corners, a soft thin teal light in the cracks between them, a little moss at the foot. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. Each candle niche is a small arched hollow with a burning candle. The top: thick honey-brown oak planks with visible grain; a narrow dark iron band under its edge; six dark hammered-iron straps with rivets over the top and down the wall; a round iron foot rail on short brackets. The way in: one big hinged flap of slightly darker oak lying flat in the counter top with two long black strap hinges at one end and an iron ring handle at the other, and under it two small wooden swing doors with a gently curved upper edge on iron hinges. The counter is completely EMPTY and alone: no mugs, no candlestick, no food, nothing on the top, no stools, nothing inside the ring. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_turn_table_front",
+      "stage": "concept",
+      "aspect": "4:3",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_table_front.png",
+        "refs/counter_wide/table_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS THE BARKEEPER'S ROUND TWO-STEP TABLE, seen from the FRONT. The round opening in the middle stays empty: no pillar. The materials: a low foot ring of old pale stone; the lower step with a thick honey-brown oak top, a dark iron band under its edge, on short square oak posts, open like a shelf between them; the upper step a ring of smooth pale old stones with a soft thin teal light in the cracks, one small sign on each stone, and on it the same oak top with four dark iron straps and an iron ring round the opening. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. THE THINGS ON IT are exactly those of image 1, each in its place, drawn properly: the simple cylinders with a thin neck are bottles of green or brown glass with corks, the thick ones are clay jugs, the small short ones are clay mugs, one candle in a small iron holder, one small brass oil lamp; in the open shelf mugs, folded cloths, a round loaf, a wooden box, a small keg. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_turn_table_side",
+      "stage": "concept",
+      "aspect": "4:3",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_table_side.png",
+        "refs/counter_wide/table_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS THE BARKEEPER'S ROUND TWO-STEP TABLE, seen from the SIDE: the two beer kegs stick out at the far right, seen from their long side, their brass taps pointing right. The round opening in the middle stays empty: no pillar. The materials: a low foot ring of old pale stone; the lower step with a thick honey-brown oak top, a dark iron band under its edge, on short square oak posts, open like a shelf between them; the upper step a ring of smooth pale old stones with a soft thin teal light in the cracks, one small sign on each stone, and on it the same oak top with four dark iron straps and an iron ring round the opening. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. THE THINGS ON IT are exactly those of image 1, each in its place, drawn properly: the simple cylinders with a thin neck are bottles of green or brown glass with corks, the thick ones are clay jugs, the small short ones are clay mugs, one candle in a small iron holder, one small brass oil lamp; in the open shelf mugs, folded cloths, a round loaf, a wooden box, a small keg. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_turn_table_back",
+      "stage": "concept",
+      "aspect": "4:3",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_table_back.png",
+        "refs/counter_wide/table_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS THE BARKEEPER'S ROUND TWO-STEP TABLE, seen from the BACK: the two beer kegs lie side by side on their low rack in the middle of the near side, their round fronts and brass taps towards us, and behind them the stone wall reaches down to the foot. The round opening in the middle stays empty: no pillar. The materials: a low foot ring of old pale stone; the lower step with a thick honey-brown oak top, a dark iron band under its edge, on short square oak posts, open like a shelf between them; the upper step a ring of smooth pale old stones with a soft thin teal light in the cracks, one small sign on each stone, and on it the same oak top with four dark iron straps and an iron ring round the opening. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. THE THINGS ON IT are exactly those of image 1, each in its place, drawn properly: the simple cylinders with a thin neck are bottles of green or brown glass with corks, the thick ones are clay jugs, the small short ones are clay mugs, one candle in a small iron holder, one small brass oil lamp; in the open shelf mugs, folded cloths, a round loaf, a wooden box, a small keg. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_turn_counter_top",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_counter_top.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS A WIDE ROUND TAVERN COUNTER, seen from above; the front is at the bottom of the picture, the way in with its big flap at the top of the picture. THIS IS A FLAT PLAN, seen from EXACTLY STRAIGHT ABOVE, like a map: every ring is a perfect circle, no wall is visible, no perspective, no slant. Only these are visible: the ring of oak planks, whose grain follows the ring, the six iron straps, the flap with its two strap hinges and its ring handle, and the thin iron foot rail outside; the stones, signs, candles and doors are hidden under the top. The wall: big, smooth, pale old stones side by side from the foot to the counter top, chipped rounded corners, a soft thin teal light in the cracks between them, a little moss at the foot. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. Each candle niche is a small arched hollow with a burning candle. The top: thick honey-brown oak planks with visible grain; a narrow dark iron band under its edge; six dark hammered-iron straps with rivets over the top and down the wall; a round iron foot rail on short brackets. The way in: one big hinged flap of slightly darker oak lying flat in the counter top with two long black strap hinges at one end and an iron ring handle at the other, and under it two small wooden swing doors with a gently curved upper edge on iron hinges. The counter is completely EMPTY and alone: no mugs, no candlestick, no food, nothing on the top, no stools, nothing inside the ring. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_turn_counter_flat",
+      "stage": "concept",
+      "aspect": "16:9",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_counter_flat.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS A WIDE ROUND TAVERN COUNTER, seen from the front, the hourglass sign in the middle. THIS IS A FLAT ELEVATION, seen EXACTLY STRAIGHT ON from the front at eye level, like a technical drawing: every level is a straight horizontal line, the upper surfaces of the tops are not visible, no perspective, no slant. The wall: big, smooth, pale old stones side by side from the foot to the counter top, chipped rounded corners, a soft thin teal light in the cracks between them, a little moss at the foot. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. Each candle niche is a small arched hollow with a burning candle. The top: thick honey-brown oak planks with visible grain; a narrow dark iron band under its edge; six dark hammered-iron straps with rivets over the top and down the wall; a round iron foot rail on short brackets. The way in: one big hinged flap of slightly darker oak lying flat in the counter top with two long black strap hinges at one end and an iron ring handle at the other, and under it two small wooden swing doors with a gently curved upper edge on iron hinges. The counter is completely EMPTY and alone: no mugs, no candlestick, no food, nothing on the top, no stools, nothing inside the ring. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_turn_table_flat",
+      "stage": "concept",
+      "aspect": "16:9",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_table_flat.png",
+        "refs/counter_wide/table_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS THE BARKEEPER'S ROUND TWO-STEP TABLE, seen from the front. THIS IS A FLAT ELEVATION, seen EXACTLY STRAIGHT ON from the front at eye level, like a technical drawing: every level is a straight horizontal line, the upper surfaces of the tops are not visible, no perspective, no slant. The two kegs are behind it and not visible. The round opening in the middle stays empty: no pillar. The materials: a low foot ring of old pale stone; the lower step with a thick honey-brown oak top, a dark iron band under its edge, on short square oak posts, open like a shelf between them; the upper step a ring of smooth pale old stones with a soft thin teal light in the cracks, one small sign on each stone, and on it the same oak top with four dark iron straps and an iron ring round the opening. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. THE THINGS ON IT are exactly those of image 1, each in its place, drawn properly: the simple cylinders with a thin neck are bottles of green or brown glass with corks, the thick ones are clay jugs, the small short ones are clay mugs, one candle in a small iron holder, one small brass oil lamp; in the open shelf mugs, folded cloths, a round loaf, a wooden box, a small keg. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B2_turn_counter_side2",
+      "stage": "concept",
+      "aspect": "3:2",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_counter_side.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS A WIDE ROUND TAVERN COUNTER, seen from the SIDE: the way in, with its flap, is at the far right edge. On the INSIDE of the far wall the stones are, from left to right: circle, candle, diamond, candle, wave, candle, three strokes, candle, circle with a dot, candle, and then the flap begins; ALL TEN are there. The swing doors are hidden under the flap from here: draw NO door and no wooden panel on the inside. The wall: big, smooth, pale old stones side by side from the foot to the counter top, chipped rounded corners, a soft thin teal light in the cracks between them, a little moss at the foot. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. Each candle niche is a small arched hollow with a burning candle. The top: thick honey-brown oak planks with visible grain; a narrow dark iron band under its edge; six dark hammered-iron straps with rivets over the top and down the wall; a round iron foot rail on short brackets. The way in: one big hinged flap of slightly darker oak lying flat in the counter top with two long black strap hinges at one end and an iron ring handle at the other, and under it two small wooden swing doors with a gently curved upper edge on iron hinges. The counter is completely EMPTY and alone: no mugs, no candlestick, no food, nothing on the top, no stools, nothing inside the ring. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_turn_table_top2",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_table_top.png",
+        "generated/concept/B2_turn_counter_top/B2_turn_counter_top__nb21__v1__75d88e00.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is our finished pixel art of ANOTHER piece, a wide counter seen from straight above: it shows only how the oak planks, the iron straps and the drawing style look from above; do not copy its size or its arrangement. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS THE BARKEEPER'S ROUND TWO-STEP TABLE, seen from above; the front is at the bottom of the picture, the two kegs at the top of the picture. THIS IS A FLAT PLAN, seen from EXACTLY STRAIGHT ABOVE, like a map: every ring is a perfect circle, no wall is visible, no perspective, no slant. The bottles, jugs, mugs, the candle and the lamp are seen from above as small round shapes: cork and shoulders of a bottle, the open mouth and the handle of a jug or mug. The two kegs lie side by side, their taps pointing up in the picture. THERE IS NO STONE WALL, NO SIGN, NO TEAL COLOUR AND NO OPEN SHELF ANYWHERE IN THIS PICTURE: from straight above they are all hidden under the wooden tops. No stone ring around the outside; the pale stone foot shows only in the gap beside the kegs. The upper step is a flat ring of oak planks that reaches from the iron ring round the opening to its own dark edge, the lower step a wider, slightly darker ring of oak planks around it; both have a clean, unbroken outline, and nothing sticks out from under them. The round opening in the middle stays empty: no pillar. The materials: a low foot ring of old pale stone; the lower step with a thick honey-brown oak top, a dark iron band under its edge, on short square oak posts, open like a shelf between them; the upper step a ring of smooth pale old stones with a soft thin teal light in the cracks, one small sign on each stone, and on it the same oak top with four dark iron straps and an iron ring round the opening. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. THE THINGS ON IT are exactly those of image 1, each in its place, drawn properly: the simple cylinders with a thin neck are bottles of green or brown glass with corks, the thick ones are clay jugs, the small short ones are clay mugs, one candle in a small iron holder, one small brass oil lamp; in the open shelf mugs, folded cloths, a round loaf, a wooden box, a small keg. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_turn_table_flat2",
+      "stage": "concept",
+      "aspect": "16:9",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_table_flat.png",
+        "refs/counter_wide/table_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art: it shows only the materials, the colours, the carvings and the drawing style; do not copy its arrangement or its light. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS THE BARKEEPER'S ROUND TWO-STEP TABLE, seen from the front. THIS IS A FLAT ELEVATION, seen EXACTLY STRAIGHT ON from the front at eye level, like a technical drawing: every level is a straight horizontal line, the upper surfaces of the tops are not visible, no perspective, no slant. The two kegs are behind it and not visible. The round opening in the middle stays empty: no pillar. The materials: a low foot ring of old pale stone; the lower step with a thick honey-brown oak top, a dark iron band under its edge, on short square oak posts, open like a shelf between them; the upper step a ring of smooth pale old stones with a soft thin teal light in the cracks, one small sign on each stone, and on it the same oak top with four dark iron straps and an iron ring round the opening. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. THE WIDE BROWN CYLINDERS ON THE UPPER STEP ARE ROUND CLAY JUGS WITH A HANDLE AND A SPOUT, never barrels; there is no barrel on the two tops, only one small keg in the open shelf below. THE THINGS ON IT are exactly those of image 1, each in its place, drawn properly: the simple cylinders with a thin neck are bottles of green or brown glass with corks, the thick ones are clay jugs, the small short ones are clay mugs, one candle in a small iron holder, one small brass oil lamp; in the open shelf mugs, folded cloths, a round loaf, a wooden box, a small keg. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "B12_turn_table_top3",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/turn_table_top.png",
+        "refs/counter_wide/table_top_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model: it is the exact blueprint. IMAGE 2 is a sheet of small close-ups from our finished pixel art, seen from above: oak planks, iron straps, kegs. It shows only the materials and the drawing style; do not copy its arrangement. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, the size and position of everything in the frame, every stone, and EVERY SIGN AND EVERY CANDLE NICHE ON ITS OWN STONE, in the same order from left to right, on the outside and on the inside: never swap, add, move or leave out one. IT IS THE BARKEEPER'S ROUND TWO-STEP TABLE, seen from above; the front is at the bottom of the picture, the two kegs at the top of the picture. THIS IS A FLAT PLAN, seen from EXACTLY STRAIGHT ABOVE, like a map: every ring is a perfect circle, no wall is visible, no perspective, no slant. The bottles, jugs, mugs, the candle and the lamp are seen from above as small round shapes: cork and shoulders of a bottle, the open mouth and the handle of a jug or mug. The two kegs lie side by side, their taps pointing up in the picture. THERE IS NO STONE WALL, NO SIGN, NO TEAL COLOUR AND NO OPEN SHELF ANYWHERE IN THIS PICTURE: from straight above they are all hidden under the wooden tops. No stone ring around the outside; the pale stone foot shows only in the gap beside the kegs. The upper step is a flat ring of oak planks that reaches from the iron ring round the opening to its own dark edge, the lower step a wider, slightly darker ring of oak planks around it; both have a clean, unbroken outline, and nothing sticks out from under them. The round opening in the middle stays empty: no pillar. The materials: a low foot ring of old pale stone; the lower step with a thick honey-brown oak top, a dark iron band under its edge, on short square oak posts, open like a shelf between them; the upper step a ring of smooth pale old stones with a soft thin teal light in the cracks, one small sign on each stone, and on it the same oak top with four dark iron straps and an iron ring round the opening. The glowing teal signs are cut deep into the stone and are exactly the ones in image 1: circle, circle with a dot, diamond, wave, three slanting strokes, hourglass; a plain circle is only a circle. Never like letters, no runes of a real alphabet. THE THINGS ON IT are exactly those of image 1, each in its place, drawn properly: the simple cylinders with a thin neck are bottles of green or brown glass with corks, the thick ones are clay jugs, the small short ones are clay mugs, one candle in a small iron holder, one small brass oil lamp; in the open shelf mugs, folded cloths, a round loaf, a wooden box, a small keg. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading, a muted earthy palette with glowing teal as the only bright cold colour. THE LIGHT is even, soft and neutral from above, the same on the left and on the right: no orange side, no blue-green side, no coloured light on the wood, no cast shadow on the ground. This is a clean reference drawing for a 3D modeller: a plain flat mid-grey background, no floor, no ground, nothing around the object. One single picture, no detail panels, no collage. No people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame. COUNT THE RINGS OF IMAGE 1 FROM THE MIDDLE OUTWARDS: the empty round opening, a thin iron ring, the upper oak ring, the lower oak ring, and directly after its edge the plain grey background. THERE ARE ONLY TWO WOODEN RINGS, never a third one, no rim, no iron band and no rail around them. At the top of the picture the two kegs on their rack stick out BEYOND the outer edge of the lower ring, with grey background on both sides of them."
+    },
+    {
       "id": "B4_mission_board_rough",
       "stage": "concept",
       "aspect": "4:3",

@@ -9,7 +9,7 @@
 #                              against the counter, the shelf, the kegs, the keg rack and the flap leaves
 #   proof(cfg, nums)           the check reports hits for a body placed 0.35 m too far in (r - 0.35)
 #   ring_ok(nums, halves)      Test 19's ring rules for these numbers (r - shelf >= 1.28, r - low >= 1.49 by the kegs,
-#                              r + mid <= 2.355 off the flap gap)
+#                              r + mid <= 2.355 off the flap gap; the bar of 2026-12-26 is 0.30 m wider: 2.655, ring 2.10)
 # Leaves the rig in rest (anime_clearcheck's clouds do the posing).
 import math
 

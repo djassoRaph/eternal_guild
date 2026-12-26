@@ -99,12 +99,12 @@ const HEARTH_BLOCKED := Vector2(-3.6, -9.3)       # on the navmesh before 25.5; 
 const HEARTH_OBJECTS := ["hearth_stone", "mantel", "mantel_props", "andirons", "ember_bed", "hearth_runes"]
 const HEARTH_MARKERS := ["sit_point", "interact_point", "fire_point", "smoke_point", "onibi_point"]
 
-const ROUND_BAR_PATH := "res://assets/environment/custom/b2_round_bar.gltf"
+const ROUND_BAR_PATH := "res://assets/environment/custom/b2_round_bar_v2.glb"   # the wider bar of 2026-12-26 (Raphael's design 21)
 const BAR_STOOL_PATH := "res://assets/environment/custom/b2_bar_stool_tall.gltf"   # Story 25.31 S2.0 (R-5); 25.6's b2_bar_stool.gltf stays on disk
 ## Story 25.31 S2.0 (R-5): the realistic sit clips' soles relative to the hips, measured on REAL-1 / REAL-2's Sit_Chair_Idle
 ## (heels 0.268 / 0.287, toes 0.620 / 0.580 ahead of the hips): the stool's footrest must lie under both.
 const SIT_SOLES_AHEAD := Vector2(0.29, 0.58)
-const BACK_BAR_PATH := "res://assets/environment/custom/b12_back_bar.gltf"
+const BACK_BAR_PATH := "res://assets/environment/custom/b12_back_bar_v2.glb"
 const TANKARD_FULL_PATH := "res://assets/environment/custom/h1_tankard_full.gltf"
 const TANKARD_EMPTY_PATH := "res://assets/environment/custom/h1_tankard_empty.gltf"
 const ROUND_BAR_SCENE_PATH := "res://scenes/game/RoundBar.tscn"
@@ -198,8 +198,8 @@ const DEN_FA_STATES := ["Sit", "SitDown", "StandUp", "Idle", "Walk", "Point"]
 const KNIGHT_TOP := 2.315          # KayKit Knight head top, the tallest of the chibi cast
 const FIRE_ANCHOR := Vector3(-2.970, 0.100, -9.300)   # the Hearth's interact_point, world (MainTavern)
 const CAT_WORLD := Vector3(-2.277, 0.160, -6.935)   # 2026-11-29: slid 0.66 m along the hearth front (was (-2.937, -6.895)) so Den Fa's walk clears her basket. Her place by the hearth until 2026-12-11 (now on the round bar's counter): the E tests keep it as the crowded case (fire, Den Fa and her a step apart)
-const CAT_COUNTER_TOP := 1.12   # the round bar's top over its origin (b2_round_bar.gltf bar_ring), where she sleeps since 2026-12-11
-const BAR_SPOT := Vector3(3.95, 0.10, -7.55)            # between Stool03 and Stool04
+const CAT_COUNTER_TOP := 1.12   # the round bar's top over its origin (b2_round_bar_v2.glb bar_ring), where she sleeps since 2026-12-11
+const BAR_SPOT := Vector3(3.653, 0.10, -7.494)           # between Stool03 and Stool04
 const STAFF_DATA_PATH := "res://data/characters/staff.json"          # Story 25.13
 const BARTENDER_PATH := "res://assets/characters/custom/g12_bartender_painted_real.glb"   # redrawn from his portrait (2026-12-26)
 const BARTENDER_BEFORE_PATH := "res://assets/characters/custom/g12_bartender_real.glb"    # Story 25.31: the realistic body before him, kept to go back
@@ -1577,10 +1577,10 @@ func test_hourglass_pillar() -> void:
 			nav = tav[k].props.get("navigation_mesh")
 	# AC 6, literally: no polygon at ANY height covers the pillar centre (review 2026-10-03: the bake used to leave
 	# an unreachable island on the pillar's top at y 5.17; region_min_size 8 now drops cut-off bits like it).
-	# The on-mesh point is 4.3 m out: since Story 25.6 the round bar's counter covers r 2.4..3.1.
+	# The on-mesh point is 4.9 m out: the round bar's counter covers r 2.65..3.40 and its stools stand at r 4.25.
 	check(nav is NavigationMesh and _nav_polys_at(nav, PILLAR_RING_CENTRE.x, PILLAR_RING_CENTRE.z).is_empty()
-		and _nav_contains(nav, PILLAR_RING_CENTRE.x + 4.3, PILLAR_RING_CENTRE.z),
-		"navmesh routes around the pillar (no polygon covers the centre at any height; 4.3 m away is on)")
+		and _nav_contains(nav, PILLAR_RING_CENTRE.x + 4.9, PILLAR_RING_CENTRE.z),
+		"navmesh routes around the pillar (no polygon covers the centre at any height; 4.9 m away is on)")
 	print("")
 
 
@@ -1901,7 +1901,7 @@ static func _mesh_stats(scene_path: String) -> Dictionary:
 # pillar, navmesh round the counter with every stool reachable.
 func test_round_bar() -> void:
 	print("[Test 12] The Round Bar and drinks service")
-	for spec in [[ROUND_BAR_PATH, 6000, 1], [BAR_STOOL_PATH, 150, 0], [BACK_BAR_PATH, 3000, 0],
+	for spec in [[ROUND_BAR_PATH, 12000, 1], [BAR_STOOL_PATH, 150, 0], [BACK_BAR_PATH, 9500, 0],
 			[TANKARD_FULL_PATH, 300, 0], [TANKARD_EMPTY_PATH, 300, 0]]:
 		var ok := ResourceLoader.exists(spec[0])
 		check(ok, "asset exists: %s" % str(spec[0]).get_file())
@@ -1910,7 +1910,7 @@ func test_round_bar() -> void:
 			"%s: %d tris (budget %d), glow rule (%d glow; wrong: %s)" % [str(spec[0]).get_file(), st.tris, spec[1], st.glow, st.wrong])
 	var bar := _scene_nodes(ROUND_BAR_PATH) if ResourceLoader.exists(ROUND_BAR_PATH) else {}
 	var bar_names := bar.keys().map(func(k): return str(k).get_file())
-	var want := ["bar_ring", "bar_flap", "bar_runes", "foot_rail", "flap_point"]
+	var want := ["bar_ring", "bar_flap", "bar_door_a", "bar_door_b", "bar_runes", "foot_rail", "flap_point"]
 	for i in 5:
 		want.append("serve_point_%02d" % (i + 1))
 	check(not bar.is_empty() and want.all(func(n): return n in bar_names), "B2 objects and markers present")
@@ -1974,9 +1974,9 @@ func test_round_bar() -> void:
 		var t: Transform3D = rb[k].world
 		var r := Vector2(t.origin.x, t.origin.z).length()
 		var inward := Vector3(-t.origin.x, 0, -t.origin.z).normalized()
-		if absf(r - 3.95) >= 0.05 or t.basis.z.normalized().dot(inward) <= 0.99:
+		if absf(r - 4.25) >= 0.05 or t.basis.z.normalized().dot(inward) <= 0.99:
 			facing_ok = false
-	check(stools.size() == 12 and facing_ok, "RoundBar has %d stools (12) at r 3.95 facing the bar" % stools.size())
+	check(stools.size() == 12 and facing_ok, "RoundBar has %d stools (12) at r 4.25 facing the bar" % stools.size())
 	var serves := rb.keys().filter(func(k): return rb[k].type == "Marker3D" and "serve_point" in rb[k].groups)
 	check(serves.size() == 5, "RoundBar has %d serve points for the Bartender (5)" % serves.size())
 	check(rb.values().any(func(n): return n.instance == BACK_BAR_PATH), "RoundBar instances the B12 island")
@@ -1987,11 +1987,11 @@ func test_round_bar() -> void:
 		and rp.get_script_method_list().any(func(m): return m.name == "seat_root")
 	check(has_api, "PatronSpawner.build_seats() and RealisticPatron.seat_root() exist")
 	if has_api:
-		var seat_t := Transform3D(Basis.looking_at(Vector3(0, 0, 1), Vector3.UP, true), Vector3(0, 0.1 + float(rp_c.get("BAR_STOOL_SEAT", 0.44)), -3.95))   # +Z toward the centre
+		var seat_t := Transform3D(Basis.looking_at(Vector3(0, 0, 1), Vector3.UP, true), Vector3(0, 0.1 + float(rp_c.get("BAR_STOOL_SEAT", 0.44)), -4.25))   # +Z toward the centre
 		var root: Vector3 = rp.seat_root(seat_t)
-		check(root.distance_to(Vector3(0, 0.1, -3.553)) < 0.02, "seat_root: 0.397 m in front of the seat, on the floor (%s)" % root)
+		check(root.distance_to(Vector3(0, 0.1, -3.853)) < 0.02, "seat_root: 0.397 m in front of the seat, on the floor (%s)" % root)
 		var far := Vector3(-3.0, 0, -1.0)
-		var near := Vector3(0.1, 0, -3.5)
+		var near := Vector3(0.1, 0, -3.8)
 		var only_tables: Array = sp.build_seats([], [far, near])
 		check(only_tables.size() == 2 and only_tables.all(func(s): return s.sit == null) and only_tables[0].approach == far,
 			"build_seats with no scene seats is the old table list")
@@ -2009,10 +2009,10 @@ func test_round_bar() -> void:
 		var tables := []
 		# Story 25.31 (AC 12; the code review's P3): SEAT_ELBOW_ROOM against the whole realistic patron pool seated:
 		# the widest half-width (Sit_Chair_Idle, every frame, the skinned body + the shown props) is the Mage's 0.449 m
-		# (measured from the twelve GLBs headlessly, 2026-10-04); the round bar's adjacent stools (1.23 m) stay usable
+		# (measured from the twelve GLBs headlessly, 2026-10-04); the round bar's adjacent stools (1.34 m) stay usable
 		var widest := RL_SEATED_HALF_W
 		var room := float(sp.get_script_constant_map().get("SEAT_ELBOW_ROOM", 0.0))
-		var adjacent := 2.0 * (3.95 - float(rp_c.get("SIT_HIP_BACK", 0.4))) * sin(deg_to_rad(10.0))
+		var adjacent := 2.0 * (4.25 - float(rp_c.get("SIT_HIP_BACK", 0.4))) * sin(deg_to_rad(10.0))
 		check(room >= 2.0 * widest + 0.25 and room <= adjacent,
 			"SEAT_ELBOW_ROOM %.2f: two of the widest seated realistic patrons (%.3f) keep a gap (>= %.2f) and adjacent bar stools (%.2f m) are usable" % [room, widest, 2.0 * widest + 0.25, adjacent])
 		for i in 4:
@@ -2044,8 +2044,8 @@ func test_round_bar() -> void:
 	if hits.size() == 1 and nav is NavigationMesh:
 		var t_bar: Transform3D = tav[hits[0]].world
 		var c := t_bar.origin
-		check(not _nav_contains(nav, c.x, c.z + 2.7), "navmesh: the counter is solid (r 2.7 in front is off)")
-		check(_nav_contains(nav, c.x, c.z - 3.7), "navmesh: the flap entrance (r 3.7 behind) is on")
+		check(not _nav_contains(nav, c.x, c.z + 3.0), "navmesh: the counter is solid (r 3.0 in front is off)")
+		check(_nav_contains(nav, c.x, c.z - 4.0), "navmesh: the flap entrance (r 4.0 behind) is on")
 		var off := []
 		for k in stools:
 			var seat_w: Transform3D = t_bar * (rb[k].world as Transform3D) * seat_local
@@ -3126,8 +3126,8 @@ func test_the_cat() -> void:
 		var bars := tav.keys().filter(func(k): return str(k).ends_with("/Architecture/RoundBar"))
 		var bar_o: Vector3 = (tav[bars[0]].world as Transform3D).origin if bars.size() == 1 else Vector3.INF
 		var ring := Vector2(o.x - bar_o.x, o.z - bar_o.z).length()
-		check(bars.size() == 1 and ring >= 2.5 and ring <= 2.95 and absf(o.y - (bar_o.y + CAT_COUNTER_TOP)) < 0.03,
-			"she sleeps on the round bar's counter: %.2f m from its centre (its top's ring 2.5 to 2.95), %.2f m over its foot" % [ring, o.y - bar_o.y])
+		check(bars.size() == 1 and ring >= 2.8 and ring <= 3.25 and absf(o.y - (bar_o.y + CAT_COUNTER_TOP)) < 0.03,
+			"she sleeps on the round bar's counter: %.2f m from its centre (its top's ring 2.8 to 3.25), %.2f m over its foot" % [ring, o.y - bar_o.y])
 		var baskets := []
 		for k in tav:
 			var bo: Vector3 = (tav[k].world as Transform3D).origin
@@ -4034,18 +4034,18 @@ func test_staff() -> void:
 	else:
 		for deg in 360:
 			var r: float = bscript.ring_radius_at(deg_to_rad(float(deg)), float(bkd.ring_r), float(bkd.keg_r), float(bkd.gap_r))
-			if r - float(bkd.walk_bar_half_shelf) < 1.28:
+			if r - float(bkd.walk_bar_half_shelf) < 1.57:
 				bk_why.append("the shelf at %d°" % deg)
 				break
-			if absf(float(deg) - 180.0) <= 30.0 and r - float(bkd.walk_bar_half_low) < 1.49:
+			if absf(float(deg) - 180.0) <= 30.0 and r - float(bkd.walk_bar_half_low) < 1.79:
 				bk_why.append("the kegs at %d°" % deg)
 				break
-			if absf(float(deg) - 180.0) > 16.8 and r + float(bkd.walk_bar_half_mid) > 2.355:
+			if absf(float(deg) - 180.0) > 16.8 and r + float(bkd.walk_bar_half_mid) > 2.655:
 				bk_why.append("the counter at %d°" % deg)
 				break
-		if float(bkd.serve_r) < float(bkd.ring_r) - 0.05 or float(bkd.serve_r) > 2.35 - 0.25:
+		if float(bkd.serve_r) < float(bkd.ring_r) - 0.05 or float(bkd.serve_r) > 2.65 - 0.25:
 			bk_why.append("serve_r %.2f" % float(bkd.serve_r))
-		if float(bkd.restock_r) < 1.49 + float(bkd.walk_bar_half_low) or float(bkd.restock_r) > 2.35:
+		if float(bkd.restock_r) < 1.79 + float(bkd.walk_bar_half_low) or float(bkd.restock_r) > 2.65:
 			bk_why.append("restock_r %.2f" % float(bkd.restock_r))
 		if float(bkd.tankard_scale) < 1.0 or float(bkd.tankard_scale) > 1.8:
 			bk_why.append("tankard_scale %.2f" % float(bkd.tankard_scale))
@@ -4096,21 +4096,21 @@ func test_staff() -> void:
 	var bs = load(BARTENDER_SCRIPT) if ResourceLoader.exists(BARTENDER_SCRIPT) else null
 	var bconst: Dictionary = bs.get_script_constant_map() if bs != null else {}
 	var bmethods: Array = bs.get_script_method_list().map(func(m): return m.name) if bs != null else []
-	check(absf(float(bconst.get("RING_R", 0.0)) - 1.80) < 0.001 and absf(float(bconst.get("RESTOCK_R", 0.0)) - 1.98) < 0.001
-		and absf(float(bconst.get("SERVE_R", 0.0)) - 1.76) < 0.001,
-		"the ring walk runs at r 1.80 (the serve points), he stands to serve at r 1.76 (his beard clears the counter) and the restock station is at r 1.98 (in the flap gap; %s, %s, %s)" % [bconst.get("RING_R"), bconst.get("SERVE_R"), bconst.get("RESTOCK_R")])
+	check(absf(float(bconst.get("RING_R", 0.0)) - 2.10) < 0.001 and absf(float(bconst.get("RESTOCK_R", 0.0)) - 2.28) < 0.001
+		and absf(float(bconst.get("SERVE_R", 0.0)) - 2.06) < 0.001,
+		"the ring walk runs at r 2.10 (the serve points), he stands to serve at r 2.06 (his beard clears the counter) and the restock station is at r 2.28 (in the flap gap; %s, %s, %s)" % [bconst.get("RING_R"), bconst.get("SERVE_R"), bconst.get("RESTOCK_R")])
 	var ring_ok: bool = bmethods.has("ring_arc") and bmethods.has("ring_radius_at") and bmethods.has("nearest_station")
 	why = []
 	if ring_ok:
 		for phi in [0.0, 60.0, 120.0, 240.0, 300.0]:
-			if absf(bs.ring_radius_at(deg_to_rad(phi)) - 1.80) > 0.001:
+			if absf(bs.ring_radius_at(deg_to_rad(phi)) - 2.10) > 0.001:
 				why.append("r(%d)" % phi)
 		for phi in [150.0, 164.0, 172.0, 180.0, 188.0, 196.0, 210.0]:
-			if bs.ring_radius_at(deg_to_rad(phi)) < 1.898:
+			if bs.ring_radius_at(deg_to_rad(phi)) < 2.198:
 				why.append("keg sector r(%d) %.3f" % [phi, bs.ring_radius_at(deg_to_rad(phi))])
 		var arc: PackedVector3Array = bs.ring_arc(RING_CENTER, 0.0, deg_to_rad(300.0), 0.25)
-		if arc.is_empty() or arc[0].distance_to(RING_CENTER + Vector3(0, 0, 1.8)) > 0.001 \
-				or arc[arc.size() - 1].distance_to(RING_CENTER + Vector3(sin(deg_to_rad(300.0)), 0, cos(deg_to_rad(300.0))) * 1.8) > 0.001:
+		if arc.is_empty() or arc[0].distance_to(RING_CENTER + Vector3(0, 0, 2.1)) > 0.001 \
+				or arc[arc.size() - 1].distance_to(RING_CENTER + Vector3(sin(deg_to_rad(300.0)), 0, cos(deg_to_rad(300.0))) * 2.1) > 0.001:
 			why.append("endpoints")
 		for i in arc.size():
 			var d := arc[i] - RING_CENTER
@@ -4129,23 +4129,23 @@ func test_staff() -> void:
 		var mid := float(bconst.get("WALK_BAR_HALF_MID", 9.0))        # up to the counter top (0.6-1.12 m)
 		for deg in 360:
 			var r: float = bs.ring_radius_at(deg_to_rad(float(deg)))
-			if r - shelf < 1.28:
+			if r - shelf < 1.57:
 				why.append("the shelf at %d°" % deg)
 				break
-			if absf(float(deg) - 180.0) <= 30.0 and r - low < 1.49:    # the kegs, and his body's length past them
+			if absf(float(deg) - 180.0) <= 30.0 and r - low < 1.79:    # the kegs, and his body's length past them
 				why.append("the kegs at %d°" % deg)
 				break
-			if absf(float(deg) - 180.0) > 16.8 and r + mid > 2.355:    # the counter (0.005 m contact tolerance)
+			if absf(float(deg) - 180.0) > 16.8 and r + mid > 2.655:    # the counter (0.005 m contact tolerance)
 				why.append("the counter at %d°" % deg)
 				break
-	check(ring_ok and why.is_empty(), "ring_arc: the shorter way round, on the ring (r 1.80; ≥ 1.898 past the kegs), 0.25 m steps; Walk_Bar clears the shelf, the kegs and the counter %s" % [why])
+	check(ring_ok and why.is_empty(), "ring_arc: the shorter way round, on the ring (r 2.10; ≥ 2.198 past the kegs), 0.25 m steps; Walk_Bar clears the shelf, the kegs and the counter %s" % [why])
 	var stations := []
 	for deg in [0.0, 60.0, 120.0, 240.0, 300.0]:
-		stations.append(RING_CENTER + Vector3(sin(deg_to_rad(deg)), 0, cos(deg_to_rad(deg))) * 1.8)
+		stations.append(RING_CENTER + Vector3(sin(deg_to_rad(deg)), 0, cos(deg_to_rad(deg))) * 2.1)
 	var near_ok: bool = ring_ok
 	if ring_ok:
 		for pair in [[10.0, 0], [70.0, 1], [250.0, 3]]:
-			var t := RING_CENTER + Vector3(sin(deg_to_rad(pair[0])), 0, cos(deg_to_rad(pair[0]))) * 3.55
+			var t := RING_CENTER + Vector3(sin(deg_to_rad(pair[0])), 0, cos(deg_to_rad(pair[0]))) * 3.85
 			if bs.nearest_station(stations, t) != pair[1]:
 				near_ok = false
 	check(near_ok and bconst.get("CAMERA_VISIBLE", []) == [0, 1, 2, 4], "nearest_station picks the serve point facing a stool; the autopilot prefers 01, 02, 03 and 05")
@@ -4496,8 +4496,8 @@ func test_staff_tavern() -> void:
 	check(wps.size() == 1 and str(wps[0].get_path()).ends_with("GuildDesk/WorkPoint"), "exactly one work_point in the tavern: the desk's (%d)" % wps.size())
 	var b12 := tn.get_node_or_null("Architecture/RoundBar/BackBar")
 	var restock: Node3D = b12.find_child("work_point", true, false) if b12 else null
-	check(restock != null and restock.global_position.distance_to(Vector3(7.740, 0.1, -10.015)) < 0.01,
-		"the B12 restock marker, found scoped to BackBar, is at the ring's φ 180 (r 1.80)")
+	check(restock != null and restock.global_position.distance_to(Vector3(7.740, 0.1, -10.315)) < 0.01,
+		"the B12 restock marker, found scoped to BackBar, is at the ring's φ 180 (r 2.10)")
 	var probes := scene.find_children("*", "ReflectionProbe", true, false)
 	check(probes.size() == 2, "still exactly two reflection probes (%d)" % probes.size())
 	scene.queue_free()
@@ -4599,9 +4599,9 @@ func test_staff_runtime() -> void:
 	var sp03: Node3D = s03.find_child("SeatPoint", true, false) as Node3D if s03 else null
 	check(sp08 != null and sp10 != null and sp03 != null, "precondition: stool 03's, 08's and 10's SeatPoints exist in RoundBar")
 	var patron_script = load(PATRON_SCRIPT_PATH)
-	var stool08: Vector3 = patron_script.seat_root(sp08.global_transform) if sp08 else RING_CENTER + Vector3(0.755, 0.0, 3.496)
-	var stool10: Vector3 = patron_script.seat_root(sp10.global_transform) if sp10 else RING_CENTER + Vector3(3.55, 0.0, 0.0)
-	var stool03: Vector3 = patron_script.seat_root(sp03.global_transform) if sp03 else RING_CENTER + Vector3(-3.55, 0.0, 0.0)
+	var stool08: Vector3 = patron_script.seat_root(sp08.global_transform) if sp08 else RING_CENTER + Vector3(0.669, 0.0, 3.794)
+	var stool10: Vector3 = patron_script.seat_root(sp10.global_transform) if sp10 else RING_CENTER + Vector3(3.853, 0.0, 0.0)
+	var stool03: Vector3 = patron_script.seat_root(sp03.global_transform) if sp03 else RING_CENTER + Vector3(-3.853, 0.0, 0.0)
 	var beer_saved: int = gm.beer_stock
 	gm.beer_stock = 5
 	check(get_nodes_in_group("patrons").is_empty() and get_nodes_in_group("mission_board").is_empty(),
@@ -4619,7 +4619,7 @@ func test_staff_runtime() -> void:
 	first.tick(dt)
 	# the serve radius from staff.json read here (his body's serve_r, Story 25.31), not from the script's accessor
 	var bk_spec = staff_roles.get("bartender", {}).get("variants", {}).get(str(staff_roles.get("bartender", {}).get("default_variant", "")), {})
-	var bk_serve_r: float = float(bk_spec.get("body", {}).get("serve_r", 1.76)) if bk_spec is Dictionary and bk_spec.get("body") is Dictionary else 1.76
+	var bk_serve_r: float = float(bk_spec.get("body", {}).get("serve_r", 2.06)) if bk_spec is Dictionary and bk_spec.get("body") is Dictionary else 2.06
 	var s01: Vector3 = RING_CENTER + Vector3(0, 0, bk_serve_r)
 	check(first.visible and first.global_position.distance_to(s01) < 0.02 and first.anim_state() == "Wipe"
 		and first._stands.size() == 6 and absf(wrapf(float(first._stands[first.RESTOCK_INDEX].phi) - PI, -PI, PI)) < 0.01,
@@ -4741,12 +4741,14 @@ func test_staff_runtime() -> void:
 	var n := 0
 	var zero_bt := false
 	var zero_bt_tried := false
+	var flap_why := [] if bar.has_method("openness") and bar.openness() == 0.0 else ["not shut while nobody comes"]
 	while not arrived[0] and n < 3000:
 		bt.tick(dt)
 		n += 1
 		_bar_walk_why(bt, route, why)
+		_flap_why(bar, bt, dt, flap_why)
 		var zp: Vector3 = bt.global_position
-		if not zero_bt_tried and Vector2(zp.x - RING_CENTER.x, zp.z - RING_CENTER.z).length() < 3.0 and bt.is_turning():
+		if not zero_bt_tried and Vector2(zp.x - RING_CENTER.x, zp.z - RING_CENTER.z).length() < 3.3 and bt.is_turning():
 			zero_bt_tried = true                     # turning in place at his station (a negative step would turn him
 			var xf: Transform3D = bt.global_transform    # back; a walk step of 0 or less moves nothing): a zero and a
 			var cd0: float = bt._bark_cd                 # negative tick change nothing, nor the playhead or the bark timer
@@ -4846,7 +4848,7 @@ func test_staff_runtime() -> void:
 	while n < 2400 and bt.work_state() != "IDLE":
 		bt.tick(dt)
 		n += 1
-	check(restocked and bt.work_state() == "IDLE", "no beer: he restocks at the restock station (r 1.98); beer back: he goes back to work")
+	check(restocked and bt.work_state() == "IDLE", "no beer: he restocks at the restock station (r 2.28); beer back: he goes back to work")
 
 	# The autopilot off (how Story 16.3 drives him): every call leaves a state that plays, and nothing undoes a call
 	bt.set_autopilot(false)
@@ -4997,12 +4999,22 @@ func test_staff_runtime() -> void:
 		bt.tick(dt)
 		n += 1
 		_bar_walk_why(bt, route, why_out)
+		_flap_why(bar, bt, dt, flap_why)
 		if n == 60:                                    # mid walk-out: the API is refused, he still leaves
 			bt.enter_idle()
 			bt.serve_toward(stool08)
 			bt.restock(true)
 	check(left[0] and not bt.visible and route.size() > 0 and bt.global_position.distance_to(route[0]) < 0.1 and why_out.is_empty(),
 		"fired: he walks out the way he came and is gone from the porch (%.0f s) %s" % [n * dt, why_out.slice(0, 3)])
+	bar.tick(3.0)
+	bar.tick(3.0)
+	check(flap_why.is_empty() and bar.openness() == 0.0,
+		"the counter's flap and swing doors stand open while he goes through, both ways, and shut behind him %s" % [flap_why.slice(0, 3)])
+	var at_flap: Script = load("res://scripts/game/round_bar.gd")
+	check(at_flap.player_opens(Vector3(0.3, 0, -4.2), 0.0) and not at_flap.player_opens(Vector3(0, 0, 4.2), 0.0)
+		and not at_flap.player_opens(Vector3(2.0, 0, -3.8), 0.0) and not at_flap.player_opens(Vector3(0, 0, -6.0), 0.0)
+		and at_flap.player_opens(Vector3(0, 0, -6.0), 5.0) and at_flap.player_opens(Vector3(0, 0, -2.1), 0.0) and not at_flap.player_opens(Vector3(2.1, 0, 0), 0.0),
+		"the player opens them from straight in front only, not in passing nor from the guests' side; earlier at a run (5 m/s), and they stay up while he stands right behind them")
 	for i in 10:
 		bt.tick(dt)
 	# Stage D found it: the tick that ends his walk-out must not run the autopilot (a new walk, a new hold on the door)
@@ -5033,7 +5045,7 @@ func test_staff_runtime() -> void:
 		n += 1
 		near_ring = minf(near_ring, Vector2(bt.global_position.x - RING_CENTER.x, bt.global_position.z - RING_CENTER.z).length())
 		off_route = maxf(off_route, _dist_to_route(bt.global_position, route))
-	check(in_hall and left[0] and near_ring > 3.5 and off_route < 0.05 and door._holders.is_empty(),
+	check(in_hall and left[0] and near_ring > 3.8 and off_route < 0.05 and door._holders.is_empty(),
 		"fired during the walk-in (at %.1f, %.1f): he goes back along his route and leaves (closest to the ring %.2f m, off the route %.3f m)" % [mid_in.x, mid_in.z, near_ring, off_route])
 	# Nothing takes him off his way in: in the hall and again on the flap leg (the take-station leg), serve_toward is
 	# refused, enter_idle and the last pint (beer_changed 0) change nothing; he takes his station, then restocks
@@ -5058,7 +5070,7 @@ func test_staff_runtime() -> void:
 			refused_api.append(bt.restock(true))
 			gm.beer_stock = 0
 			eb.beer_changed.emit(0)
-		elif poked_hall and not poked_flap and bt._route_phase == "station" and idv.length() < 3.2 and bt.is_walking():
+		elif poked_hall and not poked_flap and bt._route_phase == "station" and idv.length() < 3.5 and bt.is_walking():
 			poked_flap = true                                  # the take-station leg, by its phase (not only its radius)
 			refused.append(bt.serve_toward(stool08))
 			refused_api.append(bt.enter_idle())
@@ -5098,9 +5110,9 @@ func test_staff_runtime() -> void:
 		n += 1
 		var d := Vector2(bt.global_position.x - RING_CENTER.x, bt.global_position.z - RING_CENTER.z)
 		var phi_deg := absf(rad_to_deg(atan2(d.x, d.y)))
-		if d.length() > 2.30 and d.length() < 3.0 and phi_deg < 170.0:
+		if d.length() > 2.60 and d.length() < 3.3 and phi_deg < 170.0:
 			crossed = true                                 # through the counter, not the flap
-	check(left_d > 1.0 and in_ring_d < 2.3 and arrived[0] and not crossed and bt.work_state() == "IDLE",
+	check(left_d > 1.0 and in_ring_d < 2.6 and arrived[0] and not crossed and bt.work_state() == "IDLE",
 		"hired while still leaving his station (%.2f m along his way out, r %.2f): he takes it again without crossing the counter" % [left_d, in_ring_d])
 	# fired in the tick he takes his station: the tree is mid-crossfade into Wipe, where a travel waits for the fade to end
 	var mid_fade: bool = bt.playback != null and bt.playback.get_fading_from_node() != ""
@@ -5128,7 +5140,7 @@ func test_staff_runtime() -> void:
 		bt.tick(dt)
 		n += 1
 		_bar_walk_why(bt, route, why_back)                 # the way back in too: the turn-back, the flap leg, the arc
-		if Vector2(bt.global_position.x - RING_CENTER.x, bt.global_position.z - RING_CENTER.z).length() > 3.65:
+		if Vector2(bt.global_position.x - RING_CENTER.x, bt.global_position.z - RING_CENTER.z).length() > 3.95:
 			off_route = maxf(off_route, _dist_to_route(bt.global_position, route))
 	check(hired_on_route and not left[0] and arrived[0] and off_route < 0.05 and why_back.is_empty(),
 		"hired during the walk-out: he turns back along his route and takes his station, through the flap and round the arc in Walk_Bar (off the route %.3f m) %s" % [off_route, why_back.slice(0, 3)])
@@ -7551,7 +7563,7 @@ static func _staff_model_path(roles: Dictionary, role: String) -> String:
 static func _bar_walk_why(bt, route: PackedVector3Array, why: Array) -> void:
 	var p: Vector3 = bt.global_position
 	var d := Vector2(p.x - RING_CENTER.x, p.z - RING_CENTER.z)
-	if d.length() < 3.0:
+	if d.length() < 3.3:
 		var phi := rad_to_deg(atan2(d.x, d.y))
 		var on_flap := absf(absf(phi) - 180.0) <= 2.0
 		# Story 25.31: his serve stands sit past the ring (his body's serve_r): the last leg runs out along the stand's angle
@@ -7565,10 +7577,18 @@ static func _bar_walk_why(bt, route: PackedVector3Array, why: Array) -> void:
 				on_leg = true
 		if not on_flap and not on_leg and absf(d.length() - float(bt.walk_radius_at(deg_to_rad(phi)))) > 0.05:
 			why.append("off the arc at %.0f° r %.2f" % [phi, d.length()])
-	if d.length() < 3.2 and bt.is_walking() and bt.anim_state() != "WalkBar":
+	if d.length() < 3.5 and bt.is_walking() and bt.anim_state() != "WalkBar":
 		why.append("walking in %s inside the ring" % bt.anim_state())
-	elif d.length() >= 3.65 and _dist_to_route(p, route) > 0.05:
+	elif d.length() >= 3.95 and _dist_to_route(p, route) > 0.05:
 		why.append("off his route at (%.2f, %.2f)" % [p.x, p.z])
+
+
+## The way into the round bar while he walks (Test 19): under the oak (his body reaches 0.42 m) the flap must be all the way up.
+static func _flap_why(bar, bt, dt: float, why: Array) -> void:
+	bar.tick(dt)
+	var d := Vector2(bt.global_position.x - RING_CENTER.x, bt.global_position.z - RING_CENTER.z).length()
+	if d > 2.65 and d < 3.85 and bar.openness() < 0.99:
+		why.append("open %.2f at r %.2f" % [bar.openness(), d])
 
 
 ## What is wrong with the Bartender's tankard while he holds it (Test 19): "" when it is on handslot.r, upright.

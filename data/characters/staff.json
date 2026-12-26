@@ -8,7 +8,7 @@
 			"variants": {
 				"barkeep": {"model_path": "res://assets/characters/custom/g12_bartender_painted_real.glb", "belt_cloth": "painted", "fallback_model_path": "res://assets/characters/custom/g12_bartender.glb",
 					"look": "realistic",
-					"body": {"hall_speed": 1.03, "bar_speed": 0.70, "serve_r": 1.92, "restock_r": 1.98, "ring_r": 1.80, "keg_r": 1.90, "gap_r": 1.98, "walk_bar_half_low": 0.239, "walk_bar_half_shelf": 0.347, "walk_bar_half_mid": 0.418, "tankard_scale": 1.1, "tankard_turn": 180}}
+					"body": {"hall_speed": 1.03, "bar_speed": 0.70, "serve_r": 2.22, "restock_r": 2.28, "ring_r": 2.10, "keg_r": 2.20, "gap_r": 2.28, "walk_bar_half_low": 0.239, "walk_bar_half_shelf": 0.347, "walk_bar_half_mid": 0.418, "tankard_scale": 1.1, "tankard_turn": 180}}
 			},
 			"barks": ["Fire's warm, beer's cold. Don't get used to it.", "Somebody tipped. I'm framing it.", "You look like a guildmaster. That's not a compliment.", "Keg's lighter than yesterday. So's your purse."]
 		},

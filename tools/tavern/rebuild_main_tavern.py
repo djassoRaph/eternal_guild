@@ -223,7 +223,7 @@ for i, (r, a) in enumerate(fan):
 # (no tables by the door: the floor inside it is where the visitors, the King's messenger and the bard wait, and a
 # waiting patron within 3 m of the player takes E, so it stays 4.55 m clear of every seat; 44 seats remain.
 # 2026-12-26: DoorTable, EntrancePlanter and PlantStand were added to the scene by hand, 46 seats: the messenger waits
-# at (13.9, -2.8), the same 4.55 m clear)
+# at (13.9, -2.74) since the wider bar of 2026-12-26, the same 4.55 m clear)
 insert_after(TN + "/Furniture", seat_blocks)
 # every table has chairs with seat markers now: the hall's spawner keeps none of the script's fallback table spots
 set_line(TN + "/PatronSpawner", "table_positions", "[]")

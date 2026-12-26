@@ -7,7 +7,7 @@
 		"title": "deliver",
 		"porch": [16.72, -0.33, 1.2],
 		"route_in": [[13.9, 0.0, 1.2]],
-		"wait_spot": [13.9, -2.8, -90.0],
+		"wait_spot": [13.9, -2.74, -90.0],
 		"approach": true,
 		"approach_stop_m": 1.3,
 		"repath_seconds": 1.5,

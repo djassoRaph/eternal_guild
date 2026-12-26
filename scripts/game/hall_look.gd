@@ -35,7 +35,7 @@ const FLAME_GROUP := "tavern_candle_flame"
 ## (2026-11-29, layout C2), and from the door again when it moved to the east wall (2026-12-03): door -> bar front, on to
 ## the rose, door -> the bar's east side, the bar front -> the stage aisle and up it to the stage's step, the bar's west side -> the fireside's open side, the bar's two back corners -> the dais steps.
 const BAR_CENTER := Vector2(7.74, -8.215)
-const ROSE_CENTER := Vector2(7.74, -4.3)
+const ROSE_CENTER := Vector2(7.74, -4.0)
 const ROOM := Vector4(-5.0, -19.3, 15.2, 4.66)
 const LANES := [
 	Vector4(14.8, 1.2, 10.4, -0.8), Vector4(10.4, -0.8, 7.74, -4.0), Vector4(14.2, 0.8, 12.5, -4.6),
