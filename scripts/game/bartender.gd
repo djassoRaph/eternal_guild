@@ -385,7 +385,7 @@ func _leave_station(then: Callable) -> void:
 func _tick_work(delta: float) -> void:
 	_bark_cd = maxf(0.0, _bark_cd - delta)
 	if _tankard and is_instance_valid(_tankard):              # the tankard stays upright every tick
-		_tankard.global_basis = Basis(Vector3.UP, global_rotation.y).scaled(Vector3.ONE * tankard_scale())
+		_tankard.global_basis = Basis(Vector3.UP, global_rotation.y + tankard_turn()).scaled(Vector3.ONE * tankard_scale())
 	if not autopilot or _leaving or is_busy() or _stands.size() < 6:
 		return
 	var beer := _beer()
@@ -463,8 +463,15 @@ func play(state: String) -> void:
 			rest.visible = state != "Wipe"
 
 
+## belt_cloth "painted" (staff.json, 2026-12-26): the cloth on his belt is part of his body, so no loose one is expected.
 func _prop_nodes() -> Array:
-	return CLOTH_REST + [CLOTH_HAND]
+	return [CLOTH_HAND] if str(_spec.get("belt_cloth", "")) == "painted" else CLOTH_REST + [CLOTH_HAND]
+
+
+## How far the held tankard is turned about its handle (body.tankard_turn, degrees; 0 for the older bodies): the painted
+## Bartender grips it with his palm to his left, so the mug sits on that side (2026-12-26).
+func tankard_turn() -> float:
+	return deg_to_rad(float(_body("tankard_turn", 0.0)))
 
 
 ## The held tankard's scale for the body loaded (body.tankard_scale; RealisticPatron's KayKit 1.8 on the fallback).

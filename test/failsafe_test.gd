@@ -201,7 +201,10 @@ const CAT_WORLD := Vector3(-2.277, 0.160, -6.935)   # 2026-11-29: slid 0.66 m al
 const CAT_COUNTER_TOP := 1.12   # the round bar's top over its origin (b2_round_bar.gltf bar_ring), where she sleeps since 2026-12-11
 const BAR_SPOT := Vector3(3.95, 0.10, -7.55)            # between Stool03 and Stool04
 const STAFF_DATA_PATH := "res://data/characters/staff.json"          # Story 25.13
-const BARTENDER_PATH := "res://assets/characters/custom/g12_bartender_real.glb"       # Story 25.31: the realistic body (route RL)
+const BARTENDER_PATH := "res://assets/characters/custom/g12_bartender_painted_real.glb"   # redrawn from his portrait (2026-12-26)
+const BARTENDER_BEFORE_PATH := "res://assets/characters/custom/g12_bartender_real.glb"    # Story 25.31: the realistic body before him, kept to go back
+const BARTENDER_BONES := 28               # his fitted rig: 27 (no IK controls, a collar bone a side, two apron bones), and the cloth on his hand slot, which Godot imports as one more
+const BARTENDER_TRI_CAP := 20000          # a Spellcast body from close up; the realistic cast's own budget is lower
 const BARTENDER_FALLBACK_PATH := "res://assets/characters/custom/g12_bartender.glb"   # the 25.13 KayKit-rig Bartender: his fallback
 const DEALER_PATH := "res://assets/characters/custom/g13_quest_dealer_real.glb"        # Story 25.31 (R-2): the realistic body
 const DEALER_FALLBACK_PATH := "res://assets/characters/custom/g13_quest_dealer_anime_v2.glb"   # her anime body, the face-seam fix (Q3)
@@ -3977,7 +3980,11 @@ func test_staff() -> void:
 			check(false, "staff.json: %s has variants whose bodies the GLB checks can run on" % role)
 			continue
 		for v in vs.values():
-			_check_staff_glb(str(v.get("model_path", "")) if v is Dictionary else "", glb_rules[role])
+			var vpath := str(v.get("model_path", "")) if v is Dictionary else ""
+			if vpath == BARTENDER_PATH:
+				_check_painted_bartender()          # a Spellcast body on its own rig: its own check
+				vpath = BARTENDER_BEFORE_PATH       # and the man before him keeps route RL's
+			_check_staff_glb(vpath, glb_rules[role])
 	# Review 2026-10-03: a custom fallback body (the 25.13 KayKit-rig dealer behind the anime one) is a staff body
 	# too and gets the same checks under its own rule (a stock KayKit fallback, the Bartender's Barbarian, does not).
 	var fallback_rules := {"desk_manager": [[], "Dealer_", ["Dealer_Quill"], DEALER_CLIPS, DEALER_EXCLUDED, DEALER_LOOPS,
@@ -4618,11 +4625,24 @@ func test_staff_runtime() -> void:
 	var cloth_belt: Node3D = first.model.find_child("Bartender_ClothBelt", true, false) as Node3D if first.model else null
 	first.place_at_station()
 	first.tick(dt)
-	var wipe_cloths: bool = cloth_hand != null and cloth_belt != null and first.anim_state() == "Wipe" and cloth_hand.visible and not cloth_belt.visible
+	# 2026-12-26: his belt cloth is painted on him (staff.json belt_cloth "painted"): then no loose one, and only the hand's changes
+	var belt_painted: bool = bk_spec is Dictionary and str(bk_spec.get("belt_cloth", "")) == "painted"
+	var belt_ok: bool = (cloth_belt == null) == belt_painted
+	var wipe_cloths: bool = cloth_hand != null and belt_ok and first.anim_state() == "Wipe" and cloth_hand.visible and (belt_painted or not cloth_belt.visible)
 	first.play("Idle")
 	first.tick(dt)
-	var idle_cloths: bool = cloth_hand != null and cloth_belt != null and not cloth_hand.visible and cloth_belt.visible
-	check(wipe_cloths and idle_cloths, "his cloths: the hand cloth shows while he wipes and the belt cloth hides; otherwise the other way round")
+	var idle_cloths: bool = cloth_hand != null and belt_ok and not cloth_hand.visible and (belt_painted or cloth_belt.visible)
+	check(wipe_cloths and idle_cloths and first._prop_nodes() == (["Bartender_ClothHand"] if belt_painted else ["Bartender_ClothBelt", "Bartender_ClothHand"]),
+		"his cloths: the hand cloth shows only while he wipes; a loose belt cloth hides meanwhile, a painted one (%s) stays on him" % [belt_painted])
+	# the held tankard: upright, turned about its handle by his body's tankard_turn (the painted body's palm faces his left)
+	first._hold_tankard()
+	first.tick(dt)
+	var mug_turn: float = float(bk_spec.get("body", {}).get("tankard_turn", 0.0)) if bk_spec is Dictionary and bk_spec.get("body") is Dictionary else 0.0
+	var mug_want := Basis(Vector3.UP, first.global_rotation.y + deg_to_rad(mug_turn)).scaled(Vector3.ONE * first.tankard_scale())
+	var mug_got: Basis = first._tankard.global_basis if first._tankard else Basis()
+	check(first._tankard != null and mug_got.is_equal_approx(mug_want) and (mug_turn == 180.0) == belt_painted,
+		"the tankard in his hand stands upright, turned %d degrees about its handle for this body" % [int(mug_turn)])
+	first._drop_props()
 	# the facing stool: a seated patron counts for the station nearest his stool, and only that one
 	var dummy := Node3D.new()
 	dummy.add_to_group("patrons")
@@ -5603,6 +5623,54 @@ func _check_staff_body(x, who: String, want_path: String, anime := false) -> voi
 	var look := _staff_look_wrong(x, anime)
 	check(look.is_empty(), ("%s: the anime look on every surface (toon, no specular, no metal, roughness > 0, opaque, no ink hull), the imported materials untouched (wrong: %s)" if anime
 		else "%s: its imported materials as they are, no toon override (wrong: %s)") % [who, look.slice(0, 4)])
+
+
+## The Bartender's GLB (2026-12-26): the second Spellcast body, on a rig fitted to him: his bones, the 76 clips and his five
+## bar clips with their loops, one painted body and the cloth in his hand sharing one Lossless texture, no LODs, no metal,
+## his height; the cloth on his belt is painted on him, and staff.json says so.
+func _check_painted_bartender() -> void:
+	var inst: Node = (load(BARTENDER_PATH) as PackedScene).instantiate() if ResourceLoader.exists(BARTENDER_PATH) else Node3D.new()
+	var sks := inst.find_children("*", "Skeleton3D", true, false)
+	var sk: Skeleton3D = sks[0] if sks.size() == 1 else null
+	check(sk != null and sk.get_bone_count() == BARTENDER_BONES
+		and ["handslot.l", "handslot.r", "hips", "head", "apron.l", "apron.r"].all(func(b): return sk.find_bone(b) >= 0),
+		"the painted Bartender: his fitted rig (%d bones, handslots, hips, head, his apron's two)" % (sk.get_bone_count() if sk else 0))
+	var aps := inst.find_children("*", "AnimationPlayer", true, false)
+	var ap: AnimationPlayer = aps[0] if not aps.is_empty() else null
+	var clips: Array = Array(ap.get_animation_list()) if ap else []
+	var missing := (CAST_CLIPS + BARTENDER_CLIPS).filter(func(c): return not clips.has(c))
+	var wrong := BARTENDER_LOOPS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_LINEAR) \
+		+ BARTENDER_ONE_SHOTS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_NONE)
+	check(clips.size() == 81 and missing.is_empty() and wrong.is_empty() and clips.all(func(c): return not str(c).contains(".00")),
+		"the painted Bartender: 81 clips, the cast's and his five; the work loops loop, the one-shots play once (%d; missing %s, wrong %s)" % [clips.size(), missing, wrong])
+	var names := inst.find_children("*", "MeshInstance3D", true, false).map(func(m): return str(m.name))
+	names.sort()
+	var texs := {}
+	var mats_ok := true
+	var top := 0.0
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if str(mi.name) == "Bartender_Body" and mesh:
+			top = mesh.get_aabb().size.y
+		for s in (mesh.get_surface_count() if mesh else 0):
+			var mat = mesh.surface_get_material(s)
+			var tex: Texture2D = (mat as BaseMaterial3D).albedo_texture if mat is BaseMaterial3D else null
+			if tex == null or (mat as BaseMaterial3D).metallic > 0.01:
+				mats_ok = false
+			else:
+				texs[tex.resource_path] = tex.get_width()
+	var tex_ok := texs.size() == 1
+	for p in texs:
+		var cf := ConfigFile.new()
+		tex_ok = tex_ok and int(texs[p]) == 2048 and cf.load(str(p) + ".import") == OK and int(cf.get_value("params", "compress/mode", -1)) == 0 \
+			and bool(cf.get_value("params", "mipmaps/generate", false)) and int(cf.get_value("params", "detect_3d/compress_to", -1)) == 0
+	var gcf := ConfigFile.new()
+	var lods_off: bool = gcf.load(BARTENDER_PATH + ".import") == OK and not bool(gcf.get_value("params", "meshes/generate_lods", true))
+	check(names == ["Bartender_Body", "Bartender_ClothHand"] and mats_ok and tex_ok and lods_off,
+		"the painted Bartender: his body and the cloth in his hand (%s), one 2048 px texture (Lossless, mipmaps, Detect 3D off), no LODs, no metal" % [names])
+	var tris: int = _mesh_stats(BARTENDER_PATH).tris if not names.is_empty() else 0
+	check(tris > 0 and tris <= BARTENDER_TRI_CAP and top >= RL_TOP[0] and top <= RL_TOP[1], "the painted Bartender: %d tris (≤ %d), %.2f m tall" % [tris, BARTENDER_TRI_CAP, top])
+	inst.free()
 
 
 ## Story 25.31 review P4: the look check follows the active preset (25.23's D2 pick only changes game_config). Run once
@@ -7829,7 +7897,7 @@ func test_dialogue_portraits() -> void:
 	if studio_ok and sp.get("bartender") is Dictionary and sp.bartender.get("portrait_source") is Dictionary:
 		var bt: Dictionary = studio.resolve_source(sp.bartender.portrait_source, staff)
 		check(str(bt.get("path", "")) == BARTENDER_PATH and str(bt.get("look", "?")) == "realistic" and str(bt.get("error", "?")) == "",
-			"the Bartender's variant resolves to his realistic body (Story 25.31): g12_bartender_real.glb, look realistic (%s)" % [bt])
+			"the Bartender's variant resolves to his painted body (2026-12-26): g12_bartender_painted_real.glb, look realistic (%s)" % [bt])
 	if studio_ok:
 		_check_portrait_source_errors(studio, sp)
 		_check_portrait_studio_plan(studio, sp, staff)
