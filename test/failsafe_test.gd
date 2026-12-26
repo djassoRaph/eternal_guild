@@ -114,7 +114,7 @@ const PATRON_SCRIPT_PATH := "res://scripts/npcs/RealisticPatron.gd"
 const OLD_BAR_NODES := ["Architecture/TavernCounterCircular", "Architecture/Keg", "Furniture/Bar/BarCounter",
 	"Furniture/Stool2", "Furniture/Stool3", "Furniture/Stool4", "Furniture/Plate"]
 
-const DESK_PATH := "res://assets/environment/custom/b3_guild_desk.gltf"
+const DESK_PATH := "res://assets/environment/custom/b3_guild_desk_v2.glb"
 const BOARD_PATH := "res://assets/environment/custom/b4_mission_board.gltf"
 const DESK_SCENE_PATH := "res://scenes/game/GuildDesk.tscn"
 const NOTICE_SCENE_PATH := "res://scenes/game/GuildNoticeBoard.tscn"
@@ -2114,7 +2114,7 @@ func test_tankard_upright() -> void:
 # prompt zone covering its interact point on the navmesh, the desk solid.
 func test_desk_and_board() -> void:
 	print("[Test 13] The guild desk and mission board")
-	for spec in [[DESK_PATH, 2500, 1], [BOARD_PATH, 2500, 1]]:
+	for spec in [[DESK_PATH, 4000, 1], [BOARD_PATH, 2500, 1]]:
 		var ok := ResourceLoader.exists(spec[0])
 		check(ok, "asset exists: %s" % str(spec[0]).get_file())
 		var st := _mesh_stats(spec[0]) if ok else {"tris": 0, "glow": 0, "wrong": ["missing"]}
@@ -8659,7 +8659,7 @@ func test_light_and_mood() -> void:
 	pinned = pinned and is_equal_approx(float(fl.get("omni_range", 0)), 6.0) and not fl.get("shadow_enabled", false) and fl.get("light_color", Color()) == Color(1, 0.6, 0, 1)
 	var ds := _scene_nodes(DESK_SCENE_PATH)
 	var dl: Dictionary = ds.get("DeskLight", {}).get("props", {})
-	pinned = pinned and (dl.get("transform", Transform3D()) as Transform3D).origin.is_equal_approx(Vector3(0.76, 1.4, -0.22))
+	pinned = pinned and (dl.get("transform", Transform3D()) as Transform3D).origin.is_equal_approx(Vector3(1.1, 1.5, 0.75))   # in front of the desk since 2026-12-26: it lights the drawn front and her face
 	pinned = pinned and (dl.get("light_color", Color()) as Color).is_equal_approx(Color(1, 0.9, 0.6)) and is_equal_approx(float(dl.get("light_energy", 0)), 1.5)
 	pinned = pinned and is_equal_approx(float(dl.get("omni_range", 0)), 4.0) and not dl.get("shadow_enabled", false) and ds.get("DeskLight", {}).get("groups", []).is_empty()
 	var tt: Dictionary = TL.TODAY_VALUES

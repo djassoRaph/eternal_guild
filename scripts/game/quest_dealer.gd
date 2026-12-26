@@ -38,6 +38,7 @@ const QUILL := "Dealer_Quill"      # the body's prop node: shows only while she 
 var _desk: Node3D = null
 var _work_point: Node3D = null
 var _stool: Node3D = null
+var _desk_quill: Node3D = null
 var _zone: Area3D = null
 var _popup: Node = null
 var _seated := false
@@ -72,6 +73,7 @@ func _resolve_desk() -> void:
 		push_warning("[Staff] missing: no work_point under the Quest Dealer's desk %s" % _desk.get_path())
 	var m := _desk.get_node_or_null("Model")
 	_stool = m.find_child("desk_stool", true, false) as Node3D if m else null
+	_desk_quill = m.find_child("desk_quill", true, false) as Node3D if m else null
 	if _stool == null:
 		push_warning("[Staff] missing: no desk_stool under %s/Model; she sits without pulling it out" % _desk.get_path())
 	_zone = get_node_or_null(recruitment_zone_path) as Area3D if not recruitment_zone_path.is_empty() else null
@@ -350,8 +352,11 @@ func _player_at_desk() -> bool:
 
 func _update_quill() -> void:
 	var q := model.find_child(QUILL, true, false) as Node3D if model else null
+	var writing := _seated and _wanted == "Write"
 	if q:
-		q.visible = _seated and _wanted == "Write"
+		q.visible = writing
+	if _desk_quill:
+		_desk_quill.visible = not writing   # it waits in the ink pot while her hand is empty
 
 
 func _prop_nodes() -> Array:

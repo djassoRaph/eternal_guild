@@ -131,7 +131,8 @@ for p in ["Architecture/Shell/Partition", "Architecture/IndoorNorthwall", "Archi
           # the clean slate: the old tables, chairs, bench, stool and kegs
           "Furniture/Chairs", "Furniture/bench2", "Furniture/table1", "Furniture/TableLongTableclothDecoratedA",
           "Furniture/TableMediumTablecloth", "Furniture/TableSmall", "Furniture/TableSmallDecoratedA", "Furniture/Stool",
-          "Furniture/KegDecorated", "Furniture/CoinStackMedium", "Props/Keg", "Props/BottleBGreen2"]:
+          "Furniture/KegDecorated", "Furniture/CoinStackMedium", "Props/Keg", "Props/BottleBGreen2",
+          "Architecture/CoinStackMedium"]:   # the white coins on the desk hid the Quest Dealer's face; the desk has its own chest (2026-12-26)
     remove(TN + "/" + p)
 
 # ---------------------------------------------------------------- 2. the dais and the stage
@@ -158,7 +159,6 @@ SLEEP = (-0.6, -18.3)                               # the foot of the stairs to 
 set_origin(TN + "/Interactive/NextDayArea", SLEEP[0] / INTER_SX, 0.6, SLEEP[1])
 set_origin(TN + "/Interactive/NextDayArea/CollisionShape3D", 0.0, 1.30703, 0.0)
 set_origin(TN + "/Furniture/BedroomRuneCue", *furn(SLEEP[0], 0.712, SLEEP[1]))
-set_origin(TN + "/Architecture/CoinStackMedium", DESK[0] - 0.1, 1.55, DESK[2] - 0.3)            # back on the desk top
 set_origin(TN + "/Props/TorchMounted", 14.1831, 2.5758, -19.13)                                   # off the partition
 set_origin(TN + "/Environment/CandleLights/TorchNorthEast", 14.18, 3.22, -18.58)
 for s in ("ShaftNorthWest", "ShaftNorthEast", "ShaftWestFar"):                                    # window light on the dais

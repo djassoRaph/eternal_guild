@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://c1rafdi8kg21d" path="res://scripts/game/main_tavern.gd" id="1_0nrlt"]
 [ext_resource type="Script" uid="uid://c8juuxi6e6yrg" path="res://scripts/world/exit_zone_interior.gd" id="4_xtcff"]
 [ext_resource type="Script" uid="uid://bc1jjl5acmb7" path="res://scripts/camera/camera_3d.gd" id="8_bianl"]
-[ext_resource type="ArrayMesh" uid="uid://r2qda15dy2cp" path="res://assets/environment/decorations/coin_stack_medium.obj" id="8_wqxad"]
 [ext_resource type="Script" uid="uid://bdcg61kndww6t" path="res://scripts/game/zone_interactions.gd" id="8_x2ury"]
 [ext_resource type="Script" uid="uid://dvsvglpbrmgsn" path="res://scripts/ui/tavern_management.gd" id="12_qlm8p"]
 [ext_resource type="Script" uid="uid://blrj1xbsnxh50" path="res://scripts/npcs/PatronSpawner.gd" id="13_ghpec"]
@@ -449,11 +448,6 @@ transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 7.74015, 0.1, -8.21504)
 
 [node name="RoundBar" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture" instance=ExtResource("s256_roundbar")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.74015, 0.1, -8.21504)
-
-[node name="CoinStackMedium" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture"]
-transform = Transform3D(0.453998, 0, 0, 0, 0.570365, 0, 0, 0, 0.409077, 7.64, 1.55, -16.55)
-mesh = ExtResource("8_wqxad")
-skeleton = NodePath("../../../../..")
 
 [node name="Shell" type="Node3D" parent="SubViewportContainer/SubViewport/TavernNavigation/Architecture"]
 
