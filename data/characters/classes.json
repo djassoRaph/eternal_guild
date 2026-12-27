@@ -10,7 +10,7 @@
 		},
 		"preferred_missions": ["combat", "escort", "defense"],
 		"base_cost": 15,
-		"model_path": "res://assets/characters/custom/g2_fighter_real.glb",
+		"model_path": "res://assets/characters/custom/g2_fighter_painted_real.glb",
 		"fallback_model_path": "res://assets/characters/models/kaykit_adventurers/Knight.glb",
 		"look": "realistic"
 	},

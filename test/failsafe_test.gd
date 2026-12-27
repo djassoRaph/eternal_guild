@@ -129,14 +129,18 @@ const CLASS_COLORS_PATH := "res://data/config/class_colors.json"
 const FLAVOR_LINES_PATH := "res://data/reveal/flavor_lines.json"
 const HEALER_MODEL_PATH := "res://assets/characters/custom/g5_healer_real.glb"   # Story 25.31 S3 (25.9's healer.glb: its fallback)
 const RANGER_MODEL_PATH := "res://assets/characters/custom/g7_ranger_real.glb"   # (25.9's ranger.glb: its fallback)
+const FIGHTER_PATH := "res://assets/characters/custom/g2_fighter_painted_real.glb"   # redrawn from portrait 1 (2026-12-27)
+const FIGHTER_BEFORE_PATH := "res://assets/characters/custom/g2_fighter_real.glb"    # Story 25.31 S3: the realistic body before him, kept to go back
+const FIGHTER_BONES := 31                 # his fitted rig: 29 (no IK controls, a collar bone a side, a bone for each shoulder plate and kneecap), and the sword and the shield on his hand slots, which Godot imports as one more each
+const FIGHTER_TRI_CAP := 20000            # a Spellcast body from close up, like the Bartender's
 ## Story 25.31 S3 (AC 8/9, V4, R-9 refined): the realistic class bodies (route RL, tools/blender/realistic/real_classes.py):
 ## the GLB, the mesh prefix, the fallback (the class's body before S3), the props {mesh: the bone it hangs from} (hand
 ## slots: carried, hidden by the game; hips / chest: worn, shown), Walking_A / Running_A's measured ground speeds
 ## (real_classes.measure; V9) and the patron name pool (each body's pick).
 const CLASS_BODIES := {
-	"Fighter": {"path": "res://assets/characters/custom/g2_fighter_real.glb", "prefix": "Fighter",
+	"Fighter": {"path": FIGHTER_PATH, "prefix": "Fighter",
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Knight.glb",
-		"props": {"Fighter_Sword": "handslot.r", "Fighter_Shield": "handslot.l"}, "ground": [1.207, 2.754], "names": "masculine"},
+		"props": {"Fighter_Sword": "handslot.r", "Fighter_Shield": "handslot.l"}, "ground": [1.2, 2.5], "names": "masculine"},
 	"Rogue": {"path": "res://assets/characters/custom/g3_rogue_real.glb", "prefix": "Rogue",
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Rogue.glb",
 		"props": {"Rogue_Daggers": "hips"}, "ground": [1.173, 2.778], "names": "feminine"},
@@ -2366,7 +2370,7 @@ func test_class_roster() -> void:
 			var clips: PackedStringArray = (ap[0] as AnimationPlayer).get_animation_list() if not ap.is_empty() else PackedStringArray()
 			missing_clips = CAST_CLIPS.filter(func(c): return not c in clips)
 			inst.free()
-		check(ok and bones >= 41 and missing_clips.is_empty(),
+		check(ok and bones >= (FIGHTER_BONES if path == FIGHTER_PATH else 41) and missing_clips.is_empty(),
 			"%s body %s: %d bones, clips missing %s" % [cls, path.get_file(), bones, missing_clips])
 
 	# Story 25.31 S3 (AC 8/9, AH-3, V4, V5, R-9 refined): every class body is route RL's realistic body, checked on the RL
@@ -2383,7 +2387,9 @@ func test_class_roster() -> void:
 			and str(entry.get("look", "")) == "realistic" and ResourceLoader.exists(cb.fallback),
 			"%s: classes.json names its realistic body %s, look realistic, fallback %s (%s, %s, %s)" % [cls, str(cb.path).get_file(),
 			str(cb.fallback).get_file(), str(entry.get("model_path", "")).get_file(), str(entry.get("fallback_model_path", "")).get_file(), entry.get("look", "")])
-		_check_staff_glb(cb.path, [[], str(cb.prefix) + "_", (cb.props as Dictionary).keys(), [], STAFF_CLIPS, CAST_LOOPS, CAST_ONE_SHOTS,
+		if cb.path == FIGHTER_PATH:
+			_check_painted_fighter()                # a Spellcast body on its own rig: its own check; the man before him keeps route RL's
+		_check_staff_glb(FIGHTER_BEFORE_PATH if cb.path == FIGHTER_PATH else str(cb.path), [[], str(cb.prefix) + "_", (cb.props as Dictionary).keys(), [], STAFF_CLIPS, CAST_LOOPS, CAST_ONE_SHOTS,
 			RL_TRI_BUDGET, RL_BODY_SURFACES, "realistic", CLASS_GLOW.get(cls, [])])
 		if not ResourceLoader.exists(cb.path):
 			continue
@@ -5743,6 +5749,59 @@ func _check_painted_dealer() -> void:
 		"the painted Dealer: her body and the quill in her hand (%s), one 2048 px texture (Lossless, mipmaps, Detect 3D off), no LODs, no metal" % [names])
 	var tris: int = _mesh_stats(DEALER_PATH).tris if not names.is_empty() else 0
 	check(tris > 0 and tris <= DEALER_TRI_CAP and top >= RL_TOP[0] and top <= RL_TOP[1], "the painted Dealer: %d tris (≤ %d), %.2f m tall" % [tris, DEALER_TRI_CAP, top])
+	inst.free()
+
+
+## The Fighter's GLB (2026-12-27): the first class body redrawn, like the Bartender's: his bones (the steel plates have their
+## own, so the metal never bends), the cast's 76 clips with their loops, one body in two pieces (RT_Fighter_Body, the cloth and
+## steel the hall tints; RT_Fighter_Head, skin and hair, which keep their colour) with his sword and shield on one Lossless
+## texture, no LODs, no metal, his height.
+func _check_painted_fighter() -> void:
+	var inst: Node = (load(FIGHTER_PATH) as PackedScene).instantiate() if ResourceLoader.exists(FIGHTER_PATH) else Node3D.new()
+	var sks := inst.find_children("*", "Skeleton3D", true, false)
+	var sk: Skeleton3D = sks[0] if sks.size() == 1 else null
+	check(sk != null and sk.get_bone_count() == FIGHTER_BONES
+		and ["handslot.l", "handslot.r", "hips", "head", "pauldron.l", "pauldron.r", "kneecap.l", "kneecap.r"].all(func(b): return sk.find_bone(b) >= 0),
+		"the painted Fighter: his fitted rig (%d bones, handslots, hips, head, his shoulder plates and kneecaps)" % (sk.get_bone_count() if sk else 0))
+	var aps := inst.find_children("*", "AnimationPlayer", true, false)
+	var ap: AnimationPlayer = aps[0] if not aps.is_empty() else null
+	var clips: Array = Array(ap.get_animation_list()) if ap else []
+	var missing := CAST_CLIPS.filter(func(c): return not clips.has(c))
+	var wrong := CAST_LOOPS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_LINEAR) \
+		+ CAST_ONE_SHOTS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_NONE)
+	check(clips.size() == 76 and missing.is_empty() and wrong.is_empty() and clips.all(func(c): return not str(c).contains(".00")),
+		"the painted Fighter: the cast's 76 clips; the loops loop, the one-shots play once (%d; missing %s, wrong %s)" % [clips.size(), missing, wrong])
+	var names := inst.find_children("*", "MeshInstance3D", true, false).map(func(m): return str(m.name))
+	names.sort()
+	var texs := {}
+	var mats_ok := true
+	var pieces := []
+	var top := 0.0
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if str(mi.name) == "Fighter_Body" and mesh:
+			top = mesh.get_aabb().size.y
+		for s in (mesh.get_surface_count() if mesh else 0):
+			var mat = mesh.surface_get_material(s)
+			if str(mi.name) == "Fighter_Body":
+				pieces.append(str(mat.resource_name) if mat != null else "")
+			var tex: Texture2D = (mat as BaseMaterial3D).albedo_texture if mat is BaseMaterial3D else null
+			if tex == null or (mat as BaseMaterial3D).metallic > 0.01:
+				mats_ok = false
+			else:
+				texs[tex.resource_path] = tex.get_width()
+	pieces.sort()
+	var tex_ok := texs.size() == 1
+	for p in texs:
+		var cf := ConfigFile.new()
+		tex_ok = tex_ok and int(texs[p]) == 2048 and cf.load(str(p) + ".import") == OK and int(cf.get_value("params", "compress/mode", -1)) == 0 \
+			and bool(cf.get_value("params", "mipmaps/generate", false)) and int(cf.get_value("params", "detect_3d/compress_to", -1)) == 0
+	var gcf := ConfigFile.new()
+	var lods_off: bool = gcf.load(FIGHTER_PATH + ".import") == OK and not bool(gcf.get_value("params", "meshes/generate_lods", true))
+	check(names == ["Fighter_Body", "Fighter_Shield", "Fighter_Sword"] and pieces == ["RT_Fighter_Body", "RT_Fighter_Head"] and mats_ok and tex_ok and lods_off,
+		"the painted Fighter: his body in two pieces (%s), his sword and shield (%s), one 2048 px texture (Lossless, mipmaps, Detect 3D off), no LODs, no metal" % [pieces, names])
+	var tris: int = _mesh_stats(FIGHTER_PATH).tris if not names.is_empty() else 0
+	check(tris > 0 and tris <= FIGHTER_TRI_CAP and top >= RL_TOP[0] and top <= RL_TOP[1], "the painted Fighter: %d tris (≤ %d), %.2f m tall" % [tris, FIGHTER_TRI_CAP, top])
 	inst.free()
 
 
@@ -28617,7 +28676,7 @@ func _check_t79_hall(gm, R, PS) -> void:
 		"their own seat, by trait, kept on the record by its name; each sits on theirs, facing the way it faces (%s)" % [own.keys()])
 	check(r1.get("hall_tint") == 0 and r2.get("hall_tint") == 1 and r5.get("hall_tint") == 0 and b1 != null and b1.adventurer_id == 1,
 		"two of one class never have the same tint: the Fighters take 0 and 1")
-	check(b1 != null and not b1.using_fallback and str(b1.body_path).ends_with("g2_fighter_real.glb") and b5 != null and b5.using_fallback
+	check(b1 != null and not b1.using_fallback and str(b1.body_path) == FIGHTER_PATH and b5 != null and b5.using_fallback
 		and (B.fallback_warned as Dictionary).size() == 1,
 		"each wears their class's body; an unknown class takes the patrons' fallback body, with one warning")
 
@@ -28644,6 +28703,13 @@ func _check_t79_hall(gm, R, PS) -> void:
 	var marked: bool = first_three.all(has_mark)
 	var plain_marks: int = plain.node.find_children("GuildMark*", "", true, false).size() if plain.node != null else -1
 	check(marked and plain_marks == 0, "every hired body wears the guild mark on its chest; a stranger in the same body does not")
+	# a body with a round back has its own long point (townsfolk.json mark_back), laid outside it; broken numbers: the usual one
+	var fits: bool = B.mark_back({"mark_back": [0.2, 0.21]}, false).is_equal_approx(Vector2(0.2, 0.21)) and [{}, {"mark_back": [0.2]}, {"mark_back": [0, 1]}, {"mark_back": "x"}].all(
+		func(v): return B.mark_back(v, false) == Vector2.ZERO) and B.mark_back({"mark_back": [0.2, 0.21]}, true) == Vector2.ZERO
+	var own_back: Vector2 = B.mark_back(b1.body_variant, false) if b1 != null else Vector2.ZERO
+	var box: AABB = b1.mark.mesh.get_aabb() if b1 != null and b1.mark != null else AABB()
+	check(fits and own_back.x > 0.19 and box.position.z <= -maxf(own_back.x, own_back.y) and b5 != null and b5.mark.mesh != b1.mark.mesh,
+		"the Fighter's kerchief lies over his back, not in it (his %s, it reaches %.3f m out); another body keeps the usual one" % [own_back, -box.position.z])
 	if plain.node != null:
 		plain.node.free()
 

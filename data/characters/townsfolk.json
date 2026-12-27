@@ -1,5 +1,5 @@
 {
-	"_comment": "Story 25.14: patron and villager bodies (catalogue G19, G24). Patrons pick a variant by weight and then an origin label of the same origin_type, so their look matches patron_lines' origin flavours. Decision E1 (2026-09-25): townsfolk take ~80% of the weight; the class bodies stay as travelling adventurers. names = a pool key below, or 'any'. A missing file falls back to RealisticPatron.FALLBACK_MODELS (MOD-6). Story 25.31 S2 (AC 12) and S3 (AC 9): the six townsfolk and the six adventurers (the class bodies, the same files as classes.json; AH-6 retired the hooded Rogue) are route RL's realistic bodies (tools/blender/realistic/real_townsfolk.py, real_classes.py) with fallback_model_path = the body before them (the Story 25.14 KayKit-kit GLB; the class's KayKit or Story 25.9 GLB) and look \"realistic\" (anime_look.gd on its own body; the hand-slot props hidden); walk_ground_speed / run_ground_speed: Walking_A's / Running_A's measured ground speed on that body (villagers walk at walk_speed / it, patrons run at SPEED / it, V9); head_top / sit_head_top: the measured standing and seated head tops (the bubbles and the beer emote sit above them); tankard_scale: the held H1 tankard's size on realistic hands (the KayKit bodies' 1.8).",
+	"_comment": "Story 25.14: patron and villager bodies (catalogue G19, G24). Patrons pick a variant by weight and then an origin label of the same origin_type, so their look matches patron_lines' origin flavours. Decision E1 (2026-09-25): townsfolk take ~80% of the weight; the class bodies stay as travelling adventurers. names = a pool key below, or 'any'. A missing file falls back to RealisticPatron.FALLBACK_MODELS (MOD-6). Story 25.31 S2 (AC 12) and S3 (AC 9): the six townsfolk and the six adventurers (the class bodies, the same files as classes.json; AH-6 retired the hooded Rogue) are route RL's realistic bodies (tools/blender/realistic/real_townsfolk.py, real_classes.py) with fallback_model_path = the body before them (the Story 25.14 KayKit-kit GLB; the class's KayKit or Story 25.9 GLB) and look \"realistic\" (anime_look.gd on its own body; the hand-slot props hidden); walk_ground_speed / run_ground_speed: Walking_A's / Running_A's measured ground speed on that body (villagers walk at walk_speed / it, patrons run at SPEED / it, V9); head_top / sit_head_top: the measured standing and seated head tops (the bubbles and the beer emote sit above them); tankard_scale: the held H1 tankard's size on realistic hands (the KayKit bodies' 1.8). mark_back (optional): how far out from the spine the guild kerchief's long back point lies on this body, metres, at the shoulder blades and at its tip. The Fighter is his redrawn body since 2026-12-27; the one before him, g2_fighter_real.glb, stays (walk 1.207, run 2.754, head 1.831, seated 1.451, no mark_back).",
 	"variants": [
 		{
 			"id": "farmer",
@@ -101,17 +101,18 @@
 			"id": "adventurer_fighter",
 			"display_name": "Fighter",
 			"role": "adventurer",
-			"model_path": "res://assets/characters/custom/g2_fighter_real.glb",
+			"model_path": "res://assets/characters/custom/g2_fighter_painted_real.glb",
 			"fallback_model_path": "res://assets/characters/models/kaykit_adventurers/Knight.glb",
 			"look": "realistic",
 			"origin_type": "traveler",
 			"weight": 1,
 			"names": "masculine",
-			"walk_ground_speed": 1.207,
-			"run_ground_speed": 2.754,
-			"head_top": 1.831,
-			"sit_head_top": 1.451,
-			"tankard_scale": 1.1
+			"walk_ground_speed": 1.2,
+			"run_ground_speed": 2.5,
+			"head_top": 1.83,
+			"sit_head_top": 1.452,
+			"tankard_scale": 1.1,
+			"mark_back": [0.203, 0.207]
 		},
 		{
 			"id": "adventurer_rogue",
