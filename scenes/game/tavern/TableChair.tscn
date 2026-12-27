@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/environment/custom/t1_chair.gltf" id="1_model"]
+[ext_resource type="PackedScene" path="res://assets/environment/custom/t1_chair_v2.gltf" id="1_model"]
 
 [node name="TableChair" type="Node3D"]
 metadata/_note = "Tavern rebuild 2026-11-29 (layout C2). SeatPoint markers face the way the sitter looks (+Z); metadata/seat_height is the seat above the floor."

@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/environment/custom/t1_bar_stool.gltf" id="1_model"]
+[ext_resource type="PackedScene" path="res://assets/environment/custom/t1_bar_stool_v2.gltf" id="1_model"]
 
 [node name="BarStool" type="Node3D"]
 
