@@ -1731,6 +1731,16 @@ func test_hearth() -> void:
 			check(h[key] > l[key] and l[key] > d[key] and d[key] > 0.0,
 				"%s ranks high > low > dying > out (%.2f / %.2f / %.2f)" % [key, h[key], l[key], d[key]])
 		check(d.smoke > h.smoke and h.smoke > 0.0, "a dying fire smoulders more than a high one (%.2f > %.2f)" % [d.smoke, h.smoke])
+		# Orange, never yellow: at (1, 0.8, 0.1) a full fire turned skin lemon and steel green (2026-12-27).
+		var warm := true
+		var was := 0.0
+		for step in 11:
+			var fc: Color = hs.fire_look(step * 10.0).color
+			warm = warm and fc.r == 1.0 and fc.g > was and fc.g <= 0.7 and fc.b >= fc.g * 0.35
+			was = fc.g
+		var lantern = (load("res://scripts/game/hall_look.gd") as Script).get_script_constant_map().get("LANTERN_COLOR")
+		check(warm and lantern is Color and (hs.fire_look(100.0).color as Color).is_equal_approx(lantern),
+			"the fire's light goes from red to orange, never yellow, and a full fire has the lanterns' colour (%s)" % [hs.fire_look(100.0).color])
 		check(d.logs == 1 and l.logs >= 2 and l.logs <= 3 and h.logs >= 3 and h.logs <= 5,
 			"logs on the andirons: dying 1, low 2-3, high 3-5 (%d / %d / %d)" % [d.logs, l.logs, h.logs])
 		check(hs.logs_shown(0.0, 0) == 0 and hs.logs_shown(0.0, 2) == 2 and hs.logs_shown(10.0, 0) == 1 and hs.logs_shown(80.0, 4) == 5,

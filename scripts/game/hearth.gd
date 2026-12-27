@@ -11,6 +11,10 @@ const MAX_LOGS := 5
 const MAX_STORE := 10
 const HIGH_FLOOR := 50.0   # = fireplace_zone.gd FUEL_HIGH_FLOOR (failsafe Test 11 checks they agree)
 const LOW_FLOOR := 20.0    # = fireplace_zone.gd FUEL_LOW_FLOOR
+# The fire's light, from the last embers to a full fire: red to orange. The full one is the hall's lanterns' colour
+# (hall_look.gd LANTERN_COLOR; Raphael's pick, 2026-12-27). It was (1, 0.8, 0.1): lemon skin and green steel.
+const EMBER_COLOR := Color(1.0, 0.36, 0.14)
+const FULL_COLOR := Color(1.0, 0.66, 0.36)
 
 ## Show the faint teal Prior runes on the apron stones.
 @export var show_prior_runes := true
@@ -57,7 +61,7 @@ static func band_for(fuel_percent: float) -> String:
 ## ember glow); flame_size scales the flame particles; logs = logs burning on the andirons.
 static func fire_look(fuel_percent: float) -> Dictionary:
 	var f := clampf(fuel_percent, 0.0, 100.0)
-	var look := {"band": band_for(f), "color": Color(1.0, 0.3 + 0.5 * f / 100.0, 0.1)}
+	var look := {"band": band_for(f), "color": EMBER_COLOR.lerp(FULL_COLOR, f / 100.0)}
 	match look.band:
 		"high":
 			var t := (f - HIGH_FLOOR) / (100.0 - HIGH_FLOOR)
