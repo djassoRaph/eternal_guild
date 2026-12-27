@@ -42,6 +42,8 @@ const TANKARD_HELD_SCALE := 1.8  # chunky in the hand, like KayKit's props; true
 # emote sit above the entry's measured seated head (sit_head_top).
 const LOOKS := ["anime", "realistic"]
 const ANIME_LOOK := "res://scripts/game/anime_look.gd"
+const Ponytail := preload("res://scripts/game/ponytail.gd")      # hair that swings, on a body that has it (the Rogue)
+const HandGrip := preload("res://scripts/game/hand_grip.gd")     # real fingers close on the tankard, on a body that has them
 const HAND_SLOTS := ["handslot.l", "handslot.r"]
 const BUBBLE_GAP := 0.30         # the speech bubble's text this far above a measured head
 const INDICATOR_GAP := 0.38      # the beer emote's centre this far above a measured seated head
@@ -330,6 +332,7 @@ static func dress_body(model: Node3D, variant: Dictionary, fallback: bool) -> St
 		return ""
 	for a in hand_props(model):
 		(a as Node3D).visible = false
+	Ponytail.add(model)
 	var look_script = load(ANIME_LOOK) if ResourceLoader.exists(ANIME_LOOK) else null
 	if not look_script is Script:
 		push_warning("[Patron] missing: the look script %s; the body keeps its imported look" % ANIME_LOOK)
@@ -641,6 +644,7 @@ func _hold_tankard(full: bool) -> void:
 		att.add_child(mug)
 		_stand_tankard_upright(mug)
 	_tankard = att
+	HandGrip.set_grip(patron_body_mesh, true)
 
 func _stand_tankard_upright(mug, frames_left := 2) -> void:
 	"""The hand bone is tilted in the sit pose; once the attachment has followed the bone, turn the
@@ -662,6 +666,7 @@ func _on_tankard_empty() -> void:
 func _drop_tankard() -> void:
 	if _tankard and is_instance_valid(_tankard):
 		_tankard.queue_free()
+		HandGrip.set_grip(patron_body_mesh, false)
 	_tankard = null
 	for a in _hidden_items:
 		if is_instance_valid(a):

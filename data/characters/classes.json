@@ -25,7 +25,7 @@
 		},
 		"preferred_missions": ["stealth", "reconnaissance", "treasure"],
 		"base_cost": 12,
-		"model_path": "res://assets/characters/custom/g3_rogue_real.glb",
+		"model_path": "res://assets/characters/custom/g3_rogue_painted_real.glb",
 		"fallback_model_path": "res://assets/characters/models/kaykit_adventurers/Rogue.glb",
 		"look": "realistic"
 	},

@@ -130,9 +130,16 @@ const FLAVOR_LINES_PATH := "res://data/reveal/flavor_lines.json"
 const HEALER_MODEL_PATH := "res://assets/characters/custom/g5_healer_real.glb"   # Story 25.31 S3 (25.9's healer.glb: its fallback)
 const RANGER_MODEL_PATH := "res://assets/characters/custom/g7_ranger_real.glb"   # (25.9's ranger.glb: its fallback)
 const FIGHTER_PATH := "res://assets/characters/custom/g2_fighter_painted_real.glb"   # redrawn from portrait 1 (2026-12-27)
-const FIGHTER_BEFORE_PATH := "res://assets/characters/custom/g2_fighter_real.glb"    # Story 25.31 S3: the realistic body before him, kept to go back
-const FIGHTER_BONES := 31                 # his fitted rig: 29 (no IK controls, a collar bone a side, a bone for each shoulder plate and kneecap), and the sword and the shield on his hand slots, which Godot imports as one more each
-const FIGHTER_TRI_CAP := 20000            # a Spellcast body from close up, like the Bartender's
+const ROGUE_PATH := "res://assets/characters/custom/g3_rogue_painted_real.glb"       # redrawn from portrait 1b (2026-12-27)
+## The class bodies redrawn from their portraits (Spellcast shapes on their own rigs), by path: `before` = Story 25.31 S3's
+## body, kept to go back; `bones` = the fitted rig as Godot imports it, one more for each prop; `own` = the bones the old
+## rig has not; `tris` = the cap with the props (bodies seen close up, like the Bartender's).
+const PAINTED_CLASSES := {
+	FIGHTER_PATH: {"before": "res://assets/characters/custom/g2_fighter_real.glb", "bones": 31, "tris": 20000,
+		"own": ["pauldron.l", "pauldron.r", "kneecap.l", "kneecap.r"]},        # the steel plates have their own, so the metal never bends
+	ROGUE_PATH: {"before": "res://assets/characters/custom/g3_rogue_real.glb", "bones": 64, "tris": 22000,
+		"own": ["ponytail1", "ponytail4", "index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r", "kneecap.l", "kneecap.r"]},   # real fingers, a ponytail that swings
+}
 ## Story 25.31 S3 (AC 8/9, V4, R-9 refined): the realistic class bodies (route RL, tools/blender/realistic/real_classes.py):
 ## the GLB, the mesh prefix, the fallback (the class's body before S3), the props {mesh: the bone it hangs from} (hand
 ## slots: carried, hidden by the game; hips / chest: worn, shown), Walking_A / Running_A's measured ground speeds
@@ -141,9 +148,9 @@ const CLASS_BODIES := {
 	"Fighter": {"path": FIGHTER_PATH, "prefix": "Fighter",
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Knight.glb",
 		"props": {"Fighter_Sword": "handslot.r", "Fighter_Shield": "handslot.l"}, "ground": [1.2, 2.5], "names": "masculine"},
-	"Rogue": {"path": "res://assets/characters/custom/g3_rogue_real.glb", "prefix": "Rogue",
+	"Rogue": {"path": ROGUE_PATH, "prefix": "Rogue",
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Rogue.glb",
-		"props": {"Rogue_Daggers": "hips"}, "ground": [1.173, 2.778], "names": "feminine"},
+		"props": {"Rogue_Daggers": "hips"}, "ground": [1.2, 2.5], "names": "feminine"},
 	"Mage": {"path": "res://assets/characters/custom/g4_mage_real.glb", "prefix": "Mage",
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Mage.glb",
 		"props": {"Mage_Staff": "handslot.r"}, "ground": [1.078, 2.703], "names": "masculine"},
@@ -2371,7 +2378,7 @@ func test_class_roster() -> void:
 			var clips: PackedStringArray = (ap[0] as AnimationPlayer).get_animation_list() if not ap.is_empty() else PackedStringArray()
 			missing_clips = CAST_CLIPS.filter(func(c): return not c in clips)
 			inst.free()
-		check(ok and bones >= (FIGHTER_BONES if path == FIGHTER_PATH else 41) and missing_clips.is_empty(),
+		check(ok and bones >= int(PAINTED_CLASSES.get(path, {}).get("bones", 41)) and missing_clips.is_empty(),
 			"%s body %s: %d bones, clips missing %s" % [cls, path.get_file(), bones, missing_clips])
 
 	# Story 25.31 S3 (AC 8/9, AH-3, V4, V5, R-9 refined): every class body is route RL's realistic body, checked on the RL
@@ -2388,9 +2395,9 @@ func test_class_roster() -> void:
 			and str(entry.get("look", "")) == "realistic" and ResourceLoader.exists(cb.fallback),
 			"%s: classes.json names its realistic body %s, look realistic, fallback %s (%s, %s, %s)" % [cls, str(cb.path).get_file(),
 			str(cb.fallback).get_file(), str(entry.get("model_path", "")).get_file(), str(entry.get("fallback_model_path", "")).get_file(), entry.get("look", "")])
-		if cb.path == FIGHTER_PATH:
-			_check_painted_fighter()                # a Spellcast body on its own rig: its own check; the man before him keeps route RL's
-		_check_staff_glb(FIGHTER_BEFORE_PATH if cb.path == FIGHTER_PATH else str(cb.path), [[], str(cb.prefix) + "_", (cb.props as Dictionary).keys(), [], STAFF_CLIPS, CAST_LOOPS, CAST_ONE_SHOTS,
+		if PAINTED_CLASSES.has(cb.path):
+			_check_painted_class(cls, cb)           # a Spellcast body on its own rig: its own check; the body before it keeps route RL's
+		_check_staff_glb(str(PAINTED_CLASSES.get(cb.path, {}).get("before", cb.path)), [[], str(cb.prefix) + "_", (cb.props as Dictionary).keys(), [], STAFF_CLIPS, CAST_LOOPS, CAST_ONE_SHOTS,
 			RL_TRI_BUDGET, RL_BODY_SURFACES, "realistic", CLASS_GLOW.get(cls, [])])
 		if not ResourceLoader.exists(cb.path):
 			continue
@@ -3022,7 +3029,14 @@ func test_class_runtime() -> void:
 			p._drop_tankard()
 			if _visible_up(p.patron_body_mesh.find_child("Fighter_Sword", true, false)):
 				why.append("Fighter: dropping the tankard showed his sword")
-	check(why.is_empty(), "patrons: each class on its own realistic body: toon look, carried props hidden and worn ones shown, Running_A at SPEED / its ground speed, its tankard size, the sword stays hidden round the tankard %s" % [why])
+		elif cls == "Rogue":
+			p._hold_tankard(true)
+			var grips = p.patron_body_mesh.find_child("HandGrip", true, false)
+			var held: bool = grips != null and grips.active
+			p._drop_tankard()
+			if not held or grips.active:
+				why.append("Rogue: her fingers close on the tankard %s, stay closed without it %s" % [held, grips != null and grips.active])
+	check(why.is_empty(), "patrons: each class on its own realistic body: toon look, carried props hidden and worn ones shown, Running_A at SPEED / its ground speed, its tankard size, the sword stays hidden round the tankard, the Rogue's fingers close on it %s" % [why])
 	var save := {"position": [0.0, 0.0, 0.0], "state": RPS.PatronState.SEATED, "name": "Gareth Bold", "origin": "the north road",
 		"origin_type": "traveler", "payment": 8, "model_path": "res://assets/characters/models/kaykit_adventurers/Knight.glb"}
 	p.restore_from_save(save, Vector3.ZERO, Vector3.ZERO, 0, null)
@@ -5753,17 +5767,19 @@ func _check_painted_dealer() -> void:
 	inst.free()
 
 
-## The Fighter's GLB (2026-12-27): the first class body redrawn, like the Bartender's: his bones (the steel plates have their
-## own, so the metal never bends), the cast's 76 clips with their loops, one body in two pieces (RT_Fighter_Body, the cloth and
-## steel the hall tints; RT_Fighter_Head, skin and hair, which keep their colour) with his sword and shield on one Lossless
-## texture, no LODs, no metal, his height.
-func _check_painted_fighter() -> void:
-	var inst: Node = (load(FIGHTER_PATH) as PackedScene).instantiate() if ResourceLoader.exists(FIGHTER_PATH) else Node3D.new()
+## A class body redrawn from its portrait (the Fighter and the Rogue, 2026-12-27), made like the Bartender's: its own bones,
+## the cast's 76 clips with their loops, one body in two pieces (RT_<Class>_Body, the cloth the hall tints; RT_<Class>_Head,
+## skin and hair, which keep their colour) with its props on one Lossless texture, no LODs, no metal, its height.
+func _check_painted_class(cls: String, cb: Dictionary) -> void:
+	var path := str(cb.path)
+	var want: Dictionary = PAINTED_CLASSES[path]
+	var body := "%s_Body" % cb.prefix
+	var inst: Node = (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else Node3D.new()
 	var sks := inst.find_children("*", "Skeleton3D", true, false)
 	var sk: Skeleton3D = sks[0] if sks.size() == 1 else null
-	check(sk != null and sk.get_bone_count() == FIGHTER_BONES
-		and ["handslot.l", "handslot.r", "hips", "head", "pauldron.l", "pauldron.r", "kneecap.l", "kneecap.r"].all(func(b): return sk.find_bone(b) >= 0),
-		"the painted Fighter: his fitted rig (%d bones, handslots, hips, head, his shoulder plates and kneecaps)" % (sk.get_bone_count() if sk else 0))
+	check(sk != null and sk.get_bone_count() == int(want.bones)
+		and (["handslot.l", "handslot.r", "hips", "head"] + (want.own as Array)).all(func(b): return sk.find_bone(b) >= 0),
+		"the painted %s: a rig fitted to the body (%d bones, handslots, hips, head, its own %s)" % [cls, sk.get_bone_count() if sk else 0, want.own])
 	var aps := inst.find_children("*", "AnimationPlayer", true, false)
 	var ap: AnimationPlayer = aps[0] if not aps.is_empty() else null
 	var clips: Array = Array(ap.get_animation_list()) if ap else []
@@ -5771,7 +5787,7 @@ func _check_painted_fighter() -> void:
 	var wrong := CAST_LOOPS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_LINEAR) \
 		+ CAST_ONE_SHOTS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_NONE)
 	check(clips.size() == 76 and missing.is_empty() and wrong.is_empty() and clips.all(func(c): return not str(c).contains(".00")),
-		"the painted Fighter: the cast's 76 clips; the loops loop, the one-shots play once (%d; missing %s, wrong %s)" % [clips.size(), missing, wrong])
+		"the painted %s: the cast's 76 clips; the loops loop, the one-shots play once (%d; missing %s, wrong %s)" % [cls, clips.size(), missing, wrong])
 	var names := inst.find_children("*", "MeshInstance3D", true, false).map(func(m): return str(m.name))
 	names.sort()
 	var texs := {}
@@ -5780,11 +5796,11 @@ func _check_painted_fighter() -> void:
 	var top := 0.0
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
-		if str(mi.name) == "Fighter_Body" and mesh:
+		if str(mi.name) == body and mesh:
 			top = mesh.get_aabb().size.y
 		for s in (mesh.get_surface_count() if mesh else 0):
 			var mat = mesh.surface_get_material(s)
-			if str(mi.name) == "Fighter_Body":
+			if str(mi.name) == body:
 				pieces.append(str(mat.resource_name) if mat != null else "")
 			var tex: Texture2D = (mat as BaseMaterial3D).albedo_texture if mat is BaseMaterial3D else null
 			if tex == null or (mat as BaseMaterial3D).metallic > 0.01:
@@ -5798,12 +5814,52 @@ func _check_painted_fighter() -> void:
 		tex_ok = tex_ok and int(texs[p]) == 2048 and cf.load(str(p) + ".import") == OK and int(cf.get_value("params", "compress/mode", -1)) == 0 \
 			and bool(cf.get_value("params", "mipmaps/generate", false)) and int(cf.get_value("params", "detect_3d/compress_to", -1)) == 0
 	var gcf := ConfigFile.new()
-	var lods_off: bool = gcf.load(FIGHTER_PATH + ".import") == OK and not bool(gcf.get_value("params", "meshes/generate_lods", true))
-	check(names == ["Fighter_Body", "Fighter_Shield", "Fighter_Sword"] and pieces == ["RT_Fighter_Body", "RT_Fighter_Head"] and mats_ok and tex_ok and lods_off,
-		"the painted Fighter: his body in two pieces (%s), his sword and shield (%s), one 2048 px texture (Lossless, mipmaps, Detect 3D off), no LODs, no metal" % [pieces, names])
-	var tris: int = _mesh_stats(FIGHTER_PATH).tris if not names.is_empty() else 0
-	check(tris > 0 and tris <= FIGHTER_TRI_CAP and top >= RL_TOP[0] and top <= RL_TOP[1], "the painted Fighter: %d tris (≤ %d), %.2f m tall" % [tris, FIGHTER_TRI_CAP, top])
+	var lods_off: bool = gcf.load(path + ".import") == OK and not bool(gcf.get_value("params", "meshes/generate_lods", true))
+	var all_names: Array = [body] + (cb.props as Dictionary).keys()
+	all_names.sort()
+	check(names == all_names and pieces == ["RT_%s_Body" % cb.prefix, "RT_%s_Head" % cb.prefix] and mats_ok and tex_ok and lods_off,
+		"the painted %s: the body in two pieces (%s), with its props (%s), one 2048 px texture (Lossless, mipmaps, Detect 3D off), no LODs, no metal" % [cls, pieces, names])
+	var tris: int = _mesh_stats(path).tris if not names.is_empty() else 0
+	check(tris > 0 and tris <= int(want.tris) and top >= RL_TOP[0] and top <= RL_TOP[1], "the painted %s: %d tris (≤ %d), %.2f m tall" % [cls, tris, want.tris, top])
+	_check_hair_and_grip(cls, inst, sk)
 	inst.free()
+
+
+## The swinging ponytail (ponytail.gd) and the fingers that close on a tankard (hand_grip.gd): on a body that has the bones,
+## once, however often it is asked; nothing at all on a body without them.
+func _check_hair_and_grip(cls: String, inst: Node, sk: Skeleton3D) -> void:
+	var hair: GDScript = load("res://scripts/game/ponytail.gd")
+	var hand: GDScript = load("res://scripts/game/hand_grip.gd")
+	if sk == null:
+		return
+	var has_tail := sk.find_bone("ponytail1") >= 0
+	hair.add(inst)                          # before it is in the scene, as the hired are dressed: the swing comes as it enters
+	root.add_child(inst)
+	var sim = sk.get_node_or_null("Ponytail")
+	var again = hair.add(inst)
+	var shapes: Array = sim.get_children().filter(func(c): return c is SpringBoneCollision3D) if sim != null else []
+	check((sim != null and again == sim and sim.get_joint_count(0) == 4 and is_equal_approx(sim.get_joint_stiffness(0, 3), hair.STIFFNESS[3]) and sim.are_all_child_collisions_enabled(0) and shapes.size() == 5
+		and shapes.all(func(c): return sk.find_bone(c.bone_name) >= 0)) if has_tail else sim == null,
+		"the painted %s: %s" % [cls, "her ponytail swings (one spring chain of 4 joints), kept off her head and shawl (5 shapes)" if has_tail else "no ponytail, nothing added"])
+	var finger := sk.find_bone("index2.r")
+	hand.set_grip(inst, true)
+	var grip := sk.get_node_or_null("HandGrip")
+	if finger < 0:
+		check(grip == null, "the painted %s: no finger bones, the grip leaves the hand alone" % cls)
+		root.remove_child(inst)
+		return
+	sk.reset_bone_poses()
+	var relaxed := sk.get_bone_pose_rotation(finger)
+	var left := sk.get_bone_pose_rotation(sk.find_bone("index2.l"))
+	if grip != null:
+		grip._process_modification()
+	var bent := rad_to_deg(relaxed.angle_to(sk.get_bone_pose_rotation(finger)))
+	var left_still := left.is_equal_approx(sk.get_bone_pose_rotation(sk.find_bone("index2.l")))
+	var on: bool = grip != null and grip.active
+	hand.set_grip(inst, false)
+	check(on and not grip.active and grip.pose.size() == 14 and bent > 40.0 and left_still,
+		"the painted %s: her right hand's 14 finger bones close on what she holds (the first finger by %.0f degrees), the left hand stays, and it lets go" % [cls, bent])
+	root.remove_child(inst)
 
 
 ## Story 25.31 review P4: the look check follows the active preset (25.23's D2 pick only changes game_config). Run once

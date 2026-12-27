@@ -45,6 +45,7 @@ const MARK_FRONT_OUT := 0.16
 const HEAD_BONE := "head"
 const DRINK_SLOT := "DrinkSlot"
 const HAND_BONE := "handslot.r"
+const HandGrip := preload("res://scripts/game/hand_grip.gd")   # real fingers close on the vessel, on a body that has them
 const UPRIGHT_FRAMES := 2
 const TALK_GROUP := "hall_talk_zone"   # Story 28.3: ZonePromptUI's rule for the hired (nearer than a waiting patron: E)
 
@@ -715,6 +716,7 @@ func set_drink(kind: String, state: String, row: Dictionary) -> void:
 	skel.add_child(att)
 	att.add_child(mug)
 	drink_node = mug
+	HandGrip.set_grip(model, true)
 	mug.visible = false     # shown once it stands upright (two frames on)
 	_upright_in = UPRIGHT_FRAMES
 	set_process(true)
@@ -735,6 +737,7 @@ func _process(_delta: float) -> void:
 
 func _drop_drink() -> void:
 	if drink_node != null and is_instance_valid(drink_node):
+		HandGrip.set_grip(model, false)
 		var att := drink_node.get_parent()
 		if att is BoneAttachment3D:   # the slot made for it in set_drink
 			att.queue_free()
