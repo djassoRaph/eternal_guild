@@ -4709,6 +4709,66 @@
         "generated/concept/D24_colossus_hand/D24_colossus_hand__nb21__v2__3dc39001.png"
       ],
       "prompt": "A cinematic 16:9 illustration of a place in a dark-fantasy tavern game. Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired). The third attached image is the design of this place, from the game's world map: keep its shapes and colours, but do not copy its isometric, toy-like view, its hexagonal tile or its plain background: here we stand on the ground and the place towers over us. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. One tiny person gives the scale: an ordinary local at their daily work, seen small and from behind; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE HAND OF THE COLOSSUS. Clear morning on a green hillside. An enormous ancient stone hand, as big as a castle, lies open and palm up in the grass, its thick mossy fingers standing like towers round a round pond of clear blue-green water held in the hollow of the palm. A thin waterfall runs out between two fingers. Behind it, half sunk in the hill and blue with distance, the giant's calm worn hooded face looks up at the sky. A band of faint glowing teal runes circles the wrist. One old woman, tiny, climbs a wooden ladder against the thumb with a yoke and two buckets, as she does every morning; her washing hangs on a line tied between two stone fingers. White birds lift off the fingertips. Pale stone, moss green, blue-green water, warm light against cool shadow."
+    },
+    {
+      "id": "T1_seating_oak",
+      "stage": "concept",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/seating/seating_guide_A.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of tavern furniture: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art of the tavern's counter: it shows only the materials, the colours and the drawing style; do not copy its objects, its layout or its panels. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, and the size, place, turn and proportions of its FOUR separate pieces, from left to right: a round table, a chair seen from its front, the same chair seen from behind, a tall bar stool. Same heights, same thickness, same number of legs; nothing touches or overlaps, nothing is added, nothing is left out. Each piece stands on its own small round patch of old dark floor planks. DESIGN: THE COUNTER'S OWN FURNITURE, made by the same hands as the counter of image 2. Honey-brown oak with long visible grain, dark hammered iron with rivets. The table: a top of six thick oak boards held by a riveted dark iron hoop round the edge, one square dark oak post with an iron band, standing on two crossed oak beams. The chair: square dark oak posts capped with small iron straps, a seat of three boards, a broad top rail, and in the open middle of the back a small HOURGLASS carved from oak, made of two triangles touching at their tips. The bar stool: a round oak seat with a riveted iron hoop, four square splayed legs, a dark iron foot ring. No stone and no glow anywhere. Everything is old, strong and cared for, used every evening for many years: softly worn edges, a few knocks and mug rings, nothing broken, nothing rotten. The table is EMPTY: nothing on it. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, clearly visible painted wood grain, warm amber light from the left, a little cold blue light from the right, a muted earthy palette, a plain very dark blue-black background. One single picture of the four pieces, no detail panels, no collage. No people, no animals, no candles, no mugs, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "T1_seating_rough_px",
+      "stage": "concept",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/seating/seating_guide_B.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of tavern furniture: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art of the tavern's counter: it shows only the materials, the colours and the drawing style; do not copy its objects, its layout or its panels. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, and the size, place, turn and proportions of its FOUR separate pieces, from left to right: a round table, a chair seen from its front, the same chair seen from behind, a tall bar stool. Same heights, same thickness, same number of legs; nothing touches or overlaps, nothing is added, nothing is left out. Each piece stands on its own small round patch of old dark floor planks. DESIGN: MADE BY HAND FROM THE FOREST. Thick wood split with an axe, visible tool marks, a little bark left on some edges, slightly crooked lines, knots in the wood, coarse pale rope lashings. The table: a top of four wide uneven split boards on a slim tree-trunk foot whose five roots spread on the floor, a wrap of rope round the trunk under the top. The chair: four peeled-branch legs, a seat of one thick slab with a cream-white sheepskin lying on it, a back of two crooked rails, the upper one tied to its posts with rope. The bar stool: three splayed peeled-branch legs tied by three thin branches, a thick round slab seat with a cream-white sheepskin on it. No iron, no stone and no glow anywhere. Everything is old, strong and cared for, used every evening for many years: softly worn edges, a few knocks and mug rings, nothing broken, nothing rotten. The table is EMPTY: nothing on it. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, clearly visible painted wood grain, warm amber light from the left, a little cold blue light from the right, a muted earthy palette, a plain very dark blue-black background. One single picture of the four pieces, no detail panels, no collage. No people, no animals, no candles, no mugs, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "T1_seating_stone",
+      "stage": "concept",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/seating/seating_guide_C.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of tavern furniture: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art of the tavern's counter: it shows only the materials, the colours and the drawing style; do not copy its objects, its layout or its panels. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, and the size, place, turn and proportions of its FOUR separate pieces, from left to right: a round table, a chair seen from its front, the same chair seen from behind, a tall bar stool. Same heights, same thickness, same number of legs; nothing touches or overlaps, nothing is added, nothing is left out. Each piece stands on its own small round patch of old dark floor planks. DESIGN: OAK ON THE OLD STONE, as if the tavern had been built with pieces of a ruin much older than itself. Honey-brown oak on smooth, pale, ancient stone with chipped rounded corners and a little moss at the foot, exactly the stone of image 2. The table: a top of six oak boards on a short eight-sided pale stone column with a stepped stone foot; on the front of the column ONE small deep-cut HOURGLASS sign, two triangles touching at their tips, glowing soft teal. The chair: dark oak posts, each with a small pale stone cap, a thick one-slab seat, a solid oak panel as its back, and cut into the panel, on the front and on the back, ONE simple sign: a circle with a dot in it, glowing faint teal. The bar stool: a stepped pale stone foot, one dark oak post, a dark iron foot ring held by a cross, a round oak seat. The teal glow is soft and small. Never like letters, never like the runes of a real alphabet. Everything is old, strong and cared for, used every evening for many years: softly worn edges, a few knocks and mug rings, nothing broken, nothing rotten. The table is EMPTY: nothing on it. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, clearly visible painted wood grain, warm amber light from the left, a little cold blue light from the right, a muted earthy palette, a plain very dark blue-black background. One single picture of the four pieces, no detail panels, no collage. No people, no animals, no candles, no mugs, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "T1_seating_barrel",
+      "stage": "concept",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "refs/seating/seating_guide_D.png",
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED. IMAGE 1 is a plain 3D block model of tavern furniture: it is the exact blueprint. IMAGE 2 is a sheet of close-up details from our finished pixel art of the tavern's counter: it shows only the materials, the colours and the drawing style; do not copy its objects, its layout or its panels. Repaint IMAGE 1 as finished pixel art with the materials of IMAGE 2. KEEP FROM IMAGE 1, EXACTLY: the camera, and the size, place, turn and proportions of its FOUR separate pieces, from left to right: a round table, a chair seen from its front, the same chair seen from behind, a tall bar stool. Same heights, same thickness, same number of legs; nothing touches or overlaps, nothing is added, nothing is left out. Each piece stands on its own small round patch of old dark floor planks. DESIGN: MADE FROM OLD ALE BARRELS. Curved barrel staves of warm brown oak, darker at the ends, stained by years of ale, held by dark iron barrel hoops with rivets. The table: the lid of a great cask, seven boards inside a raised wooden rim with an iron hoop round it, on three slim crossed turned legs held together in the middle by an iron collar. The chair: a round seat made of a small barrel lid with an iron hoop, four slim splayed round legs, and a tall gently curved back of seven upright barrel staves, the middle one the tallest, held together behind by two thin iron hoops. The bar stool: the top of a small keg as its seat, its rim a little raised, with an iron hoop, on four slim splayed round legs with a dark iron foot ring. No stone and no glow anywhere. Everything is old, strong and cared for, used every evening for many years: softly worn edges, a few knocks and mug rings, nothing broken, nothing rotten. The table is EMPTY: nothing on it. STYLE, FROM IMAGE 2: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, clearly visible painted wood grain, warm amber light from the left, a little cold blue light from the right, a muted earthy palette, a plain very dark blue-black background. One single picture of the four pieces, no detail panels, no collage. No people, no animals, no candles, no mugs, no text, no letters, no numbers, no logo, no watermark, no frame."
     }
   ]
 }
