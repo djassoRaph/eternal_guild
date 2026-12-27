@@ -1,5 +1,5 @@
 {
-	"_comment": "Story 25.14: patron and villager bodies (catalogue G19, G24). Patrons pick a variant by weight and then an origin label of the same origin_type, so their look matches patron_lines' origin flavours. Decision E1 (2026-09-25): townsfolk take ~80% of the weight; the class bodies stay as travelling adventurers. names = a pool key below, or 'any'. A missing file falls back to RealisticPatron.FALLBACK_MODELS (MOD-6). Story 25.31 S2 (AC 12) and S3 (AC 9): the six townsfolk and the six adventurers (the class bodies, the same files as classes.json; AH-6 retired the hooded Rogue) are route RL's realistic bodies (tools/blender/realistic/real_townsfolk.py, real_classes.py) with fallback_model_path = the body before them (the Story 25.14 KayKit-kit GLB; the class's KayKit or Story 25.9 GLB) and look \"realistic\" (anime_look.gd on its own body; the hand-slot props hidden); walk_ground_speed / run_ground_speed: Walking_A's / Running_A's measured ground speed on that body (villagers walk at walk_speed / it, patrons run at SPEED / it, V9); head_top / sit_head_top: the measured standing and seated head tops (the bubbles and the beer emote sit above them); tankard_scale: the held H1 tankard's size on realistic hands (the KayKit bodies' 1.8). mark_scarf (optional): the guild's red neckerchief made for this body (a mesh in the body's rest pose; all share guild_scarf.png); without it a hired body wears the plain kerchief hall_adventurer.gd makes. The Fighter is his redrawn body since 2026-12-27; the one before him, g2_fighter_real.glb, stays (walk 1.207, run 2.754, head 1.831, seated 1.451, no mark_scarf). The Rogue is hers since 2026-12-27; the one before her, g3_rogue_real.glb, stays to go back.",
+	"_comment": "Story 25.14: patron and villager bodies (catalogue G19, G24). Patrons pick a variant by weight and then an origin label of the same origin_type, so their look matches patron_lines' origin flavours. Decision E1 (2026-09-25): townsfolk take ~80% of the weight; the class bodies stay as travelling adventurers. names = a pool key below, or 'any'. A missing file falls back to RealisticPatron.FALLBACK_MODELS (MOD-6). Story 25.31 S2 (AC 12) and S3 (AC 9): the six townsfolk and the six adventurers (the class bodies, the same files as classes.json; AH-6 retired the hooded Rogue) are route RL's realistic bodies (tools/blender/realistic/real_townsfolk.py, real_classes.py) with fallback_model_path = the body before them (the Story 25.14 KayKit-kit GLB; the class's KayKit or Story 25.9 GLB) and look \"realistic\" (anime_look.gd on its own body; the hand-slot props hidden); walk_ground_speed / run_ground_speed: Walking_A's / Running_A's measured ground speed on that body (villagers walk at walk_speed / it, patrons run at SPEED / it, V9); head_top / sit_head_top: the measured standing and seated head tops (the bubbles and the beer emote sit above them); tankard_scale: the held H1 tankard's size on realistic hands (the KayKit bodies' 1.8). mark_scarf (optional): the guild's red neckerchief made for this body (a mesh in the body's rest pose; all share guild_scarf.png); without it a hired body wears the plain kerchief hall_adventurer.gd makes. The Fighter is his redrawn body since 2026-12-27; the one before him, g2_fighter_real.glb, stays (walk 1.207, run 2.754, head 1.831, seated 1.451, no mark_scarf). The Rogue is hers since 2026-12-27; the one before her, g3_rogue_real.glb, stays to go back. The Healer, the Barbarian and the Ranger too, the same day; g5_healer_real.glb, g6_barbarian_real.glb and g7_ranger_real.glb stay (their numbers are in EPIC_PROGRESS.md).",
 	"variants": [
 		{
 			"id": "farmer",
@@ -151,49 +151,52 @@
 			"id": "adventurer_barbarian",
 			"display_name": "Barbarian",
 			"role": "adventurer",
-			"model_path": "res://assets/characters/custom/g6_barbarian_real.glb",
+			"model_path": "res://assets/characters/custom/g6_barbarian_painted_real.glb",
 			"fallback_model_path": "res://assets/characters/models/kaykit_adventurers/Barbarian.glb",
 			"look": "realistic",
 			"origin_type": "traveler",
 			"weight": 1,
 			"names": "masculine",
-			"walk_ground_speed": 1.175,
-			"run_ground_speed": 2.671,
-			"head_top": 1.836,
-			"sit_head_top": 1.456,
-			"tankard_scale": 1.1
+			"walk_ground_speed": 1.2,
+			"run_ground_speed": 2.5,
+			"head_top": 1.835,
+			"sit_head_top": 1.462,
+			"tankard_scale": 1.1,
+			"mark_scarf": "res://assets/characters/custom/guild_scarf_barbarian.glb"
 		},
 		{
 			"id": "adventurer_healer",
 			"display_name": "Healer",
 			"role": "adventurer",
-			"model_path": "res://assets/characters/custom/g5_healer_real.glb",
+			"model_path": "res://assets/characters/custom/g5_healer_painted_real.glb",
 			"fallback_model_path": "res://assets/characters/custom/healer.glb",
 			"look": "realistic",
 			"origin_type": "traveler",
 			"weight": 1,
 			"names": "feminine",
-			"walk_ground_speed": 1.026,
-			"run_ground_speed": 2.311,
+			"walk_ground_speed": 1.2,
+			"run_ground_speed": 2.5,
 			"head_top": 1.787,
-			"sit_head_top": 1.481,
-			"tankard_scale": 1.1
+			"sit_head_top": 1.486,
+			"tankard_scale": 1.1,
+			"mark_scarf": "res://assets/characters/custom/guild_scarf_healer.glb"
 		},
 		{
 			"id": "adventurer_ranger",
 			"display_name": "Ranger",
 			"role": "adventurer",
-			"model_path": "res://assets/characters/custom/g7_ranger_real.glb",
+			"model_path": "res://assets/characters/custom/g7_ranger_painted_real.glb",
 			"fallback_model_path": "res://assets/characters/custom/ranger.glb",
 			"look": "realistic",
 			"origin_type": "traveler",
 			"weight": 1,
 			"names": "feminine",
-			"walk_ground_speed": 1.173,
-			"run_ground_speed": 2.778,
-			"head_top": 1.711,
-			"sit_head_top": 1.406,
-			"tankard_scale": 1.1
+			"walk_ground_speed": 1.2,
+			"run_ground_speed": 2.5,
+			"head_top": 1.707,
+			"sit_head_top": 1.405,
+			"tankard_scale": 1.1,
+			"mark_scarf": "res://assets/characters/custom/guild_scarf_ranger.glb"
 		}
 	],
 	"names": {

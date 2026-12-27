@@ -127,8 +127,9 @@ const DEMO_CLASSES := ["Fighter", "Rogue", "Mage", "Healer", "Barbarian", "Range
 const CLASSES_PATH := "res://data/characters/classes.json"
 const CLASS_COLORS_PATH := "res://data/config/class_colors.json"
 const FLAVOR_LINES_PATH := "res://data/reveal/flavor_lines.json"
-const HEALER_MODEL_PATH := "res://assets/characters/custom/g5_healer_real.glb"   # Story 25.31 S3 (25.9's healer.glb: its fallback)
-const RANGER_MODEL_PATH := "res://assets/characters/custom/g7_ranger_real.glb"   # (25.9's ranger.glb: its fallback)
+const HEALER_MODEL_PATH := "res://assets/characters/custom/g5_healer_painted_real.glb"       # redrawn from portrait 1b (2026-12-27; 25.9's healer.glb: its fallback)
+const RANGER_MODEL_PATH := "res://assets/characters/custom/g7_ranger_painted_real.glb"       # redrawn from her pixel portrait (2026-12-27; 25.9's ranger.glb: its fallback)
+const BARBARIAN_PATH := "res://assets/characters/custom/g6_barbarian_painted_real.glb"       # redrawn from portrait 1 (2026-12-27)
 const FIGHTER_PATH := "res://assets/characters/custom/g2_fighter_painted_real.glb"   # redrawn from portrait 1 (2026-12-27)
 const ROGUE_PATH := "res://assets/characters/custom/g3_rogue_painted_real.glb"       # redrawn from portrait 1b (2026-12-27)
 ## The class bodies redrawn from their portraits (Spellcast shapes on their own rigs), by path: `before` = Story 25.31 S3's
@@ -139,6 +140,9 @@ const PAINTED_CLASSES := {
 		"own": ["pauldron.l", "pauldron.r", "kneecap.l", "kneecap.r"]},        # the steel plates have their own, so the metal never bends
 	ROGUE_PATH: {"before": "res://assets/characters/custom/g3_rogue_real.glb", "bones": 64, "tris": 22000,
 		"own": ["ponytail1", "ponytail4", "index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r", "kneecap.l", "kneecap.r"]},   # real fingers, a ponytail that swings
+	HEALER_MODEL_PATH: {"before": "res://assets/characters/custom/g5_healer_real.glb", "bones": 68, "tris": 23000, "own": ["index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]},
+	BARBARIAN_PATH: {"before": "res://assets/characters/custom/g6_barbarian_real.glb", "bones": 60, "tris": 23000, "own": ["index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]},
+	RANGER_MODEL_PATH: {"before": "res://assets/characters/custom/g7_ranger_real.glb", "bones": 65, "tris": 23000, "own": ["ponytail1", "ponytail4", "index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]},   # a braid that swings
 }
 ## Story 25.31 S3 (AC 8/9, V4, R-9 refined): the realistic class bodies (route RL, tools/blender/realistic/real_classes.py):
 ## the GLB, the mesh prefix, the fallback (the class's body before S3), the props {mesh: the bone it hangs from} (hand
@@ -155,12 +159,12 @@ const CLASS_BODIES := {
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Mage.glb",
 		"props": {"Mage_Staff": "handslot.r"}, "ground": [1.078, 2.703], "names": "masculine"},
 	"Healer": {"path": HEALER_MODEL_PATH, "prefix": "Healer", "fallback": "res://assets/characters/custom/healer.glb",
-		"props": {"Healer_Staff": "handslot.r"}, "ground": [1.026, 2.311], "names": "feminine"},
-	"Barbarian": {"path": "res://assets/characters/custom/g6_barbarian_real.glb", "prefix": "Barbarian",
+		"props": {"Healer_Staff": "handslot.r"}, "ground": [1.2, 2.5], "names": "feminine"},
+	"Barbarian": {"path": BARBARIAN_PATH, "prefix": "Barbarian",
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Barbarian.glb",
-		"props": {"Barbarian_Axe": "handslot.r"}, "ground": [1.175, 2.671], "names": "masculine"},
+		"props": {"Barbarian_Axe": "handslot.r"}, "ground": [1.2, 2.5], "names": "masculine"},
 	"Ranger": {"path": RANGER_MODEL_PATH, "prefix": "Ranger", "fallback": "res://assets/characters/custom/ranger.glb",
-		"props": {"Ranger_Bow": "handslot.l", "Ranger_Quiver": "chest"}, "ground": [1.173, 2.778], "names": "feminine"},
+		"props": {"Ranger_Bow": "handslot.l", "Ranger_Quiver": "chest"}, "ground": [1.2, 2.5], "names": "feminine"},
 }
 ## AH-3 / V5: the only meshes that may glow (a prop's own material at roughness 0): the Healer's crystal staff.
 const CLASS_GLOW := {"Healer": ["Healer_Staff"]}
@@ -5838,9 +5842,9 @@ func _check_hair_and_grip(cls: String, inst: Node, sk: Skeleton3D) -> void:
 	var sim = sk.get_node_or_null("Ponytail")
 	var again = hair.add(inst)
 	var shapes: Array = sim.get_children().filter(func(c): return c is SpringBoneCollision3D) if sim != null else []
-	check((sim != null and again == sim and sim.get_joint_count(0) == 4 and is_equal_approx(sim.get_joint_stiffness(0, 3), hair.STIFFNESS[3]) and sim.are_all_child_collisions_enabled(0) and shapes.size() == 5
+	check((sim != null and again == sim and sim.get_joint_count(0) == 4 and is_equal_approx(sim.get_joint_stiffness(0, 3), hair.STIFFNESS[3]) and sim.are_all_child_collisions_enabled(0) and shapes.size() == hair.numbers(inst).balls.size() + hair.numbers(inst).rolls.size()
 		and shapes.all(func(c): return sk.find_bone(c.bone_name) >= 0)) if has_tail else sim == null,
-		"the painted %s: %s" % [cls, "her ponytail swings (one spring chain of 4 joints), kept off her head and shawl (5 shapes)" if has_tail else "no ponytail, nothing added"])
+		"the painted %s: %s" % [cls, "her ponytail swings (one spring chain of 4 joints), kept off her head and back (%d shapes)" % shapes.size() if has_tail else "no ponytail, nothing added"])
 	var finger := sk.find_bone("index2.r")
 	hand.set_grip(inst, true)
 	var grip := sk.get_node_or_null("HandGrip")

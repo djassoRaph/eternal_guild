@@ -55,7 +55,7 @@
 		},
 		"preferred_missions": ["support", "rescue", "escort"],
 		"base_cost": 18,
-		"model_path": "res://assets/characters/custom/g5_healer_real.glb",
+		"model_path": "res://assets/characters/custom/g5_healer_painted_real.glb",
 		"fallback_model_path": "res://assets/characters/custom/healer.glb",
 		"look": "realistic"
 	},
@@ -70,7 +70,7 @@
 		},
 		"preferred_missions": ["combat", "intimidation", "wilderness"],
 		"base_cost": 16,
-		"model_path": "res://assets/characters/custom/g6_barbarian_real.glb",
+		"model_path": "res://assets/characters/custom/g6_barbarian_painted_real.glb",
 		"fallback_model_path": "res://assets/characters/models/kaykit_adventurers/Barbarian.glb",
 		"look": "realistic"
 	},
@@ -85,7 +85,7 @@
 		},
 		"preferred_missions": ["gathering", "escort", "investigation"],
 		"base_cost": 16,
-		"model_path": "res://assets/characters/custom/g7_ranger_real.glb",
+		"model_path": "res://assets/characters/custom/g7_ranger_painted_real.glb",
 		"fallback_model_path": "res://assets/characters/custom/ranger.glb",
 		"look": "realistic"
 	}

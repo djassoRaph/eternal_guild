@@ -495,7 +495,7 @@ never toned. Before removing a fallback file, repoint the field in the same comm
   - the Quest Dealer: `hip_back` 0.45, `stool_pull` 0.47, `seated_front` −0.23,
     `walk_half_at_desk` 0.295, `idle_front` 0.127, `bubble_seated` 1.51, `hall_speed` 1.17,
     `bar_speed` 0.80 (`anime_clearcheck` with her config). The keys' meanings: the AN appendix's table.
-  These are the route RL bodies'. The two redrawn on 2026-12-26 have their own numbers in `staff.json`, the Fighter and the Rogue redrawn on 2026-12-27 in `townsfolk.json`.
+  These are the route RL bodies'. The two redrawn on 2026-12-26 have their own numbers in `staff.json`, the Fighter, the Rogue, the Healer, the Barbarian and the Ranger redrawn on 2026-12-27 in `townsfolk.json`.
 - **Patrons and villagers** get no body block: `RealisticPatron`'s seat constants (`SIT_HIP_BACK`
   0.397, `SIT_CLIP_SEAT` 0.45, `BAR_STOOL_SEAT` 0.72, `SIT_LIFT` 0.27) hold for every RL body; the
   entry's speeds set the clip rates (V9), its head tops place the bubbles (+ 0.30 / 0.38 seated,
