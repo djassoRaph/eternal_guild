@@ -64,6 +64,8 @@
 		"colossus": ["the Fallen Giant of {name}", "the Colossus of {name}", "the Sleeper at {name}"],
 		"altar": ["the Altar of {name}", "the {name} Circle", "the Black Ring of {name}"],
 		"camp": ["the {name} Shelters", "{name}'s Rest", "the Tents at {name}"],
-		"caravan": ["the {name} Wagons", "the Lost Caravan of {name}", "the {name} Ambush"]
+		"caravan": ["the {name} Wagons", "the Lost Caravan of {name}", "the {name} Ambush"],
+		"mushrooms": ["the Stone Mushrooms of {name}", "the {name} Stonecaps", "the Stone Wood of {name}"],
+		"purple_lake": ["the Purple Lake of {name}", "the {name} Salt Lake", "{name} Purplewater"]
 	}
 }

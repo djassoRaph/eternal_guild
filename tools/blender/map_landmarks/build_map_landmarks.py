@@ -21,7 +21,7 @@ KayKit atlas by swatch, glowing parts their own emissive material at roughness 0
   assets/environment/custom/d10_broken_caravan.gltf   an ambushed caravan on a road: a tipped wagon, spilled cargo
   assets/environment/custom/d22_master_dojo.gltf      the master's walled dojo on a hill: hall, sand yard, gong
   assets/environment/custom/d23_cult_altar.gltf       seven black stones round a chained altar on a glowing sigil
-  assets/environment/custom/d24_fallen_colossus.gltf  a giant Prior statue fallen in three pieces, a hand raised
+  (d24_fallen_colossus.gltf is build_strange_places.py's since 2026-12-27: a stone hand that holds a pond)
   assets/environment/custom/d25_cold_hearth.gltf      a burned-out older guild tavern round its glowing Prior pillar
 plus preview renders on a KayKit hex in <art>/shots/map_landmarks/ and the working files <art>/blender/<set>.blend.
 Front faces Blender -Y (Godot +Z, toward the map cameras).
@@ -875,71 +875,6 @@ def blob(name, swatch, coll, parent, rx, ry, rz, x=0.0, y=0.0, z=0.0, segs=(10, 
     return _object(name, bm, swatch, coll, parent, False)
 
 
-def fallen_colossus(coll):
-    """D24 (a monument; after its pick v1): a giant robed, hooded Prior statue fallen on its back in three pieces,
-    its calm face to the sky, one hand still raised (two birds on it), a clock-face ring of teal runes on its chest,
-    moss, a young tree from the shoulder, stone chips and wildflowers round it. Rounded parts (blob), half sunk."""
-    r = root("d24_fallen_colossus", coll)
-    p = pivot("statue", coll, r, 0.02, 0.04, 0.0, yaw=-0.25)   # built along its own +X: the head at -X
-
-    def top(cx, cy, cz, rx, ry, rz, px, py):
-        q = 1.0 - ((px - cx) / rx) ** 2 - ((py - cy) / ry) ** 2
-        return cz + rz * math.sqrt(max(q, 0.0))
-
-    blob("hood", "stone_taupe", coll, p, 0.17, 0.20, 0.12, x=-0.70, z=0.0)
-    blob("head", "stone_beige", coll, p, 0.12, 0.11, 0.10, x=-0.60, z=0.06)
-    box("nose", "stone_beige", coll, p, 0.05, 0.03, 0.03, x=-0.56, z0=0.14, bevel=False)
-    for k, sy in enumerate((-0.045, 0.045)):
-        box("eye_%d" % k, "stone_taupe", coll, p, 0.012, 0.035, 0.01, x=-0.63, y=sy, z0=0.148, bevel=False)
-    CH = (-0.30, 0.0, 0.06, 0.22, 0.28, 0.13)
-    blob("chest", "stone_beige", coll, p, CH[3], CH[4], CH[5], x=CH[0], y=CH[1], z=CH[2])
-    WA = (0.10, 0.01, 0.04, 0.17, 0.23, 0.11)
-    blob("waist", "stone_beige", coll, p, WA[3], WA[4], WA[5], x=WA[0], y=WA[1], z=WA[2], rot=0.06)
-    RO = (0.55, -0.02, 0.03, 0.25, 0.20, 0.10)
-    blob("robe", "stone_beige", coll, p, RO[3], RO[4], RO[5], x=RO[0], y=RO[1], z=RO[2], rot=-0.05)
-    for k, sy in enumerate((-0.09, 0.05)):
-        blob("foot_%d" % k, "stone_taupe", coll, p, 0.045, 0.05, 0.07, x=0.80, y=sy, z=0.06)
-    for k in range(16):   # the clock-face ring of runes on the chest
-        t = k * math.tau / 16
-        px, py = CH[0] + 0.14 * math.cos(t), CH[1] + 0.14 * math.sin(t)
-        box("rune_ring_%d" % k, "emissive_prior_teal", coll, p, 0.045, 0.014, 0.018, x=px, y=py,
-            z0=top(*CH, px, py) - 0.012, rot=t + math.pi / 2, bevel=False)
-    for k, (ang, ln) in enumerate(((0.9, 0.10), (2.6, 0.07))):
-        box("rune_hand_%d" % k, "emissive_prior_teal", coll, p, ln, 0.014, 0.018, x=CH[0] + 0.5 * ln * math.cos(ang),
-            y=CH[1] + 0.5 * ln * math.sin(ang), z0=CH[2] + CH[5] - 0.012, rot=ang, bevel=False)
-    blob("arm_lying", "stone_taupe", coll, p, 0.24, 0.065, 0.06, x=-0.14, y=0.31, z=0.02)
-    blob("hand_lying", "stone_beige", coll, p, 0.06, 0.05, 0.04, x=0.12, y=0.31, z=0.02)
-    blob("arm_upper", "stone_taupe", coll, p, 0.13, 0.07, 0.06, x=-0.34, y=-0.31, z=0.02)
-    rod("forearm", "stone_taupe", coll, p, (-0.24, -0.33, 0.02), (-0.17, -0.42, 0.44), 0.055, 0.045, sides=7)
-    blob("hand", "stone_beige", coll, p, 0.045, 0.085, 0.09, x=-0.16, y=-0.43, z=0.50, rot=0.3)
-    for k in range(4):
-        fy = -0.49 + 0.04 * k
-        rod("finger_%d" % k, "stone_beige", coll, p, (-0.16, fy, 0.56),
-            (-0.165, fy - 0.005, 0.66 - 0.012 * abs(k - 1.5)), 0.016, 0.012, sides=5)
-    rod("thumb", "stone_beige", coll, p, (-0.14, -0.36, 0.50), (-0.12, -0.32, 0.57), 0.016, 0.013, sides=5)
-    for k, (bx, by, bz, sw) in enumerate(((-0.165, -0.49, 0.66, "charcoal"), (-0.165, -0.37, 0.645, "kaykit_blue"))):
-        blob("bird_%d" % k, sw, coll, p, 0.025, 0.014, 0.016, x=bx, y=by, z=bz + 0.012, segs=(6, 4))
-    for k, (part, mx, my, sx, sy) in enumerate(((CH, -0.38, 0.17, 0.07, 0.05), (RO, 0.62, 0.08, 0.08, 0.05),
-                                                (WA, 0.04, -0.12, 0.06, 0.05), (RO, 0.42, -0.10, 0.05, 0.04))):
-        blob("moss_%d" % k, "grass", coll, p, sx, sy, 0.025, x=mx, y=my, z=top(*part, mx, my) - 0.005, segs=(7, 4))
-    sz = top(*CH, -0.40, 0.20)
-    rod("tree_trunk", "wood_dark", coll, p, (-0.40, 0.20, sz - 0.01), (-0.43, 0.24, sz + 0.22), 0.022, 0.014, sides=5)
-    blob("tree_crown", "grass", coll, p, 0.10, 0.10, 0.08, x=-0.44, y=0.25, z=sz + 0.27, segs=(7, 5))
-    blob("tree_crown_b", "grass", coll, p, 0.06, 0.06, 0.05, x=-0.37, y=0.30, z=sz + 0.20, segs=(6, 4))
-    rnd = random.Random(24)
-    for k in range(14):   # stone chips round the breaks and the body
-        cx, cy = rnd.choice(((-0.07, 0.0), (0.30, 0.0), (0.0, 0.40), (0.0, -0.40), (0.60, 0.30)))
-        box("chip_%d" % k, "stone_beige", coll, p, rnd.uniform(0.03, 0.06), rnd.uniform(0.03, 0.05),
-            rnd.uniform(0.02, 0.04), x=cx + rnd.uniform(-0.18, 0.18), y=cy + rnd.uniform(-0.12, 0.12),
-            rot=rnd.uniform(0, 3), bevel=False)
-    for k in range(10):   # wildflowers
-        t = rnd.uniform(0, math.tau)
-        d = rnd.uniform(0.55, 0.85)
-        box("flower_%d" % k, ("bone_white", "water_light", "candle_amber")[k % 3], coll, r, 0.03, 0.03, 0.035,
-            x=d * math.cos(t), y=d * math.sin(t) * 0.9, rot=0.785, bevel=False)
-    return r
-
-
 def cold_hearth(coll):
     """D25 (a monument, Fable's pitch; after its pick v2): the roofless ruin of an older guild tavern: a broken ring of
     fieldstone walls with charred posts, the chimney still standing over a cold hearth, the stump of a round bar round a
@@ -1109,7 +1044,7 @@ def preview(asset_roots, ref_coll):
 SETS = {
     "monuments": [prior_pillar, standing_stones, hermit_tower],
     "missions": [demon_crypt, dragon_lair, bandit_hideout, goblin_warren, slime_bog, herb_glade],
-    "hexes_v2": [refugee_camp, broken_caravan, master_dojo, cult_altar, fallen_colossus, cold_hearth],
+    "hexes_v2": [refugee_camp, broken_caravan, master_dojo, cult_altar, cold_hearth],
 }
 BLENDS = {"monuments": "map_landmarks", "missions": "mission_landmarks", "hexes_v2": "hex_landmarks_v2"}
 

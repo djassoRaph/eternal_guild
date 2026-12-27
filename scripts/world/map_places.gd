@@ -13,9 +13,12 @@ const MONUMENT_LINES := {
 	# 2026-12-01, World Gen v2's MONUMENTS_LATE
 	"cold_hearth": "A guild tavern burned out long ago. Its fire is cold, but the Prior pillar at its heart still glows.",
 	"master_dojo": "A walled training hall on a hill. A gong sounds there at dawn.",
-	"fallen_colossus": "A giant Prior statue, fallen in three pieces. One stone hand still reaches for the sky.",
+	"fallen_colossus": "A giant Prior statue lies buried here. One stone hand still reaches for the sky, and the rain has made a pond in it.",
 	"cult_altar": "Black stones round a chained altar. The sigil in the ground glows red at night.",
 	"refugee_camp": "Patched tents and wagons by the road: families from the villages that went silent.",
+	# 2026-12-27, World Gen v2's MONUMENTS_STRANGE
+	"stone_mushrooms": "Mushrooms as tall as towers, turned to stone long ago. Masons cut them up to make roofs.",
+	"purple_lake": "A lake of purple water with a white salt shore. People rake the salt. Nobody drinks the water.",
 }
 const LANDMARK_LINES := {
 	"demon_crypt": "A ruined crypt. A red glow rises from the stairs below.",
@@ -34,6 +37,7 @@ const KIND_WORDS := {
 	"hermit_tower": "the Hermit's Tower",
 	"cold_hearth": "the Cold Hearth", "master_dojo": "the master's dojo", "fallen_colossus": "a fallen colossus",
 	"cult_altar": "a cult altar", "refugee_camp": "a refugee camp", "broken_caravan": "a lost caravan",
+	"stone_mushrooms": "the stone mushrooms", "purple_lake": "a purple lake",
 }
 ## The dark land over the Chasm (World Gen v2's _dark_land, 2026-12-24): what a `beyond` hex is called and its line. DRAFT.
 const BEYOND := {

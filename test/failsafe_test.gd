@@ -23783,6 +23783,10 @@ func test_map_towns_and_monuments() -> void:
 	for kind in V2.MONUMENTS_LATE:   # 2026-12-01: the late monuments, each at least once on this seed
 		var got: int = counts.get(kind, 0)
 		ranges_ok = ranges_ok and got >= 1 and got <= int(V2.MONUMENTS_LATE[kind][1])
+	for kind in V2.MONUMENTS_STRANGE:   # 2026-12-27: the strange places, each at least once on this seed, with their words
+		var got: int = counts.get(kind, 0)
+		ranges_ok = ranges_ok and got >= 1 and got <= int(V2.MONUMENTS_STRANGE[kind][1]) \
+			and PLACES.MONUMENT_LINES.has(kind) and PLACES.KIND_WORDS.has(kind)
 	var closest := 1 << 30
 	for a in mons.size():
 		for b in range(a + 1, mons.size()):

@@ -92,6 +92,9 @@ const MONUMENT_TOPPERS := {
 	"fallen_colossus": "res://assets/environment/custom/d24_fallen_colossus.gltf",
 	"cult_altar": "res://assets/environment/custom/d23_cult_altar.gltf",
 	"refugee_camp": "res://assets/environment/custom/d9_refugee_camp.gltf",
+	# 2026-12-27, the strange places (MONUMENTS_STRANGE); the colossus above became a hand that holds a pond the same day
+	"stone_mushrooms": "res://assets/environment/custom/d27_stone_mushrooms.gltf",
+	"purple_lake": "res://assets/environment/custom/d28_purple_lake.gltf",
 }
 ## Per world, [least, most] of each monument (placed in this order), and the hexes they keep from every town.
 const MONUMENTS := {"hermit_tower": [1, 1], "watchtower": [2, 5], "standing_stones": [2, 4], "prior_pillar": [3, 7]}
@@ -106,6 +109,11 @@ const MONUMENTS_LATE := {"cold_hearth": [1, 1], "master_dojo": [1, 1], "fallen_c
 	"refugee_camp": [1, 2]}
 const LANDMARKS_LATE := {"broken_caravan": [1, 2]}
 const LATE_SEED := 0x1A7E
+## The strange places (2026-12-27, Raphael: "the stone mushrooms and the purple lakes and their respective dedicated
+## hexagone"; tools/blender/map_landmarks/build_strange_places.py): monuments too, placed after the late hexes from their
+## own RNG (map_seed ^ STRANGE_SEED) and named after them, so a seed keeps everything it had.
+const MONUMENTS_STRANGE := {"stone_mushrooms": [1, 2], "purple_lake": [1, 2]}
+const STRANGE_SEED := 0x57A9
 const MONUMENT_TOWN_GAP := 3
 const CITY_QUARTERS := 3   # at most, round a city's keep
 ## The mission landmarks (08 §5 D2-D7, 2026-11-08; tools/blender/map_landmarks/build_map_landmarks.py): their models, how
@@ -547,7 +555,7 @@ func _place_people(recs: Array, px: PackedFloat32Array, pz: PackedFloat32Array) 
 	_place_late(recs, land)   # 2026-12-01: after the places to settle, from its own RNG
 
 
-## The late hexes (MONUMENTS_LATE, then LANDMARKS_LATE; 2026-12-01), after the places to settle and from their own RNG
+## The late hexes (MONUMENTS_LATE, then LANDMARKS_LATE; 2026-12-01; then MONUMENTS_STRANGE, 2026-12-27), after the places to settle and from their own RNG
 ## (map_seed ^ LATE_SEED), so the rest of a seed's world stays as it was; never on a place to settle. A late monument
 ## keeps the monuments' rules (dry land, never a mountain, a river, a lake or the border, MONUMENT_TOWN_GAP+ hexes from
 ## every town) at half the monuments' spacing from every monument (never under 4: the first monuments already spread
@@ -562,28 +570,7 @@ func _place_late(recs: Array, land: int) -> void:
 	var lm_gap := maxi(5, int(sqrt(float(land) / 40.0)))
 	var mons := recs.filter(func(r): return r.has("monument"))
 	var lms := recs.filter(func(r): return r.has("landmark"))
-	for kind in MONUMENTS_LATE:
-		var want := lrng.randi_range(int(MONUMENTS_LATE[kind][0]), int(MONUMENTS_LATE[kind][1]))
-		var cands := []
-		for i in recs.size():
-			var r: Dictionary = recs[i]
-			if town_dist[i] < MONUMENT_TOWN_GAP or r.is_zone or r.has("monument") or r.has("landmark") \
-					or r.get("settle_site", false) or r.biome in ["sea", "mountain"] or r.river_mask != 0 or r.is_lake \
-					or _on_border(i):
-				continue
-			cands.append([_late_score(kind, r, town_dist[i]) + lrng.randf(), i])
-		cands.sort_custom(func(a, b): return a[0] > b[0])
-		var got := 0
-		for c in cands:
-			if got >= want:
-				break
-			var r: Dictionary = recs[c[1]]
-			if mons.any(func(m): return _hex_distance(r.coord, m.coord) < mon_gap) \
-					or lms.any(func(m): return _hex_distance(r.coord, m.coord) < 3):
-				continue
-			r["monument"] = kind
-			mons.append(r)
-			got += 1
+	_place_late_monuments(MONUMENTS_LATE, recs, town_dist, mon_gap, mons, lms, lrng)
 	for kind in LANDMARKS_LATE:
 		var want := lrng.randi_range(int(LANDMARKS_LATE[kind][0]), int(LANDMARKS_LATE[kind][1]))
 		var cands := []
@@ -606,6 +593,37 @@ func _place_late(recs: Array, land: int) -> void:
 			r["landmark"] = kind
 			mine.append(r)
 			lms.append(r)
+	var srng := RandomNumberGenerator.new()
+	srng.seed = map_seed ^ STRANGE_SEED
+	_place_late_monuments(MONUMENTS_STRANGE, recs, town_dist, mon_gap, mons, lms, srng)
+
+
+## The monuments of `kinds` ({kind: [least, most]}), in its order, each on the best hex _late_score finds; `mons` and
+## `lms` are the monuments and landmarks already there (`mons` grows).
+func _place_late_monuments(kinds: Dictionary, recs: Array, town_dist: PackedInt32Array, mon_gap: int, mons: Array, lms: Array,
+		rng: RandomNumberGenerator) -> void:
+	for kind in kinds:
+		var want := rng.randi_range(int(kinds[kind][0]), int(kinds[kind][1]))
+		var cands := []
+		for i in recs.size():
+			var r: Dictionary = recs[i]
+			if town_dist[i] < MONUMENT_TOWN_GAP or r.is_zone or r.has("monument") or r.has("landmark") \
+					or r.get("settle_site", false) or r.biome in ["sea", "mountain"] or r.river_mask != 0 or r.is_lake \
+					or _on_border(i):
+				continue
+			cands.append([_late_score(kind, r, town_dist[i]) + rng.randf(), i])
+		cands.sort_custom(func(a, b): return a[0] > b[0])
+		var got := 0
+		for c in cands:
+			if got >= want:
+				break
+			var r: Dictionary = recs[c[1]]
+			if mons.any(func(m): return _hex_distance(r.coord, m.coord) < mon_gap) \
+					or lms.any(func(m): return _hex_distance(r.coord, m.coord) < 3):
+				continue
+			r["monument"] = kind
+			mons.append(r)
+			got += 1
 
 
 ## How well a hex suits a late monument (higher is better; the caller has already ruled out what can't hold one). DRAFT.
@@ -622,6 +640,10 @@ func _late_score(kind: String, r: Dictionary, town_dist: int) -> float:
 			return 0.1 * float(mini(town_dist, 30)) + (0.5 if b in ["forest", "hills"] else 0.0)
 		"refugee_camp":   # on open ground by a town: they flee toward the settlements
 			return (1.0 if b in ["grass", "coast"] else 0.3) + (1.0 if town_dist <= 5 else 0.0)
+		"stone_mushrooms":   # among the trees, where masons can still fetch the stone
+			return {"forest": 1.0, "hills": 0.5, "grass": 0.4}.get(b, 0.1) + (0.4 if town_dist <= 8 else 0.0)
+		"purple_lake":   # open, low land away from the towns
+			return {"grass": 1.0, "hills": 0.3, "coast": 0.2}.get(b, 0.1) + (0.4 if town_dist >= 6 else 0.0)
 	return 0.0
 
 
@@ -1032,6 +1054,12 @@ func _name_world(recs: Array, down: PackedInt32Array, river: PackedByteArray) ->
 				rec["monument_name"] = names.place("camp", rec.culture)
 		if LANDMARKS_LATE.has(str(rec.get("landmark", ""))):
 			rec["landmark_name"] = _landmark_name(names, rec.landmark, rec)
+	for rec in recs:   # the strange places (2026-12-27), last of all for the same reason
+		match str(rec.get("monument", "")):
+			"stone_mushrooms":
+				rec["monument_name"] = names.place("mushrooms", rec.culture)
+			"purple_lake":
+				rec["monument_name"] = names.place("purple_lake", rec.culture)
 
 
 ## Connected groups of hexes passing `test` (6-neighbour flood fill), biggest first.

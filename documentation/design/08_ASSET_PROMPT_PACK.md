@@ -1545,6 +1545,10 @@ Then (same day) `D23_cult_altar`, `D24_fallen_colossus` and `D25_cold_hearth` (a
 docs first), and the six new ones were built (`build_map_landmarks.py -- hexes_v2`, picks: D9 v1, D10 v1, D22 v2, D23 v1,
 D24 v1, D25 v2) and placed by World Gen v2 (`MONUMENTS_LATE`, `LANDMARKS_LATE`).
 
+**2026-12-27, the strange places:** `D27_stone_mushrooms`, `D28_purple_lake` and `D24_colossus_hand` (the colossus remade; the
+whole statue, `D24_colossus_whole`, was not picked), each with a wide picture (`place_*`). Built by `build_strange_places.py`,
+placed by `MONUMENTS_STRANGE`.
+
 ---
 
 ### G. Rough-hewn: the 3D assets' look (2026-12-02)

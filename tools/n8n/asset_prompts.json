@@ -4313,6 +4313,110 @@
         "picked/C_G2_fighter_tpose.png"
       ],
       "prompt": "ONE IMAGE IS ATTACHED: the FRONT view of a character model sheet, a man in a strict T-pose. Draw the SIDE VIEW of exactly this same man, for 3D modelling: an orthographic profile, no perspective. The camera stands at his own LEFT side, the side where the end of the belt hangs down. He looks straight ahead towards the LEFT edge of the picture: we see the exact profile of his head, short dark-brown hair, one ear, his forehead, nose and stubbled chin pointing left, his chest to the left, his back to the right, the toes of his boots pointing left. THE ARMS ARE THE MOST IMPORTANT THING: he is STILL in the T-pose, so his left arm points straight out AT THE CAMERA. Seen end-on, the whole arm is one small compact round shape in front of his shoulder, at shoulder height: the fingertips and the bare hand nearest to us, fingers straight and together, palm down, then the end of the steel forearm guard, the chain-mail sleeve and the steel shoulder plate as rings behind it. The arm does NOT hang down, does NOT reach forward to the left, does NOT reach back to the right, and is not bent. The other arm is completely hidden behind the body. Nothing hangs beside the body: below the shoulder we see the whole side of the tunic, uncovered, from armpit to hem. SAME DRAWING: exactly the same detailed 16-bit pixel art, the same pixel size, dark clean outlines, colours, shading and even neutral light as the attached image. SAME HEIGHTS as the attached image, so the two views line up side by side: the top of the hair, the chin, the top of the shoulder plate, the belt, the hem of the tunic, the knee plate, the tops of the boots and the soles are all at the same height in the frame. He stands upright, the back straight, legs straight, one leg exactly behind the other, feet flat. A fit, athletic man seen from the side: a full chest, a flat stomach, a normal depth of the body, not thin like a board. HIS CLOTHES FROM THE SIDE: the dark grey chain-mail collar round the neck; the dark brick-red sleeveless tunic on the chest, the side and the back, chain mail in the armhole; the steel shoulder plate rounds over the shoulder, front and back; the brown leather belt round the waist, its buckle only just seen at the left edge, its short end hanging flat on the front of this hip; below the belt the tunic's skirt hangs straight and closed at the side, with a few long folds; its hem as in the front view; plain dark brown trousers; one small steel knee plate on the FRONT of the knee, so at the left edge of the leg, held by a thin brown strap going round behind the knee; sturdy dark brown leather boots with turned-down tops and a low heel. NO breastplate. No sword, no scabbard, no shield, no helmet, no cloak, no hood, no gloves, no bag, nothing in the hands. BACKGROUND: completely empty, one flat pure white colour, no floor, no shadow, no border. The whole figure is in frame. ONE figure only, one view only, no text, no letters, no labels, no watermark."
+    },
+    {
+      "id": "D27_stone_mushrooms",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/D4_bandit_hideout_rough.png"
+      ],
+      "prompt": "The attached image is a STYLE GUIDE only: match its material finish, its soft overcast light, its level of detail and its six-sided tile (a stylized low-poly 3D game model with hand-painted textures, no ink outlines). Do NOT copy its camp, its fence, its tents or its layout; draw only the subject described next, from scratch. On a single six-sided hexagonal tile (a hexagon, not a square), one tile of a world map: THE STONE MUSHROOMS. A wood of gigantic mushrooms that turned to stone long ago, as tall as towers. Five of them, very different in height: one enormous one in the middle, far higher than the rest, with a wide flat cap like a roof; two middling ones leaning a little; two small ones at the tile's edge. They are ROCK, not plants: pale bone-white stems with long vertical cracks and flaking layers like a cliff face, caps of weathered stone in faded burnt orange with pale lichen, thick stone gills underneath in shadow. One old cap has fallen and lies broken in three big slabs on the ground. Against the tallest stem stands a plain wooden scaffold with one ladder, and beside it a neat stack of cut orange stone roof slabs on a sled: masons quarry them. Between the stems the ground is dry pale grass and grey stone dust, and two or three stumps of trees that also turned to stone. Strange, quiet and grand. Bone white, faded burnt orange, dry straw green, a little dark brown wood; orange is the only strong colour. FEW, BIG, READABLE SHAPES: it is seen small on the map, so its outline and its one strong colour must say what it is at a glance. Chunky, heavy proportions, clean flat planes, no tiny clutter. Single subject only, centred, the whole of it in frame, isometric view from 30 degrees above; the tile's sides are plain dark earth and stone, plain flat light-mid-grey background, no other buildings, no people, no animals except where named, no text, no letters, no watermark."
+    },
+    {
+      "id": "D28_purple_lake",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/D4_bandit_hideout_rough.png"
+      ],
+      "prompt": "The attached image is a STYLE GUIDE only: match its material finish, its soft overcast light, its level of detail and its six-sided tile (a stylized low-poly 3D game model with hand-painted textures, no ink outlines). Do NOT copy its camp, its fence, its tents or its layout; draw only the subject described next, from scratch. On a single six-sided hexagonal tile (a hexagon, not a square), one tile of a world map: THE PURPLE LAKE. A still lake of deep violet water that fills most of the tile, its water completely opaque and smooth like dyed glass, lighter lilac at the edges. Round it a thick crust of WHITE SALT: broad flat shelves and shallow round basins stepping down to the water like terraces, each basin holding a little violet water. Out of the middle of the lake rise three tall blunt pillars of white salt, crooked and layered, with violet stains at the waterline. On the near shore, one short wooden jetty on posts with salt grown thick on its legs, two neat cone-shaped heaps of raked salt, a wooden rake leaning on one, and three plain sacks on a small sled. At the tile's edge a rim of grey rock and dry dark grass; nothing green grows near the water, only two bare white trees crusted with salt. Beautiful, silent and a little wrong. Violet, lilac, bone white, slate grey; violet is the only strong colour, no pink, no neon, no glow. FEW, BIG, READABLE SHAPES: it is seen small on the map, so its outline and its one strong colour must say what it is at a glance. Chunky, heavy proportions, clean flat planes, no tiny clutter. Single subject only, centred, the whole of it in frame, isometric view from 30 degrees above; the tile's sides are plain dark earth and stone, plain flat light-mid-grey background, no other buildings, no people, no animals except where named, no text, no letters, no watermark."
+    },
+    {
+      "id": "D24_colossus_whole",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/D4_bandit_hideout_rough.png"
+      ],
+      "prompt": "The attached image is a STYLE GUIDE only: match its material finish, its soft overcast light, its level of detail and its six-sided tile (a stylized low-poly 3D game model with hand-painted textures, no ink outlines). Do NOT copy its camp, its fence, its tents or its layout; draw only the subject described next, from scratch. On a single six-sided hexagonal tile (a hexagon, not a square), one tile of a world map: THE FALLEN COLOSSUS. An ancient stone giant lies on its back, half sunk into a green hill that has grown over it, so big that it fills the whole tile. Only the great parts still show above the grass: the calm, worn, hooded FACE looking at the sky at one side, one stone knee like a small hill at the other side, and in front, by far the clearest shape on the tile, one enormous open HAND lying palm up, its fingers curled a little, holding a round POND of clear blue-green water in the hollow of its palm. Water spills between two fingers in one thin fall to a small pool in the grass. A band of thin glowing TEAL runes runs round the stone wrist like a bracelet: the only light. Pale beige-grey weathered stone, cracked and mossy, a small crooked tree growing at the shoulder, three white birds sitting on the fingertips, one plain wooden ladder leaning on the wrist with a bucket on a rope beside it: people come here for the water. Peaceful, mysterious, a little sad. Pale stone, moss green, clear blue-green water; teal is the only glow. FEW, BIG, READABLE SHAPES: it is seen small on the map, so its outline and its one strong colour must say what it is at a glance. Chunky, heavy proportions, clean flat planes, no tiny clutter. Single subject only, centred, the whole of it in frame, isometric view from 30 degrees above; the tile's sides are plain dark earth and stone, plain flat light-mid-grey background, no other buildings, no people, no animals except where named, no text, no letters, no watermark."
+    },
+    {
+      "id": "D24_colossus_hand",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "picked/D4_bandit_hideout_rough.png"
+      ],
+      "prompt": "The attached image is a STYLE GUIDE only: match its material finish, its soft overcast light, its level of detail and its six-sided tile (a stylized low-poly 3D game model with hand-painted textures, no ink outlines). Do NOT copy its camp, its fence, its tents or its layout; draw only the subject described next, from scratch. On a single six-sided hexagonal tile (a hexagon, not a square), one tile of a world map: THE HAND OF THE COLOSSUS. One single enormous stone hand rises out of a green hill, the rest of the giant buried under the grass long ago. The hand is as big as a castle and fills the tile: seen from above it is cupped, palm up, thick heavy fingers standing round the hollow like towers round a courtyard, the thumb lower and to one side. The hollow of the palm holds a deep round POND of clear blue-green water with a few lily pads, and a thin waterfall runs out between two fingers down the stone to a small pool at the hill's foot. One finger is broken off at the middle joint; the broken piece lies in the grass below. A band of thin glowing TEAL runes runs round the wrist where it leaves the hill, like a bracelet: the only light. Pale beige-grey weathered stone, cracked, with moss in the joints and grass on the fingertips, one small crooked tree growing between two fingers, three white birds, one plain wooden ladder leaning against the wrist and a bucket on a rope: people come here for the water. Peaceful, mysterious, a little sad. Pale stone, moss green, clear blue-green water; teal is the only glow. FEW, BIG, READABLE SHAPES: it is seen small on the map, so its outline and its one strong colour must say what it is at a glance. Chunky, heavy proportions, clean flat planes, no tiny clutter. Single subject only, centred, the whole of it in frame, isometric view from 30 degrees above; the tile's sides are plain dark earth and stone, plain flat light-mid-grey background, no other buildings, no people, no animals except where named, no text, no letters, no watermark."
+    },
+    {
+      "id": "place_stone_mushrooms",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "generated/concept/D27_stone_mushrooms/D27_stone_mushrooms__nb21__v1__f192ac0f.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration of a place in a dark-fantasy tavern game. Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired). The third attached image is the design of this place, from the game's world map: keep its shapes and colours, but do not copy its isometric, toy-like view, its hexagonal tile or its plain background: here we stand on the ground and the place towers over us. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. One tiny person gives the scale: an ordinary local at their daily work, seen small and from behind; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE STONE MUSHROOMS. Low golden evening sun in a dry, quiet wood of mushrooms as tall as cathedral towers, long ago turned to stone: bone-white cracked stems, wide faded-orange stone caps, their undersides ink black. Shafts of dusty light fall between the caps onto pale grass. In the middle distance a lone mason, tiny, stands on a scaffold against the biggest stem, sawing a slab out of it like a slice of cheese; a donkey waits below with a sled of orange roof slabs. One fallen cap lies broken in the foreground. Behind the stems, cool blue distance and huge clouds. Bone white and burnt orange against cold blue."
+    },
+    {
+      "id": "place_purple_lake",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "generated/concept/D28_purple_lake/D28_purple_lake__nb21__v1__29f453c5.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration of a place in a dark-fantasy tavern game. Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired). The third attached image is the design of this place, from the game's world map: keep its shapes and colours, but do not copy its isometric, toy-like view, its hexagonal tile or its plain background: here we stand on the ground and the place towers over us. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. One tiny person gives the scale: an ordinary local at their daily work, seen small and from behind; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE PURPLE LAKE. Dawn over a perfectly still lake of deep violet water under a pale cold sky, the water dark as wine near us and lilac towards the horizon. White salt lies thick along the shore in shelves and round basins, and three crooked pillars of layered salt stand out in the water with their reflections. In the foreground a short wooden jetty, its legs thick with salt crystals, and heaps of raked salt. One salt raker, tiny, walks along the white shore with a rake on the shoulder and a sack on a sled, leaving the only line of footprints. Bare white trees at the edge. No birds, no wind. Violet and bone white against slate blue."
+    },
+    {
+      "id": "place_fallen_colossus",
+      "stage": "panel",
+      "aspect": "16:9",
+      "image_size": "2K",
+      "variants": 3,
+      "models": [
+        "gemini"
+      ],
+      "refs": [
+        "picked/K1_tavern_exterior.png",
+        "picked/major_13_death.png",
+        "generated/concept/D24_colossus_hand/D24_colossus_hand__nb21__v2__3dc39001.png"
+      ],
+      "prompt": "A cinematic 16:9 illustration of a place in a dark-fantasy tavern game. Use the first two attached images ONLY for the art style, not for their content: hand-inked comic illustration with confident variable-weight black outlines, light hatching, flat colours with two or three tones per material and heavy ink-black shadow shapes (Mike Mignola inspired). The third attached image is the design of this place, from the game's world map: keep its shapes and colours, but do not copy its isometric, toy-like view, its hexagonal tile or its plain background: here we stand on the ground and the place towers over us. Composition: one clear focal point kept well inside the edges, so the picture still reads when cropped to a wide banner. One tiny person gives the scale: an ordinary local at their daily work, seen small and from behind; no adventurers, no heroes, no fight. No text, no letters, no readable writing, no logo, no frame, no border. THE HAND OF THE COLOSSUS. Clear morning on a green hillside. An enormous ancient stone hand, as big as a castle, lies open and palm up in the grass, its thick mossy fingers standing like towers round a round pond of clear blue-green water held in the hollow of the palm. A thin waterfall runs out between two fingers. Behind it, half sunk in the hill and blue with distance, the giant's calm worn hooded face looks up at the sky. A band of faint glowing teal runes circles the wrist. One old woman, tiny, climbs a wooden ladder against the thumb with a yoke and two buckets, as she does every morning; her washing hangs on a line tied between two stone fingers. White birds lift off the fingertips. Pale stone, moss green, blue-green water, warm light against cool shadow."
     }
   ]
 }
