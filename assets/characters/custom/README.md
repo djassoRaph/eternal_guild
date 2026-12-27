@@ -37,9 +37,11 @@ The pipeline's **characters** (Epic 25 demo cast, Epic 26 full cast): one rigged
     `<art>/spellcast/rogue/`); `g3_rogue_real.glb` (RL) stays to go back (the same place).
     And the Healer, the Barbarian and the Ranger (`g5_healer_painted_real.glb`, `g6_barbarian_painted_real.glb`,
     `g7_ranger_painted_real.glb`, 2026-12-27; scripts in `<art>/spellcast/_next_four/`), the same way back.
+    Den Fa too (`g9_den_fa_painted_real.glb`, 2026-12-27): this skeleton at his own height, plus the 16 bones
+    of his golden wings (`<art>/spellcast/den_fa/game/`); `g9_den_fa_real_v8.glb` stays to go back.
     The hired wear the guild's red neckerchief made for their own body, `guild_scarf_<class>.glb`, all painted
     with `guild_scarf.png` (`townsfolk.json` `mark_scarf`; made by `<art>/spellcast/_guild_scarf/run.sh`).
-  - **Custom armature**: only where KayKit proportions don't fit (Den Fa, the Cat; restyled in
+  - **Custom armature**: only where KayKit proportions don't fit (the Cat, and Den Fa until 2026-12-27; restyled in
     Story 25.32).
 - **Rules:** the build contract in `documentation/design/08_ASSET_PROMPT_PACK.md` §1 applies
   (units, origin, roughness, budgets). Reference the file from JSON (e.g. `model_path` in

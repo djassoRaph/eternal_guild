@@ -11,11 +11,12 @@
 # No autoload, not a patron, no physics body (the bench collider must not push him): a hand-placed
 # scene with one small script (J7), driven by an AnimationTree state machine built here.
 # Story 25.32: his realistic body takes the cast's runtime look: `look` "realistic" (or "anime") runs anime_look.apply
-# on him in _ready; anime_look keeps his mirror mask as imported. Since 2026-11-29 the body is g9_den_fa_real_v8.glb:
-# his own rig plus golden dragon wings (wing bones on d_chest), a smaller head and longer wings. The wings fold in
+# on him in _ready; anime_look keeps his mirror mask as imported. Since 2026-12-27 the body is
+# g9_den_fa_painted_real.glb, redrawn from his portrait in the pixel style: the cast's skeleton at his height plus the
+# golden dragon wings of 2026-11-29 (their 16 bones on the chest), his own six clips made again on it. The wings fold in
 # the clips themselves: tucked seated, 45 % folded standing (Idle, Point), 80 % walking. The seat's root moved
 # 0.30 m to his right with them (SEAT_SIDE 0.78), so the wings clear the chimney and bench whichever way he turns
-# there; the mask constants below are v8's, measured at that root (real_den_fa_check.numbers).
+# there; the mask constants below are this body's, measured at that root (den_fa_game.py, "DF NUMBERS").
 #
 # One E never does two things (J6): while seated he claims his TalkZone with the scene's ZonePromptUI,
 # which gives E and the prompt to the nearest zone the player stands in (the hearth's fire and the cat
@@ -36,12 +37,12 @@ const DEN_FA_HIP_BACK := 0.55     # his root (feet) stands this far in front of 
 const SEAT_SIDE := 0.78           # ... and this far to his right (the room side): he and his wings stand clear of the chimney
                                   # (0.48 before v8's wings; the Sit clip's hips are placed from this root: keep them equal)
 const SEAT_HEIGHT := 0.45         # the bench top above his feet
-const WALK_SPEED := 1.1           # m/s, the Walk clip's stride (about 1.4 m per 1.25 s cycle)
+const WALK_SPEED := 1.25          # m/s, the Walk clip's stride (about 1.67 m per 1.33 s cycle)
 const TURN_SECONDS := 0.6
 const COOLDOWN := 3.0
-const MASK_SEATED := Vector3(0.446, 1.826, -0.295)   # the mask surface's centre from his root (x his left, z forward), Sit
-const MASK_STANDING := Vector3(-0.007, 2.434, 0.177) # ... Idle (v8, measured in Blender 2026-11-29 at the 0.78 root)
-const BUBBLE_SEATED := 2.44       # seated head top (the ear tips) + 0.1: where the fallback prompt label floats
+const MASK_SEATED := Vector3(0.363, 1.813, -0.276)   # the mask surface's centre from his root (x his left, z forward), Sit
+const MASK_STANDING := Vector3(-0.004, 2.448, 0.262) # ... Idle (measured in Blender 2026-12-27 at the 0.78 root)
+const BUBBLE_SEATED := 2.42       # seated head top (the ear tips) + 0.1: where the fallback prompt label floats
 const ANIME_LOOK := "res://scripts/game/anime_look.gd"   # loaded by path (no class_name)
 const LOOKS := ["realistic", "anime"]
 const STATES := ["Sit", "SitDown", "StandUp", "Idle", "Walk", "Point"]

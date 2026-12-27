@@ -194,15 +194,19 @@ const CAT_SCENE_PATH := "res://scenes/game/TheCat.tscn"
 const CAT_SCRIPT_PATH := "res://scripts/game/the_cat.gd"
 const CAT_LOOPS := ["Idle", "Sleep", "Walk"]
 const HEARTH_INTERACT := Vector3(-2.98, 0.13, -9.30)   # the Hearth's interact_point in MainTavern: where the fire is tended
-const DEN_FA_PATH := "res://assets/characters/custom/g9_den_fa_real_v8.glb"   # Story 25.32: realistic, his own rig; v8 (2026-11-29): the golden dragon wings back on (Raphael's redesign, lifting R-8), a smaller head (v6 and v5 stay on disk)
+const DEN_FA_PATH := "res://assets/characters/custom/g9_den_fa_painted_real.glb"   # redrawn from his portrait (2026-12-27), 25.32's golden wings on the cast's skeleton (v8, v6 and v5 stay on disk)
 const DEN_FA_OLD_PATH := "res://assets/characters/custom/g9_den_fa.glb"    # Story 25.10's body: kept on disk (N5), not instanced
-## Story 25.32 (AC 2): his 30 body bones, exactly ...
-const DEN_FA_BONES := ["d_root", "d_hips", "d_spine", "d_chest", "d_collar", "d_neck", "d_head", "d_mask",
-	"d_ear1.L", "d_ear2.L", "d_shoulder.L", "d_upperarm.L", "d_forearm.L", "d_hand.L", "d_index.L", "d_thumb.L", "d_thigh.L", "d_shin.L", "d_foot.L",
-	"d_ear1.R", "d_ear2.R", "d_shoulder.R", "d_upperarm.R", "d_forearm.R", "d_hand.R", "d_index.R", "d_thumb.R", "d_thigh.R", "d_shin.R", "d_foot.R"]
-## ... plus v8's 16 wing bones (2026-11-29), each wing's root on d_chest so the folds ride on any body pose.
+## His 59 body bones, exactly: the cast's skeleton with five fingers a hand (2026-12-27) ...
+const DEN_FA_BONES := ["root", "hips", "spine", "chest", "head", "shoulder.l", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l",
+	"handslot.l", "index1.l", "index2.l", "index3.l", "little1.l", "little2.l", "little3.l", "middle1.l", "middle2.l", "middle3.l",
+	"ring1.l", "ring2.l", "ring3.l", "thumb1.l", "thumb2.l", "elbow.l", "deltoid.l", "shoulder.r", "upperarm.r", "lowerarm.r",
+	"wrist.r", "hand.r", "handslot.r", "index1.r", "index2.r", "index3.r", "little1.r", "little2.r", "little3.r", "middle1.r",
+	"middle2.r", "middle3.r", "ring1.r", "ring2.r", "ring3.r", "thumb1.r", "thumb2.r", "elbow.r", "deltoid.r", "upperleg.l",
+	"lowerleg.l", "foot.l", "toes.l", "kneecap.l", "upperleg.r", "lowerleg.r", "foot.r", "toes.r", "kneecap.r"]
+## ... plus the 16 wing bones (2026-11-29), each wing's root on the chest so the folds ride on any body pose.
 const DEN_FA_WING_BONES := ["d_wing_arm.L", "d_wing_fore.L", "d_wing_f1.L", "d_wing_f1b.L", "d_wing_f2.L", "d_wing_f2b.L", "d_wing_f3.L", "d_wing_f3b.L",
 	"d_wing_arm.R", "d_wing_fore.R", "d_wing_f1.R", "d_wing_f1b.R", "d_wing_f2.R", "d_wing_f2b.R", "d_wing_f3.R", "d_wing_f3b.R"]
+const DEN_FA_TRI_CAP := 26000            # the painted bodies' budget (PAINTED_CLASSES: 23,000) plus his wings
 const DEN_FA_TOP := 2.91                 # his ear tips (canon, R-3), ± 0.05
 const DEN_FA_MASK_MAT := "den_fa_mask"   # anime_look.gd KEEP_AS_IMPORTED: the mirror keeps its imported metal (DC-4)
 const DEN_FA_SCENE_PATH := "res://scenes/game/DenFa.tscn"
@@ -3522,10 +3526,10 @@ func test_den_fa() -> void:
 			var sk := sks[0] as Skeleton3D
 			for w in ["d_wing_arm.L", "d_wing_arm.R"]:
 				var bi := sk.find_bone(w)
-				if bi < 0 or sk.get_bone_parent(bi) < 0 or sk.get_bone_name(sk.get_bone_parent(bi)) != "d_chest":
+				if bi < 0 or sk.get_bone_parent(bi) < 0 or sk.get_bone_name(sk.get_bone_parent(bi)) != "chest":
 					off_chest.append(w)
 		check(names.size() == all_bones.size() and missing.is_empty() and extra.is_empty() and off_chest.is_empty(),
-			"his rig: exactly the %d d_ bones (ears, mask, index, thumb kept) and the %d wing bones, the wings on d_chest (%d; missing %s, extra %s, not on d_chest %s)" % [DEN_FA_BONES.size(), DEN_FA_WING_BONES.size(), names.size(), missing.slice(0, 3), extra.slice(0, 3), off_chest])
+			"his rig: exactly the cast's %d bones (five fingers a hand) and the %d wing bones, the wings on the chest (%d; missing %s, extra %s, not on the chest %s)" % [DEN_FA_BONES.size(), DEN_FA_WING_BONES.size(), names.size(), missing.slice(0, 3), extra.slice(0, 3), off_chest])
 		var aps := inst.find_children("*", "AnimationPlayer", true, false)
 		var ap: AnimationPlayer = aps[0] if not aps.is_empty() else null
 		var wrong_clips := []
@@ -3537,7 +3541,7 @@ func test_den_fa() -> void:
 				wrong_clips.append(c)
 		check(wrong_clips.is_empty(), "Idle, Sit and Walk loop; Point, StandUp and SitDown play once (wrong or missing: %s)" % [wrong_clips])
 		# Story 25.32: route RL's rules on his body (AH-15): one DenFa_Body, <= RL_BODY_SURFACES surfaces (the mask
-		# included), <= RL_TEXTURES textures at <= RL_TEX_SIZE², Lossless with mipmaps and Detect 3D off, no LODs, metal
+		# included), <= RL_TEXTURES textures at <= 2048², Lossless with mipmaps and Detect 3D off, no LODs, metal
 		# only on den_fa_mask (DC-4)
 		var meshes := inst.find_children("*", "MeshInstance3D", true, false)
 		var body_mi := inst.find_child("DenFa_Body", true, false) as MeshInstance3D
@@ -3560,7 +3564,7 @@ func test_den_fa() -> void:
 		for p in texs:
 			var tex: Texture2D = texs[p]
 			var cf := ConfigFile.new()
-			if tex.get_width() > RL_TEX_SIZE or tex.get_height() > RL_TEX_SIZE:
+			if tex.get_width() > 2048 or tex.get_height() > 2048:
 				tex_wrong.append("%s %dx%d" % [p.get_file(), tex.get_width(), tex.get_height()])
 			if cf.load(p + ".import") != OK or int(cf.get_value("params", "compress/mode", -1)) != 0 \
 					or not bool(cf.get_value("params", "mipmaps/generate", false)) or int(cf.get_value("params", "detect_3d/compress_to", -1)) != 0:
@@ -3570,11 +3574,11 @@ func test_den_fa() -> void:
 		check(meshes.size() == 1 and body_mi != null and nsurf >= 1 and nsurf <= RL_BODY_SURFACES and texs.size() >= 1 and texs.size() <= RL_TEXTURES
 			and tex_wrong.is_empty() and lods_off and metal.is_empty(),
 			"%s: one DenFa_Body (%d meshes) with %d surfaces (≤ %d, the mask included); %d textures (≤ %d at ≤ %d², Lossless, mipmaps, Detect 3D off; wrong %s); no LODs (%s); metal only on den_fa_mask (also: %s)"
-			% [DEN_FA_PATH.get_file(), meshes.size(), nsurf, RL_BODY_SURFACES, texs.size(), RL_TEXTURES, RL_TEX_SIZE, tex_wrong, lods_off, metal])
+			% [DEN_FA_PATH.get_file(), meshes.size(), nsurf, RL_BODY_SURFACES, texs.size(), RL_TEXTURES, 2048, tex_wrong, lods_off, metal])
 		inst.free()
 		var st := _mesh_stats(DEN_FA_PATH)
-		check(st.tris > 0 and st.tris <= RL_TRI_BUDGET and st.glow == 0 and st.wrong.is_empty(),
-			"%s: %d tris (≤ RL_TRI_BUDGET %d), nothing glows, roughness > 0 (wrong: %s)" % [DEN_FA_PATH.get_file(), st.tris, RL_TRI_BUDGET, st.wrong])
+		check(st.tris > 0 and st.tris <= DEN_FA_TRI_CAP and st.glow == 0 and st.wrong.is_empty(),
+			"%s: %d tris (≤ DEN_FA_TRI_CAP %d), nothing glows, roughness > 0 (wrong: %s)" % [DEN_FA_PATH.get_file(), st.tris, DEN_FA_TRI_CAP, st.wrong])
 		# KEEP_AS_IMPORTED (AC 6, DC-4): after anime_look.apply the mask keeps its imported mirror; the rest is toned
 		var look = load(ANIME_LOOK_SCRIPT)
 		var toned := (load(DEN_FA_PATH) as PackedScene).instantiate()
@@ -3616,7 +3620,7 @@ func test_den_fa() -> void:
 			"the mirror mask is metallic, roughness in (0.05, 0.20] (ink outline), opaque, not glowing (%s)"
 			% ["missing" if mask == null else "metallic %.2f roughness %.2f" % [mask.metallic, mask.roughness]])
 	else:
-		for what in ["his 30 bones and 16 wing bones", "his six clips' loop modes", "route RL's rules on DenFa_Body", "≤ RL_TRI_BUDGET tris",
+		for what in ["his bones and 16 wing bones", "his six clips' loop modes", "route RL's rules on DenFa_Body", "≤ DEN_FA_TRI_CAP tris",
 				"anime_look KEEP_AS_IMPORTED keeps his mask", "his height (2.91 ± 0.05)", "the mirror mask material"]:
 			check(false, "%s: %s not checked (missing)" % [DEN_FA_PATH.get_file(), what])
 	var den_inst: Dictionary = _scene_nodes(DEN_FA_SCENE_PATH).get(".", {}) if ResourceLoader.exists(DEN_FA_SCENE_PATH) else {}
@@ -3626,8 +3630,8 @@ func test_den_fa() -> void:
 	var sp_data = _read_json(SPEAKERS_PATH)
 	var den_src = sp_data.get("speakers", {}).get("den_fa", {}).get("portrait_source", {}) if sp_data is Dictionary else {}
 	check(den_src is Dictionary and str(den_src.get("model", "")) == DEN_FA_PATH and str(den_src.get("look", "")) == "realistic"
-		and str(den_src.get("bone", "")) == "d_mask",
-		"speakers.json › den_fa.portrait_source: his realistic body, look realistic, aimed at d_mask (%s)" % [den_src])
+		and str(den_src.get("bone", "")) == "head",
+		"speakers.json › den_fa.portrait_source: his realistic body, look realistic, aimed at his head (%s)" % [den_src])
 
 	var dscene := _scene_nodes(DEN_FA_SCENE_PATH) if ResourceLoader.exists(DEN_FA_SCENE_PATH) else {}
 	var root_script = dscene.get(".", {}).get("props", {}).get("script", null) if dscene.has(".") else null

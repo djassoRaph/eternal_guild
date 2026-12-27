@@ -33,12 +33,12 @@
 			"colour": "#1b4a4c",
 			"plate": "mask",
 			"portrait_source": {
-				"model": "res://assets/characters/custom/g9_den_fa_real_v8.glb",
+				"model": "res://assets/characters/custom/g9_den_fa_painted_real.glb",
 				"look": "realistic",
 				"clip": "Idle",
 				"time": 0.0,
-				"bone": "d_mask",
-				"camera": {"eye_offset": [0.0, 0.0, 0.0], "head_height": 0.42, "yaw_deg": -30.0, "pitch_deg": 6.0, "fov": 24.0}
+				"bone": "head",
+				"camera": {"eye_offset": [0.0, 0.14, 0.26], "head_height": 0.42, "yaw_deg": -30.0, "pitch_deg": 6.0, "fov": 24.0}
 			}
 		},
 		"quest_dealer": {
