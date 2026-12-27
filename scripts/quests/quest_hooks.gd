@@ -14,7 +14,7 @@ const STATES := ["open", "expired", "done"]
 const KEYS := ["id", "origin", "day", "expires_day", "name", "place", "faction", "hex_id", "state"]
 ## The template fields that tie a contract to a kind of place (mission_types.json "landmark", "posted_by", "monument" and
 ## their "teaser", WorldManager's "posted_in"; 2026-11-08 / 11-29): a hook's copy drops them, so it is placed by its band.
-const TEMPLATE_TIES := ["landmark", "posted_by", "monument", "teaser", "posted_in"]
+const TEMPLATE_TIES := ["landmark", "posted_by", "monument", "only_there", "teaser", "posted_in"]
 
 
 ## A hook from `template` ({name, description} with {place}/{faction}/{capital}) on `mission` (a copy is tagged and

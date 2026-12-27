@@ -863,7 +863,6 @@ func _work_sections(rec: Dictionary) -> Dictionary:
 		return out
 	var c: Vector2i = rec.coord
 	var early: Array = load(WORLD_GEN_V2).EARLY_LANDMARKS
-	var slack: float = float(_wm_script.LANDMARK_SLACK)
 	var types = dm.get("mission_types")
 	var templates = types.get("mission_templates", []) if types is Dictionary else []
 	var heads := _towns.filter(func(z): return str(z.get("town_tier", "")) != "city_quarter")   # a city once, not per quarter
@@ -873,8 +872,9 @@ func _work_sections(rec: Dictionary) -> Dictionary:
 		if not m is Dictionary or str(m.get("teaser", "")) == "":
 			continue
 		var band: Vector2 = wm.call("_distance_band_for", m, 1 << 20)
-		var lo := band.x - slack
-		var hi := band.y + slack
+		var reach: Vector2 = _wm_script.reach_for(m, band)
+		var lo := reach.x
+		var hi := reach.y
 		var kind := str(m.get("landmark", ""))
 		var kinds = m.get("monument", [])
 		var place := {}

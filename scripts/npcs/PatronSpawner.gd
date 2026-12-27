@@ -489,7 +489,7 @@ func _maybe_spawn_rumour_mission() -> void:
 	var chance: float = DataManager.get_config("rumour_mission_chance", 0.2)
 	if randf() > chance:
 		return
-	var candidates: Array = DataManager.generate_daily_missions_with_tiers(1, GameManager.mission_tier_unlocked)
+	var candidates: Array = DataManager.generate_daily_missions_with_tiers(1, GameManager.mission_tier_unlocked, WorldManager.has_place_for.bind(true))
 	if candidates.is_empty():
 		return
 	var mission: Dictionary = candidates[0]

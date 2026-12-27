@@ -47,6 +47,7 @@ const PICTURE_SIZE := Vector2(576.0, 210.0)
 const PICTURE_MIN := 80.0          # lower than this it is a stripe, not a picture
 const PICTURE_ROOM := 12.0         # left free above and below the whole scroll
 const PICTURE_NOTE_ROOM := 50.0    # the same while the tutorial's note stands under Send (leave_note_room)
+const SCROLL_ROOM := 4.0           # the same for a scroll too tall even without its picture: it is drawn smaller (scroll_scale)
 ## Story 6.5 review P14: the board draws on its own CanvasLayer above the hall's GameUI (ZonePromptUI.gd sets it to 100
 ## at runtime: the top bar, the event log, the roster strip, popups, the E prompt), the morning briefing (100) and the
 ## lighting dev overlay (101), so the map is a clean full screen while it is open; the dialogue box (110) and the Codex
@@ -1259,6 +1260,12 @@ static func picture_height(view_h: float, rest_h: float, free: float = PICTURE_R
 	return room if room >= PICTURE_MIN else 0.0
 
 
+## How much smaller the scroll is drawn so that its `rest_h` px (no picture) and SCROLL_ROOM fit a view `view_h` high; 1 = as
+## it is. A party of four, a full guild and their traits on a 720 px window need it (2026-12-27).
+static func scroll_scale(view_h: float, rest_h: float) -> float:
+	return clampf((view_h - 2.0 * SCROLL_ROOM) / maxf(rest_h, 1.0), 0.5, 1.0)
+
+
 func _fit_picture() -> void:
 	if _detail_panel == null or not is_instance_valid(_detail_panel) or not is_instance_valid(_picture):
 		return
@@ -1274,6 +1281,10 @@ func _fit_picture() -> void:
 		_picture.custom_minimum_size.y = high
 	if line.visible != (high > 0.0):
 		line.visible = high > 0.0
+	# The container, not the scroll itself, whose own scale opens and closes it. Too tall, it hangs from the board's top.
+	var small := scroll_scale(size.y, rest) if high <= 0.0 else 1.0
+	_detail_panel.scale = Vector2(small, small)
+	_detail_panel.pivot_offset = Vector2(_detail_panel.size.x * 0.5, SCROLL_ROOM / (1.0 - small) if small < 1.0 else 0.0)
 
 
 ## The parchment scroll's frame with its title, for _make_scroll and (2026-11-30) a town's Listen for work scroll: it

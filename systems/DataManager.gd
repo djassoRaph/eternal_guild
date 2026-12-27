@@ -278,7 +278,7 @@ func generateAvailableMissions() -> Array:
 		return []
 	
 	var missions_to_generate = 3
-	var mission_templates = mission_types.get("mission_templates", [])
+	var mission_templates = mission_types.get("mission_templates", []).filter(func(m): return not is_same(m.get("only_there"), true))   # no world yet
 	
 	if mission_templates.is_empty():
 		print("No mission templates found")
@@ -551,8 +551,25 @@ func get_next_chain_mission(chain_id: String, completed_missions: Array) -> Dict
 	
 	return {}
 
-func generate_daily_missions_with_tiers(count: int = 6, max_tier: int = 1) -> Array:
-	"""Generate missions respecting tier unlock restrictions"""
+## `missions` with at most one only_there mission for each place, the first; none for a place one of `taken` already has.
+static func one_per_place(missions: Array, taken: Array = []) -> Array:
+	var seen := {}
+	for m in taken:
+		if m is Dictionary and is_same(m.get("only_there"), true):
+			seen[str(m.get("monument"))] = true
+	var out: Array = []
+	for m in missions:
+		if m is Dictionary and is_same(m.get("only_there"), true):
+			if seen.has(str(m.get("monument"))):
+				continue
+			seen[str(m.get("monument"))] = true
+		out.append(m)
+	return out
+
+
+func generate_daily_missions_with_tiers(count: int = 6, max_tier: int = 1, has_place: Callable = Callable()) -> Array:
+	"""Generate missions respecting tier unlock restrictions. 2026-12-27: a mission that belongs to a place (only_there) is
+	drawn only when has_place (WorldManager.has_place_for) says it can go there, one for each place; without it, none is."""
 	var selected_missions = []
 	
 	if not mission_types.has("mission_templates"):
@@ -563,7 +580,7 @@ func generate_daily_missions_with_tiers(count: int = 6, max_tier: int = 1) -> Ar
 	
 	# Filter missions by tier availability
 	var available_templates = templates.filter(func(m): 
-		return m.get("tier", 1) <= max_tier
+		return m.get("tier", 1) <= max_tier and (not is_same(m.get("only_there"), true) or (has_place.is_valid() and has_place.call(m)))
 	)
 	
 	if available_templates.size() == 0:
@@ -579,6 +596,7 @@ func generate_daily_missions_with_tiers(count: int = 6, max_tier: int = 1) -> Ar
 	# at least one template exists for the tier — add_mission_variety() below still gives each
 	# repeat its own randomized name/location/client, so repeats don't read as identical.
 	available_templates.shuffle()
+	available_templates = one_per_place(available_templates)
 
 	for i in range(count):
 		var template = available_templates[i % available_templates.size()]

@@ -1379,7 +1379,8 @@ func _warn_party_missions_once(text: String) -> void:
 func _party_templates_up_to(max_tier: int) -> Array:
 	var out: Array = []
 	for t in DataManager.mission_types.get("mission_templates", []):
-		if t is Dictionary and int(t.get("tier", 1)) <= max_tier and required_party_size(t) >= 2:
+		if t is Dictionary and int(t.get("tier", 1)) <= max_tier and required_party_size(t) >= 2 \
+				and WorldManager.has_place_for(t):
 			var m: Dictionary = t.duplicate(true)
 			DataManager.add_mission_variety(m)
 			out.append(m)
@@ -5518,10 +5519,10 @@ func refresh_available_missions():
 	missions (DD-7), and missions_changed fires once the missions are on their hexes, so an open World Map draws them.
 	Story 6.10: a run's first posting holds first_board_contract (the slime job), whatever the draw gave."""
 	if DataManager and DataManager.has_method("generate_daily_missions_with_tiers"):
-		var new_missions = DataManager.generate_daily_missions_with_tiers(contracts_this_posting(), mission_tier_unlocked)   # 2026-11-30: was 6
+		var new_missions = DataManager.generate_daily_missions_with_tiers(contracts_this_posting(), mission_tier_unlocked, WorldManager.has_place_for)   # 2026-11-30: was 6
 		var party_rule := _party_missions_for_refresh()
 		if int(party_rule.wanted) > 0:
-			var party_templates := _party_templates_up_to(int(party_rule.max_tier))
+			var party_templates: Array = DataManager.one_per_place(_party_templates_up_to(int(party_rule.max_tier)), new_missions)
 			if party_templates.is_empty():
 				_warn_party_missions_once("[GameManager] fallback: no party templates up to tier %d; no party missions this refresh" % int(party_rule.max_tier))
 			new_missions = with_party_missions(new_missions, party_templates, int(party_rule.wanted))

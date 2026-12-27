@@ -137,6 +137,12 @@ const LANDMARK_FORMS := {"demon_crypt": "crypt", "dragon_lair": "lair", "bandit_
 ## days' errands land 1-5 hexes out), so the early board has its places.
 const EARLY_LANDMARKS := ["slime_bog", "herb_glade", "goblin_warren"]
 const EARLY_REACH := Vector2i(2, 5)
+## The places with quests of their own (2026-12-27: mission_types.json "only_there", an early, a middle and a late one each).
+## Settling makes sure of one within STRANGE_REACH hexes of the tavern, as far as the early quest goes; a new one lies
+## STRANGE_HOME hexes out, its kind picked by the seed and the place settled, so each run has its own.
+const STRANGE_QUESTS := ["stone_mushrooms", "purple_lake", "fallen_colossus"]
+const STRANGE_REACH := 10
+const STRANGE_HOME := Vector2i(6, 9)
 
 ## The dark land (2026-12-24, Raphael: "build the 'evil' part of the land on an extra strech of land for the demon lord and
 ## his lair"): _dark_land(). Its hexes are `beyond` (the strait's sea too): no towns, sites, monuments or contracts there.
@@ -770,6 +776,58 @@ func _early_landmarks(home: Dictionary) -> void:
 		r.topper_paths = [LANDMARK_TOPPERS[kind]]
 
 
+## Settling: one of STRANGE_QUESTS is made sure of near the tavern (2026-12-27). One already within STRANGE_REACH hexes:
+## nothing changes; else the hex that suits the picked kind best STRANGE_HOME hexes out becomes one, by the late
+## monuments' rules (3+ hexes from any monument, landmark or the ruin), with its name and model, marked near_home.
+func _near_strange_place(home: Dictionary) -> void:
+	var marks := []
+	for r in _records:
+		if str(r.get("monument", "")) in STRANGE_QUESTS and _hex_distance(r.coord, home.coord) <= STRANGE_REACH:
+			return
+		if r.has("monument") or r.has("landmark") or r.get("is_ruin", false):
+			marks.append(r)
+	var krng := RandomNumberGenerator.new()
+	krng.seed = hash("%d %s" % [map_seed, home.coord])   # the hash itself, by three, favours one kind
+	var kind: String = STRANGE_QUESTS[krng.randi() % STRANGE_QUESTS.size()]
+	var town_dist := _town_distances(_records)
+	var best := -1
+	var best_s := 0.0
+	for i in _w * _h:   # not the dark land's hexes, past the end of _nb
+		var r: Dictionary = _records[i]
+		var d := _hex_distance(r.coord, home.coord)
+		if d < STRANGE_HOME.x or d > STRANGE_HOME.y or town_dist[i] < MONUMENT_TOWN_GAP or r.is_zone \
+				or r.biome in ["sea", "mountain"] or r.river_mask != 0 or r.is_lake or _on_border(i) \
+				or marks.any(func(m): return _hex_distance(r.coord, m.coord) < 3):
+			continue
+		var s := _late_score(kind, r, town_dist[i])
+		if s > best_s:
+			best_s = s
+			best = i
+	if best < 0:
+		print("[WorldGenV2] no room for a strange place near the tavern")
+		return
+	var nrng := RandomNumberGenerator.new()
+	nrng.seed = map_seed ^ STRANGE_SEED ^ hash(kind)
+	var names = NAME_GEN.new(nrng)
+	var r: Dictionary = _records[best]
+	r["monument"] = kind
+	for _try in 5:   # not a name this world already has
+		r["monument_name"] = _strange_name(names, r)
+		if not marks.any(func(m): return str(m.get("monument_name", "")) == str(r.monument_name)):
+			break
+	r["near_home"] = true
+	r.topper_paths = [MONUMENT_TOPPERS[kind]]
+
+
+func _strange_name(names, rec: Dictionary) -> String:
+	match str(rec.monument):
+		"stone_mushrooms":
+			return names.place("mushrooms", rec.culture)
+		"purple_lake":
+			return names.place("purple_lake", rec.culture)
+	return names.place("colossus", "elder")
+
+
 ## The settlements by size, best ground first (`placed` is in score order): the first few are cities, the next
 ## two-fifths towns, the rest hamlets (town_tier). A city spreads over up to CITY_QUARTERS dry land hexes beside it,
 ## its quarters (is_zone, town_tier "city_quarter", city_of its hex's id; named after it in _name_world).
@@ -950,6 +1008,7 @@ func settle_at(site: Dictionary) -> bool:
 	else:
 		mark_ruin(pick)
 	_early_landmarks(site)
+	_near_strange_place(site)
 	return true
 
 
@@ -1055,11 +1114,8 @@ func _name_world(recs: Array, down: PackedInt32Array, river: PackedByteArray) ->
 		if LANDMARKS_LATE.has(str(rec.get("landmark", ""))):
 			rec["landmark_name"] = _landmark_name(names, rec.landmark, rec)
 	for rec in recs:   # the strange places (2026-12-27), last of all for the same reason
-		match str(rec.get("monument", "")):
-			"stone_mushrooms":
-				rec["monument_name"] = names.place("mushrooms", rec.culture)
-			"purple_lake":
-				rec["monument_name"] = names.place("purple_lake", rec.culture)
+		if MONUMENTS_STRANGE.has(str(rec.get("monument", ""))):
+			rec["monument_name"] = _strange_name(names, rec)
 
 
 ## Connected groups of hexes passing `test` (6-neighbour flood fill), biggest first.

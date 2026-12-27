@@ -10431,8 +10431,8 @@ func _check_t28_party_size(gm, dm) -> void:
 	var templates: Array = dm.mission_types.get("mission_templates", [])
 	var off := templates.filter(func(t): return gm.required_party_size(t) != int(t.get("required_adventurers", -1)))
 	var tier3 := templates.filter(func(t): return int(t.get("tier", 1)) == 3)
-	check(not templates.is_empty() and off.is_empty() and not tier3.is_empty() and tier3.all(func(t): return gm.required_party_size(t) == 3),
-		"the %d mission templates: party size = required_adventurers; every Tier 3 one needs 3 (it used to get 2 slots)" % templates.size())
+	check(not templates.is_empty() and off.is_empty() and not tier3.is_empty() and tier3.all(func(t): return gm.required_party_size(t) == (4 if t.has("only_there") else 3)),
+		"the %d mission templates: party size = required_adventurers; every Tier 3 one needs 3 (it used to get 2 slots), a strange place's 4" % templates.size())
 
 
 ## DD-2 and DD-10: one estimate for one or a party; trait text only from a real trait.
@@ -24037,6 +24037,92 @@ func test_mission_landmarks() -> void:
 # game backs the tease: the deliveries and escorts are posted in a town (they land beside one, "Posted in <town>."), the
 # artefact hunt and the watch-post go to their monuments, each only when one lies in its band; the place's panel says
 # what it might offer by stage, by the same rules.
+## 2026-12-27 (Raphael: "each one has a quest for each difficulty level 1 for early game, one for mid game and one for end
+## game. multi party."): the strange places' nine contracts, one of the places near every tavern, and a contract that
+## belongs to a place goes there or isn't posted.
+func _check_t75_strange(V2, GEN, WMS, types: Dictionary) -> void:
+	var st_dm = root.get_node("DataManager")
+	var st_by := {}   # place -> {tier: group}
+	var st_bad := []
+	for t in types.mission_templates:
+		if not t.has("only_there"):
+			continue
+		if not (t.get("monument") is Array and t.monument.size() == 1 and t.monument[0] in V2.STRANGE_QUESTS) or t.only_there != true \
+				or str(t.description).length() > 200 or str(t.description).contains(String.chr(0x2014)):
+			st_bad.append(t.id)
+			continue
+		var st_groups: Dictionary = st_by.get(t.monument[0], {})
+		st_groups[int(t.tier)] = int(t.required_adventurers)
+		st_by[t.monument[0]] = st_groups
+	check(st_bad.is_empty() and st_by.size() == 3 and st_by.values().all(func(g): return g == {1: 2, 2: 3, 3: 4}),
+		"the stone mushrooms, the purple lake and the colossus: an early, a middle and a late contract each, for 2, 3 and 4 people %s %s" % [st_by, st_bad])
+
+	# Settling: on every place of seed 4242 a strange place is within the early contract's reach; an old one stays alone.
+	var st_gen = V2.new()
+	st_gen.world_width = 100
+	st_gen.world_height = 64
+	st_gen.world_type = "random"
+	_generate_world(st_gen, 4242)
+	var st_recs: Array = st_gen._records
+	var st_far := []
+	var st_kinds := {}
+	var st_sites: Array = st_recs.filter(func(r): return r.get("settle_site", false))
+	for st_site in st_sites:
+		st_gen._near_strange_place(st_site)
+		var st_near: Array = st_recs.filter(func(r): return str(r.get("monument", "")) in V2.STRANGE_QUESTS and GEN._hex_distance(r.coord, st_site.coord) <= V2.STRANGE_REACH)
+		var st_new: Array = st_recs.filter(func(r): return r.get("near_home", false))
+		if st_near.is_empty() or st_new.size() > 1:
+			st_far.append(st_site.id)
+		for r in st_new:   # put back for the next place
+			st_kinds[r.monument] = true
+			if r.topper_paths != [V2.MONUMENT_TOPPERS[r.monument]] or str(r.get("monument_name", "")) == "" or r.biome in ["sea", "mountain"] or st_near.size() != 1:
+				st_far.append([st_site.id, r.id])
+			r.erase("monument")
+			r.erase("near_home")
+	check(st_sites.size() >= 10 and st_far.is_empty() and st_kinds.size() == 3,
+		"settling at any of the %d places: a strange place within %d hexes, all three kinds among them %s" % [st_sites.size(), V2.STRANGE_REACH, st_far])
+
+	# The contract goes to its place or isn't posted, and the rest of the posting still is.
+	st_gen.settle_at(st_sites[0])
+	var st_wm = WMS.new()
+	st_wm.set_generated_world(st_recs, st_sites[0])
+	var st_place: Dictionary = {}
+	for r in st_wm.world_map:
+		if str(r.get("monument", "")) in V2.STRANGE_QUESTS and st_wm._hex_distance(st_wm._coord_of(r), st_sites[0].coord) <= V2.STRANGE_REACH:
+			st_place = r
+	var st_here: Array = types.mission_templates.filter(func(t): return t.has("only_there") and str(st_place.get("monument", "?")) in t.monument)
+	var st_on := []
+	for t in st_here:
+		var st_posting := [t.duplicate(true), {"name": "T75 beside", "id": "missing_caravan", "duration_days": 1, "danger": 1}]
+		var st_can: bool = st_wm.has_place_for(t)
+		st_wm.assign_missions_to_hexes(st_posting)
+		st_on.append(st_can and is_same(st_place.get("active_mission"), st_posting[0]) and not st_wm.has_place_for(t, true) and st_wm.has_place_for(t))
+	check(st_here.size() == 3 and st_on == [true, true, true], "each of its three contracts lands on it; taken, it holds no second one until the next posting %s" % [st_on])
+	var st_drawn := {}
+	var st_twice := 0
+	for i in 60:
+		var st_some: Array = st_dm.generate_daily_missions_with_tiers(4, 3, st_wm.has_place_for).filter(func(m): return m.has("only_there"))
+		var st_at := {}
+		for m in st_some:
+			st_drawn[m.id] = true
+			st_twice += 1 if st_at.has(str(m.monument)) else 0
+			st_at[str(m.monument)] = true
+	check(st_here.all(func(t): return st_drawn.has(t.id)) and st_twice == 0, "sixty draws hold all three, never two at once for one place %s" % [st_drawn.keys()])
+	for r in st_wm.world_map:
+		if str(r.get("monument", "")) in V2.STRANGE_QUESTS:
+			r.erase("monument")
+	var st_lost: Dictionary = st_here[0].duplicate(true)
+	var st_beside := {"name": "T75 beside", "id": "missing_caravan", "duration_days": 1, "danger": 1}
+	st_wm.assign_missions_to_hexes([st_lost, st_beside])
+	var st_left: Array = st_wm.world_map.filter(func(r): return r.get("active_mission") != null)
+	var st_none := range(20).all(func(_i): return st_dm.generate_daily_missions_with_tiers(4, 3, st_wm.has_place_for).all(func(m): return not m.has("only_there")) \
+		and st_dm.generate_daily_missions_with_tiers(4, 3).all(func(m): return not m.has("only_there")))
+	check(not st_wm.has_place_for(st_lost) and st_left.size() == 1 and is_same(st_left[0].active_mission, st_beside) and not st_wm.assign_one_mission(st_lost.duplicate(true)) and st_none,
+		"no such place on the map: the contract is on no hex, the one beside it is, and none is drawn (%d placed)" % st_left.size())
+	st_wm.free()
+	st_gen.free()
+
+
 func test_tied_contracts() -> void:
 	print("[Test 75] Town and monument contracts; what a place to settle might offer")
 	var V2 = load("res://scripts/world/world_gen_v2.gd")
@@ -24057,7 +24143,7 @@ func test_tied_contracts() -> void:
 	for t in types.mission_templates:
 		if str(t.get("posted_by", "")) == "town":
 			posted.append(str(t.category))
-		if t.get("monument") is Array:
+		if t.get("monument") is Array and not t.has("only_there"):   # the strange places' nine: _check_t75_strange
 			mons[str(t.id)] = t.monument
 		if (t.has("landmark") or t.has("posted_by") or t.has("monument")) and str(t.get("teaser", "")) == "":
 			no_teaser.append(str(t.id))
@@ -24133,6 +24219,8 @@ func test_tied_contracts() -> void:
 		"a town's contract lands beside a town in its band and is posted there (in reach: %s); the relic hunt on a pillar or stones when one is in its band (%s); an untied one is left alone; posting again says it once %s" % [reached, relic_reach, town_bad])
 	wm.free()
 	gen.free()
+
+	_check_t75_strange(V2, GEN, WMS, types)
 
 	# 3. The panel (New Game's table): a place to settle says what it MIGHT offer, by stage, the header in gold.
 	var scene = (load("res://scenes/world/NewRunMap.tscn") as PackedScene).instantiate()
@@ -38687,6 +38775,41 @@ func test_mission_pictures() -> void:
 	var center := _t28_center()
 	wm.world_map = [center, hex_night, hex_plain, hex_slime]
 	wm.chosen_center = center
+	# 2026-12-27: the tallest scroll there is (a party of four, eight people, four traits and a refusal) on a small window.
+	var full: Array = []
+	for i in 8:
+		full.append(_t28_adv(9131 + i, "T90 full %d" % i, AdventurerStatus.Status.READY, 5, 5))
+		full[i]["personality"] = "brave"
+	gm.adventurers = full
+	var hand: Dictionary = templates.filter(func(t): return t.id == "under_the_hand")[0].duplicate(true)
+	var hex_hand := _t28_hex("t90_d", 2, 1, hand)
+	wm.world_map = [center, hex_hand]
+	for view in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		var tall_window := SubViewport.new()
+		tall_window.size = view
+		root.add_child(tall_window)
+		var tall: Control = (load(WORLD_MAP_BOARD_PATH) as PackedScene).instantiate()
+		tall.attach_to(tall_window)
+		tall.open_mission_board()
+		await process_frame
+		tall._open_detail_panel(hex_hand)
+		for i in 5:
+			tall._on_token_pressed(9131 + i)
+		for i in 40:   # the scroll has opened (its own scale is 1 again)
+			await process_frame
+		var tall_scroll: Control = tall._detail_panel.get_node("Scroll")
+		if tall_scroll.get_meta("open_tween", null) is Tween:
+			tall_scroll.get_meta("open_tween").custom_step(5.0)
+		var tall_at: Rect2 = tall_scroll.get_global_transform() * Rect2(Vector2.ZERO, tall_scroll.size)
+		var tall_send: Rect2 = tall._accept_btn.get_global_transform() * Rect2(Vector2.ZERO, tall._accept_btn.size)
+		check(tall._panel_n == 4 and tall._reason_label.visible and not tall._accept_btn.disabled and tall_at.position.y >= 0.0 and tall_at.end.y <= view.y
+			and tall_send.end.y < tall_at.end.y and absf(tall_at.get_center().x - view.x * 0.5) <= 1.0 and (tall._detail_panel.scale.y < 1.0) == (view.y == 720),
+			"%s: four people out of a full guild: the whole scroll is on the screen, Send too (%s, Send ends at %.0f, drawn at %.2f)" % [view, tall_at, tall_send.end.y, tall._detail_panel.scale.y])
+		tall_window.queue_free()
+		await process_frame
+	gm.adventurers = party
+	wm.world_map = [center, hex_night, hex_plain, hex_slime]
+	check(board_script.scroll_scale(1080.0, 700.0) == 1.0 and is_equal_approx(board_script.scroll_scale(720.0, 890.0), 0.8), "scroll_scale: 1 when it fits, else just enough")
 	for view in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		var window := SubViewport.new()   # the headless root is 64 x 64: the real sizes need their own view
 		window.size = view

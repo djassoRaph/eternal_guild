@@ -148,6 +148,8 @@ func assign_missions_to_hexes(missions: Array) -> void:
 		var target := band.x if is_same(mission.get("first_board"), true) else randf_range(band.x, band.y)
 		var idx := _pick_hex(eligible, used, mission, band, target)
 		if idx == -1:
+			if only_there(mission):
+				continue  # its place isn't free; the others still have theirs
 			break  # every eligible hex is taken
 		eligible[idx]["hex"]["active_mission"] = mission
 		used[idx] = true
@@ -242,9 +244,37 @@ func _distance_band_for(mission: Dictionary, max_d: int) -> Vector2:
 ## another kind's landmark (no herb-gathering at a demon crypt), and only when there is none, to any free hex.
 const LANDMARK_SLACK := 2.0
 
+## 2026-12-27 (the strange places' quests): a template with "only_there": true beside its "monument" goes to such a place or
+## nowhere (no purple lake's contract on a plain field). The hexes it may go to, from the tavern: as near as the place is
+## (it can't move), and no farther than any contract of its length. Any other mission: its band, with the usual give.
+static func only_there(mission: Dictionary) -> bool:
+	return is_same(mission.get("only_there"), true)
+
+
+static func reach_for(mission: Dictionary, band: Vector2) -> Vector2:
+	return Vector2(0.0 if only_there(mission) else band.x - LANDMARK_SLACK, band.y + LANDMARK_SLACK)
+
+
+## Whether an only_there mission has its place in reach of the tavern, free for a contract (true for any other mission).
+## A new posting clears the board first; `empty_only`: a contract added to a posted board needs a hex without one.
+func has_place_for(mission: Dictionary, empty_only := false) -> bool:
+	if not only_there(mission):
+		return true
+	var kinds = mission.get("monument", [])
+	if not kinds is Array:
+		return false
+	var far := reach_for(mission, _distance_band_for(mission, 1 << 20)).y
+	var center := _center_coord()
+	for hex in world_map:
+		if str(hex.get("monument", "")) in kinds and is_mission_eligible(hex) and not holds_hook(hex) \
+				and not (empty_only and hex.get("active_mission") != null) and _hex_distance(center, _coord_of(hex)) <= far:
+			return true
+	return false
+
+
 func _pick_hex(eligible: Array, used: Dictionary, mission: Dictionary, band: Vector2, target: float) -> int:
 	var tied := _pick_tied(eligible, used, mission, band, target)   # 2026-11-29: a town's or a monument's contract
-	if tied != -1:
+	if tied != -1 or only_there(mission):
 		return tied
 	var kind := str(mission.get("landmark", ""))
 	if kind != "":
@@ -305,6 +335,7 @@ func _pick_tied(eligible: Array, used: Dictionary, mission: Dictionary, band: Ve
 	if not by_town and not by_monument:
 		return -1
 	var sides := _town_sides() if by_town else {}
+	var reach := reach_for(mission, band)
 	var best := -1
 	var best_diff := INF
 	for i in eligible.size():
@@ -317,7 +348,7 @@ func _pick_tied(eligible: Array, used: Dictionary, mission: Dictionary, band: Ve
 		elif not str(hex.get("monument", "")) in kinds:
 			continue
 		var d := float(eligible[i]["d"])
-		if d < band.x - LANDMARK_SLACK or d > band.y + LANDMARK_SLACK:
+		if d < reach.x or d > reach.y:
 			continue
 		if absf(d - target) < best_diff:
 			best_diff = absf(d - target)
