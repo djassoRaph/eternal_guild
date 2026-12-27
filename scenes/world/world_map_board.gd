@@ -39,6 +39,14 @@ const INK_RED := Color(0.62, 0.13, 0.10, 1.0)
 const INK_GREEN := Color(0.13, 0.42, 0.15, 1.0)
 const INK_GOLD := Color(0.52, 0.38, 0.03, 1.0)
 const UNFURL_SECONDS := 0.18
+## 2026-12-27 (Raphael: "maybe Each stereotypical quest has his owns "image" decoration ?"): the contract's picture under
+## its title (asset row N12, cut by tools/ui/make_mission_pictures.py), found by the template's id, so a saved contract
+## has it too. It gives way to the rest: _fit_picture() makes it lower on a small window, and hides it below PICTURE_MIN.
+const PICTURE := "res://assets/ui/missions/mission_%s.jpg"
+const PICTURE_SIZE := Vector2(576.0, 210.0)
+const PICTURE_MIN := 80.0          # lower than this it is a stripe, not a picture
+const PICTURE_ROOM := 12.0         # left free above and below the whole scroll
+const PICTURE_NOTE_ROOM := 50.0    # the same while the tutorial's note stands under Send (leave_note_room)
 ## Story 6.5 review P14: the board draws on its own CanvasLayer above the hall's GameUI (ZonePromptUI.gd sets it to 100
 ## at runtime: the top bar, the event log, the roster strip, popups, the E prompt), the morning briefing (100) and the
 ## lighting dev overlay (101), so the map is a clean full screen while it is open; the dialogue box (110) and the Codex
@@ -92,6 +100,13 @@ var _trait_label: Label = null
 var _need_label: Label = null
 var _reason_label: Label = null
 var _readonly_label: Label = null
+var _picture: TextureRect = null   # the contract's picture; its parent is the ink line round it
+## Story 5.5's notes are up (tutorial_director.gd sets it): the picture leaves them the strip under the scroll.
+var leave_note_room := false:
+	set(on):
+		if on != leave_note_room:
+			leave_note_room = on
+			_fit_picture()
 var _listen_pick = null           # the adventurer id a town's scroll will send to listen (2026-11-30)
 
 
@@ -1191,6 +1206,7 @@ func _roll_back(wrapper: Control, to: Vector2) -> void:
 ## contract's marker (_grow_from_marker) and rolls back into it on close (_roll_back); with no marker it unfurls in place.
 func _make_scroll(mission: Dictionary) -> VBoxContainer:
 	var vbox := _scroll_frame(str(mission.get("name", "Unknown Mission")))
+	_add_picture(vbox, str(mission.get("id", "")))
 	var words := str(mission.get("description", "")).strip_edges()   # 2026-12-15: what the one who posted it wrote
 	if words != "":
 		var body := _ink_label(words, 15, INK)
@@ -1207,6 +1223,57 @@ func _make_scroll(mission: Dictionary) -> VBoxContainer:
 	if reward is Array and reward.size() >= 2:
 		vbox.add_child(_ink_label("Reward:  %d–%d gold" % [int(reward[0]), int(reward[1])], 14, INK_GOLD))
 	return vbox
+
+
+## The contract's picture between the title and the line under it; nothing for a contract that has none (an errand).
+func _add_picture(vbox: VBoxContainer, id: String) -> void:
+	var path := PICTURE % id
+	if id == "" or not ResourceLoader.exists(path):
+		return
+	var line := PanelContainer.new()
+	line.name = "Picture"
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = INK
+	style.set_content_margin_all(2.0)
+	line.add_theme_stylebox_override("panel", style)
+	_picture = TextureRect.new()
+	_picture.texture = load(path)
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_picture.custom_minimum_size = PICTURE_SIZE
+	line.add_child(_picture)
+	vbox.add_child(line)
+	vbox.move_child(line, 1)
+	# Again whenever a line comes or goes (a trait, a refusal) or the window changes, so Send stays on the screen.
+	# Deferred: changing it in the middle of the containers' own sizing leaves the scroll off its place.
+	vbox.minimum_size_changed.connect(_fit_picture, CONNECT_DEFERRED)
+	_detail_panel.resized.connect(_fit_picture, CONNECT_DEFERRED)
+
+
+## The height the picture may have in a view `view_h` high when the rest of the scroll needs `rest_h` and `free` px stay
+## free above and below it; 0 = no room for it.
+static func picture_height(view_h: float, rest_h: float, free: float = PICTURE_ROOM) -> float:
+	var room := minf(floorf(view_h - rest_h - 2.0 * free), PICTURE_SIZE.y)
+	return room if room >= PICTURE_MIN else 0.0
+
+
+func _fit_picture() -> void:
+	if _detail_panel == null or not is_instance_valid(_detail_panel) or not is_instance_valid(_picture):
+		return
+	var scroll := _detail_panel.get_node_or_null("Scroll") as Control
+	var line := _picture.get_parent() as Control
+	if scroll == null or scroll.has_meta("closing"):
+		return
+	var gap := float((line.get_parent() as Control).get_theme_constant("separation")) + 4.0   # the ink line, 2 px each side
+	var rest := scroll.get_combined_minimum_size().y - (_picture.custom_minimum_size.y + gap if line.visible else 0.0)
+	# The board's height, not the scroll's container's: that one stretches with a scroll too tall for it.
+	var high := picture_height(size.y, rest + gap, PICTURE_NOTE_ROOM if leave_note_room else PICTURE_ROOM)
+	if high > 0.0 and high != _picture.custom_minimum_size.y:
+		_picture.custom_minimum_size.y = high
+	if line.visible != (high > 0.0):
+		line.visible = high > 0.0
 
 
 ## The parchment scroll's frame with its title, for _make_scroll and (2026-11-30) a town's Listen for work scroll: it
@@ -1513,6 +1580,7 @@ func _close_detail_panel() -> void:
 	_need_label = null
 	_reason_label = null
 	_readonly_label = null
+	_picture = null
 	_listen_pick = null
 
 

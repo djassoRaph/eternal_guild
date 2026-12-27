@@ -410,6 +410,7 @@ the player's `Rogue`).
 | K1–K3 key art | `<art>/picked/` | inked, picked 2026-09-24 | `concept` (done as key art) |
 | K4 Den Fa reading the codex | `<art>/picked/K4_den_fa_codex.png` | painted, picked 2026-11-28 (n8n `K4_den_fa_codex`, Nano Banana Pro): his redesign (black spider-web coat, golden dragon wings) reading the Dragon Eye Book in a cluttered stone study, after Raphael's 2015 painting | `concept` (done as key art) |
 | N11 main menu background | `assets/ui/main_menu_background.png` (1920 × 1080, cropped from `<art>/picked/N11_menu_keyart.png`) | inked, picked 2026-11-30 (n8n `N11_menu_keyart` v1, Nano Banana 2.1, refs: the Inheritance tavern page, the intro's road, Death): the guild tavern at dusk, the darkness on the left horizon, the Cat on the doorstep. The title is drawn by `scenes/MainMenu.tscn` in Mate SC, not baked in. The old `tavernbackgroundimage.png` stays on disk | `in game` |
+| N12 mission pictures ×19 | `assets/ui/missions/mission_<id>.jpg` (1152 × 420, cut from `<art>/picked/mission_<id>.png` by `tools/ui/make_mission_pictures.py`, one framing per picture) | inked, made 2026-12-17 (n8n, Nano Banana 2.1; picked by Claude on Raphael's "use your picks"): the place and its trouble before anyone from the guild arrives. On the contract scroll since 2026-12-27, under the title (`world_map_board.gd` `_add_picture`), found by the mission's id | `in game` |
 
 ---
 

@@ -463,6 +463,7 @@ func _initialize() -> void:
 	await test_town_chats()   # 2026-12-25: two of the townsfolk talking to each other
 	await test_five_rules()   # 2026-12-25: tips, the dry morning's odds, who can quit, a group's success, one item at a time
 	await test_small_things()   # Story 29.1: no beer at the bar, no dice, leaving the fire, no console line on E
+	await test_mission_pictures()   # 2026-12-27: a picture on every contract scroll, and Send always on the screen
 
 	_finish()
 
@@ -38640,4 +38641,99 @@ func test_small_things() -> void:
 	gm.set_fireplace_fuel(saved[1])
 	gm.game_over_active = saved[2]
 	gm.firewood_stock = saved[3]
+	print("")
+
+
+## 2026-12-27 (Raphael: "Each stereotypical quest has his owns image", "Yes, put them in"): every mission template has its
+## picture, the scroll shows it under the title, and the picture gives way so the whole scroll fits the window.
+func test_mission_pictures() -> void:
+	print("[Test 90] The contract scroll's pictures (asset row N12)")
+	var gm = root.get_node("GameManager")
+	var wm = root.get_node("WorldManager")
+	var dm = root.get_node("DataManager")
+	var board_script = load("res://scenes/world/world_map_board.gd")
+	var templates: Array = dm.mission_types.get("mission_templates", [])
+	var bad := []
+	var want := {}
+	for t in templates:
+		var path: String = board_script.PICTURE % t.id
+		want[path.get_file()] = true
+		var tex = load(path) if ResourceLoader.exists(path) else null
+		if not tex is Texture2D or Vector2(tex.get_size()) != board_script.PICTURE_SIZE * 2.0:
+			bad.append(t.id)
+	check(templates.size() >= 19 and bad.is_empty(), "every mission template (%d) has its picture, twice the scroll's size %s" % [templates.size(), bad])
+	var extra := Array(DirAccess.get_files_at("res://assets/ui/missions")).filter(func(f): return f.ends_with(".jpg") and not want.has(f))
+	check(extra.is_empty(), "no picture without its mission %s" % [extra])
+	var heights := [board_script.picture_height(1080.0, 600.0), board_script.picture_height(720.0, 600.0), board_script.picture_height(720.0, 616.0),
+		board_script.picture_height(720.0, 617.0), board_script.picture_height(720.0, 500.0, 50.0), board_script.picture_height(64.0, 600.0)]
+	check(heights == [210.0, 96.0, 80.0, 0.0, 120.0, 0.0], "picture_height: whole, lower on a small window, none when it would be a stripe %s" % [heights])
+
+	var snap := _t28_snapshot(gm, wm, dm)
+	var party: Array = []
+	for i in 6:
+		party.append(_t28_adv(9101 + i, "T90 %d" % i, AdventurerStatus.Status.READY, 5, 5))
+		party[i]["personality"] = "brave"
+	gm.adventurers = party
+	gm.active_missions = []
+	var night: Dictionary = templates.filter(func(t): return t.id == "demon_cult_investigation")[0].duplicate(true)
+	var plain: Dictionary = _t28_missions().solo
+	var hex_night := _t28_hex("t90_a", 2, 1, night)
+	var hex_plain := _t28_hex("t90_b", 4, 4, plain)
+	var hex_slime := _t28_hex("t90_c", -3, 1, templates.filter(func(t): return t.id == "slime_extermination")[0].duplicate(true))   # a run's first contract
+	var center := _t28_center()
+	wm.world_map = [center, hex_night, hex_plain, hex_slime]
+	wm.chosen_center = center
+	for view in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		var window := SubViewport.new()   # the headless root is 64 x 64: the real sizes need their own view
+		window.size = view
+		root.add_child(window)
+		var board: Control = (load(WORLD_MAP_BOARD_PATH) as PackedScene).instantiate()
+		board.attach_to(window)
+		board.open_mission_board()
+		await process_frame
+		board._open_detail_panel(hex_night)
+		for i in 4:
+			await process_frame
+		var scroll: Control = board._detail_panel.get_node("Scroll")
+		var line = scroll.find_child("Picture", true, false)
+		check(line != null and line.get_index() == 1 and board._picture.texture == load(board_script.PICTURE % night.id) and line.visible,
+			"%s: the picture is there, right under the title" % view)
+		var before := [scroll.size.y, board._picture.size.y]
+		var middle := absf(scroll.position.y + scroll.size.y * 0.5 - view.y * 0.5)
+		check(middle <= 1.0, "%s: the scroll stands in the middle of the window (%.1f px off)" % [view, middle])
+		for i in 3:
+			board._on_token_pressed(9101 + i)
+		board._on_token_pressed(9106)
+		for i in 4:
+			await process_frame
+		var after := [scroll.size.y, board._picture.size.y if line.visible else 0.0]
+		var send: float = board._accept_btn.position.y + board._accept_btn.get_parent().position.y + board._accept_btn.size.y
+		check(board._trait_label.visible and board._reason_label.visible and before[0] <= view.y and after[0] <= view.y and send < scroll.size.y,
+			"%s: the scroll fits, before and after three traits and a refusal (scroll and picture %s, then %s)" % [view, before, after])
+		check((before[1] == 210.0 and after[1] == 210.0) if view.y == 1080 else (before[1] < 210.0 and after[1] < before[1]),
+			"%s: %s" % [view, "the whole picture" if view.y == 1080 else "the picture gives way, not the Send button"])
+		board._close_detail_panel()
+		var gone: bool = board._picture == null
+		board._open_detail_panel(hex_plain)
+		check(gone and board._picture == null and board._detail_panel.find_child("Picture", true, false) == null and board._accept_btn != null,
+			"%s: a contract with no picture opens without one" % view)
+		board._close_detail_panel()
+		# The first contract of a new run: one adventurer, and the tutorial's note under Send (Story 5.5).
+		gm.adventurers = [party[0]]
+		board.leave_note_room = true
+		board._open_detail_panel(hex_slime)
+		for i in 4:
+			await process_frame
+		var frame: Control = board._detail_panel.get_node("Scroll")
+		var send_y: float = frame.position.y + frame.size.y - 32.0 - board._accept_btn.size.y   # 12 of roll and 20 of paper under it
+		var note: Dictionary = load("res://scripts/ui/tutorial_callouts.gd").place_note(Rect2(Vector2(view.x * 0.5 - 55.0, send_y), board._accept_btn.size),
+			Vector2(304.0, 46.0), Vector2(view), "below")
+		check(note.side == "below" and board._picture.is_visible_in_tree(), "%s: the tutorial's note fits under Send, over nobody (picture %d high, scroll %d)"
+			% [view, board._picture.size.y, frame.size.y])
+		gm.adventurers = party
+		board._close_detail_panel()
+		board._close()
+		window.queue_free()
+		await process_frame
+	_t28_restore(snap, gm, wm, dm)
 	print("")

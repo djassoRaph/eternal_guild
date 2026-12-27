@@ -803,6 +803,8 @@ func _tend_callouts() -> void:
 		_callouts.name = "TutorialCallouts"
 		_callouts.attach(board, CALLOUT_LAYER)
 		print("[Tutorial] %s: the World Map's callouts" % str(step.get("id", "")))
+	if "leave_note_room" in board:
+		board.leave_note_room = _dispatch_mode == "send"   # 2026-12-27: the contract's picture leaves the Send note its place
 	if _dispatch_mode != "send":
 		_callouts.clear()
 		return
