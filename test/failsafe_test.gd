@@ -28852,13 +28852,25 @@ func _check_t79_hall(gm, R, PS) -> void:
 	var marked: bool = first_three.all(has_mark)
 	var plain_marks: int = plain.node.find_children("GuildMark*", "", true, false).size() if plain.node != null else -1
 	check(marked and plain_marks == 0, "every hired body wears the guild mark on its chest; a stranger in the same body does not")
-	# a body with a round back has its own long point (townsfolk.json mark_back), laid outside it; broken numbers: the usual one
-	var fits: bool = B.mark_back({"mark_back": [0.2, 0.21]}, false).is_equal_approx(Vector2(0.2, 0.21)) and [{}, {"mark_back": [0.2]}, {"mark_back": [0, 1]}, {"mark_back": "x"}].all(
-		func(v): return B.mark_back(v, false) == Vector2.ZERO) and B.mark_back({"mark_back": [0.2, 0.21]}, true) == Vector2.ZERO
-	var own_back: Vector2 = B.mark_back(b1.body_variant, false) if b1 != null else Vector2.ZERO
-	var box: AABB = b1.mark.mesh.get_aabb() if b1 != null and b1.mark != null else AABB()
-	check(fits and own_back.x > 0.19 and box.position.z <= -maxf(own_back.x, own_back.y) and b5 != null and b5.mark.mesh != b1.mark.mesh,
-		"the Fighter's kerchief lies over his back, not in it (his %s, it reaches %.3f m out); another body keeps the usual one" % [own_back, -box.position.z])
+	# a body with a neckerchief made for it (townsfolk.json mark_scarf) wears that one; no such file, or a fallback body: the plain kerchief
+	var scarf := "res://assets/characters/custom/guild_scarf_fighter.glb"
+	var named: bool = B.mark_scarf({"mark_scarf": scarf}, false) == scarf and B.mark_scarf({"mark_scarf": scarf}, true) == "" and [{}, {"mark_scarf": ""}, {"mark_scarf": 3},
+		{"mark_scarf": "res://no_such_scarf.glb"}].all(func(v): return B.mark_scarf(v, false) == "")
+	check(named and b1 != null and b1.mark.mesh == B._scarf_kit(scarf).get("mesh") and b2.mark.mesh == b1.mark.mesh and b2.mark.material_override == b1.mark.material_override
+		and b5 != null and b5.mark.mesh != b1.mark.mesh and b5.mark.mesh.get_surface_count() == 1,
+		"the Fighters wear the neckerchief made for their body, one mesh and one material between them; a body without one wears the plain kerchief")
+	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/townsfolk.json")).get("variants", []).filter(func(v): return v.has("mark_scarf"))
+	var ill := []
+	for v in rows:   # round the neck, in front of the chest and behind the shoulders of the body it was made for
+		var kit: Dictionary = B._scarf_kit(B.mark_scarf(v, false))
+		var wearer: Node = (load(v.model_path) as PackedScene).instantiate()
+		var sk := wearer.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var neck := sk.get_bone_global_rest(sk.find_bone("head")).origin
+		var box: AABB = kit["mesh"].get_aabb() if not kit.is_empty() else AABB()
+		if kit.is_empty() or kit["material"] != b1.mark.material_override or not box.has_point(neck) or box.size.y > 0.45 or box.position.y < neck.y - 0.35 or box.end.z < neck.z + 0.1 or box.position.z > neck.z - 0.1:
+			ill.append([v.id, box, neck])
+		wearer.free()
+	check(rows.size() >= 2 and ill.is_empty(), "each neckerchief sits round the neck of its own body, all in the one painted cloth (%d, wrong: %s)" % [rows.size(), ill])
 	if plain.node != null:
 		plain.node.free()
 

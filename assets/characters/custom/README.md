@@ -35,6 +35,8 @@ The pipeline's **characters** (Epic 25 demo cast, Epic 26 full cast): one rigged
     `g2_fighter_real.glb` (RL) stays to go back (`EPIC_PROGRESS.md` says how). And the Rogue
     (`g3_rogue_painted_real.glb`, 2026-12-27, real fingers and a ponytail that swings; scripts in
     `<art>/spellcast/rogue/`); `g3_rogue_real.glb` (RL) stays to go back (the same place).
+    The hired wear the guild's red neckerchief made for their own body, `guild_scarf_<class>.glb`, all painted
+    with `guild_scarf.png` (`townsfolk.json` `mark_scarf`; made by `<art>/spellcast/_guild_scarf/run.sh`).
   - **Custom armature**: only where KayKit proportions don't fit (Den Fa, the Cat; restyled in
     Story 25.32).
 - **Rules:** the build contract in `documentation/design/08_ASSET_PROMPT_PACK.md` §1 applies

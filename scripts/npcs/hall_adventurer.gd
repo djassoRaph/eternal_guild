@@ -16,8 +16,8 @@
 # (walk_in). Given another place it gets up (after its turn) and walks there (move_on). Sent away it waits its turn,
 # stands up, walks to the door, goes out to the porch and is freed (leave_hall). A walk that takes too long ends on the
 # place; a walk out fades, as the visitors'. On a good day it may Cheer once, seated (cheer).
-# In the hall it wears the guild's mark (set_mark: a kerchief over the shoulders, hung from the chest bone, made in
-# code) and its own cloth tint (set_tint: a copy of the toon material on the cloth surface only), and from dusk it may
+# In the hall it wears the guild's mark (set_mark: a red neckerchief fitted to its body, or a plain kerchief made in
+# code, hung from the chest bone) and its own cloth tint (set_tint: a copy of the toon material on the cloth surface only), and from dusk it may
 # hold a drink (set_drink).
 # Built in code (no scene file); loaded by path.
 extends "res://scripts/npcs/royal_messenger_npc.gd"
@@ -33,7 +33,8 @@ const MARK_NAME := "GuildMark"
 const MARK_COLOUR := Color(0.80, 0.10, 0.10)   # the data's mark.colour and mark.trim when it has none
 const MARK_TRIM := Color(0.93, 0.85, 0.62)
 const MARK_GLOW := 0.3            # how much of the main colour the kerchief gives off (it stays red in the shade)
-# The kerchief's shape (metres, from the base of the neck): the mantle's top ring and rim, the two points.
+const SCARF_PAINT := "res://assets/characters/custom/guild_scarf.png"   # every fitted neckerchief's one picture
+# The plain kerchief's shape (metres, from the base of the neck): the mantle's top ring and rim, the two points.
 const MARK_NECK_Y := 0.03
 const MARK_RIM_Y := -0.035
 const MARK_HALF_WIDTH := 0.19
@@ -51,7 +52,7 @@ const TALK_GROUP := "hall_talk_zone"   # Story 28.3: ZonePromptUI's rule for the
 
 ## One warning per class for a fallback body (the session's).
 static var fallback_warned := {}
-static var _mark_kits := {}   # "<colour><trim>" -> {mesh, material}: one of each for every body that wears them
+static var _mark_kits := {}   # a scarf's file, or "<colour><trim>" -> {mesh, material}: one of each for every body that wears them
 
 ## The roster record's id: all the body knows of who it is.
 var adventurer_id := -1
@@ -506,8 +507,9 @@ func _late_in() -> void:
 
 # --- Told apart: the mark and the tint ---
 
-## The guild's mark (PT-5): a kerchief in the guild's colour with a pale trim, hanging from a bone (`cfg`: {colour,
-## trim, bone, offset}, the data's mark). One mesh and one material for all of them; it casts no shadow.
+## The guild's mark (PT-5), hanging from a bone (`cfg`: {colour, trim, bone, offset}, the data's mark): the red
+## neckerchief fitted to this body (mark_scarf), or the plain kerchief in the data's colours on a body that has none. One
+## mesh a body and one material for all of them; it casts no shadow.
 func set_mark(cfg: Dictionary) -> void:
 	if mark != null or model == null:
 		return
@@ -524,11 +526,15 @@ func set_mark(cfg: Dictionary) -> void:
 	skel.add_child(att)
 	var mi := MeshInstance3D.new()
 	mi.name = MARK_NAME
-	var kit := _mark_kit(_colour_of(cfg.get("colour"), MARK_COLOUR), _colour_of(cfg.get("trim"), MARK_TRIM), mark_back(body_variant, using_fallback))
+	var kit := _scarf_kit(mark_scarf(body_variant, using_fallback))
+	if not kit.is_empty():
+		mi.transform = skel.get_bone_global_rest(skel.find_bone(bone)).affine_inverse()   # modelled on the body as it stands at rest
+	else:
+		kit = _mark_kit(_colour_of(cfg.get("colour"), MARK_COLOUR), _colour_of(cfg.get("trim"), MARK_TRIM))
+		mi.position = mark_spot(skel, bone, cfg.get("offset"))
 	mi.mesh = kit["mesh"]
 	mi.material_override = kit["material"]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = mark_spot(skel, bone, cfg.get("offset"))
 	att.add_child(mi)
 	mark = mi
 
@@ -547,14 +553,50 @@ static func mark_spot(skel: Skeleton3D, bone: String, offset) -> Vector3:
 	return at
 
 
-## How far out from the spine the kerchief's long back point lies on this body, at the shoulder blades and at its tip: its
-## townsfolk.json row's `mark_back` (a deep, round back swallows the usual flat point). No numbers, or a fallback body:
-## ZERO, the usual point.
-static func mark_back(variant: Dictionary, fallback: bool) -> Vector2:
-	var f = variant.get("mark_back")
-	if fallback or not (f is Array and (f as Array).size() == 2 and (f as Array).all(func(v): return (v is float or v is int) and float(v) > 0.0)):
-		return Vector2.ZERO
-	return Vector2(float(f[0]), float(f[1]))
+## The neckerchief made for this body: its townsfolk.json row's `mark_scarf` (a scene with one mesh, in the body's own
+## rest pose). None named, a file that is not there, or a fallback body: "", the plain kerchief.
+static func mark_scarf(variant: Dictionary, fallback: bool) -> String:
+	var f = variant.get("mark_scarf")
+	return f if not fallback and f is String and f != "" and ResourceLoader.exists(f) else ""
+
+
+## A fitted neckerchief's mesh, loaded once, and the one painted material they all share. {}: no such scarf.
+static func _scarf_kit(path: String) -> Dictionary:
+	if path == "":
+		return {}
+	if not _mark_kits.has(path):
+		var scene := load(path) as PackedScene
+		var made: Node = scene.instantiate() if scene != null else null
+		var found := made.find_children("*", "MeshInstance3D", true, false) if made != null else []
+		_mark_kits[path] = {} if found.is_empty() else {"mesh": (found[0] as MeshInstance3D).mesh, "material": _scarf_material()}
+		if made != null:
+			made.free()
+	return _mark_kits[path]
+
+
+static func _scarf_material() -> StandardMaterial3D:
+	if not _mark_kits.has(SCARF_PAINT):
+		var m := _cloth_material()
+		m.albedo_texture = load(SCARF_PAINT)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		m.emission_texture = m.albedo_texture
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		m.emission = Color.WHITE
+		_mark_kits[SCARF_PAINT] = m
+	return _mark_kits[SCARF_PAINT]
+
+
+## Cloth that takes the light in bands as the bodies do; a little of its own colour glows, so the mark keeps it on a back
+## turned to the light.
+static func _cloth_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.roughness = 1.0
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.emission_enabled = true
+	m.emission_energy_multiplier = MARK_GLOW
+	return m
 
 
 static func _colour_of(raw, fallback: Color) -> Color:
@@ -563,30 +605,22 @@ static func _colour_of(raw, fallback: Color) -> Color:
 	return fallback
 
 
-## The kerchief's mesh and material for a pair of colours, made once. The colours are the vertices'; a little of the
-## main colour glows so the mark keeps its colour on a back turned to the light.
-static func _mark_kit(main: Color, trim: Color, back := Vector2.ZERO) -> Dictionary:
-	var key := main.to_html(false) + trim.to_html(false) + str(back)
+## The plain kerchief's mesh and material for a pair of colours, made once. The colours are the vertices'.
+static func _mark_kit(main: Color, trim: Color) -> Dictionary:
+	var key := main.to_html(false) + trim.to_html(false)
 	if not _mark_kits.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color.WHITE
+		var m := _cloth_material()
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
-		m.roughness = 1.0
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.emission_enabled = true
 		m.emission = main
-		m.emission_energy_multiplier = MARK_GLOW
-		_mark_kits[key] = {"mesh": _kerchief(main, trim, back), "material": m}
+		_mark_kits[key] = {"mesh": _kerchief(main, trim), "material": m}
 	return _mark_kits[key]
 
 
-## The kerchief: a short mantle from the neck out over the shoulders, a long point down the back and a short one on the
+## The plain kerchief: a short mantle from the neck out over the shoulders, a long point down the back and a short one on the
 ## chest, each edged with the trim so it shows on cloth of its own colour and from behind (most seats turn their back
 ## to the camera). Its origin is the base of the neck; +Z is the wearer's front. Under 80 triangles, one surface.
-static func _kerchief(main: Color, trim: Color, back := Vector2.ZERO) -> ArrayMesh:
+static func _kerchief(main: Color, trim: Color) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sides := 14
@@ -615,9 +649,6 @@ static func _kerchief(main: Color, trim: Color, back := Vector2.ZERO) -> ArrayMe
 		var half: float = side[3]
 		var top_y := MARK_RIM_Y - 0.02
 		var top_z := front * (MARK_HALF_DEPTH + 0.015) * sqrt(maxf(1.0 - pow(half / (MARK_HALF_WIDTH + 0.02), 2.0), 0.0))
-		if front < 0.0 and back != Vector2.ZERO:   # this body's own (mark_back)
-			_back_point(st, half, top_y, drop, back, main, trim)
-			continue
 		var tip := Vector3(0.0, top_y - drop, front * out)
 		var edge := [Vector3(-half, top_y, top_z), tip, Vector3(half, top_y, top_z)]
 		var lift := Vector3(0.0, 0.0, front * 0.012)
@@ -629,25 +660,6 @@ static func _kerchief(main: Color, trim: Color, back := Vector2.ZERO) -> ArrayMe
 				st.set_normal(Vector3(0.0, 0.25, front).normalized())
 				st.add_vertex(v)
 	return st.commit()
-
-
-## The long back point laid over a round back: from the rim's own curve, over the shoulder blades (`back.x`), down to the
-## tip (`back.y`). The trim first, the smaller piece in the main colour just outside it.
-static func _back_point(st: SurfaceTool, half: float, top_y: float, drop: float, back: Vector2, main: Color, trim: Color) -> void:
-	for layer in [[1.0, 0.0, 0.0, trim], [0.70, 0.20, 0.007, main]]:
-		var out: float = layer[2]
-		var rows := [[], []]
-		for side in [-1.0, 0.0, 1.0]:
-			var x: float = side * half * float(layer[0])
-			var rim := (MARK_HALF_DEPTH + 0.015) * sqrt(1.0 - pow(x / (MARK_HALF_WIDTH + 0.02), 2.0))
-			rows[0].append(Vector3(x, top_y, -rim - out))
-			rows[1].append(Vector3(x * 0.6, top_y - drop * 0.4, -back.x - out))
-		var tip := Vector3(0.0, top_y - drop * (1.0 - float(layer[1])), -back.y - out)
-		st.set_color(layer[3])
-		for i in 2:
-			for v in [rows[0][i], rows[1][i], rows[1][i + 1], rows[0][i], rows[1][i + 1], rows[0][i + 1], rows[1][i], tip, rows[1][i + 1]]:
-				st.set_normal(Vector3(0.0, 0.25, -1.0).normalized())
-				st.add_vertex(v)
 
 
 ## The cloth tint (PT-6): `rgb` multiplies the colour of a copy of the toon material on the cloth surface; the face and
