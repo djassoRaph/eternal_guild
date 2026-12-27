@@ -226,6 +226,7 @@ Cross-references `epics.md` against working code in `shiningsun/`.
 - [x] **Class list reconciled** (2026-08-18) — was 5 (Fighter/Rogue/Mage/Ranger/Cleric) vs. the GDD MVP's 4 (Fighter/Rogue/Mage/Healer). `class_colors.json`, `data/characters/classes.json`, and `recruitment_popup.gd` already used the GDD's 4; the active path (`game_config.json` + `GameManager.generate_fallback_recruits()`) was the one that had drifted — reconciled to match. See TECH_DEBT.
 - [x] **Duplicate recruit names fixed** (2026-08-20) — `generate_fallback_recruits()` picked a random name with no uniqueness check against the existing roster, so two adventurers could end up sharing a name (e.g. two "Nina"s, caught live via a roster screenshot). Now filters out names already on the roster before picking, falling back to a repeat only if the whole pool is exhausted.
 - [ ] Duplicate recruit generator in `DataManager` (parallel to the active GameManager path) — consolidate in 4.3 (see TECH_DEBT)
+- [ ] **Story 4.6: ranks, from Clay to Orichalcum** (added 2026-12-27, not built, in the demo: roadmap D15c; BMAD `epics.md`, decision log RK-1 to RK-9). A level shows as a rank, the guild's crest, on Tab, at the hire desk and in the Codex; the morning report says when someone goes up; "Novice / Seasoned / Veteran" leave the hire cards; the chance to die at levels 3 and 5 becomes 12.5% and 6%.
 
 ---
 

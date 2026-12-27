@@ -252,6 +252,9 @@ walking mesh upstairs. Posts checked against Den Fa's and the Bard's routes. The
 - **The others** take it through plan 13's rules, with one concern added: *passed over*. Before upstairs is opened, everyone sleeps on the fireside benches.
 
 ## 5. Training, and what a level is
+*2026-12-27: levels are to be shown as ranks, Clay, Bone, Ironwood, Steel, Silver, Orichalcum, at the same 0, 3, 8, 15, 25 and 40 contracts (GDD,
+"Ranks"; BMAD Story 4.6, not built). The lesson below is unchanged: a new rank is when it falls due.*
+
 **A level isn't a number, it's a lesson owed.** When someone's contracts cross 3, 8, 15, 25 or 40, `check_adventurer_level_up` marks
 `lesson_due` (called from solo successes too, which it isn't today). The death chance keeps falling on its own, as now. The lesson is spent:
 
