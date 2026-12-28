@@ -181,10 +181,23 @@ const TOWNSFOLK_ROLES := ["farmer", "local", "traveller", "guard", "merchant", "
 const TOWNSFOLK_PREFIX := {"farmer": "Farmer", "local": "Local", "traveller": "Traveller", "guard": "Guard",
 	"merchant": "Merchant", "old_woman": "OldWoman"}
 const TOWNSFOLK_PROPS := {"merchant": ["Merchant_Purse"], "old_woman": ["OldWoman_Cane"]}
+## The six redrawn from their design sheets (2026-12-28, g19_<id>_painted_real.glb: Spellcast shapes on their own rigs), checked
+## like the painted classes (_check_painted_class): `bones` as Godot imports them (one more for each prop), `props` {mesh: the
+## bone it hangs from}, `tris` with the props, `clips` where a body has some of its own. The bodies before them stay on disk.
+const PAINTED_FINGERS := ["index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]
+const PAINTED_TOWNSFOLK := {
+	"farmer": {"bones": 59, "tris": 23000, "own": PAINTED_FINGERS, "props": {}},
+	"local": {"bones": 59, "tris": 23000, "own": PAINTED_FINGERS, "props": {}},
+	"traveller": {"bones": 60, "tris": 23000, "own": PAINTED_FINGERS, "props": {"Traveller_Pack": "chest"}},
+	"guard": {"bones": 59, "tris": 23000, "own": PAINTED_FINGERS, "props": {}},
+	"merchant": {"bones": 68, "tris": 26500, "own": PAINTED_FINGERS, "props": {"Merchant_Purse": "hips"}},      # a long open coat
+	"old_woman": {"bones": 68, "tris": 23000, "own": PAINTED_FINGERS, "props": {"OldWoman_Cane": "handslot.r"},
+		"clips": ["Stick_Idle", "Stick_Walk"]},                                                                      # she leans on her stick in town
+}
 const CAST_LOOPS := ["Idle", "Walking_A", "Running_A", "Sit_Chair_Idle"]
 const CAST_ONE_SHOTS := ["Sit_Chair_Down", "Sit_Chair_StandUp", "Cheer", "Interact"]
-const TOWNSFOLK_GROUND := {"farmer": [1.143, 2.629], "local": [1.207, 2.754], "traveller": [1.207, 2.629],
-	"guard": [1.175, 2.671], "merchant": [1.111, 2.796], "old_woman": [1.026, 2.004]}
+const TOWNSFOLK_GROUND := {"farmer": [1.2, 2.5], "local": [1.2, 2.5], "traveller": [1.2, 2.5],
+	"guard": [1.2, 2.5], "merchant": [1.2, 2.5], "old_woman": [1.0, 2.5]}
 const PATRON_ORIGIN_TYPES := ["traveler", "local", "soldier", "trader"]
 const PATRON_LINES_PATH := "res://data/dialogue/patron_lines.json"
 const VILLAGER_BARKS_PATH := "res://data/dialogue/villager_barks.json"
@@ -2646,7 +2659,9 @@ func test_townsfolk_kit() -> void:
 		"the Healer and the Ranger still visit, as travelling adventurers (25.9's C4)")
 	check(variants.all(func(v): return ResourceLoader.exists(str(v.get("model_path", "")))), "every pool model exists")
 
-	# Story 25.31 S2 (AC 11/12, V11, V12): the townsfolk are route RL's realistic bodies, checked on the RL rules by
+	# 2026-12-28: the townsfolk are the bodies redrawn from their design sheets (PAINTED_TOWNSFOLK), checked like the painted
+	# classes; the ones before them stay on disk to go back, and keep their own rules:
+	# Story 25.31 S2 (AC 11/12, V11, V12): route RL's realistic bodies, checked on the RL rules by
 	# Test 19's GLB checker (the KayKit rig, the cast's 76 clips with the patrons' loops, none of the staff's clips, one
 	# <Role>_Body of <= 3 surfaces with the head projection, <= 2 textures at <= 1024² Lossless with mipmaps, no LODs,
 	# <= 10,000 tris with props, no glow, no metal, a top in 1.50-2.25); their fallbacks are the Story 25.14 KayKit-kit
@@ -2657,9 +2672,25 @@ func test_townsfolk_kit() -> void:
 		var path := str(v.get("model_path", ""))
 		var prefix: String = str(TOWNSFOLK_PREFIX.get(id, "?")) + "_"
 		var props: Array = TOWNSFOLK_PROPS.get(id, [])
-		check(str(v.get("look", "")) == "realistic" and path == "res://assets/characters/custom/g19_%s_real.glb" % id,
-			"%s: its realistic body g19_%s_real.glb, look realistic (%s, %s)" % [id, id, path.get_file(), v.get("look", "")])
-		_check_staff_glb(path, [[], prefix, props, [], STAFF_CLIPS, CAST_LOOPS, CAST_ONE_SHOTS, RL_TRI_BUDGET, RL_BODY_SURFACES, "realistic"])
+		var painted: Dictionary = PAINTED_TOWNSFOLK.get(id, {})
+		check(str(v.get("look", "")) == "realistic" and path == "res://assets/characters/custom/g19_%s_painted_real.glb" % id,
+			"%s: its redrawn body g19_%s_painted_real.glb, look realistic (%s, %s)" % [id, id, path.get_file(), v.get("look", "")])
+		_check_painted_class(id, {"path": path, "prefix": str(TOWNSFOLK_PREFIX.get(id, "?")), "props": painted.get("props", {})}, painted)
+		if (painted.get("props", {}) as Dictionary).size() > 0 and ResourceLoader.exists(path):
+			var pinst := (load(path) as PackedScene).instantiate()
+			var off := []
+			var psk := pinst.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+			for prop in painted.props:
+				var on := []                          # the bone it is on (the import gives it an item bone of its own) and that one's parent
+				for pa in pinst.find_children("*", "BoneAttachment3D", true, false):
+					if not pa.find_children(prop, "MeshInstance3D", true, false).is_empty():
+						var pb := psk.find_bone(str((pa as BoneAttachment3D).bone_name))
+						on = [psk.get_bone_name(pb), psk.get_bone_name(maxi(psk.get_bone_parent(pb), 0))]
+				if not painted.props[prop] in on:
+					off.append(prop)
+			check(off.is_empty(), "%s: its loose pieces hang where they should %s (wrong: %s)" % [id, painted.props, off])
+			pinst.free()
+		_check_staff_glb("res://assets/characters/custom/g19_%s_real.glb" % id, [[], prefix, props, [], STAFF_CLIPS, CAST_LOOPS, CAST_ONE_SHOTS, RL_TRI_BUDGET, RL_BODY_SURFACES, "realistic"])
 		var fb := str(v.get("fallback_model_path", ""))
 		var fb_ok := fb == "res://assets/characters/custom/townsfolk_%s.glb" % id and ResourceLoader.exists(fb)
 		var fbones := 0
@@ -2968,11 +2999,17 @@ func test_townsfolk_runtime() -> void:
 		var vc: Dictionary = (vil.get_script() as Script).get_script_constant_map()
 		var want_lift: float = float(v.get("head_top", 0.0)) + float(vc.get("BUBBLE_GAP", 0.0)) - PatronSpeechBubble.HEAD_HEIGHT * float(vc.get("BUBBLE_SCALE", 1.0))
 		var shown: Array = RPS.hand_props(vil._model).filter(func(a): return (a as Node3D).visible) if vil._model else ["no body"]
-		if vil.using_fallback or vil.body_look != "realistic" or absf(vil.walk_rate - want_walk) > 0.001 or not shown.is_empty() \
+		var stick: bool = id == "old_woman"       # 2026-12-28: she leans on her stick in town, with clips of her own
+		var plays: String = str(vil._anim.current_animation) if vil._anim else ""
+		vil._play("Walking_A")
+		var walks: String = str(vil._anim.current_animation) if vil._anim else ""
+		if vil.has_stick != stick or shown.size() != (1 if stick else 0) or plays != ("Stick_Idle" if stick else "Idle") or walks != ("Stick_Walk" if stick else "Walking_A"):
+			why.append("%s: stick %s, shown in the hand %d, stands with %s, walks with %s" % [id, vil.has_stick, shown.size(), plays, walks])
+		if vil.using_fallback or vil.body_look != "realistic" or absf(vil.walk_rate - want_walk) > 0.001 \
 				or absf(vil.bubble_lift() - want_lift) > 0.001:
 			why.append("%s: fallback %s look '%s' rate %.3f/%.3f shown %d lift %.2f" % [id, vil.using_fallback, vil.body_look, vil.walk_rate, want_walk, shown.size(), vil.bubble_lift()])
 		vil.queue_free()
-	check(why.is_empty(), "villagers: each on its own realistic body, hands empty, Walking_A at walk_speed / its ground speed, the bubble over its head %s" % [why])
+	check(why.is_empty(), "villagers: each on its own realistic body, hands empty but the old woman's stick (Stick_Idle, Stick_Walk), Walking_A at walk_speed / its ground speed, the bubble over its head %s" % [why])
 	# the 25.31 review's P7 (AC 17: the look gate "on a fallback" for villagers too): an entry whose model is missing
 	# (added to the cached townsfolk doc for this check only) gives the villager its fallback body, untoned, Walking_A at
 	# 1.0 and the bubble at the old height
@@ -5792,9 +5829,10 @@ func _check_painted_dealer() -> void:
 ## A class body redrawn from its portrait (the Fighter and the Rogue, 2026-12-27), made like the Bartender's: its own bones,
 ## the cast's 76 clips with their loops, one body in two pieces (RT_<Class>_Body, the cloth the hall tints; RT_<Class>_Head,
 ## skin and hair, which keep their colour) with its props on one Lossless texture, no LODs, no metal, its height.
-func _check_painted_class(cls: String, cb: Dictionary) -> void:
+func _check_painted_class(cls: String, cb: Dictionary, rules := {}) -> void:
 	var path := str(cb.path)
-	var want: Dictionary = PAINTED_CLASSES[path]
+	var want: Dictionary = rules if not rules.is_empty() else PAINTED_CLASSES[path]
+	var more: Array = want.get("clips", [])        # clips only this body has
 	var body := "%s_Body" % cb.prefix
 	var inst: Node = (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else Node3D.new()
 	var sks := inst.find_children("*", "Skeleton3D", true, false)
@@ -5808,8 +5846,8 @@ func _check_painted_class(cls: String, cb: Dictionary) -> void:
 	var missing := CAST_CLIPS.filter(func(c): return not clips.has(c))
 	var wrong := CAST_LOOPS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_LINEAR) \
 		+ CAST_ONE_SHOTS.filter(func(c): return ap == null or not ap.has_animation(c) or ap.get_animation(c).loop_mode != Animation.LOOP_NONE)
-	check(clips.size() == 76 and missing.is_empty() and wrong.is_empty() and clips.all(func(c): return not str(c).contains(".00")),
-		"the painted %s: the cast's 76 clips; the loops loop, the one-shots play once (%d; missing %s, wrong %s)" % [cls, clips.size(), missing, wrong])
+	check(clips.size() == 76 + more.size() and more.all(func(c): return clips.has(c)) and missing.is_empty() and wrong.is_empty() and clips.all(func(c): return not str(c).contains(".00")),
+		"the painted %s: the cast's 76 clips and its own %s; the loops loop, the one-shots play once (%d; missing %s, wrong %s)" % [cls, more, clips.size(), missing, wrong])
 	var names := inst.find_children("*", "MeshInstance3D", true, false).map(func(m): return str(m.name))
 	names.sort()
 	var texs := {}

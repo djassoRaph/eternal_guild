@@ -17,6 +17,8 @@
 # More people in town (2026-12-25, Raphael: "yes add more people in town for real"): the stallkeepers, the shoppers and the
 # passers-by are townsfolk too, told apart by their clothes' colour and their height, and quiet: no bark, no drop. Walkers
 # may cross each other's way: with somebody just ahead, a walker steps round them (way_round).
+# The stick (2026-12-28, the redrawn old woman): a body with clips of its own for standing and walking on a stick
+# (STICK_CLIPS) plays those, and shows the stick the patrons' look gate hides (in the tavern her hands stay free).
 extends CharacterBody3D
 
 const BARKS_PATH := "res://data/dialogue/villager_barks.json"
@@ -37,6 +39,7 @@ const ROUND_WIDE := 0.8         # and this near to the line walked
 const ROUND_TURN := 0.95        # how far off the way (radians)
 const LET_BY := INF             # way_round's answer to somebody crossing from the right: stand, they go first
 const ROUND_EVERY := 0.1        # seconds between looks ahead
+const STICK_CLIPS := {"Idle": "Stick_Idle", "Walking_A": "Stick_Walk"}   # what a body with a stick plays instead
 
 @export var variant_id: String = "local"
 @export var waypoints: PackedVector3Array = PackedVector3Array()   # world positions (XZ used); empty = stands
@@ -59,6 +62,7 @@ var body_variant: Dictionary = {}   # the townsfolk.json entry the body came fro
 var using_fallback := false
 var body_look := ""
 var walk_rate := 1.0                # Walking_A's playback rate on this body (V9)
+var has_stick := false              # this body stands and walks on a stick (STICK_CLIPS)
 var _model: Node3D = null
 var _anim: AnimationPlayer = null
 var _home := Vector3.ZERO
@@ -128,6 +132,10 @@ func _spawn_model() -> void:
 	walk_rate = RealisticPatron.clip_rate(variant, "walk_ground_speed", walk_speed / height, using_fallback)
 	var aps := _model.find_children("*", "AnimationPlayer", true, false)
 	_anim = aps[0] as AnimationPlayer if not aps.is_empty() else null
+	has_stick = not using_fallback and _anim != null and STICK_CLIPS.values().all(func(c): return _anim.has_animation(c))
+	if has_stick:
+		for a in RealisticPatron.hand_props(_model):
+			(a as Node3D).visible = true
 
 
 ## The clothes in this one's colour: a dyed copy of each toon material but the head's, shared by everybody in that colour.
@@ -287,10 +295,11 @@ func _face(dir: Vector3, delta: float) -> void:
 ## As RealisticPatron._patron_play_animation: loop the clip on the shared resource, then play it.
 ## Villagers only use looping clips (Idle, Walking_A), the same way patrons use them.
 func _play(anim_name: String) -> void:
-	if _anim == null or not _anim.has_animation(anim_name) or _anim.current_animation == anim_name:
+	var clip: String = STICK_CLIPS.get(anim_name, anim_name) if has_stick else anim_name
+	if _anim == null or not _anim.has_animation(clip) or _anim.current_animation == clip:
 		return
-	_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
-	_anim.play(anim_name, 0.2, walk_rate if anim_name == "Walking_A" else 1.0)
+	_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_anim.play(clip, 0.2, walk_rate if anim_name == "Walking_A" else 1.0)
 
 
 ## Once per half second: the talk zone claimed or released (Story 10.8); then, when the player is close,

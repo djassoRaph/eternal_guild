@@ -222,6 +222,9 @@ base and passes every rule and check below. Every number here was measured in St
 | G19 | merchant | REAL-1 | `g19_merchant_real.glb` | 9,530 (worn purse 148) | 2 | 76 | 1.93 | `townsfolk_merchant.glb` |
 | G24 | old woman | REAL-2 | `g19_old_woman_real.glb` | 7,568 (cane 68) | 2 | 76 | 1.73 | `townsfolk_old_woman.glb` |
 
+Since 2026-12-28 the six townsfolk in the game are their redrawn bodies (`g19_<id>_painted_real.glb`, 09 and `EPIC_PROGRESS.md`); the rows
+above are the bodies before them, kept to go back.
+
 Den Fa (G9) and the Cat (G11) are Story 25.32's, on their own rigs. The KayKit Knight stays in LookDev as the
 scale reference.
 

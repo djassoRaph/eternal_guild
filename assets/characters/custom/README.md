@@ -38,6 +38,8 @@ The pipeline's **characters** (Epic 25 demo cast, Epic 26 full cast): one rigged
     And the Healer, the Barbarian and the Ranger (`g5_healer_painted_real.glb`, `g6_barbarian_painted_real.glb`,
     `g7_ranger_painted_real.glb`, 2026-12-27; scripts in `<art>/spellcast/_next_four/`), the same way back.
     And the Mage (`g4_mage_painted_real.glb`, 2026-12-27; scripts in `<art>/spellcast/mage/`): `g4_mage_real.glb` stays.
+    And the six townsfolk (`g19_{farmer,local,traveller,guard,merchant,old_woman}_painted_real.glb`, 2026-12-28; scripts in
+    `<art>/spellcast/_villagers/`): the `g19_*_real.glb` stay. Their paint sheets are webp (a third of the PNG's size).
     Den Fa too (`g9_den_fa_painted_real.glb`, 2026-12-27): this skeleton at his own height, plus the 16 bones
     of his golden wings (`<art>/spellcast/den_fa/game/`); `g9_den_fa_real_v8.glb` stays to go back.
     The hired wear the guild's red neckerchief made for their own body, `guild_scarf_<class>.glb`, all painted
