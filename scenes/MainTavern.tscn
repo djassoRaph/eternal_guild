@@ -1440,10 +1440,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.902, 0.146, -9.078)
 zone_path = NodePath("../../Interactive/BarArea")
 
 [node name="CatBasket" parent="SubViewportContainer/SubViewport/TavernNavigation/Furniture" instance=ExtResource("s2515_basket")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.26, 0.134378, -7.06)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.41342, 0.134378, -11.05465)
 
 [node name="TheCat" parent="SubViewportContainer/SubViewport/TavernNavigation/Furniture" instance=ExtResource("s2515_cat")]
 transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 9.88513, 1.25438, -6.06026)
+counter_path = PackedVector3Array(9.899, 1.22, -6.056, 9.102, 1.22, -5.654, 8.293, 1.22, -5.368, 7.437, 1.22, -5.331, 6.607, 1.22, -5.546, 6.045, 1.22, -5.862, 5.824, 1.22, -5.933)
+floor_path = PackedVector3Array(5.03, 0.1, -4.99, 4.35, 0.1, -4.72, 2.9, 0.1, -6.3, 1.6, 0.1, -8.2, 0.6, 0.1, -9.55, -0.35, 0.1, -10.05, -1.1, 0.1, -10.05, -1.8, 0.1, -10.5, -2.35, 0.1, -10.86)
+basket_path = NodePath("../CatBasket")
 
 [node name="DenFa" parent="SubViewportContainer/SubViewport/TavernNavigation/Furniture" instance=ExtResource("s2510_den")]
 transform = Transform3D(-0.422618, 0, 0.906308, 0, 1, 0, -0.906308, 0, -0.422618, -3.72531, 0.13438, -7.21017)

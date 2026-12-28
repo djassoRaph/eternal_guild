@@ -205,11 +205,13 @@ const BARK_REGISTERS := ["grievance", "mirror", "paranoia"]   # narrative-design
 const BANNED_BARK_WORDS := ["the state", "government", "politician", "democracy", "capitalism", "okay"]
 const VILLAGER_SCRIPT_PATH := "res://scripts/npcs/villager.gd"
 const VILLAGER_SCENE_PATH := "res://scenes/npcs/Villager.tscn"
-const CAT_PATH := "res://assets/characters/custom/g11_the_cat.glb"   # Story 25.15
+const CAT_PATH := "res://assets/characters/custom/g11_the_cat_painted_real.glb"   # Story 25.15; redrawn 2026-12-28 (his Version 2, the fluffy queen), g11_the_cat.glb stays on disk
+const CAT_TRI_CAP := 23000       # the painted bodies' budget (PAINTED_CLASSES); the first Cat had 1,310
 const CAT_BASKET_PATH := "res://assets/environment/custom/b20_cat_basket.gltf"
 const CAT_SCENE_PATH := "res://scenes/game/TheCat.tscn"
 const CAT_SCRIPT_PATH := "res://scripts/game/the_cat.gd"
 const CAT_LOOPS := ["Idle", "Sleep", "Walk"]
+const CAT_ONE_SHOTS := ["Pet", "Wake", "LieDown", "JumpDown", "JumpUp", "Hop"]
 const HEARTH_INTERACT := Vector3(-2.98, 0.13, -9.30)   # the Hearth's interact_point in MainTavern: where the fire is tended
 const DEN_FA_PATH := "res://assets/characters/custom/g9_den_fa_painted_real.glb"   # redrawn from his portrait (2026-12-27), 25.32's golden wings on the cast's skeleton (v8, v6 and v5 stay on disk)
 const DEN_FA_OLD_PATH := "res://assets/characters/custom/g9_den_fa.glb"    # Story 25.10's body: kept on disk (N5), not instanced
@@ -233,7 +235,7 @@ const DEN_FA_ONE_SHOTS := ["Point", "StandUp", "SitDown"]
 const DEN_FA_STATES := ["Sit", "SitDown", "StandUp", "Idle", "Walk", "Point"]
 const KNIGHT_TOP := 2.315          # KayKit Knight head top, the tallest of the chibi cast
 const FIRE_ANCHOR := Vector3(-2.970, 0.100, -9.300)   # the Hearth's interact_point, world (MainTavern)
-const CAT_WORLD := Vector3(-2.277, 0.160, -6.935)   # 2026-11-29: slid 0.66 m along the hearth front (was (-2.937, -6.895)) so Den Fa's walk clears her basket. Her place by the hearth until 2026-12-11 (now on the round bar's counter): the E tests keep it as the crowded case (fire, Den Fa and her a step apart)
+const CAT_WORLD := Vector3(-2.277, 0.160, -6.935)   # 2026-11-29: slid 0.66 m along the hearth front (was (-2.937, -6.895)) so Den Fa's walk clears her basket. Her place by the hearth until 2026-12-11 (now the round bar's counter, or her basket across the hearth, 2026-12-28): the E tests keep it as the crowded case (fire, Den Fa and her a step apart)
 const CAT_COUNTER_TOP := 1.12   # the round bar's top over its origin (b2_round_bar_v2.glb bar_ring), where she sleeps since 2026-12-11
 const BAR_SPOT := Vector3(3.653, 0.10, -7.494)           # between Stool03 and Stool04
 const STAFF_DATA_PATH := "res://data/characters/staff.json"          # Story 25.13
@@ -3153,7 +3155,8 @@ static func _villager_spot_problem(hf: Dictionary, p: Vector2, buildings: Array,
 # --- Test 17: The Cat (Story 25.15) ---
 # One cat on her own small rig with three looping clips and a one-shot Pet; pettable (decision F0:
 # a small script and a PetZone, still no autoload, no name, no story entry); asleep on the round bar's
-# counter (2026-12-11, Raphael: by the hearth the chairs hid her; her basket stays there), without her
+# counter (2026-12-11, Raphael: by the hearth the chairs hid her) while the fire is out, and in her basket while
+# it burns (2026-12-28: across the hearth from Den Fa, where the camera sees her), without her counter
 # zone overlapping another E zone; in town, a baked stroll that stays on clear ground and away from the villagers' paths.
 func test_the_cat() -> void:
 	print("[Test 17] The Cat")
@@ -3170,12 +3173,12 @@ func test_the_cat() -> void:
 			if ap == null or not ap.has_animation(clip) or ap.get_animation(clip).loop_mode != Animation.LOOP_LINEAR:
 				loops.append(clip)
 		check(bones >= 10 and loops.is_empty(), "her rig (%d bones) and looping clips (not looping or missing: %s)" % [bones, loops])
-		check(ap != null and ap.has_animation("Pet") and ap.get_animation("Pet").loop_mode == Animation.LOOP_NONE,
-			"a one-shot Pet clip")
+		check(ap != null and CAT_ONE_SHOTS.all(func(c): return ap.has_animation(c) and ap.get_animation(c).loop_mode == Animation.LOOP_NONE),
+			"her one-shot clips: %s" % [CAT_ONE_SHOTS])
 		inst.free()
 		var st := _mesh_stats(CAT_PATH)
-		check(st.tris > 0 and st.tris <= 1500 and st.wrong.is_empty() and st.glow == 0,
-			"g11_the_cat.glb: %d tris (≤ 1,500), nothing glows, roughness > 0 (wrong: %s)" % [st.tris, st.wrong])
+		check(st.tris > 0 and st.tris <= CAT_TRI_CAP and st.wrong.is_empty() and st.glow == 0,
+			"%s: %d tris (≤ %d), nothing glows, roughness > 0 (wrong: %s)" % [CAT_PATH.get_file(), st.tris, CAT_TRI_CAP, st.wrong])
 
 	var cat := _scene_nodes(CAT_SCENE_PATH) if ResourceLoader.exists(CAT_SCENE_PATH) else {}
 	var root_script = cat.get(".", {}).get("props", {}).get("script", null) if cat.has(".") else null
@@ -3218,6 +3221,8 @@ func test_the_cat() -> void:
 			if tav[k].instance == CAT_BASKET_PATH and Vector2(bo.x, bo.z).distance_to(Vector2(HEARTH_INTERACT.x, HEARTH_INTERACT.z)) <= 2.5:
 				baskets.append(k)
 		check(baskets.size() == 1, "her basket (B20) stays by the hearth")
+		if baskets.size() == 1:
+			_check_cat_and_fire(tav, str(cats[0]), str(baskets[0]), bar_o)
 		var overrides := tav.keys().filter(func(k): return str(k) == str(cats[0]) + "/AnimationPlayer")
 		check(overrides.is_empty() or str(tav[overrides[0]].props.get("autoplay", "Sleep")) == "Sleep",
 			"the tavern doesn't override her Sleep")
@@ -3295,6 +3300,137 @@ func test_the_cat() -> void:
 	check(hf is Dictionary and bad.is_empty(), "her stroll (%d points along it) stays on clear ground, off the villagers' paths %s" % [walked.size(), bad.slice(0, 4)])
 	print("")
 
+
+
+## Test 17 (2026-12-28): she follows the fire. Her basket is on the hearth's north side, across from Den Fa; her way keeps
+## to the counter's top and to floor clear of the furniture; lit, she walks to the basket, out, back to the counter; a
+## fire that changes on the way turns her round; a hall that opens puts her in place; petting stops her and she goes on.
+func _check_cat_and_fire(tav: Dictionary, cat_key: String, basket_key: String, bar_o: Vector3) -> void:
+	var props: Dictionary = tav[cat_key].props
+	var on_bar: PackedVector3Array = props.get("counter_path", PackedVector3Array())
+	var on_floor: PackedVector3Array = props.get("floor_path", PackedVector3Array())
+	var basket: Vector3 = (tav[basket_key].world as Transform3D).origin
+	var home: Transform3D = tav[cat_key].world
+	var seat: Vector3 = _hearth_sit_point_world().origin
+	check(basket.z < HEARTH_SPOT.z - 1.2 and seat.z > HEARTH_SPOT.z + 1.2 and basket.x < -2.8,
+		"her basket is on the hearth's north side (%.2f, %.2f), across from Den Fa (%.2f, %.2f)" % [basket.x, basket.z, seat.x, seat.z])
+	check(on_bar.size() >= 2 and on_floor.size() >= 2 and NodePath(props.get("basket_path", NodePath())).get_name_count() > 0, "her way: counter, floor and basket are set")
+	if on_bar.size() < 2 or on_floor.size() < 2:
+		return
+	var CS = load(CAT_SCRIPT_PATH)
+	var bad := []
+	for p in (CS.smooth_line(on_bar) as Curve3D).get_baked_points():
+		var ring := Vector2(p.x - bar_o.x, p.z - bar_o.z).length()
+		if ring < 2.75 or ring > 3.25 or absf(p.y - bar_o.y - CAT_COUNTER_TOP) > 0.02:
+			bad.append("counter %.2f m from the bar's centre, y %.2f" % [ring, p.y])
+	var things := []     # [where, how near she may pass its middle]
+	for k in tav:
+		var key := str(k)
+		if key.contains("/Furniture/Seating/") and key.get_slice_count("/") == key.get_slice("/Furniture/Seating/", 0).get_slice_count("/") + 3:
+			var n := key.get_file()
+			things.append([(tav[k].world as Transform3D).origin, 0.7 if n.contains("Table") and not n.contains("Chair") else 0.5, n])
+		if key.get_file() == "RoundBar":
+			var sub := _scene_nodes(tav[k].instance)
+			for s in sub:
+				if str(s).begins_with("Stools/Stool") and str(s).count("/") == 1:
+					things.append([((tav[k].world as Transform3D) * (sub[s].world as Transform3D)).origin, 0.45, str(s).get_file()])
+	for p in (CS.smooth_line(on_floor) as Curve3D).get_baked_points():
+		if absf(p.y - 0.1) > 0.03:
+			bad.append("floor y %.2f" % p.y)
+		for t in things:
+			var d := Vector2(p.x - t[0].x, p.z - t[0].z).length()
+			if d < t[1]:
+				bad.append("%.2f m from %s" % [d, t[2]])
+	var leap := on_bar[on_bar.size() - 1].distance_to(on_floor[0])
+	var hop := on_floor[on_floor.size() - 1].distance_to(basket)
+	check(things.size() > 30 and bad.is_empty() and on_bar[0].distance_to(home.origin) < 0.03 and leap < 2.0 and hop > 0.7 and hop < 1.3,
+		"her way starts where she sleeps, keeps to the counter's top and off %d pieces of furniture; the jump is %.2f m, the hop %.2f m (wrong: %s)" % [things.size(), leap, hop, bad.slice(0, 4)])
+
+	var gm = root.get_node_or_null("GameManager")
+	if gm == null:
+		check(false, "she follows the fire: GameManager needed")
+		return
+	var before: float = gm.fireplace_fuel
+	var world := Node3D.new()
+	root.add_child(world)
+	var bed := Node3D.new()
+	bed.name = "Bed"
+	world.add_child(bed)
+	bed.position = basket
+	var make := func(fuel: float):
+		gm.fireplace_fuel = fuel
+		var c = (load(CAT_SCENE_PATH) as PackedScene).instantiate()
+		c.counter_path = on_bar
+		c.floor_path = on_floor
+		c.basket_path = NodePath("../Bed")
+		c.transform = home
+		world.add_child(c)
+		return c
+	var warm = make.call(80.0)
+	check(warm._leg == warm.Leg.BASKET and warm.global_position.distance_to(basket) < 0.2 and warm._anim.current_animation == "Sleep", "a hall that opens with the fire lit finds her asleep in her basket")
+	warm.free()
+	var cat = make.call(0.0)
+	check(cat._leg == cat.Leg.COUNTER and cat.global_position.distance_to(on_bar[0]) < 0.01 and cat._anim.current_animation == "Sleep", "... with the fire out, asleep on the counter")
+	var d := 0.05
+	var seen := []
+	var biggest := [0.0]
+	var run := func(secs: float, stop: Callable) -> float:      # her own _process by hand: 20 steps a second, no waiting
+		var t := 0.0
+		while t < secs and not stop.call():
+			var was: Vector3 = cat.global_position
+			cat._process(d)
+			cat._anim.advance(d)
+			biggest[0] = maxf(biggest[0], was.distance_to(cat.global_position))
+			var now: String = cat._anim.current_animation
+			if now != "" and (seen.is_empty() or seen.back() != now):
+				seen.append(now)
+			t += d
+		return t
+	var never := func() -> bool: return false
+	var asleep_at := func(leg: int) -> bool: return cat._leg == leg and cat._doing == "" and cat._anim.current_animation == "Sleep"
+	run.call(3.0, never)
+	check(seen == ["Sleep"] and cat._leg == cat.Leg.COUNTER, "no fire: she sleeps on")
+	gm.fireplace_fuel = 60.0
+	seen.clear()
+	var there: float = run.call(60.0, asleep_at.bind(cat.Leg.BASKET))
+	check(seen == ["Sleep", "Wake", "Walk", "JumpDown", "Walk", "Hop", "Walk", "LieDown", "Sleep"] and there < 45.0 and biggest[0] < 0.35
+		and cat.global_position.distance_to(basket) < 0.2, "the fire is lit: she gets up, walks the counter, jumps down, walks over, hops into her basket and curls up, %.0f s (%s; biggest step %.2f m)" % [there, seen, biggest[0]])
+	gm.fireplace_fuel = 0.3                       # the last embers still burn: the fuel's signal says nothing below 1 %
+	run.call(3.0, never)
+	check(cat._leg == cat.Leg.BASKET, "the last embers keep her")
+	gm.fireplace_fuel = 0.0
+	run.call(12.0, never)
+	check(cat._leg == cat.Leg.FLOOR_WALK and cat._dir == -1, "the fire goes out: she is on her way back")
+	cat._anim.play("Pet")                         # petted on the way: she stops, sits, goes on
+	cat._resume_clip = "Walk"
+	var spot: Vector3 = cat.global_position
+	run.call(1.0, never)
+	cat._on_clip_finished(&"Pet")
+	run.call(3.0, never)
+	var stood: bool = cat.global_position.distance_to(spot) < 0.001 and cat._anim.current_animation == "Idle"
+	run.call(2.0, never)
+	check(stood and cat._anim.current_animation == "Walk" and cat.global_position.distance_to(spot) > 0.1, "petted on her way she stops and sits, then walks on")
+	gm.fireplace_fuel = 90.0
+	run.call(1.0, never)
+	check(cat._dir == 1, "lit again on her way: she turns round")
+	run.call(45.0, asleep_at.bind(cat.Leg.BASKET))
+	gm.fireplace_fuel = 0.0
+	seen.clear()
+	run.call(8.0, never)
+	var body := Node3D.new()                      # someone stands in her way: she sits and waits, then goes on
+	body.add_to_group("patrons")
+	world.add_child(body)
+	body.global_position = (cat._curves[cat.Leg.FLOOR_WALK] as Curve3D).sample_baked(cat._off - 0.75)
+	run.call(1.0, never)
+	var sat: bool = cat._anim.current_animation == "Idle"
+	run.call(2.5, never)
+	check(sat and cat._anim.current_animation == "Walk", "someone in her way: she sits and waits, but not for ever")
+	body.free()
+	run.call(60.0, asleep_at.bind(cat.Leg.COUNTER))
+	check(seen.has("JumpUp") and cat.global_position.distance_to(on_bar[0]) < 0.02 and absf(angle_difference(cat.global_rotation.y, home.basis.get_euler().y)) < 0.05,
+		"and she is asleep on the counter again, lying as she lay (%s)" % [seen])
+	gm.fireplace_fuel = before
+	world.free()
 
 
 ## Test 17 (review; rule changed by Story 25.10 J6): one E never does two things. In a small world with
