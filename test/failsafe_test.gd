@@ -130,16 +130,20 @@ const FLAVOR_LINES_PATH := "res://data/reveal/flavor_lines.json"
 const HEALER_MODEL_PATH := "res://assets/characters/custom/g5_healer_painted_real.glb"       # redrawn from portrait 1b (2026-12-27; 25.9's healer.glb: its fallback)
 const RANGER_MODEL_PATH := "res://assets/characters/custom/g7_ranger_painted_real.glb"       # redrawn from her pixel portrait (2026-12-27; 25.9's ranger.glb: its fallback)
 const BARBARIAN_PATH := "res://assets/characters/custom/g6_barbarian_painted_real.glb"       # redrawn from portrait 1 (2026-12-27)
+const MAGE_PATH := "res://assets/characters/custom/g4_mage_painted_real.glb"         # redrawn from portrait 1 (2026-12-27)
 const FIGHTER_PATH := "res://assets/characters/custom/g2_fighter_painted_real.glb"   # redrawn from portrait 1 (2026-12-27)
 const ROGUE_PATH := "res://assets/characters/custom/g3_rogue_painted_real.glb"       # redrawn from portrait 1b (2026-12-27)
 ## The class bodies redrawn from their portraits (Spellcast shapes on their own rigs), by path: `before` = Story 25.31 S3's
 ## body, kept to go back; `bones` = the fitted rig as Godot imports it, one more for each prop; `own` = the bones the old
-## rig has not; `tris` = the cap with the props (bodies seen close up, like the Bartender's).
+## rig has not; `tris` = the cap with the props (bodies seen close up, like the Bartender's); `before_props` = what
+## the body before it carried, where that was not the same.
 const PAINTED_CLASSES := {
 	FIGHTER_PATH: {"before": "res://assets/characters/custom/g2_fighter_real.glb", "bones": 31, "tris": 20000,
 		"own": ["pauldron.l", "pauldron.r", "kneecap.l", "kneecap.r"]},        # the steel plates have their own, so the metal never bends
 	ROGUE_PATH: {"before": "res://assets/characters/custom/g3_rogue_real.glb", "bones": 64, "tris": 22000,
 		"own": ["ponytail1", "ponytail4", "index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r", "kneecap.l", "kneecap.r"]},   # real fingers, a ponytail that swings
+	MAGE_PATH: {"before": "res://assets/characters/custom/g4_mage_real.glb", "before_props": ["Mage_Staff"], "bones": 70, "tris": 23000,
+		"own": ["robeF1.l", "robeF2.r", "robeB1.l", "robeB2.r", "bag", "index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]},   # a robe and a bag that move with his legs
 	HEALER_MODEL_PATH: {"before": "res://assets/characters/custom/g5_healer_real.glb", "bones": 68, "tris": 23000, "own": ["index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]},
 	BARBARIAN_PATH: {"before": "res://assets/characters/custom/g6_barbarian_real.glb", "bones": 60, "tris": 23000, "own": ["index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]},
 	RANGER_MODEL_PATH: {"before": "res://assets/characters/custom/g7_ranger_real.glb", "bones": 65, "tris": 23000, "own": ["ponytail1", "ponytail4", "index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]},   # a braid that swings
@@ -155,9 +159,9 @@ const CLASS_BODIES := {
 	"Rogue": {"path": ROGUE_PATH, "prefix": "Rogue",
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Rogue.glb",
 		"props": {"Rogue_Daggers": "hips"}, "ground": [1.2, 2.5], "names": "feminine"},
-	"Mage": {"path": "res://assets/characters/custom/g4_mage_real.glb", "prefix": "Mage",
+	"Mage": {"path": MAGE_PATH, "prefix": "Mage",
 		"fallback": "res://assets/characters/models/kaykit_adventurers/Mage.glb",
-		"props": {"Mage_Staff": "handslot.r"}, "ground": [1.078, 2.703], "names": "masculine"},
+		"props": {"Mage_Staff": "handslot.r", "Mage_Bag": "bag"}, "ground": [1.2, 2.5], "names": "masculine"},
 	"Healer": {"path": HEALER_MODEL_PATH, "prefix": "Healer", "fallback": "res://assets/characters/custom/healer.glb",
 		"props": {"Healer_Staff": "handslot.r"}, "ground": [1.2, 2.5], "names": "feminine"},
 	"Barbarian": {"path": BARBARIAN_PATH, "prefix": "Barbarian",
@@ -2415,7 +2419,7 @@ func test_class_roster() -> void:
 			str(cb.fallback).get_file(), str(entry.get("model_path", "")).get_file(), str(entry.get("fallback_model_path", "")).get_file(), entry.get("look", "")])
 		if PAINTED_CLASSES.has(cb.path):
 			_check_painted_class(cls, cb)           # a Spellcast body on its own rig: its own check; the body before it keeps route RL's
-		_check_staff_glb(str(PAINTED_CLASSES.get(cb.path, {}).get("before", cb.path)), [[], str(cb.prefix) + "_", (cb.props as Dictionary).keys(), [], STAFF_CLIPS, CAST_LOOPS, CAST_ONE_SHOTS,
+		_check_staff_glb(str(PAINTED_CLASSES.get(cb.path, {}).get("before", cb.path)), [[], str(cb.prefix) + "_", PAINTED_CLASSES.get(cb.path, {}).get("before_props", (cb.props as Dictionary).keys()), [], STAFF_CLIPS, CAST_LOOPS, CAST_ONE_SHOTS,
 			RL_TRI_BUDGET, RL_BODY_SURFACES, "realistic", CLASS_GLOW.get(cls, [])])
 		if not ResourceLoader.exists(cb.path):
 			continue
