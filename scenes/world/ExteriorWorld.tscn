@@ -492,7 +492,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00156, 0.105, 0.001614)
 shape = SubResource("BoxShape3D_s2529col_resource_lumber")
 
 [node name="CatStroll" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.7, 0.0, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0.0, -9.9)
 
 [node name="TheCat" parent="CatStroll" instance=ExtResource("s2515_cat")]
 transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 24.2, -3, 16)

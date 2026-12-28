@@ -27,8 +27,8 @@ DOOR = (-20.9, 10.0)
 SQUARE = (36.0, 4.0, 12.0)                         # centre x, z, radius
 CEMETERY = (-30.0, -18.0, 8.0)                     # kept clear for Story 19.2
 OLD_SQUARE = (17.5, 8.0)
-CAT_SHIFT = (19.7, 0.0, -3.4)                      # the cat's stroll moves with the square (its parent's offset)
-CAT = [(24.2 + 19.7, 16.0 - 3.4), (25.5 + 19.7, 17.3 - 3.4), (26.0 + 19.7, 16.2 - 3.4)]
+CAT_SHIFT = (-2.3, 0.0, -9.9)                      # the cat's stroll (its parent's offset): by the path from the bridge since 2026-12-28, a roof hid it behind the big house
+CAT = [(x + CAT_SHIFT[0], z + CAT_SHIFT[2]) for x, z in ((24.2, 16.0), (25.5, 17.3), (26.0, 16.2))]
 
 RIVER = [(16, -120), (16, -100), (16, -88), (16, -75), (15, -63), (11.6, -48), (9.4, -36), (9.0, -25), (7.4, -13), (6.4, -2), (9, 11),
          (6, 26), (-1, 42), (-8, 58), (-12, 74), (-14, 92), (-15, 110), (-15, 130)]
