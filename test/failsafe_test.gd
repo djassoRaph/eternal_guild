@@ -6034,7 +6034,7 @@ func _check_hair_and_grip(cls: String, inst: Node, sk: Skeleton3D) -> void:
 	var sim = sk.get_node_or_null("Ponytail")
 	var again = hair.add(inst)
 	var shapes: Array = sim.get_children().filter(func(c): return c is SpringBoneCollision3D) if sim != null else []
-	check((sim != null and again == sim and sim.get_joint_count(0) == 4 and is_equal_approx(sim.get_joint_stiffness(0, 3), hair.STIFFNESS[3]) and sim.are_all_child_collisions_enabled(0) and shapes.size() == hair.numbers(inst).balls.size() + hair.numbers(inst).rolls.size()
+	check((sim != null and again == sim and sim.get_joint_count(0) == 4 and is_equal_approx(sim.get_joint_stiffness(0, 3), hair.numbers(inst).get("stiffness", hair.STIFFNESS)[3]) and sim.are_all_child_collisions_enabled(0) and shapes.size() == hair.numbers(inst).balls.size() + hair.numbers(inst).rolls.size()
 		and shapes.all(func(c): return sk.find_bone(c.bone_name) >= 0)) if has_tail else sim == null,
 		"the painted %s: %s" % [cls, "her ponytail swings (one spring chain of 4 joints), kept off her head and back (%d shapes)" % shapes.size() if has_tail else "no ponytail, nothing added"])
 	var finger := sk.find_bone("index2.r")
@@ -32556,6 +32556,11 @@ func _check_t84_sources() -> void:
 const T82_RULES := "res://scripts/game/seamstress_rules.gd"
 const T82_CONTROLLER := "res://scripts/game/seamstress.gd"
 const T82_NPC := "res://scripts/npcs/seamstress_npc.gd"
+## Tamsin redrawn from her new portrait (2026-12-30), checked like the painted classes (_check_painted_class): a skirt that moves
+## with her legs, real fingers, loose hair that stirs. The body before her stays on disk to go back.
+const T82_BODY := "res://assets/characters/custom/g28_seamstress_painted_real.glb"
+const T82_BODY_BEFORE := "res://assets/characters/custom/g28_seamstress_real.glb"
+const T82_BODY_RULES := {"bones": 71, "tris": 29000, "own": ["ponytail1", "ponytail4", "robeF1.l", "robeB2.r", "index1.l", "index3.r", "little3.l", "thumb2.l", "thumb2.r"]}
 const T82_TAPESTRY := "res://scripts/game/guild_tapestry.gd"
 const T82_DATA := "res://data/narrative/seamstress.json"
 const T82_DIALOGUE := "res://data/dialogue/seamstress.dialogue"
@@ -32610,6 +32615,7 @@ func test_seamstress() -> void:
 	dm.set("run_profile", "full")
 	dm.game_config["seamstress"] = T82_ON.duplicate(true)
 
+	_check_t82_body(R)
 	await _check_t82_lines(R, gm, dmgr)
 	_check_t82_manager(R, gm, dm)
 	_check_t82_saves(R, gm)
@@ -32654,6 +32660,15 @@ static func _t82_body(src: String, from: String) -> String:
 		return ""
 	var b := src.find("\nfunc ", a + from.length())
 	return src.substr(a, (b - a) if b > a else -1)
+
+
+## 2026-12-30: her redrawn body, in the file and in its twin, at her own walk's speed; the old one still loads.
+func _check_t82_body(R) -> void:
+	var body = _read_json(T82_DATA).get("body")
+	check(body is Dictionary and R.DEFAULTS.body == body and str(body.model_path) == T82_BODY and str(body.look) == "realistic"
+		and is_equal_approx(float(body.walk_ground_speed), 1.2) and load(T82_BODY_BEFORE) is PackedScene,
+		"Tamsin wears her redrawn body (seamstress.json and the defaults agree: %s, walk 1.2 m/s), the one before it stays on disk" % T82_BODY.get_file())
+	_check_painted_class("Tamsin", {"path": T82_BODY, "prefix": "Tamsin", "props": {}}, T82_BODY_RULES)
 
 
 ## AC 11: seamstress.json read whole over the built-in defaults (its twin); no file: the defaults, one warning; a broken

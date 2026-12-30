@@ -24,10 +24,10 @@ const DEFAULT_CLOTH := [0.62, 0.56, 0.46]
 ## file or the key is missing or broken.
 const DEFAULTS := {
 	"speaker": "seamstress",
-	# her own body (2026-12-08, his "Yes, put her in"): the Spellcast T-pose redraw with her route RL rig fitted
-	# inside; walk_ground_speed is route RL's (same legs and clip), head_top her standing top
-	"body": {"id": "seamstress", "display_name": "Tamsin", "model_path": "res://assets/characters/custom/g28_seamstress_real.glb",
-		"look": "realistic", "names": "feminine", "walk_ground_speed": 1.06, "head_top": 1.737},
+	# her own body, redrawn from her new portrait (2026-12-30; <art>/spellcast/tamsin/): walk_ground_speed is her own walk's,
+	# head_top her standing top. The one before it, g28_seamstress_real.glb (2026-12-08, walk_ground_speed 1.06), stays to go back
+	"body": {"id": "seamstress", "display_name": "Tamsin", "model_path": "res://assets/characters/custom/g28_seamstress_painted_real.glb",
+		"look": "realistic", "names": "feminine", "walk_ground_speed": 1.2, "head_top": 1.737},
 	"dialogue": "res://data/dialogue/seamstress.dialogue",
 	"porch": [16.72, -0.33, 1.2],
 	"route_in": [[13.9, 0.0, 1.2]],

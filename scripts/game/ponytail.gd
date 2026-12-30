@@ -1,4 +1,4 @@
-# ponytail.gd: hair that swings (2026-12-27, the redrawn Rogue; the Ranger's braid the same day). A body whose skeleton
+# ponytail.gd: hair that swings (2026-12-27, the redrawn Rogue; the Ranger's braid the same day; Tamsin's loose hair 2026-12-30). A body whose skeleton
 # has the chain ponytail1..ponytail4
 # gets Godot's own spring bones on it, kept off her head and the shawl on her back. RealisticPatron.dress_body calls
 # add() for every guest, hired hero and villager; a body without the chain is left alone. Loaded by path: no class_name.
@@ -16,7 +16,7 @@ const GRAVITY := [0.0, 0.8, 1.0, 1.1]
 ## Body by body, by the name of its mesh, in metres and in its own rest pose: `tip` = from the last bone to the tip of the
 ## hair; `radius` = the hair's, joint by joint; and what the hair may not enter: `balls` [bone it follows, centre, radius]
 ## for the head, `rolls` [bone, centre, radius, length, direction] for the back (a direction: a capsule that is not lying
-## straight across, the Ranger's quiver).
+## straight across, the Ranger's quiver). `stiffness`, `drag`, `gravity`: for hair that is no tail, instead of the ones above.
 const BODIES := {
 	"Rogue_Body": {"tip": 0.13, "radius": [0.030, 0.036, 0.026, 0.012],
 		"balls": [["head", Vector3(0, 1.600, -0.018), 0.108], ["head", Vector3(0, 1.655, -0.030), 0.095]],
@@ -27,6 +27,12 @@ const BODIES := {
 		"rolls": [["chest", Vector3(0, 1.330, -0.095), 0.092, 0.34], ["chest", Vector3(0, 1.215, -0.072), 0.088, 0.34],
 			["chest", Vector3(0, 1.090, -0.058), 0.086, 0.34],
 			["chest", Vector3(0.138, 1.222, -0.191), 0.056, 0.42, Vector3(0.053, 0.385, -0.052)]]},
+	# loose hair as wide as her back, lying on it: it stirs at a walk and settles, it never flies
+	"Tamsin_Body": {"tip": 0.095, "radius": [0.026, 0.034, 0.032, 0.026],
+		"stiffness": [7.0, 5.0, 4.0, 3.2], "drag": [0.55, 0.45, 0.40, 0.38], "gravity": [0.0, 0.4, 0.5, 0.6],
+		"balls": [["head", Vector3(0, 1.560, -0.055), 0.108]],
+		"rolls": [["chest", Vector3(0, 1.330, -0.030), 0.090, 0.34], ["chest", Vector3(0, 1.250, -0.060), 0.088, 0.34],
+			["chest", Vector3(0, 1.165, -0.046), 0.088, 0.34]]},
 }
 
 
@@ -56,9 +62,9 @@ static func add(model: Node) -> SpringBoneSimulator3D:
 	sim.set_individual_config(0, true)
 	for j in sim.get_joint_count(0):
 		var k := mini(j, CHAIN.size() - 1)
-		sim.set_joint_stiffness(0, j, STIFFNESS[k])
-		sim.set_joint_drag(0, j, DRAG[k])
-		sim.set_joint_gravity(0, j, GRAVITY[k])
+		sim.set_joint_stiffness(0, j, body.get("stiffness", STIFFNESS)[k])
+		sim.set_joint_drag(0, j, body.get("drag", DRAG)[k])
+		sim.set_joint_gravity(0, j, body.get("gravity", GRAVITY)[k])
 		sim.set_joint_gravity_direction(0, j, Vector3.DOWN)
 		sim.set_joint_radius(0, j, body.radius[k])
 	for b in body.balls:

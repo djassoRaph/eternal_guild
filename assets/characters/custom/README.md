@@ -40,6 +40,8 @@ The pipeline's **characters** (Epic 25 demo cast, Epic 26 full cast): one rigged
     And the Mage (`g4_mage_painted_real.glb`, 2026-12-27; scripts in `<art>/spellcast/mage/`): `g4_mage_real.glb` stays.
     And the six townsfolk (`g19_{farmer,local,traveller,guard,merchant,old_woman}_painted_real.glb`, 2026-12-28; scripts in
     `<art>/spellcast/_villagers/`): the `g19_*_real.glb` stay. Their paint sheets are webp (a third of the PNG's size).
+    And Tamsin again (`g28_seamstress_painted_real.glb`, 2026-12-30, from her new portrait, loose hair that stirs; scripts in `<art>/spellcast/tamsin/` and
+    `_next_four/`): the first one above stays (`seamstress_rules.gd` says how to go back).
     And the Cat (`g11_the_cat_painted_real.glb`, 2026-12-28, her own 38 bones and nine clips; scripts in `<art>/spellcast/cat/`): `g11_the_cat.glb` stays.
     Den Fa too (`g9_den_fa_painted_real.glb`, 2026-12-27): this skeleton at his own height, plus the 16 bones
     of his golden wings (`<art>/spellcast/den_fa/game/`); `g9_den_fa_real_v8.glb` stays to go back.
