@@ -155,6 +155,7 @@ var _active_tweens: Array = []
 var _is_revealing: bool = false
 var _thread: Thread = null       # the async path's records build (prepare_async)
 var _prepared := false           # the async path: records built and every tile spawned
+var hold_reveal := false         # the async path: the cover spins on while this is set (New Game's table: until the years are told)
 var _spin_t0 := 0                # the async path: when the cover started spinning (usec), the one phase every tile shares
 var _tiles_root: Node3D = null    # the async path: the new tiles, hidden until the swap
 var _cover_root: Node3D = null    # the async path's own grass cover (a first reveal)
@@ -677,7 +678,7 @@ func reveal_async(cover_map: Node3D = null) -> void:
 				_active_tweens.append(lift)
 				lift.tween_property(n, "position:y", LIFT_Y, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var hold: float = TOTAL_ROTATIONS * SPIN_PERIOD
-	while not _prepared or _spin_seconds() < hold:
+	while not _prepared or hold_reveal or _spin_seconds() < hold:
 		if not await _next_frame():
 			return
 	var wait := fposmod(SWAP_PHASE * SPIN_PERIOD - _spin_seconds(), SPIN_PERIOD)

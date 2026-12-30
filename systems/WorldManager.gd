@@ -11,6 +11,9 @@ var world_map: Array = []
 var capitals: Array = []
 var landmarks: Array = []
 var chosen_center: Dictionary = {}   # the tavern_site hex the player picked
+## The big events of the world's history, as New Game's table told them (world_story.gd): {"name", "years", "events"}; {} in
+## a world from before 2026-12-29.
+var world_story: Dictionary = {}
 var overheard_rumours: Array = []    # Story 8.5 — eavesdropped rumours; drained by the Latest News feed (Epic 6)
 
 # --- Loaded Game Data ---
@@ -27,9 +30,10 @@ func _ready():
 
 # Called by the world map when the player confirms their tavern spot,
 # and by GameManager.load_save_data() when restoring from a save file.
-func set_generated_world(records: Array, center: Dictionary) -> void:
+func set_generated_world(records: Array, center: Dictionary, story: Dictionary = {}) -> void:
 	world_map = records.duplicate(true)
 	chosen_center = center.duplicate(true)
+	world_story = story.duplicate(true)
 	print("[WorldManager] Stored world: ", world_map.size(), " hexes. Center: ", chosen_center.get("id", "?"))
 
 
@@ -43,7 +47,7 @@ func get_save_data() -> Dictionary:
 		serialized.append(copy)
 	# Story 11.2: the Latest News rumours (Story 8.5) belong to the run, so they are saved with the world.
 	return {"world_map": serialized, "chosen_center": chosen_center.duplicate(true),
-		"overheard_rumours": overheard_rumours.duplicate()}
+		"overheard_rumours": overheard_rumours.duplicate(), "world_story": world_story.duplicate(true)}
 
 
 func load_save_data(data: Dictionary) -> void:
@@ -56,6 +60,8 @@ func load_save_data(data: Dictionary) -> void:
 	chosen_center = data.get("chosen_center", {})
 	var rumours = data.get("overheard_rumours", [])   # a save from before Story 11.2 has none
 	overheard_rumours = (rumours as Array).filter(func(r): return r is String) if rumours is Array else []
+	var story = data.get("world_story", {})   # a save from before 2026-12-29 has none
+	world_story = story if story is Dictionary else {}
 	print("[WorldManager] Restored world: ", world_map.size(), " hexes, ", overheard_rumours.size(), " rumours")
 	_reserve_ruin_if_missing()
 
@@ -69,6 +75,7 @@ func reset_run_state() -> void:
 func clear_world() -> void:
 	world_map = []
 	chosen_center = {}
+	world_story = {}
 	reset_run_state()
 
 

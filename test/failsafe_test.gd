@@ -23646,6 +23646,7 @@ func test_new_run_map() -> void:
 		"seed 4242: %d places to settle, each on dry ground with room for the ruin, %d+ steps from every town, at least %d apart; no tavern or ruin before the player settles %s"
 		% [sites.size(), V2.SITE_TOWN_GAP, closest, site_bad])
 	_test_dark_land(raw, V2, GEN, WMS)
+	_check_t59_history(raw, WMS)
 	var live_sites: Array = gen._records.filter(func(r): return r.get("settle_site", false))
 	var chosen: Dictionary = live_sites[live_sites.size() - 1] if not live_sites.is_empty() else {}
 	var not_site: Dictionary = gen._records.filter(func(r): return r.biome == "grass" and not r.get("settle_site", false))[0]
@@ -23760,7 +23761,9 @@ func test_new_run_map() -> void:
 	# 6. The scene: the table unrolls, a v2 world at the config's size is revealed, the tavern's panel settles it.
 	var saved_map = wm_node.world_map
 	var saved_centre = wm_node.chosen_center
+	var saved_story = wm_node.world_story
 	var scene = (load(wms) as PackedScene).instantiate()
+	scene.skip_years = true   # the ten seconds of history: the second world below tells them
 	root.add_child(scene)
 	var live := await _t57_until(func(): return bool(scene._live), 30.0)
 	var map = scene._map
@@ -23774,6 +23777,7 @@ func test_new_run_map() -> void:
 		key.pressed = true
 		scene._unhandled_input(key)
 		check(scene._map == map and scene._live, "NewRunMap: the dev keys (R) do nothing in New Game")
+		await _check_t59_story(scene)
 		# the painted look (hex_look_style) lights the map; dev key 5 steps painted, octopath, KayKit, painted, the light with it
 		var steps := []
 		var five := InputEventKey.new()
@@ -23813,17 +23817,151 @@ func test_new_run_map() -> void:
 			and wm_node.chosen_center.get("is_center", false) and not is_same(stored, map.call("get_records"))
 			and stored.all(func(r): return not r.has("settle_site")) and scene._sites.is_empty(),
 			"NewRunMap: settling at another place (%s) makes it the tavern with the ruin beside it and hands WorldManager its own copy; once" % [pick.get("coord")])
+		check(wm_node.world_story == scene._tale and wm_node.world_story.name == scene._title.text and not is_same(wm_node.world_story, scene._tale),
+			"NewRunMap: settling hands WorldManager the world's story too, its own copy")
 		scene._settled = false
+		var old_tale: Dictionary = scene._tale
+		scene.skip_years = false
+		scene._story.roll(400.0)
+		await _t57_until(func(): return scene._story._at > 100.0, 2.0)
 		scene._on_another_pressed()
+		var top_again: bool = scene._story._list.position.y == 0.0 and scene._story.rows.is_empty()
 		var rolled: bool = not scene._live and scene._map != map
+		var telling := await _t57_until(func(): return scene._telling and scene._year.text != "", 20.0)
+		var held: bool = scene._map.hold_reveal and scene._year_box.visible and not scene._subtitle.visible and scene._switch.story.disabled
+		var years_t0 := Time.get_ticks_msec()
+		scene._unhandled_input(_t59_click(Vector2(5.0, 5.0)))
+		var skipped := await _t57_until(func(): return not scene._telling, 1.0)
 		var again := await _t57_until(func(): return bool(scene._live), 30.0)
+		var rows: Array = scene._story.rows
+		check(top_again and telling and held and skipped and Time.get_ticks_msec() - years_t0 < 6000 and not scene._map.hold_reveal and scene._tale != old_tale
+			and rows.size() == scene._tale.events.size() and rows.all(func(r): return r.modulate.a == 1.0)
+			and not scene._year_box.visible and scene._subtitle.visible,
+			"NewRunMap: the next world's years are counted while its tiles spin; its scroll starts empty, from the top; a click skips them, the whole story on its scroll, and the map lands")
 		check(rolled and again and _t59_own(scene._map.call("get_records")) == 6400,
 			"NewRunMap: Another world rolls and reveals a new one")
 	wm_node.world_map = saved_map
 	wm_node.chosen_center = saved_centre
+	wm_node.world_story = saved_story
 	scene.queue_free()
 	await _t57_frames(2)
 	print("")
+
+
+## 2026-12-29: 300 years of history for every world (world_history.gd), its big events (world_story.gd), kept in the save.
+func _check_t59_history(records: Array, WMS) -> void:
+	var WH = load("res://scripts/world/world_history.gd")
+	var WS = load("res://scripts/world/world_story.gd")
+	var before := hash(records)
+	var h = WH.new()
+	var lived: bool = h.simulate(records, 4242)
+	var story: Dictionary = WS.tell(h) if lived else {}
+	var h2 = WH.new()
+	h2.take(records)
+	var th := Thread.new()   # as New Game's table does it
+	th.start(h2.live.bind(4242))
+	var lived2: bool = th.wait_to_finish()
+	var other = WH.new()
+	other.simulate(records, 4243)
+	check(lived and lived2 and hash(records) == before and WS.tell(h2) == story and WS.tell(other) != story,
+		"a world's history: the same seed lives the same 300 years, on a thread or not; another seed others; the map's records are only read (%d events)" % h.events.size())
+	var on_map := {}
+	for r in records:
+		on_map[r.coord] = true
+	var bad := []
+	var last := 0
+	var told := []
+	for e in story.get("events", []):
+		if e.y < last or e.y > 300 or not on_map.has(Vector2i(e.at[0], e.at[1])) or RegEx.create_from_string("[{}%]|  |\\.\\.|null").search(e.text) != null or not e.text.ends_with("."):
+			bad.append(e)
+		last = e.y
+		if e.told:
+			told.append(e)
+	var apart := range(1, told.size()).all(func(i): return told[i].y - told[i - 1].y >= WS.TOLD_YEARS)
+	var kinds := {}
+	for e in told:
+		kinds[e.kind] = true
+	var n: int = story.get("events", []).size()
+	check(bad.is_empty() and n >= 8 and n <= WS.SHOWN + 1 and told.size() >= 2 and told.size() <= WS.TOLD and apart and kinds.size() == told.size(),
+		"its story: %d big events, oldest first, each on a hex of the map; %d stop the count, all of different kinds, %d+ years apart %s" % [n, told.size(), WS.TOLD_YEARS, bad])
+	var standing: Array = records.filter(func(r): return not str(r.get("town_tier", "")) in ["", "city_quarter"]).map(func(r): return str(r.location_name))
+	var lived_in: Array = h.towns_all.filter(func(t): return t.pop > 0.0 and t.dead < 0 and h.realms[t.realm].dead < 0).map(func(t): return t.name)
+	standing.sort()
+	lived_in.sort()
+	check(standing.size() >= 5 and standing == lived_in, "every town on the map is lived in and ruled today, and the history has no other (%d)" % standing.size())
+	var none = WH.new()
+	var stopped = WH.new()
+	stopped.cancel = true
+	check(not none.simulate(records.filter(func(r): return not r.get("is_zone", false)), 4242) and WS.tell(WH.new()) == {} and not stopped.simulate(records, 4242),
+		"a map without towns has no history, and a cancelled one stops: no story")
+	var said := {}
+	var five := "A, B, C, D and E walked north to the Old Pillar and got it to burn again. That winter the dark went back over the Chasm."
+	check(WS._another_way(five, "dawn", said) == five
+		and WS._another_way(five, "dawn", said) == "The dark had come again. A, B, C, D and E walked north to the Old Pillar and lit it, and by spring the dark was gone.",
+		"a story that has to say the same thing twice says it another way")
+
+	story["name"] = "Testland"
+	var wm = WMS.new()
+	wm.set_generated_world(records, records[0], story)
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(wm.get_save_data()))
+	var wm2 = WMS.new()
+	wm2.load_save_data(kept)
+	var same: bool = wm2.world_story.get("name", "") == "Testland" and JSON.stringify(wm2.world_story.events.map(func(e): return [int(e.y), e.text, e.told])) \
+		== JSON.stringify(story.events.map(func(e): return [e.y, e.text, e.told]))
+	kept.erase("world_story")
+	wm2.load_save_data(kept.duplicate(true))
+	var older: bool = wm2.world_story == {} and wm2.world_map.size() == records.size()
+	kept["world_story"] = "junk"
+	wm2.load_save_data(kept)
+	var junk: bool = wm2.world_story == {}
+	wm.clear_world()
+	check(same and older and junk and wm.world_story == {},
+		"the story is saved with the world (%d KB); an older save has none and loads as before; a cleared world has none" % [JSON.stringify(story).length() / 1024])
+	wm.free()
+	wm2.free()
+
+
+func _t59_click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> InputEventMouseButton:
+	var c := InputEventMouseButton.new()
+	c.button_index = button
+	c.pressed = true
+	c.position = at
+	return c
+
+
+## The story scroll on New Game's table: read it, roll it, click a line, and back.
+func _check_t59_story(scene) -> void:
+	var events: Array = scene._tale.get("events", [])
+	var scroll = scene._story
+	await _t57_frames(1)   # the buttons wake the frame after the map lands
+	check(events.size() >= 8 and scroll.rows.size() == events.size() and scroll.rows.all(func(r): return r.modulate.a == 1.0)
+		and scene._tale.name == scene._title.text and scene._subtitle.visible and not scene._year_box.visible and not scene._switch.story.disabled,
+		"NewRunMap: the world's story lies beside its map (%d events); two buttons switch between them" % events.size())
+	var on_scroll: Vector2 = scene._cam.unproject_position(scroll.global_position)
+	scene._unhandled_input(_t59_click(on_scroll, MOUSE_BUTTON_WHEEL_DOWN))
+	var rolled: bool = scroll._to > 0.0 and scene._read_target == 0.0
+	scroll.roll_to_start()
+	scene._unhandled_input(_t59_click(on_scroll))
+	var reading: bool = scene._read_target == 1.0
+	await _t57_until(func(): return scene._read > 0.995 and scroll._at < 1.0, 4.0)
+	var row: Control = scroll.rows[1]
+	var on_row: Vector3 = scroll.global_position + Vector3(0.0, 0.0, (row.position.y + row.size.y * 0.5) / scroll.PX - scroll.PAGE_D * 0.5)
+	scene._unhandled_input(_t59_click(scene._cam.unproject_position(on_row)))
+	var shown: bool = scene._ring_at == Vector2i(events[1].at[0], events[1].at[1]) and scene._slip_line.text == events[1].text and scene._read_target == 0.0
+	check(rolled and reading and shown, "NewRunMap: the wheel rolls the story, a click leans over it, a click on a line rings where it happened on the map (%s %s %s)" % [rolled, reading, shown])
+	scene._switch.story.pressed.emit()
+	var by_button: bool = scene._read_target == 1.0 and scene._ring_at == null
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	scene._unhandled_input(esc)
+	var back: bool = scene._read_target == 0.0
+	scene._switch.story.pressed.emit()
+	scene._switch.map.pressed.emit()
+	check(by_button and back and scene._read_target == 0.0 and scene._lean_target == scene.MAP_LEAN,
+		"NewRunMap: The story opens it, The map (or Esc) goes back to the map")
+	scene._lean_target = 1.0
+	await _t57_until(func(): return scene._read < 0.01 and scene._lean > 0.98, 4.0)
 
 
 ## The root node's properties of a packed scene (script, exported fields), or {}.
@@ -24476,6 +24614,7 @@ func test_tied_contracts() -> void:
 
 	# 3. The panel (New Game's table): a place to settle says what it MIGHT offer, by stage, the header in gold.
 	var scene = (load("res://scenes/world/NewRunMap.tscn") as PackedScene).instantiate()
+	scene.skip_years = true   # Test 59 tells them
 	root.add_child(scene)
 	var live := await _t57_until(func(): return bool(scene._live), 30.0)
 	var shape_bad := []

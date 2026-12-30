@@ -6,6 +6,12 @@
 # settle_at() makes it the tavern, the records go to WorldManager.set_generated_world() and the hall loads, as
 # HexMapTest's MapControls did. Back returns to the main menu; Another world rolls a new one. The dev scene (scenes/dev/MapTable.tscn, new_run off) is the prototype below,
 # with its R / T keys, and hands nothing on.
+# New Game's second scroll (2026-12-29, Raphael 2026-12-27: "every new map generates an entire random history lore", "two
+# scrolls on a single table", "Ten seconds is right"): each world gets 300 years of history (world_history.gd, on its own
+# thread); while the tiles spin the years count under the world's name, the told events stop the count, and each big event
+# is inked on the story scroll (story_scroll.gd) as its year goes by. A click skips. The wheel rolls the story, a click leans
+# over it to read, a click on a line shows its place on the map; two buttons switch. settle() hands the story to
+# WorldManager with the world.
 #
 # Prototype (Raphael 2026-11-07, his sketch): the world map on a scroll on a table. The scroll unrolls on the existing
 # table (assets/environment/furniture/table.glb), the real HexMapTest reveal (spin, flip, settle) plays in a window
@@ -51,6 +57,9 @@ const WORLD_MANAGER := "res://systems/WorldManager.gd"   # is_mission_eligible()
 const WORLD_GEN_V2 := "res://scripts/world/world_gen_v2.gd"
 const HEX_LOOK := preload("res://scripts/world/hex_look.gd")   # the map's look: its light and its hexes' shape
 const MAP_PLACES := preload("res://scripts/world/map_places.gd")   # what settlements and monuments say (shared with the hall's map)
+const WORLD_HISTORY := preload("res://scripts/world/world_history.gd")
+const WORLD_STORY := preload("res://scripts/world/world_story.gd")
+const STORY_SCROLL := preload("res://scripts/world/story_scroll.gd")
 const MENU_SCENE := "res://scenes/MainMenu.tscn"
 const TAVERN_SCENE := "res://scenes/MainTavern.tscn"
 ## new_run: game_config's world size, kept to what the per-hex tiles can draw (100 x 64 = 6,400 hexes by default).
@@ -98,9 +107,27 @@ const BIOME_NAMES := {"sea": "Sea", "coast": "Coast", "grass": "Grassland", "for
 	"mountain": "Mountains", "tavern_site": "Your tavern", "deadland": "Ash"}
 const HINT := "Drag or WASD / arrows: slide the map   ·   Wheel: lean in / out   ·   Click a hex: details   ·   R: new world   ·   T: next world type"
 const RUN_HINT := "Drag or WASD / arrows: slide the map   ·   Wheel: lean in / out   ·   Click a hex: details   ·   Click a gold mark to settle there"   # DRAFT
+## The story scroll: where it lies, the longer table under both scrolls, where the camera looks with both in view and when
+## it reads, how close the buttons go, and the ten seconds (the count itself, and each told event's stop). Words DRAFT.
+const STORY_X := -94.5
+const TABLE_LONG := 1.40
+const TABLE_X := -27.5
+const VIEW_X := -27.0
+const VIEW_BACK := 1.04
+const READ_AT := 12.0
+const READ_DIR := Vector3(0.0, 1.0, 0.42)
+const READ_DIST := 103.0
+const MAP_LEAN := 0.62
+const EVENT_LEAN := 0.36
+const COUNT_SECONDS := 2.6
+const STOP_SECONDS := 1.9
+const STORY_WHEEL := 130.0
+const TELL_HINT := "Click to skip the years"
+const READ_HINT := "Wheel: roll the story   ·   Click a year: see where it happened   ·   Right click or Esc: back to the table"
 ## The places to settle (World Gen v2's settle_site records): their 2D marks, and how far their panel counts towns.
 const SITE_GOLD := Color(0.98, 0.82, 0.38, 0.95)
 const SITE_SHADE := Color(0.10, 0.07, 0.05, 0.80)
+const RING_RED := Color(0.86, 0.22, 0.15)
 const SITE_NEAR := 12
 ## What a place to settle might offer (2026-11-29, _work_lines): the stages (Tier 1, 2, 3), how many untied monuments it
 ## names at most, and the lines' words. DRAFT.
@@ -170,6 +197,25 @@ var _back_btn: Button = null      # new_run only
 var _another_btn: Button = null
 var _settled := false
 
+## No years told: the story is on the scroll at once (the tests; the player clicks).
+var skip_years := false
+var _story: STORY_SCROLL = null   # new_run only
+var _tale = null                  # the world's story (world_story.gd, with its "name"), or null until it is written
+var _history: WORLD_HISTORY = null
+var _story_thread: Thread = null
+var _telling := false
+var _skip := false
+var _read := 0.0                  # 0 the table, 1 leaning over the story
+var _read_target := 0.0
+var _switch := {}                 # "story" / "map" -> its button
+var _year_box: VBoxContainer
+var _year: Label
+var _told: Label
+var _slip: PanelContainer         # the event the map shows, on a slip of paper beside its ring
+var _slip_year: Label
+var _slip_line: Label
+var _ring_at = null               # the coord of that event's hex
+
 
 func _ready() -> void:
 	_wm_script = load(WORLD_MANAGER)
@@ -190,15 +236,30 @@ func _ready() -> void:
 	_window.visible = true
 	_frame.visible = true
 	_map.call("reveal_async")   # its own grass spins; the swap waits for the build if it isn't done yet
+	if _story != null:
+		_tell()
 
 
 func _process(delta: float) -> void:
 	_lean = lerpf(_lean, _lean_target, 1.0 - exp(-delta * 10.0))
+	_read = lerpf(_read, _read_target, 1.0 - exp(-delta * 7.0))
 	if _live:
 		_set_pan(_pan)   # leaning out tightens the limit again
-		_key_pan(delta)
+		if _read_target == 0.0:
+			_key_pan(delta)
 	_update_cameras()
 	_update_hover()
+	if _story != null:
+		_take_story()
+		_show_switch()
+
+
+## A table left mid-history (Back) stops it and waits for its thread (a thread must be joined).
+func _exit_tree() -> void:
+	if _story_thread != null:
+		_history.cancel = true
+		_story_thread.wait_to_finish()
+		_story_thread = null
 
 
 # ── The map ───────────────────────────────────────────────────────────────────
@@ -239,6 +300,13 @@ func _spawn_map() -> void:
 	map.connect("look_changed", func(): _light_map(map.call("is_painted")))   # dev key 5
 	_sv.add_child(map)
 	_map = map
+	if _story != null:
+		_tale = null
+		_story.clear()
+		_leave_story()
+		_forget_event()
+		_lean_target = LEAN_MAX   # both scrolls in view while the years are told
+		map.set("hold_reveal", true)   # until then (_tell)
 	_hint.text = "Inking the map…"
 	map.call("prepare_async", old == null)   # first (it clears the map); runs on past its first frame
 	if old != null:
@@ -248,6 +316,8 @@ func _spawn_map() -> void:
 		_title.visible = false
 		_subtitle.text = ""
 		map.call("reveal_async", old)   # the spin starts on this click; the new map frees the old one after
+		if _story != null:
+			_tell()
 
 
 ## The new world's records are built: index them now (the hover and the gold marks wait for _live, so nothing shows
@@ -259,6 +329,11 @@ func _on_records_ready(map: Node3D, first: bool) -> void:
 	_index(map.call("get_records"))
 	if first:
 		_aim_and_name()
+	if _story != null:
+		_history = WORLD_HISTORY.new()
+		_history.take(map.call("get_records"))
+		_story_thread = Thread.new()
+		_story_thread.start(_write_story.bind(_history, int(map.get("map_seed")), str(map.get("world_name"))))
 
 
 ## The new tiles took the old world's place (mid-turn): aim the window and name it. (The new map frees the old one, a
@@ -291,6 +366,10 @@ func _show_title() -> void:
 func _on_reveal_finished() -> void:
 	_live = true
 	_hint.text = RUN_HINT if new_run else HINT
+	if _story != null:
+		_year_box.visible = false
+		_subtitle.visible = true
+		_story.roll_to_start()
 	if _another_btn != null:
 		_another_btn.disabled = false
 
@@ -378,8 +457,17 @@ func _key_pan(delta: float) -> void:
 ## so the map's tile tops land on the window plane in the table's own perspective.
 func _update_cameras() -> void:
 	var target := Vector3(0.0, _paper_y, CAM_TARGET_Z)
-	_cam.position = target + CAM_DIR.normalized() * CAM_DIST * _lean
+	var back := CAM_DIST * _lean
+	if _story != null:   # both scrolls in view from afar; leaning in goes to the map
+		var out := smoothstep(0.5, LEAN_MAX, _lean)
+		target.x = VIEW_X * out
+		back *= lerpf(1.0, VIEW_BACK, out)
+	_cam.position = target + CAM_DIR.normalized() * back
 	_cam.look_at(target, Vector3.UP)
+	if _read > 0.001:
+		var at := Vector3(STORY_X + READ_AT, _paper_y, 1.0)
+		var over := Transform3D(Basis(), at + READ_DIR.normalized() * READ_DIST).looking_at(at, Vector3.UP)
+		_cam.transform = _cam.transform.interpolate_with(over, _read)
 	var t := _cam.global_transform
 	t.origin -= Vector3(_pan.x, _paper_y, _pan.y)
 	_map_cam.transform = t
@@ -399,6 +487,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _story != null and _story_input(event):
+		return
 	var mb := event as InputEventMouseButton
 	if mb:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -491,7 +581,7 @@ func _hex_stretch() -> float:
 
 func _update_hover() -> void:
 	var rec: Dictionary = {}
-	if _live and _mouse.x >= 0.0 and not (_dragging and _drag_moved >= CLICK_SLOP):
+	if _live and _read_target == 0.0 and _mouse.x >= 0.0 and not (_dragging and _drag_moved >= CLICK_SLOP):
 		rec = _hex_at(_mouse)
 	_hover_rec = rec
 	if rec.is_empty():
@@ -506,6 +596,7 @@ func _update_hover() -> void:
 
 func _draw_outline() -> void:
 	_draw_sites()
+	_draw_ring()
 	if _hover_rec.is_empty():
 		return
 	var c: Vector2i = _hover_rec.coord
@@ -983,7 +1074,7 @@ func settle(site: Dictionary = {}) -> bool:
 		_sites.clear()
 	_home = site.coord
 	var records: Array = _map.call("get_records")
-	wm.set_generated_world(records, site)
+	wm.set_generated_world(records, site, _tale if _tale is Dictionary else {})
 	_settled = true
 	print("[MapTable] settled: \"%s\" (%s), %d hexes, the tavern at %s" % [_title.text, _subtitle.text, records.size(), str(_home)])
 	return true
@@ -1019,6 +1110,7 @@ func _build_run_buttons() -> void:
 	_another_btn = _run_button("Another world", _on_another_pressed)
 	_another_btn.disabled = true   # until the first reveal ends
 	box.add_child(_another_btn)
+	_build_story_ui()
 
 
 func _run_button(text: String, on_press: Callable) -> Button:
@@ -1029,6 +1121,262 @@ func _run_button(text: String, on_press: Callable) -> Button:
 	_style_button(b, false)   # a paper tab (2026-11-29)
 	b.pressed.connect(on_press)
 	return b
+
+
+# ── The story of the world (new_run) ──────────────────────────────────────────
+
+## On its own thread: the world's 300 years, then the big events out of them. {"name"} alone when there are none.
+static func _write_story(history: WORLD_HISTORY, seed_: int, world_name: String) -> Dictionary:
+	var story: Dictionary = WORLD_STORY.tell(history) if history.live(seed_) else {}
+	story["name"] = world_name
+	return story
+
+
+## The thread is done: its story goes on the scroll, unseen until its years are told.
+func _take_story() -> void:
+	if _story_thread == null or _story_thread.is_alive():
+		return
+	var story = _story_thread.wait_to_finish()
+	_story_thread = null
+	_history = null
+	_tale = story if story is Dictionary else {"name": _title.text}   # an error in the history: a world without a story
+	_story.write(str(_tale.name), _tale.get("events", []))
+
+
+## Counts the years under the world's name while the tiles spin, then lets them land. A told event stops the count; every
+## event is inked on the scroll as its year goes by. About ten seconds; a click ends it.
+func _tell() -> void:
+	var map := _map
+	_telling = true
+	_skip = skip_years
+	_subtitle.visible = false
+	_year.text = ""
+	_told.text = ""
+	_year_box.visible = true
+	_hint.text = TELL_HINT
+	while _tale == null:
+		if not await _next_frame():
+			return
+	if not await _next_frame():   # the page has laid its lines out
+		return
+	_title.text = str(_tale.name)
+	_title.visible = true
+	var events: Array = _tale.get("events", [])
+	var years := float(_tale.get("years", 0))
+	var y := 0.0
+	var done := 0
+	while y < years and not _skip:
+		if not await _next_frame():
+			return
+		y = minf(y + get_process_delta_time() * years / COUNT_SECONDS, years)
+		while done < events.size() and events[done].y <= y and not _skip:
+			var e: Dictionary = events[done]
+			_story.ink(done)
+			done += 1
+			if e.told:
+				y = float(e.y)
+				_year.text = "Year %d" % int(e.y)
+				_told.text = e.text
+				_told.modulate.a = 0.0
+				create_tween().tween_property(_told, "modulate:a", 1.0, 0.2)
+				var left := STOP_SECONDS
+				while left > 0.0 and not _skip:
+					if not await _next_frame():
+						return
+					left -= get_process_delta_time()
+		_year.text = "Year %d" % int(y)
+	while done < events.size():
+		_story.ink(done, 0.0 if _skip else 0.35)
+		done += 1
+	if not events.is_empty():
+		_year.text = "Year %d" % int(years)
+		_told.text = "Today"   # DRAFT
+	_telling = false
+	_hint.text = "Inking the map…"
+	map.set("hold_reveal", false)
+
+
+## Waits one frame; false when the table has left the tree (Back): the coroutine stops there.
+func _next_frame() -> bool:
+	if not is_inside_tree():
+		return false
+	await get_tree().process_frame
+	return is_inside_tree()
+
+
+## The clicks and the wheel that are the story's: true when this event was one.
+func _story_input(event: InputEvent) -> bool:
+	var mb := event as InputEventMouseButton
+	var key := event as InputEventKey
+	var tap: bool = key != null and key.pressed and not key.echo
+	if _telling:
+		if (mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT) or (tap and key.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
+			_skip = true
+			return true
+		return false
+	var reading := _read_target > 0.0
+	if tap and key.keycode == KEY_ESCAPE and reading:
+		_leave_story()
+		return true
+	if not (mb and mb.pressed) or not _live:
+		return false
+	var hit = _plane_hit(mb.position)
+	var over: bool = hit != null and _story.covers(hit)
+	if not reading and not over:
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_forget_event()
+		return false
+	match mb.button_index:
+		MOUSE_BUTTON_WHEEL_UP: _story.roll(-STORY_WHEEL)
+		MOUSE_BUTTON_WHEEL_DOWN: _story.roll(STORY_WHEEL)
+		MOUSE_BUTTON_RIGHT: _leave_story()
+		MOUSE_BUTTON_LEFT:
+			var row: int = _story.row_at(hit) if over else -1
+			if not reading:
+				_open_story()
+			elif row >= 0:
+				show_event(row)
+			elif not over:
+				_leave_story()
+	return true
+
+
+func _open_story() -> void:
+	_close_detail()
+	_forget_event()
+	_read_target = 1.0
+	_hint.text = READ_HINT
+
+
+func _open_map() -> void:
+	_leave_story()
+	_lean_target = MAP_LEAN
+
+
+func _leave_story() -> void:
+	_read_target = 0.0
+	if _live:
+		_hint.text = RUN_HINT
+
+
+func _forget_event() -> void:
+	_ring_at = null
+	_slip.visible = false
+
+
+## Back to the map, which slides to where event `i` happened: a red ring, and its words beside it.
+func show_event(i: int) -> void:
+	var e: Dictionary = _tale.events[i]
+	_leave_story()
+	_slip_year.text = "Year %d" % int(e.y)
+	_slip_line.text = e.text
+	_slip.size = Vector2.ZERO   # as small as its words
+	_lean_target = EVENT_LEAN
+	_ring_at = Vector2i(int(e.at[0]), int(e.at[1]))
+	var w := HexGrid.offset_to_world(_ring_at.x, _ring_at.y)
+	create_tween().tween_method(_set_pan, _pan, Vector2(-w.x, -w.z), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _draw_ring() -> void:
+	if _slip == null:
+		return
+	_slip.visible = false
+	if _ring_at == null or not _live or _read > 0.3:
+		return
+	var w := HexGrid.offset_to_world(_ring_at.x, _ring_at.y)
+	var p := Vector3(w.x + _pan.x, _paper_y + 0.05, w.z + _pan.y)
+	if not _in_window(p) or _cam.is_position_behind(p):
+		return
+	var at := _cam.unproject_position(p)
+	var hex_px := at.distance_to(_cam.unproject_position(p + _cam.global_transform.basis.x))
+	var r := maxf(26.0, hex_px * 1.5) + 3.0 * sin(Time.get_ticks_msec() / 260.0)
+	_outline.draw_arc(at, r, 0.0, TAU, 48, SITE_SHADE, 8.0, true)
+	_outline.draw_arc(at, r, 0.0, TAU, 48, RING_RED, 4.0, true)
+	var room := get_viewport().get_visible_rect().size - _slip.size - Vector2(16.0, 60.0)
+	_slip.position = Vector2(at.x + r + 18.0 if at.x + r + 18.0 < room.x else at.x - r - 18.0 - _slip.size.x, clampf(at.y - _slip.size.y * 0.5, 110.0, maxf(room.y, 110.0)))
+	_slip.visible = true
+
+
+## The one you are looking at is pressed in, in dark ink; from afar, neither is.
+func _show_switch() -> void:
+	for k in _switch:
+		var b: Button = _switch[k]
+		b.disabled = _telling or not _live
+		var here: bool = _read_target > 0.0 if k == "story" else _read_target == 0.0 and _lean_target < 0.8
+		if b.has_meta("here") and b.get_meta("here") == here:
+			continue
+		b.set_meta("here", here)
+		_style_button(b, false)
+		if here:
+			for s in ["normal", "hover", "pressed"]:
+				b.add_theme_stylebox_override(s, _button_box(BOARD.INK_SOFT, BOARD.INK))
+			for s in ["font_color", "font_hover_color", "font_pressed_color"]:
+				b.add_theme_color_override(s, BOARD.SCROLL_PAPER)
+		b.add_theme_font_override("font", STORY_SCROLL.HEAD_FONT)
+		b.add_theme_font_size_override("font_size", 25)
+
+
+## The year and its event under the world's name, the slip beside a ring, and the two buttons (Raphael 2026-12-27: "give a
+## visible button to switch from log to map").
+func _build_story_ui() -> void:
+	_year_box = VBoxContainer.new()
+	_year_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_year_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_year_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_year_box.offset_top = 62.0
+	_year = _over_label(STORY_SCROLL.HEAD_FONT, 40, GOLD)
+	_told = _over_label(STORY_SCROLL.HAND_FONT, 30, Color(0.95, 0.90, 0.80))
+	_told.custom_minimum_size.x = 980.0
+	_told.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_year_box.add_child(_year)
+	_year_box.add_child(_told)
+	_year_box.visible = false
+	_ui.add_child(_year_box)
+
+	_slip = PanelContainer.new()
+	_slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slip.add_theme_stylebox_override("panel", _panel_style(0.98))
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a click on the slip is a click on the map
+	col.add_theme_constant_override("separation", 0)
+	_slip_year = _ink("", 26, BOARD.INK_RED, 0.0)
+	_slip_year.add_theme_font_override("font", STORY_SCROLL.HEAD_FONT)
+	_slip_year.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_slip_line = _ink("", 22, BOARD.INK, 380.0)
+	_slip_line.add_theme_font_override("font", STORY_SCROLL.HAND_FONT)
+	col.add_child(_slip_year)
+	col.add_child(_slip_line)
+	_slip.add_child(col)
+	_slip.visible = false
+	_ui.add_child(_slip)
+
+	var bar := HBoxContainer.new()
+	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_bottom = -58.0
+	bar.add_theme_constant_override("separation", 0)
+	for spec in [["story", "The story", _open_story], ["map", "The map", _open_map]]:   # DRAFT words
+		var b := Button.new()
+		b.text = spec[1]
+		b.custom_minimum_size = Vector2(190.0, 58.0)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(spec[2])
+		bar.add_child(b)
+		_switch[spec[0]] = b
+	_ui.add_child(bar)
+	_show_switch()
+
+
+func _over_label(font: Font, px: int, color: Color) -> Label:
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03))
+	l.add_theme_constant_override("outline_size", 8)
+	return l
 
 
 # ── Building ──────────────────────────────────────────────────────────────────
@@ -1090,6 +1438,14 @@ func _build_table() -> void:
 	table.scale = Vector3.ONE * TABLE_SCALE
 	table.rotation_degrees.y = 90.0   # its long side along x
 	add_child(table)
+	if new_run:
+		table.scale.z *= TABLE_LONG
+		table.position.x = TABLE_X
+		_story = STORY_SCROLL.new()
+		_story.name = "StoryScroll"
+		_story.position = Vector3(STORY_X, TABLE_HEIGHT * TABLE_SCALE, 0.0)
+		add_child(_story)
+		_story.build(_paper_mat(), WOOD_DARK, PAPER.darkened(0.12))
 
 	# the scroll: a sheet that grows from the left roller while the right roller rolls across
 	var table_top := TABLE_HEIGHT * TABLE_SCALE
@@ -1147,6 +1503,8 @@ func _unroll(seconds: float) -> void:
 	tw.tween_property(_right_roll, "position:x", end_x, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_right_roll, "rotation:z", -(end_x - start_x) / ROLL_R, seconds) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _story != null:
+		_story.unroll(seconds)
 	await tw.finished
 
 
