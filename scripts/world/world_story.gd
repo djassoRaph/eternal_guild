@@ -17,6 +17,10 @@ const LONG_STRANGE := 210     # what nobody can explain gets more room, and so d
 const EMPTIED := ["burned", "empty", "silent"]
 ## How long a town that stands today was empty; the second list when its people came back only this year. DRAFT words.
 const EMPTY_UNTIL := ["It stood empty until %d.", "Nobody lived there again until %d.", "It was %d before anybody lived there again.", "The first new roof went up in %d."]
+## A town nobody went back to: its ruins are on the map.
+const EMPTY_STILL := ["Nobody has lived there since.", "It is still empty today.", "The ruins are still there."]
+const DARK_STILL := ["It stopped glowing, and has been dark ever since.", "It went out like a candle, and is still out today."]
+const SEEN := 1.5             # what an event weighs more when the map still shows what it did
 const EMPTY_NOW := ["It stood empty until this year.", "People are only now moving back in.", "It is being built again this year."]
 ## Lines that lean on the event before them, which the story may have left out. DRAFT.
 const ALONE := [["^A week later a flat piece", "One morning a flat piece"], ["^Nobody stayed in (.+?) after that\\.", "The last people left $1."]]
@@ -32,7 +36,8 @@ const AGAIN := {
 	"split": [["(He|She) took (.+?) and began (.+?)\\.", "$2 broke away too, and became $3."]],
 	"murder": [["^(.+?) found (.+?) in (.+?) and killed (him|her)\\.", "$2 was stabbed in $3 one night. $1 did not run."]],
 	"fallen": [["^(.+?) was no more\\. It had lasted (\\d+) years\\.", "The end came for $1 too, after $2 years."]],
-	"strange": [["^The water of a lake(.*?) turned purple\\.", "The water of another lake$1 turned purple."],
+	"strange": [["^A piece of (.+?) came loose and went up into the air, sheep and all\\.", "Then a piece of $1 went up too, and took its sheep along."],
+		["^The water of a lake(.*?) turned purple\\.", "The water of another lake$1 turned purple."],
 		["White salt grew along the shore, and nobody could say what kind\\.", "The same white salt grew along the shore."],
 		["^Mushrooms as tall as towers came up in a wood(.*?)\\. In one summer they had turned to stone\\.",
 			"It happened again in a wood$1: mushrooms as tall as towers, and all of them stone by the autumn."]],
@@ -57,12 +62,13 @@ static func tell(h: RefCounted) -> Dictionary:
 	for c in chains(all, 2):
 		for i in c:
 			chain[i] = true
-	var score := func(e): return _worth(e, of_kind) + minf(6, e.kids.size()) * 0.12 + (0.5 if chain.has(e.id) else 0.0)
+	var seen: Dictionary = h.seen_on_map()
+	var score := func(e): return _worth(e, of_kind) + minf(6, e.kids.size()) * 0.12 + (0.5 if chain.has(e.id) else 0.0) + (SEEN if seen.has(e.id) else 0.0)
 	var got := []
 	for e in WH.by(all, func(e): return -score.call(e)):
 		if got.size() >= SHOWN:
 			break
-		if e.hex >= 0 and e.big >= BIG and got.filter(func(g): return g.kind == e.kind).size() < OF_A_KIND \
+		if e.hex >= 0 and (e.big >= BIG or seen.has(e.id)) and got.filter(func(g): return g.kind == e.kind).size() < OF_A_KIND \
 				and not got.any(func(g): return absi(g.y - e.y) < KIND_YEARS if g.kind == e.kind else g.hex == e.hex and absi(g.y - e.y) < 6):
 			got.append(e)
 	var start = WH.first(all, func(e): return e.y <= 12 and e.hex >= 0 and e.kind == "founded")
@@ -77,10 +83,18 @@ static func tell(h: RefCounted) -> Dictionary:
 	var out := []
 	var said := {}
 	var empty := 0
+	var still := 0
+	var dark := 0
 	for e in got:
 		var x: WH.Hex = h.hexes[e.hex]
 		var text := short(_another_way(h.words(e.txt), e.kind, said), LONG_STRANGE if e.kind in ["hint", "strange", "dawn"] else LONG)
-		if e.kind in EMPTIED:   # the map shows the town standing
+		if e.kind == "pillar" and seen.has(e.id) and e.y < WH.YEARS:   # nobody has lit it again
+			text = text.trim_suffix("It stopped glowing.") + DARK_STILL[dark % DARK_STILL.size()]
+			dark += 1
+		if e.kind in EMPTIED + ["left"] and seen.has(e.id):   # the map shows its ruins
+			text += " " + EMPTY_STILL[still % EMPTY_STILL.size()]
+			still += 1
+		elif e.kind in EMPTIED:   # the map shows the town standing
 			var back = WH.first(all, func(b): return b.id > e.id and b.kind == "founded" and b.hex == e.hex)
 			if back != null:
 				var now: bool = back.y >= WH.YEARS

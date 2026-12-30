@@ -758,7 +758,7 @@ func _early_landmarks(home: Dictionary) -> void:
 		var best_s := -INF
 		for i in _w * _h:   # not the dark land's hexes, past the end of _nb
 			var r: Dictionary = _records[i]
-			if r.get("is_ruin", false) or r.get("is_center", false):
+			if r.get("is_ruin", false) or r.get("is_center", false) or r.has("past"):
 				continue
 			var d := _hex_distance(r.coord, home.coord)
 			if d < EARLY_REACH.x or d > EARLY_REACH.y:
@@ -795,7 +795,7 @@ func _near_strange_place(home: Dictionary) -> void:
 	for i in _w * _h:   # not the dark land's hexes, past the end of _nb
 		var r: Dictionary = _records[i]
 		var d := _hex_distance(r.coord, home.coord)
-		if d < STRANGE_HOME.x or d > STRANGE_HOME.y or town_dist[i] < MONUMENT_TOWN_GAP or r.is_zone \
+		if d < STRANGE_HOME.x or d > STRANGE_HOME.y or town_dist[i] < MONUMENT_TOWN_GAP or r.is_zone or r.has("past") \
 				or r.biome in ["sea", "mountain"] or r.river_mask != 0 or r.is_lake or _on_border(i) \
 				or marks.any(func(m): return _hex_distance(r.coord, m.coord) < 3):
 			continue
@@ -1001,7 +1001,7 @@ func settle_at(site: Dictionary) -> bool:
 	site.topper_paths = [TAVERN_TOPPER, HOME_MARKER]
 	tavern_coord = site.coord
 	var dry := _records.filter(func(r): return r.get("river_mask", 0) == 0 and not r.has("monument") \
-		and not r.has("landmark"))   # never over a monument or a landmark
+		and not r.has("landmark") and not r.has("past"))   # never over a monument or a landmark, or what the history left (map_marks.gd)
 	var pick: Dictionary = pick_ruin_hex(dry, tavern_coord, map_seed)
 	if pick.is_empty():
 		push_warning("[WorldGenV2] ruin: no free land next to the tavern; none reserved.")

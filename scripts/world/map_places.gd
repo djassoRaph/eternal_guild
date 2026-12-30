@@ -4,6 +4,9 @@
 # monument, monument_name, landmark, landmark_name). DRAFT words throughout. Loaded by path, no class_name.
 extends RefCounted
 
+const MAP_MARKS := preload("res://scripts/world/map_marks.gd")   # what the world's history did to a hex (rec["past"])
+const TODAY := MAP_MARKS.WORLD_HISTORY.YEARS
+
 const TIERS := {"hamlet": "a hamlet", "town": "a town", "city": "a city", "city_quarter": "a city"}
 const MONUMENT_LINES := {
 	"prior_pillar": "An old Prior pillar. Its hourglass still glows; nobody remembers what it was for.",
@@ -37,7 +40,23 @@ const KIND_WORDS := {
 	"hermit_tower": "the Hermit's Tower",
 	"cold_hearth": "the Cold Hearth", "master_dojo": "the master's dojo", "fallen_colossus": "a fallen colossus",
 	"cult_altar": "a cult altar", "refugee_camp": "a refugee camp", "broken_caravan": "a lost caravan",
-	"stone_mushrooms": "the stone mushrooms", "purple_lake": "a purple lake",
+	"stone_mushrooms": "the stone mushrooms", "purple_lake": "a purple lake", "town_ruin": "a ruined town",
+}
+## What the history did, by its mark's kind; {when} is "in 215, 85 years ago". DRAFT.
+const ISLE_NAME := "The Hill in the Air"
+const PAST_LINES := {
+	"isle": "It came loose from {name} and went up into the air {when}, sheep and all. The hole is still there. So are the sheep.",
+	"dark": "An old Prior pillar. Its hourglass went dark {when}, when {by} opened it to see why it glowed.",
+	"fire": "A guild tavern that burned down {when}. Its fire is cold, but the Prior pillar at its heart still glows.",
+	"stone_mushrooms": "Mushrooms as tall as towers. They came up {when}, and by the autumn they had turned to stone. Masons cut them up to make roofs.",
+	"purple_lake": "A lake with a white salt shore. Its water turned purple {when}. People rake the salt. Nobody drinks the water.",
+}
+const RUIN_LINES := {
+	"burned": "{name} burned {when}. Nobody ever built it up again.",
+	"dragon": "A dragon came to {name} {when}. The people who got away never came back.",
+	"sickness": "The sickness emptied {name} {when}. Nobody has wanted to live there since.",
+	"dark": "{name} went silent {when}. Nobody knows what became of its people.",
+	"left": "The last families left {name} {when}. There were not enough hands to work the land.",
 }
 ## The dark land over the Chasm (World Gen v2's _dark_land, 2026-12-24): what a `beyond` hex is called and its line. DRAFT.
 const BEYOND := {
@@ -69,6 +88,8 @@ static func short_line(rec: Dictionary) -> String:
 	var beyond := beyond_words(rec)
 	if not beyond.is_empty():
 		return beyond[0]
+	if MAP_MARKS.is_up(rec):
+		return ISLE_NAME
 	if rec.has("monument"):
 		return str(rec.get("monument_name", "A monument"))
 	if rec.has("landmark"):
@@ -84,6 +105,12 @@ static func detail_lines(rec: Dictionary) -> Array:
 	var beyond := beyond_words(rec)
 	if not beyond.is_empty():
 		return [beyond[1]]
+	var past := MAP_MARKS.past(rec)
+	var kind := str(past.get("kind", ""))
+	var line: String = RUIN_LINES.get(str(past.get("how", "")), "") if kind == "ruin" \
+		else PAST_LINES.get(str(rec.get("monument", "")) if kind == "turned" else kind, "")
+	if line != "":
+		return [line.format({"when": when(past.y), "name": _mid(str(past.get("name", ""))) if kind == "isle" else str(past.get("name", "")), "by": str(past.get("by", "somebody"))})]
 	if rec.has("monument"):
 		var m: String = MONUMENT_LINES.get(str(rec.monument), "")
 		return [m] if m != "" else []
@@ -98,4 +125,28 @@ static func detail_lines(rec: Dictionary) -> Array:
 	var lines: Array = TOWN_LINES.get(tier, [])
 	if lines.is_empty():
 		return []
-	return [lines[clampi(int(rec.get("town_variant", 0)), 0, lines.size() - 1)]]
+	return [lines[clampi(int(rec.get("town_variant", 0)), 0, lines.size() - 1)]] + _town_past(rec, past)
+
+
+## A town's own years: when it was built, and the last time it burned or stood empty.
+static func _town_past(rec: Dictionary, past: Dictionary) -> Array:
+	if not past.has("built"):
+		return []
+	var built := int(past.built)
+	var out := "Built this year." if built >= TODAY else "Built in %d." % built
+	if past.has("burned"):
+		out += " It burned %s%s." % [when(past.burned), ", and some houses were never built up again" if MAP_MARKS.has_burned_houses(rec) else ""]
+	elif past.has("empty"):
+		out += " It stood empty from %d %s." % [int(past.empty[0]), "until this year" if int(past.empty[1]) >= TODAY else "to %d" % int(past.empty[1])]
+	return [out]
+
+
+## "in 215, 85 years ago" (the story scroll counts to TODAY).
+static func when(year) -> String:
+	var ago := TODAY - int(year)
+	return "this year" if ago <= 0 else ("in %d, a year ago" % int(year) if ago == 1 else "in %d, %d years ago" % [int(year), ago])
+
+
+## A name inside a sentence: "The Barrow Hills" -> "the Barrow Hills".
+static func _mid(place: String) -> String:
+	return "the " + place.substr(4) if place.begins_with("The ") else place

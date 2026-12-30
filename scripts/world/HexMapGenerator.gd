@@ -55,6 +55,10 @@ const SPIN_PERIOD := 0.5
 const TOTAL_ROTATIONS := 3.25
 const SETTLE_ROT_EXTRA := 0.75
 const SETTLE_DURATION := 0.8
+# the hill in the air (map_marks.gd) goes up once the map has landed, and never hangs quite still
+const HILL_RISE := 2.6
+const HILL_BOB := 0.22
+const HILL_BOB_SECONDS := 3.2
 # The async path: tile spawning gets this much of each frame (the spin keeps moving), and the swap waits for this
 # fraction of a turn (the tiles edge-on, as TOTAL_ROTATIONS' quarter turn has it in _run_reveal).
 const SPAWN_BUDGET_USEC := 9000
@@ -66,6 +70,7 @@ const GRASS_SCENE := "res://assets/environment/hexagons/base/hex_grass.gltf"
 ## shallows), on by game_config "hex_look" (true when absent), in the look "hex_look_style" names; dev key 5 on the map
 ## steps through the looks.
 const HEX_LOOK := preload("res://scripts/world/hex_look.gd")
+const MAP_MARKS := preload("res://scripts/world/map_marks.gd")   # what the world's history did to a hex
 const WATER_SCENE := "res://assets/environment/hexagons/base/hex_water.gltf"
 
 const COAST_VARIANTS := [
@@ -155,6 +160,11 @@ var _active_tweens: Array = []
 var _is_revealing: bool = false
 var _thread: Thread = null       # the async path's records build (prepare_async)
 var _prepared := false           # the async path: records built and every tile spawned
+var hold_build := false          # the async path: no tile is made while this is set (New Game's table: until the history has marked its records)
+var _hill: Array = []            # the tiles of the hill in the air, its middle's coord, its rock, the hole it left (map_marks.gd)
+var _hill_mid := []
+var _hill_rock: Node3D = null
+var _hill_pit: Node3D = null
 var hold_reveal := false         # the async path: the cover spins on while this is set (New Game's table: until the years are told)
 var _spin_t0 := 0                # the async path: when the cover started spinning (usec), the one phase every tile shares
 var _tiles_root: Node3D = null    # the async path: the new tiles, hidden until the swap
@@ -490,6 +500,10 @@ func _instantiate_tile(rec: Dictionary) -> Node3D:
 			if topper.has_method("dress_for"):
 				topper.call("dress_for", rec)   # a map town takes its culture's colours (scripts/world/map_town.gd)
 			bt.add_child(topper)
+	MAP_MARKS.dress(bt, rec)
+	if MAP_MARKS.is_up(rec):
+		_hill.append(bt)
+		_hill_mid = rec.past.mid
 	bt.set_meta(HEX_LOOK.INFO_META, _look_info(rec))
 	if _hex_look_on:
 		HEX_LOOK.dress(bt)
@@ -539,6 +553,7 @@ func _clear_map() -> void:
 		if is_instance_valid(bt):
 			bt.queue_free()
 	_biome_tiles.clear()
+	_hill.clear()
 	_records.clear()
 
 
@@ -642,6 +657,10 @@ func prepare_async(own_cover: bool) -> void:
 				if not await _next_frame():
 					return
 				slice = Time.get_ticks_usec()
+	while hold_build:
+		if not await _next_frame():
+			return
+	slice = Time.get_ticks_usec()
 	var swap_rot: float = TOTAL_ROTATIONS * TAU
 	for rec in _records:
 		var bt := _instantiate_tile(rec)
@@ -658,6 +677,7 @@ func prepare_async(own_cover: bool) -> void:
 			if not await _next_frame():
 				return
 			slice = Time.get_ticks_usec()
+	_hang_hill(_tiles_root)
 	_prepared = true
 	prepared.emit()
 
@@ -669,6 +689,8 @@ func prepare_async(own_cover: bool) -> void:
 func reveal_async(cover_map: Node3D = null) -> void:
 	_is_revealing = true
 	_spin_t0 = Time.get_ticks_usec()
+	if cover_map != null:
+		cover_map.call("drop_hill")
 	var cover: Array = cover_map.call("tile_nodes") if cover_map != null else _grass_tiles
 	for n in cover:
 		if is_instance_valid(n):
@@ -710,6 +732,7 @@ func reveal_async(cover_map: Node3D = null) -> void:
 	_active_tweens.append(settle)
 	settle.tween_method(_settle_step.bind(_biome_tiles.filter(func(x): return x != null)), 0.0, SETTLE_DURATION, SETTLE_DURATION)
 	await settle.finished
+	raise_hill(HILL_RISE)
 	_is_revealing = false
 	reveal_finished.emit()
 	if cover_map != null and is_instance_valid(cover_map):
@@ -725,6 +748,68 @@ func _settle_step(elapsed: float, tiles: Array) -> void:
 	for bt in tiles:
 		bt.rotation.x = rot
 		bt.position.y = y
+
+
+# ── The hill in the air (map_marks.gd) ────────────────────────────────────────
+
+## Its rock and the hole it left, unseen until it goes up; its tiles are among the map's own.
+func _hang_hill(parent: Node3D) -> void:
+	if _hill.is_empty():
+		return
+	for path in [MAP_MARKS.ISLE_ROCK, MAP_MARKS.ISLE_PIT]:
+		var n := _load_scene(path).instantiate() as Node3D
+		n.position = HexGrid.offset_to_world(int(_hill_mid[0]), int(_hill_mid[1]))
+		n.visible = false
+		parent.add_child(n)
+	_hill_rock = parent.get_child(-2)
+	_hill_pit = parent.get_child(-1)
+
+
+## Off it goes, in `seconds` (0: it is up already); then it bobs.
+func raise_hill(seconds: float) -> void:
+	if _hill.is_empty():
+		return
+	_hill_rock.visible = true
+	_hill_pit.visible = true
+	_float_hill(MAP_MARKS.HIGH if seconds <= 0.0 else 0.0)
+	if seconds <= 0.0:
+		_bob_hill()
+		return
+	var up := _hill_tween()
+	up.tween_method(_float_hill, 0.0, MAP_MARKS.HIGH, seconds)
+	up.tween_callback(_bob_hill)
+
+
+func _bob_hill() -> void:
+	var bob := _hill_tween().set_loops()
+	bob.tween_method(_float_hill, MAP_MARKS.HIGH, MAP_MARKS.HIGH + HILL_BOB, HILL_BOB_SECONDS)
+	bob.tween_method(_float_hill, MAP_MARKS.HIGH + HILL_BOB, MAP_MARKS.HIGH, HILL_BOB_SECONDS)
+
+
+func _hill_tween() -> Tween:
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_active_tweens.append(tw)
+	return tw
+
+
+func _float_hill(y: float) -> void:
+	for t in _hill:
+		t.position.y = y
+	_hill_rock.position.y = y
+	_hill_pit.scale.y = clampf(y, 0.02, 1.0)   # its rim would stick out of the grass before the hill is off it
+
+
+## Before this map's tiles spin as the next world's cover: they are only tiles again.
+func drop_hill() -> void:
+	if _hill.is_empty():
+		return
+	for tw in _active_tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_active_tweens.clear()
+	_hill.clear()
+	_hill_rock.visible = false
+	_hill_pit.visible = false
 
 
 ## Frees `node` and everything under it SPAWN_BUDGET_USEC a frame, tile by tile (a container's tiles one at a time).
@@ -868,11 +953,16 @@ func _spawn_tiles_static() -> void:
 		add_child(bt)
 		_biome_tiles.append(bt)
 		_add_hover_area(bt, rec)
+	_hang_hill(self)
+	for rec in _records if not _hill.is_empty() else []:   # the hole can be pointed at too
+		if MAP_MARKS.is_up(rec):
+			_add_hover_area(_hill_pit, rec).position = HexGrid.offset_to_world(rec.coord.x, rec.coord.y) - _hill_pit.position
+	raise_hill(0.0)
 
 
 # ── Interactive click volumes ─────────────────────────────────────────────────
 
-func _add_hover_area(tile: Node3D, rec: Dictionary) -> void:
+func _add_hover_area(tile: Node3D, rec: Dictionary) -> Area3D:
 	var area := Area3D.new()
 	area.name = "HoverArea"
 	area.set_meta("hex_id", rec["id"])
@@ -883,6 +973,7 @@ func _add_hover_area(tile: Node3D, rec: Dictionary) -> void:
 	col.shape = shape
 	area.add_child(col)
 	tile.add_child(area)
+	return area
 
 
 func _make_tile_clickable(tile: Node3D, rec: Dictionary) -> void:

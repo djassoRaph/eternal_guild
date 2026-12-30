@@ -44,6 +44,15 @@ const RESETTLE_FROM := 40     # in the last so many years, empty towns fill up a
 const PLACES_FROM := 0.45     # the share of the years after which a strange place nobody has explained yet may come up
 const GUILD_BY := 0.62        # the guild has opened by then at the latest, and has burned by GUILD_BURNED_BY
 const GUILD_BURNED_BY := 0.86
+# what it leaves on the map (marks(), 2026-12-30)
+const RUINS_MOST := 3         # emptied towns that stay empty for good: at most so many, and one town in RUINS_SHARE, never a city
+const RUINS_SHARE := 5
+const RUINS_FROM := 0.3       # the share of the years from which on
+const RUIN_CHANCE := 0.35
+const TOWN_IN_REACH := 12     # steps: a place to settle that has a town so near keeps one
+const HILL_CHANCE := 0.75
+const HILL_REACH := 34        # steps from what woke it to the hill that goes up and stays up
+const HILL_HIGH := 5.6        # how high it hangs (map_marks.gd draws it there), for what it would hide
 
 
 class Hex:
@@ -73,6 +82,7 @@ class Town:
 	var to := PackedFloat64Array()   # the way to every town, by town id
 	var born := -1
 	var dead := -1
+	var lost := false         # nobody goes back: a ruin on the map today
 	var how := ""             # why it is empty
 	var ruin_ev := -1
 	var last_dead := -1
@@ -186,6 +196,7 @@ class Strange:
 	var name := ""
 	var y := 0
 	var e := -1
+	var stays := false        # a hill still in the air over the map
 
 class Civ:
 	var id := 0
@@ -205,6 +216,7 @@ class Pillar:
 	var name := ""
 	var lit := true
 	var why := -1
+	var by := ""              # who opened it, and from where
 
 class Event:
 	var id := 0
@@ -237,9 +249,12 @@ var year := 0
 var _a := 0                   # the random numbers' state
 var _data := {}
 var _samples := {}
-var _kept := 0                # the first so many pillars stand on the map and never go out (changes_map off)
+var _kept := 0                # the first so many pillars stand on the map (changes_map off): nobody takes one away, some go dark
 var _places := []             # the map's towns, then its places to settle: [hex id, name, tier, on the map]
 var _open := []
+var _busy := {}               # hex id -> true: a town, a monument, a landmark or a place to settle stands there
+var _sites := []              # the places to settle, by hex id
+var _hills = null             # where a hill can go up and stay up: [[the seven hexes, middle first], its hill country], ...
 var _marks := {}              # monument or landmark kind -> [{hex, name}]
 var _pieces := {}             # "forest", "lake", "hills" -> [{hexes, name, used}]
 var _folk := {}               # people id -> its entry in peoples.json
@@ -516,6 +531,10 @@ func take(records: Array) -> void:
 			_places.append([h.i, str(rec.location_name), tier, true])
 		if changes_map and rec.get("settle_site", false):
 			_open.append([h.i, "", "site", false])
+		if rec.get("settle_site", false):
+			_sites.append(h.i)
+		if rec.get("settle_site", false) or rec.get("is_zone", false) or rec.has("monument") or rec.has("landmark"):
+			_busy[h.i] = true
 		for key in ["monument", "landmark"]:
 			var kind := str(rec.get(key, ""))
 			if kind != "":
@@ -1225,6 +1244,8 @@ func _ruin(t: Town, e: int, how: String) -> void:
 		for p in ppl:
 			die(p, e)
 	t.pop = 0
+	if not changes_map and year > YEARS * RUINS_FROM and _may_stay_empty(t):
+		t.lost = chance(RUIN_CHANCE)
 	for a in treasures(t):
 		if chance(0.6):
 			a.at = "ruin"
@@ -1237,6 +1258,14 @@ func _ruin(t: Town, e: int, how: String) -> void:
 			_new_seat(x)
 			var seat: Town = towns_all[x.seat]
 			ev("seat", 3, "%s was ruled from %s from then on." % [rn(x), tn(seat)], "the move to " + tn(seat), seat.hex, [e])
+
+## An emptied town may stay a ruin on the map, if few others have and no place to settle loses its only town in reach.
+func _may_stay_empty(t: Town) -> bool:
+	var most := mini(RUINS_MOST, towns_all.size() / RUINS_SHARE)
+	if t.tier == "city" or towns_all.filter(func(o): return o.lost).size() >= most:
+		return false
+	return _sites.all(func(i): return (dist(i, t.hex) > TOWN_IN_REACH
+		or towns_all.any(func(o): return o != t and not o.lost and dist(i, o.hex) <= TOWN_IN_REACH)))
 
 func _new_seat(x: Realm) -> void:
 	x.seat = top(x.towns, func(i): return towns_all[i].pop)
@@ -1331,7 +1360,7 @@ func _send_settlers(t: Town, x: Realm, poor: bool) -> void:
 func _may_return(o: Town) -> bool:
 	if changes_map:
 		return year - o.dead > 40 and o.how != "dark"
-	return year - o.dead > (60 if o.how == "dark" else RESETTLE_AFTER)
+	return not o.lost and year - o.dead > (60 if o.how == "dark" else RESETTLE_AFTER)
 
 func _settle(o: Town, t: Town, x: Realm, poor: bool) -> void:
 	var again := o.dead >= 0
@@ -2421,6 +2450,8 @@ func _wood_turns(i: int, e: int) -> bool:
 	return true
 
 func _hill_rises(i: int, e: int) -> bool:
+	if not changes_map and _hill_stays_up(i, e):
+		return true
 	var p := _closest_piece("hills", i, 20)
 	if p.is_empty():
 		return false
@@ -2428,6 +2459,46 @@ func _hill_rises(i: int, e: int) -> bool:
 		+ ("It is still there. Under it hang blue crystals as big as houses." if changes_map
 		else "The wind took it. Some days it still goes by, with blue crystals as big as houses hanging under it."), "the hill that rose from {s}", e)
 	return true
+
+## The first hill that finds room hangs over the map today: seven free hexes of one hill country, hiding nothing.
+func _hill_stays_up(i: int, e: int) -> bool:
+	if strange.any(func(s): return s.stays):
+		return false
+	if _hills == null:
+		_hills = _rooms_for_a_hill() if chance(HILL_CHANCE) else []   # not over every world
+	var room = top(_hills.filter(func(r): return not r[1].used and dist(r[0][0], i) <= HILL_REACH), func(r): return -dist(r[0][0], i))
+	if room == null:
+		return false
+	var s := _strange_place("isle", room[1], room[0], "A piece of {s} came loose and went up into the air, sheep and all. It is still there. Under it hang blue crystals as big as houses.",
+		"the hill that rose from {s}", e)
+	events[s.e].hex = room[0][0]
+	s.stays = true
+	return true
+
+func _rooms_for_a_hill() -> Array:
+	var out := []
+	for piece in _pieces.hills:
+		for i in piece.hexes:
+			var seven: Array = [i] + hexes[i].nb
+			if seven.size() == 7 and seven.all(func(j): return not _busy.has(j) and not hexes[j].lake and hexes[j].river == "" and hexes[j].biome in ["hills", "grass", "forest"]) \
+					and not _hides_something(i):
+				out.append([seven, piece])
+	return out
+
+## Would a hill in the air over hex `i` stand before a town or a monument, for the table's camera or the hall's? The
+## shift is how far each camera sees a thing move for every step up; a hill reaches HILL_WIDE to every side.
+func _hides_something(i: int) -> bool:
+	const HILL_WIDE := 4.7
+	var at := func(j): return Vector2(hexes[j].x * 2.0 + (1.0 if hexes[j].y % 2 != 0 else 0.0), hexes[j].y * 2.0)
+	var here: Vector2 = at.call(i)
+	for j in _busy:
+		var there: Vector2 = at.call(j)
+		if here.distance_to(there) > 14.0:
+			continue
+		for shift in [Vector2(0.4, -0.95), Vector2(-0.4, -0.46)]:
+			if Geometry2D.get_closest_point_to_segment(there, here, here + shift * HILL_HIGH).distance_to(there) < HILL_WIDE:
+				return true
+	return false
 
 func _near_words(close: Array) -> String:
 	return " near " + tn(close[0]) if not close.is_empty() else ""
@@ -2449,7 +2520,12 @@ func _explain_places() -> void:
 func _dig() -> void:
 	if year < 40 or not chance(0.024):
 		return
-	var p = pick(pillars.filter(func(p): return p.lit and p.id >= _kept))
+	var may := pillars.filter(func(p): return p.lit and p.id >= _kept)
+	if not changes_map:
+		var on_map := _openable()
+		if not on_map.is_empty() and chance(0.5):
+			may = on_map
+	var p = pick(may)
 	if p == null:
 		return
 	var close := nearest(p.hex, 14)
@@ -2471,13 +2547,23 @@ func _dig() -> void:
 	p.lit = false
 	var why := [civs[t.civ].why["stones"]] + t.ev.filter(func(i): return events[i].kind in ["walls", "tax", "battle"] and events[i].y > year - 12).slice(-1)
 	p.why = ev("pillar", 5, "%s, %s of %s, opened {i%d} to see why it glowed. It stopped glowing%s." % [nm(sc), what(sc), tn(t), p.id,
-			"" if changes_map else ", and people took the stones home"] if sc != null
+			", and people took the stones home" if not changes_map and p.id >= _kept else ""] if sc != null
 		else "%s%s had {i%d} pulled down for its stone%s. Its light went out." % [title(ru), nm(ru), p.id,
 			" to finish a wall" if x.towns.any(func(i): return towns_all[i].walls > 0) else ""], "the end of {i%d}" % p.id, p.hex, why, tn(t))
+	p.by = "%s of %s" % [nm(sc), tn(t)] if sc != null else ""
 	_stone_gone(t, x, p.why)
 	for f in shuffled([_wood_turns, _hill_rises, _lake_goes_bad]):
 		if f.call(p.hex, p.why):
 			break
+
+## The map's pillars that somebody could open: they go dark but stay where they are. At most half of them.
+func _openable() -> Array:
+	var on_map := pillars.slice(0, _kept)
+	if on_map.filter(func(p): return not p.lit).size() * 2 + 2 > _kept:
+		return []
+	return on_map.filter(func(p):
+		var close := nearest(p.hex, 14)
+		return p.lit and not close.is_empty() and says(close[0].civ, "stones") == "open")
 
 func _dark_year() -> void:
 	var out := pillars.filter(func(p): return not p.lit)
@@ -2514,9 +2600,15 @@ func _dark_year() -> void:
 	var five := shuffled(by(all, func(q): return -(q.cou + q.wit)).slice(0, 14)).slice(0, 5)
 	if five.size() < 5:
 		return
+	if not changes_map:   # one that stands on the map, the farthest north first; one that is dark before the others
+		var on_map := by(pillars.slice(0, _kept), func(q): return hexes[q.hex].y)
+		var dark := on_map.filter(func(q): return not q.lit)
+		if dark.is_empty():
+			p.lit = true
+			p = on_map[(_dark_n - 1) % _kept]
+		else:
+			p = dark[0]
 	p.lit = true
-	if not changes_map:   # one that stands on the map, the farthest north first
-		p = by(pillars.slice(0, _kept), func(q): return hexes[q.hex].y)[(_dark_n - 1) % _kept]
 	var lost := five.slice(1).filter(func(_q): return chance(0.45))
 	var gone := "All five came home."
 	if not lost.is_empty():
@@ -2636,5 +2728,59 @@ func _today() -> void:
 		move(l, t)
 		ev("founded", 2, "%s and a few families from %s have just started building %s." % [nm(l), tn(o), tn(t)], "the founding of " + tn(t), t.hex)
 	if not changes_map:
-		for t in towns_all.filter(func(t): return t.dead >= 0):
+		if not towns_all.any(func(t): return t.lost):   # a world where towns died shows one of them, if it can
+			var t = top(towns_all.filter(func(t): return t.dead >= 0 and _may_stay_empty(t)), func(t): return t.dead)
+			if t != null:
+				t.lost = true
+		for t in towns_all.filter(func(t): return t.dead >= 0 and not t.lost):
 			_resettle(t)
+
+
+## What these years left on the map (changes_map off): [{"at": its hex's coord, "past": {...}}, ...], numbers and words only.
+## map_marks.gd writes each "past" into its hex's record. "kind" is
+##   "town"    a town of today: the year it was "built", and "burned" or "empty": [from, until], the last time either happened
+##   "ruin"    a town nobody went back to: its "name", "built", the year "y" it ended, "how"
+##   "dark"    a pillar somebody ("by") opened in the year "y"
+##   "turned"  a purple lake or a wood of stone mushrooms, since "y"
+##   "fire"    the first guild's tavern burned in "y"
+##   "isle"    one of the seven hexes that went up into the air in "y", off the hills "name"; "mid": their middle's coord
+func marks() -> Array:
+	var out := []
+	var add := func(i: int, past: Dictionary): out.append({"at": Vector2i(hexes[i].x, hexes[i].y), "past": past})
+	for t: Town in towns_all:
+		var own := events.filter(func(e): return e.hex == t.hex and e.kind in ["founded", "burned"])
+		var built = first(own, func(e): return e.kind == "founded")
+		var past := {"kind": "town", "built": built.y if built != null else t.born}
+		if t.lost:
+			past.merge({"kind": "ruin", "name": t.name, "y": t.last_dead, "how": t.how}, true)
+		else:
+			var fires := own.filter(func(e): return e.kind == "burned")
+			if not fires.is_empty():
+				past["burned"] = fires[-1].y
+			if t.last_dead >= 0 and (fires.is_empty() or fires[-1].y < t.last_dead):
+				var back = first(own, func(e): return e.kind == "founded" and e.id > t.ruin_ev)
+				past["empty"] = [t.last_dead, back.y if back != null else YEARS]
+		add.call(t.hex, past)
+	for p in pillars.slice(0, _kept):
+		if not p.lit:
+			add.call(p.hex, {"kind": "dark", "y": events[p.why].y, "by": words(p.by)})
+	for s in strange:
+		if s.stays:
+			for i in s.hexes:
+				add.call(i, {"kind": "isle", "y": s.y, "name": s.name, "mid": [hexes[s.hexes[0]].x, hexes[s.hexes[0]].y]})
+		elif s.kind != "isle" and _busy.has(s.hexes[0]):
+			add.call(s.hexes[0], {"kind": "turned", "y": s.y})
+	if _guild_dead >= 0:
+		add.call(_guild_mark.hex, {"kind": "fire", "y": _guild_dead})
+	return out
+
+## The events those marks come from (event id -> true): the story tells them before others of their weight.
+func seen_on_map() -> Dictionary:
+	var out := {}
+	for t in towns_all.filter(func(t): return t.lost):
+		out[t.ruin_ev] = true
+	for p in pillars.slice(0, _kept).filter(func(p): return not p.lit):
+		out[p.why] = true
+	for s in strange.filter(func(s): return s.stays):
+		out[s.e] = true
+	return out

@@ -23651,7 +23651,18 @@ func test_new_run_map() -> void:
 	var chosen: Dictionary = live_sites[live_sites.size() - 1] if not live_sites.is_empty() else {}
 	var not_site: Dictionary = gen._records.filter(func(r): return r.biome == "grass" and not r.get("settle_site", false))[0]
 	var refused: bool = not gen.settle_at(not_site) and not gen.settle_at(live_sites[0].duplicate())   # another hex; a copy of a place
+	var dry_by := func(at: Vector2i): return gen._records.filter(func(r): return (GEN._hex_distance(r.coord, at) == 1 and r.biome in ["grass", "forest", "mountain", "coast"]
+		and r.river_mask == 0 and not r.is_zone and not r.has("monument") and not r.has("landmark")))
+	for at in live_sites:   # one with room for the ruin on more than one side
+		if dry_by.call(at.coord).size() > 1:
+			chosen = at
+	var beside: Array = dry_by.call(chosen.coord)
+	for r in beside.slice(1):
+		r["past"] = {"kind": "isle", "y": 1, "name": "", "mid": [0, 0]}   # a hill in the air: not the ruin's place
 	var settled: bool = gen.settle_at(chosen)
+	check(beside.size() >= 2 and beside[0].get("is_ruin", false), "settle_at: the ruin beside the tavern is never a hex of the hill in the air (%d beside it)" % beside.size())
+	for r in beside.slice(1):
+		r.erase("past")
 	var settled_twice: bool = gen.settle_at(chosen)
 	var recs: Array = gen._records.duplicate(true)
 	gen.free()
@@ -23762,6 +23773,8 @@ func test_new_run_map() -> void:
 	var saved_map = wm_node.world_map
 	var saved_centre = wm_node.chosen_center
 	var saved_story = wm_node.world_story
+	await _check_t59_hill(wm_node)
+	wm_node.world_map = saved_map
 	var scene = (load(wms) as PackedScene).instantiate()
 	scene.skip_years = true   # the ten seconds of history: the second world below tells them
 	root.add_child(scene)
@@ -23884,11 +23897,13 @@ func _check_t59_history(records: Array, WMS) -> void:
 	var n: int = story.get("events", []).size()
 	check(bad.is_empty() and n >= 8 and n <= WS.SHOWN + 1 and told.size() >= 2 and told.size() <= WS.TOLD and apart and kinds.size() == told.size(),
 		"its story: %d big events, oldest first, each on a hex of the map; %d stop the count, all of different kinds, %d+ years apart %s" % [n, told.size(), WS.TOLD_YEARS, bad])
-	var standing: Array = records.filter(func(r): return not str(r.get("town_tier", "")) in ["", "city_quarter"]).map(func(r): return str(r.location_name))
+	var ruined: Array = h.towns_all.filter(func(t): return t.lost).map(func(t): return t.name)
+	var standing: Array = records.filter(func(r): return not str(r.get("town_tier", "")) in ["", "city_quarter"]).map(func(r): return str(r.location_name)).filter(func(n): return not n in ruined)
 	var lived_in: Array = h.towns_all.filter(func(t): return t.pop > 0.0 and t.dead < 0 and h.realms[t.realm].dead < 0).map(func(t): return t.name)
 	standing.sort()
 	lived_in.sort()
-	check(standing.size() >= 5 and standing == lived_in, "every town on the map is lived in and ruled today, and the history has no other (%d)" % standing.size())
+	check(standing.size() >= 5 and standing == lived_in, "every town on the map is lived in and ruled today, but for its ruins, and the history has no other (%d, ruins %s)" % [standing.size(), ruined])
+	_check_t59_marks(h, records, WMS)
 	var none = WH.new()
 	var stopped = WH.new()
 	stopped.cancel = true
@@ -23921,6 +23936,113 @@ func _check_t59_history(records: Array, WMS) -> void:
 	wm2.free()
 
 
+## 2026-12-30, "now put the history's marks on the map": world_history.gd's marks() in the records (map_marks.gd), on the
+## tiles, in the words, and in nobody's way.
+func _check_t59_marks(h, records: Array, WMS) -> void:
+	var MARKS = load("res://scripts/world/map_marks.gd")
+	var PLACES = load("res://scripts/world/map_places.gd")
+	var GEN = load("res://scripts/world/HexMapGenerator.gd")
+	var LISTEN = load("res://scripts/game/listen_rules.gd")
+	var copy: Array = records.duplicate(true)
+	var by := {}
+	for r in copy:
+		by[r.coord] = r
+	var marks: Array = h.marks()
+	MARKS.write(by, marks)
+	var bad := []
+	var kinds := {}
+	for m in marks:
+		var r: Dictionary = by[m.at]
+		var kind: String = m.past.kind
+		kinds[kind] = int(kinds.get(kind, 0)) + 1
+		var here := {"town": r.is_zone, "ruin": not r.is_zone and r.get("monument", "") == MARKS.RUIN and not r.has("town_tier"), "dark": r.get("monument", "") == "prior_pillar",
+			"turned": r.get("monument", "") in ["stone_mushrooms", "purple_lake"], "fire": r.get("monument", "") == "cold_hearth",
+			"isle": not (r.is_zone or r.has("monument") or r.has("landmark") or r.has("settle_site") or r.is_lake) and r.river_mask == 0}
+		var line: String = " ".join(PLACES.detail_lines(r))
+		if not here[kind] or JSON.stringify(JSON.parse_string(JSON.stringify(m.past))) == "" or line.length() < 20 or RegEx.create_from_string("[{}]|\\.0|null").search(line) != null:
+			bad.append([m, line])
+	var town_near := func(world, c): return world.any(func(z): return z.is_zone and GEN._hex_distance(z.coord, c) <= h.TOWN_IN_REACH)
+	var alone: Array = copy.filter(func(r): return r.get("settle_site", false) and town_near.call(records, r.coord) and not town_near.call(copy, r.coord))
+	check(bad.is_empty() and alone.is_empty() and kinds.get("ruin", 0) <= h.RUINS_MOST and kinds.get("isle", 0) in [0, 7] and kinds.get("town", 0) >= 5
+		and kinds.get("dark", 0) * 2 <= h._kept,
+		"what the history left on the map: %s, each on its own kind of hex with its words; every place to settle keeps a town in reach %s %s" % [kinds, bad, alone.size()])
+
+	# by hand, as a loaded save has them (every number a float)
+	var town := {"id": "t", "coord": Vector2i(0, 0), "biome": "grass", "is_zone": true, "location_name": "Barst", "town_tier": "town", "town_variant": 0, "topper_paths": []}
+	var ruins := []
+	for past in [{"kind": "ruin", "name": "Barst", "built": 10, "y": 290, "how": "burned"}, {"kind": "ruin", "name": "Barst", "built": 10, "y": 100, "how": "burned"},
+			{"kind": "ruin", "name": "Barst", "built": 10, "y": 290, "how": "dark"}]:
+		var r: Dictionary = town.duplicate(true)
+		MARKS.write({r.coord: r}, [{"at": r.coord, "past": JSON.parse_string(JSON.stringify(past))}])
+		ruins.append(r)
+	check(ruins[0].topper_paths == [MARKS.RUINS_BURNED] and ruins[1].topper_paths == [MARKS.RUINS_EMPTY] and ruins[2].topper_paths == [MARKS.RUINS_EMPTY]
+		and ruins.all(func(r): return not LISTEN.is_town(r) and WMS.is_mission_eligible(r) and PLACES.short_line(r) == "The Ruins of Barst")
+		and PLACES.detail_lines(ruins[0]) == ["Barst burned in 290, 10 years ago. Nobody ever built it up again."],
+		"a town nobody went back to is a ruin: black for a hundred years after a fire, overgrown otherwise; nobody to listen to there, contracts can be")
+	var hill := {"id": "h", "coord": Vector2i(1, 1), "biome": "hills", "is_zone": false, "past": {"kind": "isle", "y": 299.0, "name": "The Old Hills", "mid": [1.0, 1.0]}}
+	check(not WMS.is_mission_eligible(hill) and PLACES.short_line(hill) == PLACES.ISLE_NAME and "from the Old Hills" in PLACES.detail_lines(hill)[0]
+		and "in 299, a year ago" in PLACES.detail_lines(hill)[0] and PLACES.when(300.0) == "this year",
+		"the hill in the air has its name and its year, and takes no contract")
+
+	# the tiles: black houses in a town that burned not long ago, a dark hourglass
+	var gen = GEN.new()
+	var tile := func(rec: Dictionary) -> Array:
+		var t: Node3D = gen._instantiate_tile(rec)
+		var lit := 0
+		for mi in t.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				lit += 1 if mi.get_active_material(i) is BaseMaterial3D and mi.get_active_material(i).emission_enabled else 0
+		var out := [t.find_children("home_*", "Node3D", true, false).filter(func(n): return n.scene_file_path != "").size(), t.find_children("*", "Node3D", true, false).filter(func(n): return n.scene_file_path == MARKS.BURNED_HOUSE).size(), lit > 0]
+		t.free()
+		return out
+	var houses := {}
+	for row in [["town", "town_a", 0], ["fresh", "town_a", 250], ["old", "town_a", 120], ["hamlet", "hamlet_a", 250], ["city", "city_quarter_a", 250]]:
+		var r := {"id": row[0], "coord": Vector2i(0, 0), "base_path": GEN.GRASS_SCENE, "topper_paths": ["res://assets/environment/custom/map_towns/%s.tscn" % row[1]], "is_zone": true,
+			"town_tier": "city_quarter" if row[0] == "city" else row[1].get_slice("_", 0), "past": {"kind": "town", "built": 1.0}}
+		if row[2] > 0:
+			r.past["burned"] = float(row[2])
+		houses[row[0]] = tile.call(r).slice(0, 2)
+	var pillar := {"id": "p", "coord": Vector2i(0, 0), "base_path": GEN.GRASS_SCENE, "topper_paths": ["res://assets/environment/custom/d20_prior_pillar.gltf"], "monument": "prior_pillar"}
+	var glows: bool = tile.call(pillar)[2]
+	pillar["past"] = {"kind": "dark", "y": 231.0, "by": "Mira Holt of Barst"}
+	var dark: bool = not tile.call(pillar)[2]
+	gen.free()
+	check(houses == {"town": [3, 0], "fresh": [1, 2], "old": [3, 0], "hamlet": [1, 1], "city": [2, 0]} and glows and dark
+		and "when Mira Holt of Barst opened it" in PLACES.detail_lines(pillar)[0],
+		"some houses of a town that burned stay black for a hundred years; a pillar somebody opened no longer glows %s" % [houses])
+
+
+## The hall's map with a hill in the air, from a loaded save: its seven hexes hang over the hole they left, and both can be
+## pointed at; it is only tiles again when the next world spins over it.
+func _check_t59_hill(wm_node) -> void:
+	var GEN = load("res://scripts/world/HexMapGenerator.gd")
+	var MARKS = load("res://scripts/world/map_marks.gd")
+	var world := []
+	var seven: Array = [Vector2i(0, 0)] + GEN._neighbors_of(Vector2i(0, 0))
+	for x in range(-3, 4):
+		for y in range(-3, 4):
+			var r := {"id": "hex_%d_%d" % [x, y], "coord": Vector2i(x, y), "biome": "grass", "base_path": GEN.GRASS_SCENE, "topper_paths": [], "is_zone": false, "is_center": false}
+			if r.coord in seven:
+				r["past"] = {"kind": "isle", "y": 200.0, "name": "The Old Hills", "mid": [0.0, 0.0]}
+			world.append(r)
+	wm_node.world_map = world
+	var map = (load(HEXMAP_SCENE_PATH) as PackedScene).instantiate()
+	map.display_mode = true
+	root.add_child(map)
+	await _t57_frames(2)
+	var tiles: Array = map.tile_nodes()
+	var up: Array = tiles.filter(func(t): return t.position.y >= MARKS.HIGH - 0.01 and t.position.y <= MARKS.HIGH + GEN.HILL_BOB + 0.01)
+	var down: Array = tiles.filter(func(t): return t.position.y == 0.0)
+	var areas: Array = map._hill_pit.find_children("*", "Area3D", true, false).map(func(a): return str(a.get_meta("hex_id", ""))) if map._hill_pit != null else []
+	var shown: bool = map._hill_rock != null and map._hill_rock.visible and map._hill_pit.visible
+	map.drop_hill()
+	await _t57_frames(2)
+	check(tiles.size() == 49 and up.size() == 7 and down.size() == 42 and shown and areas.size() == 7 and seven.all(func(c): return "hex_%d_%d" % [c.x, c.y] in areas)
+		and not map._hill_rock.visible and not map._hill_pit.visible and map.tile_nodes().size() == 49,
+		"the hill in the air hangs over its hole in the hall's map (%d tiles up, %d down, %d hexes of the hole to point at), and is tiles again for the next world's spin" % [up.size(), down.size(), areas.size()])
+	map.queue_free()
+
+
 func _t59_click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> InputEventMouseButton:
 	var c := InputEventMouseButton.new()
 	c.button_index = button
@@ -23937,6 +24059,22 @@ func _check_t59_story(scene) -> void:
 	check(events.size() >= 8 and scroll.rows.size() == events.size() and scroll.rows.all(func(r): return r.modulate.a == 1.0)
 		and scene._tale.name == scene._title.text and scene._subtitle.visible and not scene._year_box.visible and not scene._switch.story.disabled,
 		"NewRunMap: the world's story lies beside its map (%d events); two buttons switch between them" % events.size())
+	var here: Array = scene._map.call("get_records")
+	var marked: Array = here.filter(func(r): return r.has("past"))
+	var hills: Array = marked.filter(func(r): return r.past.kind == "isle")
+	var found: bool = true
+	if not hills.is_empty():   # not every world has one
+		var mid: Dictionary = scene._by_coord[Vector2i(int(hills[0].past.mid[0]), int(hills[0].past.mid[1]))]
+		var w := HexGrid.offset_to_world(mid.coord.x, mid.coord.y)
+		var was: Vector2 = scene._pan
+		scene._set_pan(Vector2(-w.x, -w.z))
+		scene._update_cameras()
+		found = is_same(scene._hex_at(scene._cam.unproject_position(Vector3(w.x + scene._pan.x, scene._paper_y + scene._height_at(mid.coord), w.z + scene._pan.y))), mid) and scene._over_hill
+		scene._set_pan(was)
+		scene._update_cameras()
+	check(marked.size() >= 5 and scene._towns.size() == here.filter(func(r): return r.is_zone).size() and not scene._tale.has("marks") and not scene._map.hold_build and found,
+		"NewRunMap: the history has left its marks on this map before its tiles were made (%d hexes, %d ruins, %d in the air, found by the mouse %s)"
+		% [marked.size(), marked.filter(func(r): return r.past.kind == "ruin").size(), hills.size(), found])
 	var on_scroll: Vector2 = scene._cam.unproject_position(scroll.global_position)
 	scene._unhandled_input(_t59_click(on_scroll, MOUSE_BUTTON_WHEEL_DOWN))
 	var rolled: bool = scroll._to > 0.0 and scene._read_target == 0.0

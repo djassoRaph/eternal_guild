@@ -59,6 +59,7 @@ const HEX_LOOK := preload("res://scripts/world/hex_look.gd")   # the map's look:
 const MAP_PLACES := preload("res://scripts/world/map_places.gd")   # what settlements and monuments say (shared with the hall's map)
 const WORLD_HISTORY := preload("res://scripts/world/world_history.gd")
 const WORLD_STORY := preload("res://scripts/world/world_story.gd")
+const MAP_MARKS := preload("res://scripts/world/map_marks.gd")   # what that history left on the map
 const STORY_SCROLL := preload("res://scripts/world/story_scroll.gd")
 const MENU_SCENE := "res://scenes/MainMenu.tscn"
 const TAVERN_SCENE := "res://scenes/MainTavern.tscn"
@@ -182,6 +183,7 @@ var _title: Label
 var _subtitle: Label
 var _detail: Control = null
 var _hover_rec: Dictionary = {}
+var _over_hill := false        # the mouse is on the hill in the air, not on the hole under it
 
 var _mouse := Vector2(-1.0, -1.0)   # the last mouse position any mouse event carried
 var _dragging := false
@@ -307,6 +309,7 @@ func _spawn_map() -> void:
 		_forget_event()
 		_lean_target = LEAN_MAX   # both scrolls in view while the years are told
 		map.set("hold_reveal", true)   # until then (_tell)
+		map.set("hold_build", true)    # until the history has written its marks into the records (_take_story)
 	_hint.text = "Inking the map…"
 	map.call("prepare_async", old == null)   # first (it clears the map); runs on past its first frame
 	if old != null:
@@ -533,12 +536,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Where the mouse ray meets the window plane (the paper's top), or null.
-func _plane_hit(screen_pos: Vector2):
+func _plane_hit(screen_pos: Vector2, high := 0.0):
 	var origin := _cam.project_ray_origin(screen_pos)
 	var dir := _cam.project_ray_normal(screen_pos)
 	if absf(dir.y) < 0.0001:
 		return null
-	var t := (_paper_y - origin.y) / dir.y
+	var t := (_paper_y + high - origin.y) / dir.y
 	if t < 0.0:
 		return null
 	return origin + dir * t
@@ -548,9 +551,16 @@ func _in_window(p: Vector3) -> bool:
 	return absf(p.x) <= WIN_W * 0.5 and absf(p.z) <= WIN_D * 0.5
 
 
-## The record under the mouse, or {}: the nearest hex centre to the plane point, in the map's own coordinates.
+## The record under the mouse, or {}. The hill in the air is before whatever lies behind it.
 func _hex_at(screen_pos: Vector2) -> Dictionary:
-	var hit = _plane_hit(screen_pos)
+	var up := _hex_on(screen_pos, MAP_MARKS.HIGH)
+	_over_hill = MAP_MARKS.is_up(up)
+	return up if _over_hill else _hex_on(screen_pos, 0.0)
+
+
+## The hex under the mouse, `high` above the map: the nearest hex centre to the plane point, in the map's own coordinates.
+func _hex_on(screen_pos: Vector2, high: float) -> Dictionary:
+	var hit = _plane_hit(screen_pos, high)
 	if hit == null or not _in_window(hit) or _by_coord.is_empty():
 		return {}
 	var m := Vector2(hit.x - _pan.x, hit.z - _pan.y)
@@ -606,7 +616,7 @@ func _draw_outline() -> void:
 	var pts := PackedVector2Array()
 	var tall := _hex_stretch()
 	for k in corners:
-		var o := Vector3(w.x + k.x + _pan.x, _paper_y + 0.05, w.z + k.y * tall + _pan.y)
+		var o := Vector3(w.x + k.x + _pan.x, _paper_y + 0.05 + (MAP_MARKS.HIGH if _over_hill else 0.0), w.z + k.y * tall + _pan.y)
 		if _cam.is_position_behind(o):
 			return
 		pts.append(_cam.unproject_position(o))
@@ -834,6 +844,8 @@ func _contract_line(rec: Dictionary) -> String:
 		return "Nobody has been inside"
 	if rec.get("beyond", false):
 		return MAP_PLACES.BEYOND_CONTRACTS
+	if MAP_MARKS.is_up(rec):
+		return "No contracts up there"   # DRAFT
 	if str(rec.get("biome", "")) == "sea":
 		return "No contracts at sea"
 	if _wm_script != null and _wm_script.is_mission_eligible(rec):
@@ -1126,13 +1138,17 @@ func _run_button(text: String, on_press: Callable) -> Button:
 # ── The story of the world (new_run) ──────────────────────────────────────────
 
 ## On its own thread: the world's 300 years, then the big events out of them. {"name"} alone when there are none.
+## "marks": what it left on the map, for _take_story() alone.
 static func _write_story(history: WORLD_HISTORY, seed_: int, world_name: String) -> Dictionary:
-	var story: Dictionary = WORLD_STORY.tell(history) if history.live(seed_) else {}
+	var lived := history.live(seed_)
+	var story: Dictionary = WORLD_STORY.tell(history) if lived else {}
 	story["name"] = world_name
+	story["marks"] = history.marks() if lived else []
 	return story
 
 
-## The thread is done: its story goes on the scroll, unseen until its years are told.
+## The thread is done: its marks go into the map's records (the tiles are made after), its story on the scroll, unseen
+## until its years are told.
 func _take_story() -> void:
 	if _story_thread == null or _story_thread.is_alive():
 		return
@@ -1140,6 +1156,10 @@ func _take_story() -> void:
 	_story_thread = null
 	_history = null
 	_tale = story if story is Dictionary else {"name": _title.text}   # an error in the history: a world without a story
+	MAP_MARKS.write(_by_coord, _tale.get("marks", []))
+	_tale.erase("marks")
+	_index(_map.call("get_records"))   # a ruin is no town any more
+	_map.set("hold_build", false)
 	_story.write(str(_tale.name), _tale.get("events", []))
 
 
@@ -1274,7 +1294,13 @@ func show_event(i: int) -> void:
 	_lean_target = EVENT_LEAN
 	_ring_at = Vector2i(int(e.at[0]), int(e.at[1]))
 	var w := HexGrid.offset_to_world(_ring_at.x, _ring_at.y)
-	create_tween().tween_method(_set_pan, _pan, Vector2(-w.x, -w.z), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var up := CAM_DIR * _height_at(_ring_at) / CAM_DIR.y   # the camera sees what is high up farther back
+	create_tween().tween_method(_set_pan, _pan, Vector2(up.x - w.x, up.z - w.z), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## How high over the map the hex at `c` is drawn.
+func _height_at(c: Vector2i) -> float:
+	return MAP_MARKS.HIGH if MAP_MARKS.is_up(_by_coord.get(c, {})) else 0.0
 
 
 func _draw_ring() -> void:
@@ -1284,12 +1310,13 @@ func _draw_ring() -> void:
 	if _ring_at == null or not _live or _read > 0.3:
 		return
 	var w := HexGrid.offset_to_world(_ring_at.x, _ring_at.y)
-	var p := Vector3(w.x + _pan.x, _paper_y + 0.05, w.z + _pan.y)
+	var high := _height_at(_ring_at)
+	var p := Vector3(w.x + _pan.x, _paper_y + 0.05 + high, w.z + _pan.y)
 	if not _in_window(p) or _cam.is_position_behind(p):
 		return
 	var at := _cam.unproject_position(p)
 	var hex_px := at.distance_to(_cam.unproject_position(p + _cam.global_transform.basis.x))
-	var r := maxf(26.0, hex_px * 1.5) + 3.0 * sin(Time.get_ticks_msec() / 260.0)
+	var r := maxf(26.0, hex_px * (4.2 if high > 0.0 else 1.5)) + 3.0 * sin(Time.get_ticks_msec() / 260.0)
 	_outline.draw_arc(at, r, 0.0, TAU, 48, SITE_SHADE, 8.0, true)
 	_outline.draw_arc(at, r, 0.0, TAU, 48, RING_RED, 4.0, true)
 	var room := get_viewport().get_visible_rect().size - _slip.size - Vector2(16.0, 60.0)

@@ -7,6 +7,8 @@
 extends Node
 
 # --- World State Data ---
+const MAP_MARKS := preload("res://scripts/world/map_marks.gd")   # what the world's history did to a hex
+
 var world_map: Array = []
 var capitals: Array = []
 var landmarks: Array = []
@@ -110,11 +112,13 @@ func reveal_ruin() -> Dictionary:
 
 
 ## Can this hex hold a generic mission? Not the tavern, a settlement, a locked hex, the sea,
-## the reserved Prior Ruins hex (hidden until discovered, Story 6.2 / 25.2), or anything beyond the Chasm (the dark land).
+## the reserved Prior Ruins hex (hidden until discovered, Story 6.2 / 25.2), anything beyond the Chasm (the dark land), or
+## the hill in the air (map_marks.gd).
 ## Static so the headless failsafe suite can test it without the DataManager autoload.
 static func is_mission_eligible(hex: Dictionary) -> bool:
 	return not (hex.get("is_center", false) or hex.get("is_zone", false) or hex.get("locked", false)
-		or hex.get("biome", "") == "sea" or hex.get("is_ruin", false) or hex.get("beyond", false))
+		or hex.get("biome", "") == "sea" or hex.get("is_ruin", false) or hex.get("beyond", false)
+		or MAP_MARKS.is_up(hex))
 
 
 ## Story 9.4: a quest hook's contract (it carries a hook_id): a refresh keeps it on its hex until GameManager expires it.
