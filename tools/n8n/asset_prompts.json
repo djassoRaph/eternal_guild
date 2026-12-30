@@ -1774,6 +1774,176 @@
       "prompt": "The attached image is a STYLE GUIDE only: match its material finish, its muted earthy palette, its soft overcast light and its level of detail (a stylized low-poly 3D game model with hand-painted textures, no outlines, no ink lines). Do NOT copy its subject, its objects or its layout; draw only the subject described next, from scratch. THE VILLAGE SMITHY: a squat workshop of big uneven fieldstone with a steep roof of thick hand-split shingles, a small window with iron-bound shutters and a heavy plank door; against its side an open forge pavilion on four trunk-thick posts with lashed and pegged braces and a low shingle roof. Under the pavilion: a fieldstone forge with glowing coals, a stone hood and a thick chimney rising through the roof, a big leather bellows, an anvil on an oak stump, a quenching barrel, a rack of a few plain blades and tools, a grindstone; a stack of iron bars, a heap of charcoal and a chopping block outside. A hard-working place, tidy. ROUGH-HEWN, NOT RUN DOWN: made by hand with simple tools by hardy people who expect trouble; strong, plain and cared for. Oversized, heavy proportions: thick axe-cut timbers with visible tool marks, bark left on some edges, slightly crooked lines and no two pieces alike; big uneven fieldstones; coarse undyed cloth with thick stitching; heavy rope lashings; hand-hammered dark iron straps and nails. Honest wear from use. Everything is whole, sturdy and in working order: no holes, no broken parts, no rot, no ruins, no horror. Muted natural colours: oak brown, bone, slate, moss green, iron grey, dull bronze; no pure white, no bright yellow-green, no candy colours, no toy-like plastic smoothness. Single subject only, centred, the whole of it in frame, three-quarter view from 30 degrees above, standing on a small patch of packed earth, plain flat light-mid-grey background, no other buildings, no people, no text, no letters, no readable runes, no watermark."
     },
     {
+      "id": "E21_fountain_old_stones",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a finished picture from the same game. It is the guide for the DRAWING STYLE and for the OLD STONE only: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette, clearly visible painted stone and wood. Do NOT copy its furniture, its counter, its stools or its shapes. DRAW ONE NEW THING: THE FOUNTAIN on the market square of a small medieval village at the edge of a pine forest, where people fetch water, gossip and sit on the rim. It is round, about four metres across, its rim knee-high and wide enough to sit on, the whole of it about three metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small splashes and rings where they land, blue-green water with darker depth and a few hard white pixel glints; never a flat pale plate. THIS DESIGN: THE OLD STONES. Long before the village somebody left a ring of big dark weathered blocks here, and the villagers simply built their basin round it. In the middle stands the broken stump of an ancient eight-sided pillar with an iron band, and water runs by itself out of three cracks in it, down the stone into the basin. A few simple carved signs (circles, arcs, short strokes) on the stump and on the ring under the water glow faintly teal, so the water has a soft teal shine near them. The outer rim is newer, plain grey village stone, clumsily fitted to the old blocks. It must look like a real, solid thing that this village has used every day for a very long time: worn edges where people sit, a few repairs, moss on the shady side, nothing dirty or sad. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no houses, no people, no living animals, no text, no letters, no numbers, no readable runes, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_hourglass",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a finished picture from the same game. It is the guide for the DRAWING STYLE and for the OLD STONE only: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette, clearly visible painted stone and wood. Do NOT copy its furniture, its counter, its stools or its shapes. DRAW ONE NEW THING: THE FOUNTAIN on the market square of a small medieval village at the edge of a pine forest, where people fetch water, gossip and sit on the rim. It is round, about four metres across, its rim knee-high and wide enough to sit on, the whole of it about three metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small splashes and rings where they land, blue-green water with darker depth and a few hard white pixel glints; never a flat pale plate. THIS DESIGN: THE HOURGLASS. The middle is one tall shape of pale carved stone like an hourglass: a wide open bowl on top, a narrow waist held by four slim dark iron rods, a wide foot below. The upper bowl is full to the brim; one single thin bright thread of water falls straight down through the open waist, exactly like sand, and spreads into the round basin. Twelve small flat stones are set in the rim at equal distances, like the hours on a clock, one of them replaced by a stone of another colour. It must look like a real, solid thing that this village has used every day for a very long time: worn edges where people sit, a few repairs, moss on the shady side, nothing dirty or sad. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no houses, no people, no living animals, no text, no letters, no numbers, no readable runes, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_cat",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a finished picture from the same game. It is the guide for the DRAWING STYLE and for the OLD STONE only: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette, clearly visible painted stone and wood. Do NOT copy its furniture, its counter, its stools or its shapes. DRAW ONE NEW THING: THE FOUNTAIN on the market square of a small medieval village at the edge of a pine forest, where people fetch water, gossip and sit on the rim. It is round, about four metres across, its rim knee-high and wide enough to sit on, the whole of it about three metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small splashes and rings where they land, blue-green water with darker depth and a few hard white pixel glints; never a flat pale plate. THIS DESIGN: THE CAT. The villagers put up a statue, and it is a cat: a big, calm, fluffy stone cat sitting upright on top of a short round stone column, tail wrapped round its feet, looking down at the water. Its nose and the top of its head are rubbed pale and shiny by many hands. Round the column four fat little stone fish stand on their tails and spit four thin streams of water in neat curves into the basin. One fish has a chipped tail. Somebody has laid a small bunch of wild flowers at the cat's feet. It must look like a real, solid thing that this village has used every day for a very long time: worn edges where people sit, a few repairs, moss on the shady side, nothing dirty or sad. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no houses, no people, no living animals, no text, no letters, no numbers, no readable runes, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_tankard",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a finished picture from the same game. It is the guide for the DRAWING STYLE and for the OLD STONE only: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette, clearly visible painted stone and wood. Do NOT copy its furniture, its counter, its stools or its shapes. DRAW ONE NEW THING: THE FOUNTAIN on the market square of a small medieval village at the edge of a pine forest, where people fetch water, gossip and sit on the rim. It is round, about four metres across, its rim knee-high and wide enough to sit on, the whole of it about three metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small splashes and rings where they land, blue-green water with darker depth and a few hard white pixel glints; never a flat pale plate. THIS DESIGN: THE BIG TANKARD. This is a brewing village and proud of it: in the middle stands a giant tankard of grey and tan stone, taller than a man, carved with staves, two dark iron hoops and a great curved handle, and white water froths over its brim like foam and runs down all round into the basin. The basin itself is built like the lower part of a huge barrel: stone staves held by two broad riveted iron hoops, with a wide oak rim to sit on. A tin drinking cup hangs from a hook on a short chain. It must look like a real, solid thing that this village has used every day for a very long time: worn edges where people sit, a few repairs, moss on the shady side, nothing dirty or sad. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no houses, no people, no living animals, no text, no letters, no numbers, no readable runes, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_wash_house",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a finished picture from the same game. It is the guide for the DRAWING STYLE and for the OLD STONE only: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette, clearly visible painted stone and wood. Do NOT copy its furniture, its counter, its stools or its shapes. DRAW ONE NEW THING: THE FOUNTAIN on the market square of a small medieval village at the edge of a pine forest, where people fetch water, gossip and sit on the rim. It is round, about four metres across, its rim knee-high and wide enough to sit on, the whole of it about three metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small splashes and rings where they land, blue-green water with darker depth and a few hard white pixel glints; never a flat pale plate. THIS DESIGN: THE WASHING PLACE. The village's hard-working fountain: a round basin with a slanted, worn stone edge for scrubbing cloth, and over the middle a small eight-sided roof of dark mossy wooden shingles on four thick old oak posts, open on all sides. Under the roof a plain square stone post with two iron spouts pours two strong streams into two oak buckets standing in the water, which run over. Two wet cloths, one red, one cream, hang over a wooden rail between two posts, and a lantern hangs from the middle of the roof. It must look like a real, solid thing that this village has used every day for a very long time: worn edges where people sit, a few repairs, moss on the shady side, nothing dirty or sad. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no houses, no people, no living animals, no text, no letters, no numbers, no readable runes, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_hand",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/counter_wide/mix19_materials.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a finished picture from the same game. It is the guide for the DRAWING STYLE and for the OLD STONE only: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette, clearly visible painted stone and wood. Do NOT copy its furniture, its counter, its stools or its shapes. DRAW ONE NEW THING: THE FOUNTAIN on the market square of a small medieval village at the edge of a pine forest, where people fetch water, gossip and sit on the rim. It is round, about four metres across, its rim knee-high and wide enough to sit on, the whole of it about three metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small splashes and rings where they land, blue-green water with darker depth and a few hard white pixel glints; never a flat pale plate. THIS DESIGN: THE GIANT'S HAND. In the middle of the basin one enormous old stone hand comes up out of the water, palm up, fingers a little curled, as if a buried giant were holding out a drink. The hand is smooth, weathered pale grey stone with moss between the fingers and one fingertip long broken off. Water wells up in the hollow of the palm, fills it like a bowl and runs out between the fingers in four thin streams. A few small coins shine in the palm. The simple round rim is ordinary village stone, because the village grew round the hand. It must look like a real, solid thing that this village has used every day for a very long time: worn edges where people sit, a few repairs, moss on the shady side, nothing dirty or sad. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no houses, no people, no living animals, no text, no letters, no numbers, no readable runes, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_plain_two_bowls",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/fountain/style_rim_and_water.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a detail of a finished picture from the same game, the rim, the paving and the water of a fountain. It is the guide for the DRAWING STYLE, the stone and the water: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette. DRAW A PERFECTLY ORDINARY OLD VILLAGE FOUNTAIN, the kind that stands on the market square of hundreds of real small towns in Europe: plain, sturdy, useful, handsome because it is simple and well made. NOTHING FANTASTIC: no magic, no glow, no signs, no symbols, no statue, no figure, no animal, no face, no hourglass, no giant object. It is about four metres across, its rim knee-high and wide enough to sit on, the whole of it no more than two and a half metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small rings where they land, calm blue-green water with darker depth and a few hard white glints; never a flat pale plate. THIS DESIGN: TWO BOWLS. A round basin of fitted stone blocks with a smooth rounded rim. In the middle a short, thick, plain round column carries one wide shallow stone bowl at chest height; a small simple stone knob in the middle of the bowl lets the water well up, and it runs over the edge of the bowl all round in many small even streams into the basin. Honest grey and tan village stone, a few cracks and one repaired block, worn smooth where people sit, a little moss on the shady side. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_plain_pillar_spouts",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/fountain/style_rim_and_water.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a detail of a finished picture from the same game, the rim, the paving and the water of a fountain. It is the guide for the DRAWING STYLE, the stone and the water: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette. DRAW A PERFECTLY ORDINARY OLD VILLAGE FOUNTAIN, the kind that stands on the market square of hundreds of real small towns in Europe: plain, sturdy, useful, handsome because it is simple and well made. NOTHING FANTASTIC: no magic, no glow, no signs, no symbols, no statue, no figure, no animal, no face, no hourglass, no giant object. It is about four metres across, its rim knee-high and wide enough to sit on, the whole of it no more than two and a half metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small rings where they land, calm blue-green water with darker depth and a few hard white glints; never a flat pale plate. THIS DESIGN: THE PILLAR WITH FOUR SPOUTS. An eight-sided basin of large flat stone slabs held together by one plain iron band. In the middle a plain square stone pillar, a little taller than a man, with a simple moulded cap and a plain stone ball on top. On each of its four sides, at chest height, one short curved iron pipe pours one thin stream into the basin. Two flat iron bars lie across the basin under the front pipe, to set a bucket on. Honest grey and tan village stone, a few cracks and one repaired block, worn smooth where people sit, a little moss on the shady side. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_plain_round_low",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/fountain/style_rim_and_water.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a detail of a finished picture from the same game, the rim, the paving and the water of a fountain. It is the guide for the DRAWING STYLE, the stone and the water: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette. DRAW A PERFECTLY ORDINARY OLD VILLAGE FOUNTAIN, the kind that stands on the market square of hundreds of real small towns in Europe: plain, sturdy, useful, handsome because it is simple and well made. NOTHING FANTASTIC: no magic, no glow, no signs, no symbols, no statue, no figure, no animal, no face, no hourglass, no giant object. It is about four metres across, its rim knee-high and wide enough to sit on, the whole of it no more than two and a half metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small rings where they land, calm blue-green water with darker depth and a few hard white glints; never a flat pale plate. THIS DESIGN: THE LOW ONE. A wide, low, round basin with a thick, simple, gently curved rim worn smooth by sitting. In the middle a low round stone drum, only waist-high, plain, and out of its top one modest jet of water, knee-high, bubbles up and falls back in a soft round shape, running down the drum into the basin. Nothing else: the simplest fountain there is. Honest grey and tan village stone, a few cracks and one repaired block, worn smooth where people sit, a little moss on the shady side. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_plain_trough",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/fountain/style_rim_and_water.png"
+      ],
+      "prompt": "ONE IMAGE IS ATTACHED: a detail of a finished picture from the same game, the rim, the paving and the water of a fountain. It is the guide for the DRAWING STYLE, the stone and the water: detailed 16-bit pixel art, crisp small square pixels on one regular grid, dark clean outlines, hard-edged shading with three or four tones per material, a muted earthy palette. DRAW A PERFECTLY ORDINARY OLD VILLAGE FOUNTAIN, the kind that stands on the market square of hundreds of real small towns in Europe: plain, sturdy, useful, handsome because it is simple and well made. NOTHING FANTASTIC: no magic, no glow, no signs, no symbols, no statue, no figure, no animal, no face, no hourglass, no giant object. It is about four metres across, its rim knee-high and wide enough to sit on, the whole of it no more than two and a half metres high. Seen from a little above, at about 30 degrees, straight from the front, as the game's camera sees it. The water is alive: clear thin streams that really fall, small rings where they land, calm blue-green water with darker depth and a few hard white glints; never a flat pale plate. THIS DESIGN: THE WATERING PLACE. A round basin with a rim of large plain blocks, and at its back edge a sturdy upright stone slab as high as a man, with a gently rounded top and a simple moulded edge; from it two short iron pipes pour two thin streams into the basin. At one side a small, lower stone trough for animals catches the water that runs over through a notch in the rim. An ordinary oak bucket stands on the rim. Honest grey and tan village stone, a few cracks and one repaired block, worn smooth where people sit, a little moss on the shady side. Simple, readable big shapes that can be modelled in 3D, no thin fiddly parts. Late-afternoon light: warm sun from the left, cool blue shadow on the right. One single subject, centred, large, the whole of it in frame with a small margin, standing on a small round patch of the village's flat grey and tan paving stones, on a plain, very dark blue-black background. No village, no people, no animals, no text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_mix_two_pipes",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 2,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/fountain/plain_pillar_spouts.png",
+        "refs/fountain/plain_trough.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, two drawings of ordinary village fountains from the same game. THE FIRST IMAGE is the fountain to redraw: keep its round basin of stone blocks with the plain iron band, its square stone pillar with the simple moulded cap and the stone ball, its paving, its colours, its light from the left, its moss, its size in the frame, its camera angle and exactly its detailed 16-bit pixel art with the same pixel size. THE SECOND IMAGE is only the guide for one thing: the small, lower stone TROUGH FOR ANIMALS that stands on the ground against the basin. DRAW ONE NEW PICTURE of the first fountain with these changes. FEWER WATER EXITS: only TWO short curved iron pipes in all, one on each of the two sides of the pillar that we see, at chest height, each pouring one thin stream into the basin; the back sides of the pillar have no pipes and no water. The two iron bars across the basin are gone. THE TROUGH: the rim of the basin has one small worn notch, and through it a little water runs over and down into the trough. The trough is a long, low, sturdy box cut from one block of the same stone, with thick walls and a worn, rounded rim, about a third of the basin's width longer than in the second image, only shin-high, so a dog, a goat or a horse can drink from it; it stands on the paving in FRONT of the basin, a little to the left, its long side along the basin wall, full of the same blue-green water with one or two small rings. NOTHING ELSE CHANGES: no bucket, no animals, no people, no statue, no magic, no glow, no signs. The water is alive: clear thin streams that really fall, small rings where they land, calm water with darker depth and a few hard white glints. Simple, readable big shapes that can be modelled in 3D. One single subject, centred, the whole of it in frame with a small margin, on a plain, very dark blue-black background. No text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
+      "id": "E21_fountain_mix_one_pipe",
+      "stage": "concept",
+      "aspect": "1:1",
+      "variants": 1,
+      "models": [
+        "gemini"
+      ],
+      "image_size": "2K",
+      "refs": [
+        "refs/fountain/plain_pillar_spouts.png",
+        "refs/fountain/plain_trough.png"
+      ],
+      "prompt": "TWO IMAGES ARE ATTACHED, two drawings of ordinary village fountains from the same game. THE FIRST IMAGE is the fountain to redraw: keep its round basin of stone blocks with the plain iron band, its square stone pillar with the simple moulded cap and the stone ball, its paving, its colours, its light from the left, its moss, its size in the frame, its camera angle and exactly its detailed 16-bit pixel art with the same pixel size. THE SECOND IMAGE is only the guide for one thing: the small, lower stone TROUGH FOR ANIMALS that stands on the ground against the basin. DRAW ONE NEW PICTURE of the first fountain with these changes. FEWER WATER EXITS: only ONE short curved iron pipe in all, on the side of the pillar that faces the front left, at chest height, pouring one good clear stream into the basin; every other side of the pillar is plain stone with no pipe and no water. The two iron bars lie across the basin under this pipe, to set a bucket on. THE TROUGH: the rim of the basin has one small worn notch, and through it a little water runs over and down into the trough. The trough is a long, low, sturdy box cut from one block of the same stone, with thick walls and a worn, rounded rim, about a third of the basin's width longer than in the second image, only shin-high, so a dog, a goat or a horse can drink from it; it stands on the paving in FRONT of the basin, a little to the left, its long side along the basin wall, full of the same blue-green water with one or two small rings. NOTHING ELSE CHANGES: no bucket, no animals, no people, no statue, no magic, no glow, no signs. The water is alive: clear thin streams that really fall, small rings where they land, calm water with darker depth and a few hard white glints. Simple, readable big shapes that can be modelled in 3D. One single subject, centred, the whole of it in frame with a small margin, on a plain, very dark blue-black background. No text, no letters, no numbers, no logo, no watermark, no frame."
+    },
+    {
       "id": "E22_airship_port_rough",
       "stage": "concept",
       "aspect": "4:3",

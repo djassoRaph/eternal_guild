@@ -698,7 +698,8 @@ def place_town():
     placed.clear()
     PADS.clear()
     REASONS.clear()
-    placed.append(("Fountain", VK + "S_fountain.gltf", SQUARE[0], SQUARE[1], 0.0,
+    # S_fountain_v2 (E21, 2026-12-30) stands inside the first one's outline: its rectangle stays, so no house moves
+    placed.append(("Fountain", VK + "S_fountain_v2.gltf", SQUARE[0], SQUARE[1], 0.0,
                    bounds_rect(VK + "S_fountain.gltf", SQUARE[0], SQUARE[1], 0.0), None, "Village"))
     # the mill house on its bridge, the door to the road (south), its wheel in the east channel
     why = _try("Watermill", VK + "S_millhouse.gltf", MILL_HOUSE[0], MILL_HOUSE[1], 0.0, special=True)

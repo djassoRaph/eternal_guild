@@ -15,7 +15,8 @@
 [ext_resource type="PackedScene" uid="uid://c7od0ebtte1ki" path="res://assets/environment/hexagons/props/wheelbarrow.gltf" id="s2529_14"]
 [ext_resource type="PackedScene" uid="uid://djbriq3cpcftj" path="res://assets/environment/hexagons/props/crate_open.gltf" id="s2529_16"]
 [ext_resource type="PackedScene" uid="uid://b2qhntcjy00es" path="res://assets/environment/hexagons/props/bucket_empty.gltf" id="s2529_17"]
-[ext_resource type="PackedScene" uid="uid://cqkipr5iuq4dh" path="res://assets/environment/village_kit/S_fountain.gltf" id="s2535_1"]
+[ext_resource type="PackedScene" path="res://assets/environment/village_kit/S_fountain_v2.gltf" id="s2535_1"]
+[ext_resource type="Script" path="res://scripts/world/fountain_water.gd" id="e21_water"]
 [ext_resource type="Script" path="res://scripts/world/water_wheel.gd" id="s2535_3"]
 [ext_resource type="PackedScene" uid="uid://cgaurukngd35u" path="res://assets/environment/village_kit/S_smithy.gltf" id="s2535_4"]
 [ext_resource type="PackedScene" uid="uid://l3c72f5yp6p7" path="res://assets/environment/village_kit/S_pottery.gltf" id="s2535_5"]
@@ -210,6 +211,9 @@ _data = {
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_tv2_S_fountain_0"]
 size = Vector3(3.5, 1, 3.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tv2_S_fountain_1"]
+size = Vector3(1.52, 1, 0.54)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_tv2_S_millhouse_0"]
 size = Vector3(6.2, 6, 6.2)
@@ -539,12 +543,17 @@ metadata/braziers = PackedVector2Array(-17.17, 12.83, 1.39, 15.25, 19.24, 13.28,
 
 [node name="Fountain" parent="Village" groups=["village_kit"] instance=ExtResource("s2535_1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, -3.02, 4)
+script = ExtResource("e21_water")
 
 [node name="Body" type="StaticBody3D" parent="Village/Fountain"]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Village/Fountain/Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 shape = SubResource("BoxShape3D_tv2_S_fountain_0")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="Village/Fountain/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.5, 2.095)
+shape = SubResource("BoxShape3D_tv2_S_fountain_1")
 
 [node name="Watermill" parent="Village" groups=["village_kit"] instance=ExtResource("tv2_6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, -1.32, -30.9)

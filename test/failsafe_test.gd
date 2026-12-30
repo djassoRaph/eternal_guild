@@ -22362,6 +22362,7 @@ const TERRACE_PATH := "res://assets/environment/custom/a6_terrace.gltf"
 const TOWN_DRESSING_PATH := "res://scripts/world/town_dressing.gd"
 const TOWN_STREETS_PATH := "res://assets/environment/custom/a6_town_streets.gltf"
 const WATER_WHEEL_PATH := "res://scripts/world/water_wheel.gd"
+const FOUNTAIN_WATER_PATH := "res://scripts/world/fountain_water.gd"
 const EXTERIOR_LOOK_PATH_2535 := "res://scripts/world/exterior_look.gd"
 
 
@@ -22556,9 +22557,38 @@ func _check_tavern_windows() -> void:
 	look.free()
 
 
+## The square's fountain (E21 v2, 2026-12-30): the drawn one, its water moving, its trough solid, inside the townsfolk's circle.
+func _check_fountain(ext: Dictionary) -> void:
+	var f: Dictionary = ext.get("Village/Fountain", {"instance": "", "props": {}})
+	check(str(f.instance).ends_with("/S_fountain_v2.gltf") and f.props.get("script") == load(FOUNTAIN_WATER_PATH),
+		"the square has the redrawn fountain and it carries fountain_water.gd")
+	var trough: Dictionary = ext.get("Village/Fountain/Body/CollisionShape3D2", {"props": {}})
+	check(trough.props.get("shape") is BoxShape3D, "the animals' trough is solid")
+	var scene := load(TOWN_KIT_DIR + "S_fountain_v2.gltf") as PackedScene
+	var fountain: Node3D = scene.instantiate() if scene else Node3D.new()
+	fountain.set_script(load(FOUNTAIN_WATER_PATH))
+	fountain.call("_ready")
+	var moving := 0
+	for piece in ["WaterPool", "WaterTrough", "FallPipe", "FallNotch"]:
+		var mi := fountain.find_child(piece, true, false) as MeshInstance3D
+		if mi and mi.material_override is ShaderMaterial:
+			moving += 1
+	var pool := fountain.find_child("WaterPool", true, false) as MeshInstance3D
+	var lands: Variant = (pool.material_override as ShaderMaterial).get_shader_parameter("drop_a") if pool and pool.material_override else null
+	check(moving == 4 and lands is Vector2 and (lands as Vector2).length() < 1.4, "its four pieces of water move, and the pipe's stream lands in the basin (%d, %s)" % [moving, lands])
+	var reach := 0.0
+	var stone := fountain.find_child("Stone", true, false) as MeshInstance3D
+	if stone:
+		var arrays := stone.mesh.surface_get_arrays(0)
+		for v in arrays[Mesh.ARRAY_VERTEX]:
+			reach = maxf(reach, Vector2(v.x, v.z).length())
+	check(reach > 1.5 and reach < 2.6, "the townsfolk's walks round it (2.85 m and more) stay clear of its stone (%.2f m)" % reach)
+	fountain.free()
+
+
 func test_town_kit() -> void:
 	print("[Test 72] The kit town (Story 25.35)")
-	for f in ["S_smithy", "S_pottery", "S_watermill", "S_millhouse", "S_millbridge", "S_fountain", "H01", "H05", "H12"]:
+	for f in ["S_smithy", "S_pottery", "S_watermill", "S_millhouse", "S_millbridge", "S_fountain_v2", "H01", "H05", "H12"]:
 		check(ResourceLoader.exists(TOWN_KIT_DIR + f + ".gltf"), "kit building %s exists" % f)
 	for f in ["Pine_1", "CommonTree_1", "DeadTree_1", "Rock_Medium_1", "Bush_Common"]:
 		check(ResourceLoader.exists(NATURE_KIT_DIR + f + ".gltf"), "nature piece %s exists" % f)
@@ -22594,6 +22624,7 @@ func test_town_kit() -> void:
 	check(problems.is_empty(), "every kit building: in village_kit, a box collider, houses with roof and glow %s" % [problems.slice(0, 4)])
 	check(ext.has("Village/Watermill") and ext["Village/Watermill"].props.get("script") == load(WATER_WHEEL_PATH),
 		"the watermill carries water_wheel.gd")
+	_check_fountain(ext)
 	check(ext.has("Terrain/Streets") and ext["Terrain/Streets"].instance == TOWN_STREETS_PATH, "the street ribbons sit under Terrain")
 	var forest := 0
 	var stray := []

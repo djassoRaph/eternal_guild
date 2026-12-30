@@ -32,6 +32,7 @@ TK = CUSTOM + "town_kit/"
 DRESSING = "res://scripts/world/town_dressing.gd"
 PROPS = "res://assets/environment/hexagons/props/"
 WATER_WHEEL = "res://scripts/world/water_wheel.gd"
+FOUNTAIN_WATER = "res://scripts/world/fountain_water.gd"
 VILLAGER = "res://scenes/npcs/Villager.tscn"
 rng = random.Random(T.SEED + 20)
 T.place_town()
@@ -194,7 +195,7 @@ BOXES = {
     "S_smithy": [(-2.0, 1.5, 0.0, 6.2, 3.0, 6.2), (3.1, 0.5, -0.15, 2.0, 1.0, 1.4)],
     "S_pottery": [(-2.0, 1.5, 0.0, 4.2, 3.0, 6.2), (3.4, 2.35, -1.4, 3.5, 4.7, 3.5), (0.75, 0.85, 0.0, 0.5, 1.7, 2.3)],
     "S_millhouse": [(0.0, 3.0, 0.0, 6.2, 6.0, 6.2), (1.97, 0.55, 3.85, 2.2, 1.1, 1.4), (4.2, 0.6, -0.62, 1.5, 6.8, 6.6)],     # the crates, the wheel
-    "S_fountain": [(0.0, 0.5, 0.0, 3.5, 1.0, 3.5)],
+    "S_fountain_v2": [(0.0, 0.5, 0.0, 3.5, 1.0, 3.5), (0.06, 0.5, 2.095, 1.52, 1.0, 0.54)],     # the basin, the animals' trough
     "S_barn": [(0.0, 1.6, 0.0, 6.2, 3.2, 10.2), (4.15, 0.7, 1.75, 1.5, 1.4, 3.4)],
     "S_cartshed": [(0.0, 1.6, 0.0, 6.2, 3.2, 6.2)],
     "S_garden": [(0.0, 0.5, 0.43, 5.9, 1.0, 5.8)],
@@ -215,6 +216,8 @@ for name, res, x, z, yaw, r, roof, parent in placed:
     props = ""
     if kind == "S_millhouse":
         props += 'script = ExtResource("%s")\n' % ext_id(WATER_WHEEL, "Script")
+    if kind == "S_fountain_v2":
+        props += 'script = ExtResource("%s")\n' % ext_id(FOUNTAIN_WATER, "Script")
     if roof:
         props += "metadata/roof_tint = Color(%s, %s, %s, 1)\n" % roof
     if kind.startswith("H"):
