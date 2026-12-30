@@ -1,0 +1,148 @@
+{
+	"_comment": "The peoples of a new world's history (scripts/world/world_history.gd), in plain text: change a line and the next history uses it. Raphael's rules (2026-12-27): a civilisation is a way of life, not a race; mixed peoples share laws and ships; they fight over what they believe, not over what they are; a folk never decides a class, a job or a temper. The sentences and the numbers are DRAFT.",
+	"_folk_comment": "often: how often it is found (against the others). likes: the way of life it is found in twice as often. A group is never found twice in one town, except beast-kin.",
+	"folk": [
+		{"id": "human", "one": "human", "group": "human", "often": 9},
+		{"id": "dwarf", "one": "dwarf", "group": "dwarf", "often": 7, "likes": "hill"},
+		{"id": "mouse", "one": "mouse", "group": "beast-kin", "often": 4},
+		{"id": "rat", "one": "rat", "group": "beast-kin", "often": 4},
+		{"id": "squirrel", "one": "squirrel", "group": "beast-kin", "often": 4, "likes": "wood"},
+		{"id": "beaver", "one": "beaver", "group": "beast-kin", "often": 4, "likes": "river"},
+		{"id": "rabbit", "one": "rabbit", "group": "beast-kin", "often": 2},
+		{"id": "fox", "one": "fox", "group": "beast-kin", "often": 1},
+		{"id": "badger", "one": "badger", "group": "beast-kin", "often": 1},
+		{"id": "wolf", "one": "wolf", "group": "beast-kin", "often": 1},
+		{"id": "cat", "one": "cat", "group": "beast-kin", "often": 1},
+		{"id": "bear", "one": "bear", "group": "beast-kin", "often": 1},
+		{"id": "crow", "one": "crow", "group": "beast-kin", "often": 1},
+		{"id": "raven", "one": "raven", "group": "beast-kin", "often": 1},
+		{"id": "red_panda", "one": "red panda", "group": "beast-kin", "often": 1},
+		{"id": "horse", "one": "horse", "group": "beast-kin", "often": 1},
+		{"id": "bull", "one": "bull", "group": "beast-kin", "often": 1},
+		{"id": "moth", "one": "moth", "group": "beast-kin", "often": 1},
+		{"id": "elf", "one": "elf", "group": "elf", "often": 5, "likes": "wood"},
+		{"id": "halfling", "one": "halfling", "group": "halfling", "often": 5, "likes": "plain"},
+		{"id": "drow", "one": "drow", "group": "drow", "often": 4, "likes": "hill"},
+		{"id": "reptile", "one": "reptile-folk", "group": "reptile folk", "often": 4, "likes": "river"}
+	],
+	"_old_friends_comment": "Found together more often, never only together (data/settlements/capitals.json already mixed them).",
+	"old_friends": [["dwarf", "drow"], ["elf", "halfling"], ["human", "beast-kin"]],
+	"ways": {
+		"river": {"word": "Riverfolk", "ships": ["flat river barges with a crystal hung under each corner", "tall houseboats with a garden on the roof"]},
+		"sea": {"word": "Harbourfolk", "ships": ["sailing ships with wings of sailcloth", "long galleys that row on the air"]},
+		"wood": {"word": "Woodfolk", "ships": ["light wooden ships shaped like birds and dragonflies", "gliders of willow and waxed cloth, for two people and a parcel"]},
+		"hill": {"word": "Hillfolk", "ships": ["heavy ships with iron ribs and tiled roofs, like flying halls", "iron barrels with propellers and very small windows"]},
+		"plain": {"word": "Plainsfolk", "ships": ["wide farm wagons with brooms of straw at the back that beat the air", "windmills that were cut loose on purpose"]}
+	},
+	"_questions_comment": "What a people answers makes its friends and its quarrels. weight: how much it matters. do / did: the answer as a habit. quarrels: the day two answers met ({A} and {B} two realms, {TA} and {TB} their towns; {B} is the one that gives this answer). needs: who must have ships.",
+	"questions": [
+		{"id": "dead", "weight": 24, "answers": {
+			"burn": {"do": "burn its dead", "did": "burned its dead", "quarrels": ["Three merchants from {A} died of a fever in {TB}. {B} burned them, as it burns its own. Their families had wanted the bodies back."]},
+			"bury": {"do": "bury its dead under the kitchen floor", "did": "buried its dead under the kitchen floor", "quarrels": ["Three merchants from {A} died of a fever in {TB}. {B} buried them under a stranger's kitchen, which is an honour there. {A} did not call it an honour."]},
+			"water": {"do": "give its dead to the water", "did": "gave its dead to the water", "quarrels": ["Three merchants from {A} died of a fever in {TB}. {B} put them in a boat and pushed it out, as it does for its own. Their families were still waiting for them in spring."]}
+		}},
+		{"id": "strangers", "weight": 26, "answers": {
+			"bed": {"do": "give beds to strangers", "did": "gave every stranger a bed", "quarrels": ["{TB} gave a bed to someone {A} wanted to hang, and would not hand them over. A guest is a guest.", "An army deserter from {A} ate at every table in {TB} for a winter. {A} asked for him back four times."]},
+			"pay": {"do": "charge strangers for everything", "did": "charged strangers for everything", "quarrels": ["{A} sent people to help after a flood in {TB}. {B} thanked them, and gave them the bill for their beds.", "Pilgrims from {A} asked for water in {TB}. It was two coins a cup."]},
+			"gate": {"do": "shut its gate on strangers at night", "did": "shut its gate on strangers at night", "quarrels": ["A snowstorm caught merchants from {A} outside {TB}. The gate stayed shut, as it does every night. Four of them froze.", "A doctor from {A} was kept outside {TB} until morning. She had been sent for."]}
+		}},
+		{"id": "debt", "weight": 22, "answers": {
+			"dies": {"do": "let debts die with people", "did": "let debts die with people", "quarrels": ["A rich merchant of {TB} died owing money to half of {TA}. {B} said the debt had died too, and sent flowers."]},
+			"kids": {"do": "make children pay for their parents", "did": "made children pay for their parents", "quarrels": ["A carter from {A} died in {TB} with debts. {B} kept his two children to work them off, as it would with its own."]},
+			"all": {"do": "pay its debts together", "did": "paid its debts together", "quarrels": ["One man from {TA} owed money in {TB}. {B} stopped every cart from {TA} until somebody paid."]}
+		}},
+		{"id": "land", "weight": 28, "answers": {
+			"first": {"do": "keep its fields in the oldest families", "did": "kept its fields in the oldest families", "quarrels": ["{B} found an old map, and sent {TA} a bill for rent going back to the first plough."]},
+			"works": {"do": "plough any field left empty", "did": "ploughed any field left empty", "quarrels": ["Farmers from {TB} ploughed a field that {A} had left empty for nine years. In {B} that makes it theirs."]},
+			"none": {"do": "let its herds walk anywhere", "did": "let its herds walk anywhere", "quarrels": ["Herds from {TB} walked through the wheat of {TA}. {B} has no word for fence."]}
+		}},
+		{"id": "rule", "weight": 16, "answers": {
+			"eldest": {"quarrels": ["An envoy from {A} asked in {TB} what a ruler's child had ever done to earn a crown. It was the wrong town to ask in."]},
+			"vote": {"quarrels": ["An envoy from {A} laughed at a baker who was giving orders in {TB}. The baker had been voted in."]},
+			"named": {"quarrels": ["{A} asked {B} for a marriage with its next ruler. {B} said that nobody could know who that was. {A} took it for a no."]}
+		}},
+		{"id": "stones", "weight": 30, "answers": {
+			"holy": {"do": "leave flowers at the old stones", "did": "left flowers at the old stones", "quarrels": ["{A} sent a mason to measure an old stone near {TB}. He came home tied up in his own cart."]},
+			"use": {"do": "build with the old stones", "did": "built with the old stones", "quarrels": []},
+			"open": {"do": "cut into the old stones", "did": "cut into the old stones", "quarrels": []}
+		}},
+		{"id": "sky", "weight": 30, "answers": {
+			"all": {"needs": "host flies", "quarrels": ["A ship from {B} flew low over a funeral in {TA}. The crew waved."]},
+			"dead": {"do": "keep ships out of its sky", "did": "kept ships out of its sky", "needs": "guest flies", "quarrels": ["Archers in {TB} shot at a ship from {A}. In {B}, only the dead belong up there."]},
+			"wings": {"needs": "guest flies", "quarrels": ["{TB} would not let a ship from {A} land. The crew had no wings, so it had no business up there."]}
+		}},
+		{"id": "beer", "weight": 11, "answers": {
+			"warm": {"do": "drink its beer warm", "did": "drank its beer warm", "quarrels": ["An envoy from {A} asked for a cold beer in {TB}. The talks had been about a bridge. There is still no bridge."]},
+			"cold": {"do": "drink its beer cold", "did": "drank its beer cold", "quarrels": ["An envoy from {A} put butter in a beer in {TB}. The innkeeper has not served anyone from {A} since."]},
+			"breakfast": {"do": "drink beer for breakfast", "did": "drank beer for breakfast", "quarrels": ["{B} invited an envoy from {A} for beer at six in the morning. {B} had meant it as a party."]}
+		}}
+	],
+	"_cliffhangers_comment": "Things nobody in the world can explain, once each. {T} a town, {P} a person, {H} their.",
+	"cliffhangers": {
+		"shadow": "At five o'clock a shadow the size of a town went over {T}. There was no cloud. It came back the next day at the same time, and by spring nobody looked up any more.",
+		"ship": "A ship came down out of the clouds and landed in a field near {T}. It had wings, and a blue crystal in a cage where the engine should be. There was nobody on board. The soup was still warm.",
+		"boots": "{P} flew up through the clouds to find out where the empty ship had come from. A year later {H} boots came down in the middle of {T}. Somebody had polished them.",
+		"letter": "A week later a flat piece of crystal was leaning against the gate of {T}. Words had been cut into it, very straight: Please put it back. Nobody knew who had sent it.",
+		"wall": "A mine under {T} broke through into a room with a clean floor and no door. By morning the hole had been bricked up again, from the other side.",
+		"song": "The oldest song of the reptile folk in {T} has a verse they will not translate. They say they promised. They will not say whom.",
+		"light": "Miners under {T} saw a green light, a long way down. They put out their lamps to see it better, and it went out too."
+	},
+	"_changes_of_mind_comment": "After an event of this kind near {T}, its people ({C}) may answer a question differently.",
+	"changes_of_mind": [
+		{"after": "plague", "question": "dead", "to": "burn", "text": "So many died in {T} that there was no time to do it the old way. {C} took to burning the dead, and never went back."},
+		{"after": "hunger", "question": "strangers", "to": "gate", "text": "In the hunger, {T} began to shut its gate on strangers at night. When the bread came back, the gate stayed shut."},
+		{"after": "hunger", "question": "debt", "to": "dies", "text": "After the hunger nobody in {T} could pay anybody. {C} agreed that a debt dies with the one who owes it."},
+		{"after": "dark", "question": "strangers", "to": "bed", "text": "When the dark came, {T} let in everyone who was on the road, and they held the wall together. After that, {C} always kept a bed for strangers."},
+		{"after": "split", "question": "rule", "to": "vote", "text": "{C} had seen two heirs fight over one crown. From then on the town would vote."},
+		{"after": "usurp", "question": "rule", "to": "vote", "text": "{C} had seen a crown stolen from a child. From then on the town would vote."},
+		{"after": "taken", "question": "land", "to": "first", "text": "When {T} was lost, its people kept the papers of their fields. After that, {C} would say that land belongs to whoever was there first."},
+		{"after": "burned", "question": "land", "to": "works", "text": "Nobody could prove who had owned what in {T} after the fire. {C} gave each field to whoever would plough it."},
+		{"after": "wreck", "question": "sky", "to": "dead", "text": "A falling ship killed people near {T} who had only been standing in a field. {C} said the sky was for the dead, and the living should stay out of it."},
+		{"after": "port", "question": "sky", "to": "all", "text": "The children of {T} had grown up with ships overhead. {C} stopped saying that the sky was only for some."}
+	],
+	"_names_comment": "First names: hers, then his. Family names: a beginning and an end. Treasures: what it is, and what it is called.",
+	"first_names": {
+		"northmark": [
+			["Astrid", "Runa", "Sigrun", "Ingrid", "Thyra", "Solveig", "Ragna", "Hild", "Yrsa", "Gudrun", "Liv", "Embla", "Frida", "Signy", "Tove", "Alva", "Eir", "Bera", "Svala", "Unn", "Gerda", "Magnild", "Asa", "Torunn"],
+			["Harald", "Eirik", "Ulf", "Sten", "Torvald", "Leif", "Orm", "Halvard", "Ketil", "Sigurd", "Rolf", "Knut", "Arne", "Hakon", "Vidar", "Ivar", "Stig", "Gorm", "Birger", "Asmund", "Einar", "Frode", "Njal", "Snorri"]
+		],
+		"heartland": [
+			["Alys", "Edith", "Maud", "Rosamund", "Joan", "Cecily", "Marian", "Beatrice", "Hester", "Winifred", "Agnes", "Tilda", "Nell", "Ada", "Isolde", "Mabel", "Elinor", "Sybil", "Constance", "Merrial", "Avice", "Lettice", "Emmot", "Philippa"],
+			["Aldous", "Edmund", "Godric", "Hugh", "Walter", "Osric", "Tobias", "Wilfred", "Rupert", "Giles", "Ambrose", "Roland", "Piers", "Oswin", "Martin", "Edgar", "Conrad", "Barnaby", "Leofric", "Ned", "Humphrey", "Warin", "Jocelyn", "Bertram"]
+		],
+		"southreach": [
+			["Livia", "Serafina", "Isaura", "Marcella", "Ottavia", "Chiara", "Beatriz", "Renata", "Camilla", "Fiorella", "Allegra", "Lucia", "Inez", "Valeria", "Zita", "Noemi", "Paola", "Rosalba", "Dalia", "Mirella", "Costanza", "Graziella", "Ilaria", "Violante"],
+			["Lorenzo", "Matteo", "Silvio", "Cassian", "Dario", "Vasco", "Tiberio", "Ramiro", "Aurelio", "Bruno", "Cosimo", "Emilio", "Fabrizio", "Nestor", "Orlando", "Raul", "Santino", "Teo", "Ugo", "Valerio", "Baldassare", "Corrado", "Gaspar", "Ruggero"]
+		]
+	},
+	"family_names": {
+		"northmark": [
+			["Stor", "Grim", "Ulv", "Ravn", "Jern", "Sol", "Fjell", "Bjorn", "Hav", "Kald", "Sne", "Ask"],
+			["mark", "sen", "holt", "gard", "skar", "berg", "dahl", "strand"]
+		],
+		"heartland": [
+			["Ash", "Thorn", "Fair", "Black", "Hart", "Wren", "Marsh", "Oak", "Hazel", "Stone", "Mill", "Whit"],
+			["wood", "ley", "field", "combe", "ford", "well", "worth", "more"]
+		],
+		"southreach": [
+			["Bel", "Cor", "Mon", "Val", "Sal", "Tar", "Fer", "Mar", "Or", "Pal", "Ris", "Ven"],
+			["vasi", "dano", "tessi", "retti", "monte", "dini", "zari", "lucci"]
+		]
+	},
+	"treasures": {
+		"northmark": [
+			["axe", "horn", "helm", "sword", "ring", "drum"],
+			["Winter's Tooth", "Long Morning", "Grey Promise", "Oathkeeper", "Wolf's Share", "Last Ember", "Salt and Iron", "Widow's Answer"]
+		],
+		"heartland": [
+			["sword", "crown", "bell", "shield", "cup", "banner"],
+			["Harvest King", "Fair Warning", "Plain Dealer", "Morning Bell", "Hart's Leap", "Good Neighbour", "Candlemas", "Miller's Luck"]
+		],
+		"southreach": [
+			["blade", "mirror", "lute", "crown", "necklace", "mask"],
+			["Second Sun", "Quiet Tide", "Red Vow", "Seven Summers", "Honest Thief", "Laughing Lady", "Pearl of the Coast", "Evening Star"]
+		]
+	},
+	"gifts": ["a great hall", "a chapel with a bell you can hear from the hills", "a stone bridge", "a school", "a harbour wall", "a granary that could feed the town for a winter"],
+	"cargo": ["four hundred clay pipes", "a wedding dress, with no name on the box", "a locked chest that hums", "enough seed for a whole valley", "a church bell", "eleven crates of cheese"]
+}
