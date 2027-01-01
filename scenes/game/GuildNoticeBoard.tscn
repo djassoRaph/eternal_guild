@@ -1,25 +1,25 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/game/notice_board.gd" id="1_script"]
-[ext_resource type="PackedScene" uid="uid://yhv7irgqhwon" path="res://assets/environment/custom/b4_mission_board.gltf" id="2_board"]
+[ext_resource type="PackedScene" uid="uid://bd6gamb386h1d" path="res://assets/environment/custom/b4_map_table.glb" id="2_table"]
 
 [node name="GuildNoticeBoard" type="Node3D" groups=["notice_board"]]
 script = ExtResource("1_script")
 
-[node name="Model" parent="." instance=ExtResource("2_board")]
+[node name="Model" parent="." instance=ExtResource("2_table")]
 
-[node name="SconceLightLeft" type="OmniLight3D" parent="." groups=["tavern_candle"]]
+[node name="CandleLightLeft" type="OmniLight3D" parent="." groups=["tavern_candle"]]
 visible = false
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.68, 2.55, 0.3)
-light_color = Color(1, 0.75, 0.45, 1)
-light_energy = 0.8
-omni_range = 3.0
-metadata/base_energy = 0.8
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 2.2, 0.5)
+light_color = Color(1, 0.78, 0.5, 1)
+light_energy = 0.95
+omni_range = 3.4
+metadata/base_energy = 0.95
 
-[node name="SconceLightRight" type="OmniLight3D" parent="." groups=["tavern_candle"]]
+[node name="CandleLightRight" type="OmniLight3D" parent="." groups=["tavern_candle"]]
 visible = false
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.68, 2.55, 0.3)
-light_color = Color(1, 0.75, 0.45, 1)
-light_energy = 0.8
-omni_range = 3.0
-metadata/base_energy = 0.8
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 2.2, 1.2)
+light_color = Color(1, 0.78, 0.5, 1)
+light_energy = 0.95
+omni_range = 3.4
+metadata/base_energy = 0.95

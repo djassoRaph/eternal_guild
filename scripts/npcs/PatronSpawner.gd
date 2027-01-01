@@ -495,7 +495,7 @@ func _maybe_spawn_rumour_mission() -> void:
 	var mission: Dictionary = candidates[0]
 	if not WorldManager.assign_one_mission(mission):
 		return  # no free hex right now — the rumour stays just flavor this time
-	var follow_up := "A new contract has appeared on the board, spurred by what you overheard."
+	var follow_up := "A new contract has appeared on the map, spurred by what you overheard."
 	WorldManager.overheard_rumours.append(follow_up)
 	NotificationManager.show_rumour_contract(mission, follow_up)   # 2026-11-30: in the hall, a contract letter; elsewhere the banner
 	print("[Eavesdrop] Rumour spawned a mission: ", mission.get("name", "?"))

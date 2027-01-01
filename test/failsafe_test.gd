@@ -115,12 +115,12 @@ const OLD_BAR_NODES := ["Architecture/TavernCounterCircular", "Architecture/Keg"
 	"Furniture/Stool2", "Furniture/Stool3", "Furniture/Stool4", "Furniture/Plate"]
 
 const DESK_PATH := "res://assets/environment/custom/b3_guild_desk_v2.glb"
-const BOARD_PATH := "res://assets/environment/custom/b4_mission_board.gltf"
+const BOARD_PATH := "res://assets/environment/custom/b4_map_table.glb"   # the map table, 2026-12-30 (b4_mission_board.gltf before)
 const DESK_SCENE_PATH := "res://scenes/game/GuildDesk.tscn"
 const NOTICE_SCENE_PATH := "res://scenes/game/GuildNoticeBoard.tscn"
 const NOTICE_SCRIPT_PATH := "res://scripts/game/notice_board.gd"
 const DESK_SPOT := Vector3(7.74, 0.7, -16.25)    # the guild desk's floor centre on the dais, on the pillar's axis, facing +z (the tavern rebuild, 2026-11-29)
-const BOARD_SPOT := Vector3(3.3, 0.7, -19.169)   # under the board on the back wall, on the dais, facing +z (the partition went, 2026-11-29)
+const BOARD_SPOT := Vector3(3.3, 0.7, -17.1)   # the map table stands free on the dais, facing +z (2026-12-30; a board on the back wall before)
 const OLD_DESK_NODES := ["Furniture/Desk/MissionDesk", "Furniture/Chairs/Chair6", "Furniture/MissionBoard", "Environment/DeskLight"]
 
 const DEMO_CLASSES := ["Fighter", "Rogue", "Mage", "Healer", "Barbarian", "Ranger"]   # D-3, 2026-09-24
@@ -2167,7 +2167,7 @@ func test_tankard_upright() -> void:
 # prompt zone covering its interact point on the navmesh, the desk solid.
 func test_desk_and_board() -> void:
 	print("[Test 13] The guild desk and mission board")
-	for spec in [[DESK_PATH, 4000, 1], [BOARD_PATH, 2500, 1]]:
+	for spec in [[DESK_PATH, 4000, 1], [BOARD_PATH, 5000, 1]]:
 		var ok := ResourceLoader.exists(spec[0])
 		check(ok, "asset exists: %s" % str(spec[0]).get_file())
 		var st := _mesh_stats(spec[0]) if ok else {"tris": 0, "glow": 0, "wrong": ["missing"]}
@@ -2188,7 +2188,9 @@ func test_desk_and_board() -> void:
 	# notice_board.gd finds exactly notice_01..notice_08 (review 2026-10-03: any "notice_" name used to pass).
 	var missing_notices := range(1, 9).map(func(i): return "notice_%02d" % i).filter(func(n): return not n in bnames)
 	check(missing_notices.is_empty() and "interact_point" in bnames,
-		"B4 has notice_01..notice_08 and an interact_point (missing: %s)" % [missing_notices])
+		"B4 has notice_01..notice_08 (its red wax seals) and an interact_point (missing: %s)" % [missing_notices])
+	check("map_sheet" in bnames and board.values().any(func(n): return n.props.get("shape") is ConcavePolygonShape3D),
+		"B4 v2: its parchment is a piece of its own (the World Map's rim leaves it out), and it is solid")
 
 	var nb = load(NOTICE_SCRIPT_PATH) if ResourceLoader.exists(NOTICE_SCRIPT_PATH) else null
 	var has_fn: bool = nb != null and nb.get_script_method_list().any(func(m): return m.name == "notices_shown")
@@ -2241,6 +2243,8 @@ func test_desk_and_board() -> void:
 		check(zone.has_point(ip + Vector3(0, 1.0, 0)) and nav is NavigationMesh and _nav_contains(nav, ip.x, ip.z),
 			"the %s zone %s covers its interact point %s, which is on the navmesh" % [spec[2], zone, ip])
 	check(nav is NavigationMesh and not _nav_contains(nav, DESK_SPOT.x, DESK_SPOT.z + 0.35), "navmesh: the desk front is solid")
+	check(nav is NavigationMesh and not _nav_contains(nav, BOARD_SPOT.x, BOARD_SPOT.z) and _nav_contains(nav, BOARD_SPOT.x - 2.6, BOARD_SPOT.z)
+		and _nav_contains(nav, BOARD_SPOT.x + 2.2, BOARD_SPOT.z), "navmesh: people walk round the map table, not through it")
 	print("")
 
 
@@ -9482,7 +9486,7 @@ func test_light_and_mood() -> void:
 				or (e[1].groups.has("tavern_candle") and float(pr.get("omni_range", 9)) > 3.5):
 			lbad.append(e[0])
 	check(cn.size() >= 6 and wn.size() >= 3 and lbad.is_empty(),
-		"%d candle/torch lights (board sconces, torches, the thin candle) and %d window lights: saved hidden, unshadowed, a base_energy, candles' range <= 3.5 m (wrong: %s)" % [cn.size(), wn.size(), lbad])
+		"%d candle/torch lights (the map table's, torches, the thin candle) and %d window lights: saved hidden, unshadowed, a base_energy, candles' range <= 3.5 m (wrong: %s)" % [cn.size(), wn.size(), lbad])
 	var tln: Dictionary = tav.get(TAVERN_ENV + "TavernLighting", {})
 	check(tln.get("props", {}).get("script") is GDScript and (tln.props.script as GDScript).resource_path == TAVERN_LIGHTING_SCRIPT, "MainTavern runs TavernLighting under its Environment")
 	# the round bar's warm pool (no flame there: a light with no lamp, today off) and the window light cards (V11)
@@ -11098,7 +11102,9 @@ func _check_t28_board(gm, wm, spy: Array) -> void:
 	click.position = mp + Vector2(0, -30) * (board.get_viewport().get_visible_rect().size.y / 1080.0)
 	var under: String = str(board._record_at_screen(click.position).get("id", ""))
 	board._input(click)
-	check(board._detail_panel != null and str(board._panel_rec.get("id", "")) == "t28_a" and not board._panel_read_only and under != "t28_a",
+	var pressed_only: bool = board._detail_panel == null
+	board._input(_let_go(click))
+	check(board._detail_panel != null and str(board._panel_rec.get("id", "")) == "t28_a" and not board._panel_read_only and under != "t28_a" and pressed_only,
 		"a click 30 px (at 1080 lines) off t28_a's marker, where the raycast finds '%s', opens t28_a's scroll (marker_hit, not the raycast) [opened %s]"
 		% [under, board._panel_rec.get("id", "-")])
 	var c_cole: int = gm.estimate_success([cole], m.solo)
@@ -11180,16 +11186,19 @@ func _check_t28_board(gm, wm, spy: Array) -> void:
 	dbl.double_click = true
 	dbl.position = mp_a
 	board._input(dbl)
+	board._input(_let_go(dbl))
 	var after_dbl: bool = board._detail_panel == null
 	var plain := InputEventMouseButton.new()
 	plain.button_index = MOUSE_BUTTON_LEFT
 	plain.pressed = true
 	plain.position = mp_a
 	board._input(plain)
+	board._input(_let_go(plain))
 	var same_frame: bool = board._detail_panel == null
 	await process_frame
 	await process_frame
 	board._input(plain)
+	board._input(_let_go(plain))
 	check(after_dbl and same_frame and board._detail_panel != null and str(board._panel_rec.get("id", "")) == "t28_a",
 		"right after Send a double-click or a click in the closing frame opens nothing; a later click does (review P4)")
 	board._close_detail_panel()
@@ -11264,6 +11273,14 @@ static func _t28_adv(id: int, adv_name: String, status: int, strength: int, endu
 	return {"id": id, "name": adv_name, "class": "Fighter", "status": status, "strength": strength, "dexterity": 3, "intelligence": 3,
 		"endurance": endurance, "missions_completed": 0, "missions_failed": 0, "gold_earned": 0, "recovery": 0, "portrait": "",
 		"tarot_card": "", "injuries_sustained": 0}
+
+
+## The same mouse button let go in the same place: the World Map opens a scroll then (2026-12-30: a press may be a drag).
+static func _let_go(press: InputEventMouseButton) -> InputEventMouseButton:
+	var e := press.duplicate() as InputEventMouseButton
+	e.pressed = false
+	e.double_click = false
+	return e
 
 
 static func _t28_hex(id: String, col: int, row: int, mission) -> Dictionary:
@@ -24193,7 +24210,7 @@ func test_quest_scrolls() -> void:
 
 	# 2. Hover: the preview unrolls above the scroll with its lines, the scroll grows, the bubble stays hidden.
 	var pa: Vector2 = board._marker_pos("t71_a")
-	board._handle_hover(pa + Vector2(6.0, 4.0))
+	board._handle_hover(pa + Vector2(0.5, 0.0))   # a headless view is 64 px: the next scroll is a few px away
 	var prev = board._preview
 	var lines_a: Array = board.preview_lines(hex_a)
 	check(prev != null and board._preview_hex == "t71_a" and not board._bubble.visible
@@ -24249,10 +24266,85 @@ func test_quest_scrolls() -> void:
 	check(board._panel_read_only and dpanel != null and dpanel.scale.is_equal_approx(Vector2.ONE),
 		"the deployed contract's read-only scroll grows out of its grey marker too")
 	board._close_detail_panel()
+	await _check_t71_sliding(board, wm, [center, hex_a, hex_b, hex_d])
 	board._close()
 	await _t57_frames(2)
 	_t28_restore(snap, gm, wm, dm)
 	print("")
+
+
+## 6. 2026-12-30 (Raphael: "let people still travel to explore the world map in it", "resemble the experience of the map
+##    loading gen thingy"): the map lies in the rim of the hall's map table; it slides under it and the camera leans.
+func _check_t71_sliding(board: Control, wm: Node, recs: Array) -> void:
+	var far_hexes := [_t28_hex("t71_se", 60, 40, null)]
+	for i in 13:
+		far_hexes.append(_t28_hex("t71_n%d" % i, -60 + i * 10, -40, null))
+	wm.world_map = recs + far_hexes
+	board._frame_camera()
+	board._build_markers()
+	await _t57_frames(2)
+	var mid: Vector2 = board._svc.get_global_rect().get_center()
+	var start: Vector3 = board._pan
+	var a0: Vector2 = board._marker_pos("t71_a")
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = mid
+	board._input(press)
+	var held = board._ground_at(mid)
+	var move := InputEventMouseMotion.new()
+	move.position = mid + Vector2(9.0, -4.0)
+	move.relative = Vector2(9.0, -4.0)
+	board._input(move)
+	var under = board._ground_at(move.position)
+	press.position = move.position
+	board._input(_let_go(press))
+	var a1: Vector2 = board._marker_pos("t71_a")
+	check(start == Vector3.ZERO and held is Vector3 and under is Vector3 and (held as Vector3).distance_to(under) < 0.05 and not board._pan.is_equal_approx(start)
+		and a1.distance_to(a0) > 2.0 and board._detail_panel == null and a1.is_equal_approx(board._hex_on_screen(recs[1], board._svc.get_global_rect())),
+		"a drag slides the map: the point that was taken stays under the hand, the scrolls go with it (%s to %s), no scroll opens" % [a0, a1])
+	board._on_missions_changed()
+	var kept: bool = not board._pan.is_equal_approx(start)
+	board._slide(Vector3(500.0, 0.0, 500.0))
+	board._aim()
+	board._map_moved()
+	var far: Vector3 = board._pan
+	var hidden: Control = board._marker_nodes["t71_a"]
+	check(kept and far.x < board._hi.x and far.z < board._hi.y and far.x > 60.0 and not hidden.visible and board._marker_pos("t71_a").x < 0.0
+		and board.marker_hit(board._markers, a1, board.MARKER_HIT_RADIUS) == "" and board.tutorial_anchors().marker == null,
+		"it stops at the world's edge %s; a scroll whose hex lies outside the rim is gone, unhit and unmarked; a change of contracts leaves the map where it was put" % [far])
+	var wheel := InputEventMouseButton.new()
+	wheel.pressed = true
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	for i in 30:
+		board._input(wheel)
+	var near: float = board._lean_target
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	for i in 30:
+		board._input(wheel)
+	board._frame_camera()
+	board._open_detail_panel(recs[1])
+	board._input(wheel)
+	board._input(press)
+	board._input(move)
+	check(is_equal_approx(near * board.CAM_DIST, board.NEAR) and board._pan == start and board._lean_target == board.OPEN_LEAN and board._press == null,
+		"the wheel leans from the whole table (1.0) to %.2f; opened again the map is back over the tavern; an open scroll keeps it still" % near)
+	board._close_detail_panel()
+	var edge := [board.clamp_centre(90.0, -100.0, 100.0, 30.0), board.clamp_centre(-90.0, -100.0, 100.0, 30.0), board.clamp_centre(5.0, -100.0, 100.0, 30.0), board.clamp_centre(5.0, -10.0, 20.0, 60.0)]
+	check(edge == [74.0, -74.0, 5.0, 5.0], "clamp_centre: %.0f of open sea past an edge, a small map stays centred %s" % [board.SEA_SLACK, edge])
+	wm.world_map = recs + far_hexes + [_t28_hex("t71_dark", 0, -90, null)]   # a land far north, in the middle only
+	board._frame_camera()
+	board._slide(Vector3(0.0, 0.0, -500.0))
+	var north: float = board._pan.z
+	board._slide(Vector3(500.0, 0.0, 0.0))
+	check(north < board._north_at(200.0) - 20.0 and board._pan.z > north + 20.0 and is_equal_approx(board._north_at(0.0), board._lo.y) and board._north_at(118.0) > board._lo.y + 60.0,
+		"the map reaches far north only where there is land (%.0f); beside it the limit is the world's own edge (%.0f)" % [north, board._pan.z])
+	var shown := []
+	for n in board._rim.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).is_visible_in_tree():
+			shown.append(str(n.name))
+	check("table" in shown and "Window" in shown and not shown.any(func(n): return n == "map_sheet" or n.begins_with("notice_")),
+		"the map lies in the hall's own table: its rim and stones, without its parchment and seals %s" % [shown])
 
 
 # --- Test 73: The map's towns and monuments (2026-11-08) ---
@@ -24872,7 +24964,7 @@ func test_hall_mail() -> void:
 	var posting: Dictionary = ml.contracts_posted([{"name": "A", "danger": 1, "reward_range": [3, 8], "duration_days": 1},
 		{"name": "B", "danger": 4, "reward_range": [10, 20], "duration_days": 3}], 2)
 	check(posting.kind == "contract" and int(posting.danger) == 4 and posting.contracts.size() == 2 and str(posting.contracts[0].pay) == "3–8 gold"
-		and str(posting.contracts[1].days) == "3 days" and posting.what == "2 on the board" and posting.action == "map",
+		and str(posting.contracts[1].days) == "3 days" and posting.what == "2 on the map" and posting.action == "map",
 		"mail_letters.contracts_posted: one letter for the posting, sealed in its worst danger's colour, each contract's pay and days")
 
 	var nm = root.get_node_or_null("NotificationManager")
@@ -24935,8 +25027,8 @@ func _check_mail_topics(mb_script) -> void:
 	mb.post(ml.tax_warning(1, 20, 3, 5))
 	var whats: Array = mb.letters.map(func(l): return str(l.get("what", "")))
 	var how_replaced = str(mb_script.get_script_constant_map().get("HOW_REPLACED", "?"))
-	check(whats == ["Rats", "4 on the board", "20 gold due tomorrow"]
-		and trail.slice(3) == [["out", "3 on the board", how_replaced], ["in", "4 on the board"],
+	check(whats == ["Rats", "4 on the map", "20 gold due tomorrow"]
+		and trail.slice(3) == [["out", "3 on the map", how_replaced], ["in", "4 on the map"],
 			["out", "20 gold due in 2 days", how_replaced], ["in", "20 gold due tomorrow"]] and how_replaced == "replaced",
 		"Mailbox: the next morning's posting and tax warning replace yesterday's (filed as 'replaced', before the new one drops in); the rumour's contract stays (%s; %s)" % [whats, trail.slice(3)])
 	trail.clear()
@@ -24945,7 +25037,7 @@ func _check_mail_topics(mb_script) -> void:
 	mb.post(ml.staff_back("Bartender"))
 	mb.post(ml.tax_paid(20, 6))
 	whats = mb.letters.map(func(l): return str(l.get("what", "")))
-	check(whats == ["Rats", "4 on the board", "Cook went unpaid", "Bartender is back to work", "20 gold paid"],
+	check(whats == ["Rats", "4 on the map", "Cook went unpaid", "Bartender is back to work", "20 gold paid"],
 		"Mailbox: 'back to work' replaces that staff member's 'went unpaid' (not another's); the receipt replaces the warning (%s)" % [whats])
 	mb.free()
 	var old := {"letters": [

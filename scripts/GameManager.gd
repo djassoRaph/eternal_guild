@@ -5469,7 +5469,7 @@ func check_tier_unlocks():
 	if mission_tier_unlocked == 1 and taxes_paid_count >= 1:
 		mission_tier_unlocked = 2
 		log_message("TIER 2 MISSIONS UNLOCKED!")
-		log_message("New contract types are now available at the mission board.")
+		log_message("New contract types are now available at the map table.")
 	
 	# Check Tier 3 unlock
 	elif mission_tier_unlocked == 2 and guild_reputation >= 50 and current_day >= 60 and total_missions_completed >= 10:   # Story 14.8: the guild's

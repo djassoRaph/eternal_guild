@@ -233,7 +233,7 @@ func open_mission_board() -> void:
 	
 	var adventurer_count = GameManager.get_adventurer_count()
 	if adventurer_count == 0:
-		send_log_message("You need to hire adventurers before checking the mission board!")
+		send_log_message("You need to hire adventurers before you look at the map table!")
 		send_log_message("Visit the guild desk first.")
 		_show_map_refusal()
 		current_mission_board_instance.queue_free()

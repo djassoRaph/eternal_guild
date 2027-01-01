@@ -10,7 +10,7 @@
 		{"id": "card", "kind": "thing", "what": "one Tarot card, face down", "prop": "card_back"},
 		{"id": "log", "kind": "thing", "what": "a log beside the chair, brought every evening, never burnt", "prop": "res://assets/environment/custom/h3_firewood_log.gltf", "on": "floor", "side": 0.55, "from": "evening"},
 		{"id": "door_at_dusk", "kind": "place", "what": "at dusk they go and stand by the door, until evening", "place": "door", "phases": ["dusk"]},
-		{"id": "board_first", "kind": "place", "what": "first thing every morning, in front of the board", "place": "board", "phases": ["morning"]},
+		{"id": "board_first", "kind": "place", "what": "first thing every morning, in front of the map table", "place": "board", "phases": ["morning"]},
 		{"id": "hourglass", "kind": "place", "what": "in the evening's last hour, in front of the pillar", "place": "pillar", "hours": [22, 23]},
 		{"id": "floor", "kind": "place", "what": "in the evening, on the floor by the fire, not on a chair", "place": "fire", "phases": ["evening", "late_night"], "pose": "floor"}
 	]

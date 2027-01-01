@@ -52,10 +52,10 @@ static func contracts_posted(missions: Array, day: int) -> Dictionary:
 		rows.append({"name": str(m.get("name", "?")), "danger": d, "pay": pay_text(m), "days": days_text(m)})
 	return {
 		"kind": "contract", "tone": "info", "danger": top,
-		"cap": "New contracts", "what": "%d on the board" % rows.size(), "sub": "",
-		"kind_line": "Contracts · the guild board", "title": "New contracts on the board",
+		"cap": "New contracts", "what": "%d on the map" % rows.size(), "sub": "",
+		"kind_line": "Contracts · the map table", "title": "New contracts on the map",
 		"from": "Posted on the morning of Day %d" % day,
-		"body": "Fresh work, pinned at the guild board. Each one waits on the map until someone takes it.",
+		"body": "Fresh work. A red wax seal lies on the map table for each one, until someone takes it.",
 		"terms": [], "contracts": rows, "action": "map", "topic": "board",
 	}
 
@@ -137,7 +137,7 @@ static func reputation_tier(tier: String) -> Dictionary:
 		"cap": "Reputation", "what": "The guild is now %s" % tier, "sub": "",
 		"kind_line": "Word of the guild", "title": "The guild is now %s" % tier,
 		"from": "What they say in town",
-		"body": "Word of the guild has spread. Better recruits will knock, and new work opens at the board.",
+		"body": "Word of the guild has spread. Better recruits will knock, and new work opens on the map.",
 		"terms": [], "contracts": [], "action": "", "topic": "guild_tier",
 	}
 

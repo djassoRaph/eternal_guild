@@ -8,6 +8,7 @@ const MISSION_SLOT_SCRIPT := preload("res://scenes/world/mission_slot.gd")
 const MAP_PLACES := preload("res://scripts/world/map_places.gd")
 const LISTEN_RULES := preload("res://scripts/game/listen_rules.gd")   # 2026-11-30: a town's Listen for work scroll
 const TOWN_TALK_RULES := preload("res://scripts/game/town_talk_rules.gd")   # Story 10.9: the old stones' fallback name
+const MAP_RIM := preload("res://scripts/world/map_rim.gd")   # 2026-12-30: the hall's map table round the map
 
 ## 2026-11-08 (Raphael: "little clickable scrolls that zoom out/pan out and display more information"): each contract
 ## is a small rolled scroll drawn in 2D (its ribbon and seal in the danger's colour; a deployed one grey and still).
@@ -53,17 +54,48 @@ const SCROLL_ROOM := 4.0           # the same for a scroll too tall even without
 ## lighting dev overlay (101), so the map is a clean full screen while it is open; the dialogue box (110) and the Codex
 ## (128) still draw above it. attach_to() makes the layer.
 const CANVAS_LAYER := 105
-## board_view(): the camera's place from what it looks at (the board's fixed view before 2026-11-08), the distance
-## from the tavern that view keeps (13 steps reach at most 29.1 units on HexGrid's 2 x 2 spacing, so the old island's
-## contracts never move it), and how far it may pull back.
-const BOARD_CAM_OFFSET := Vector3(20.0, 50.0, 23.0)
+## 2026-12-30 (Raphael: "Map Table to... resemble the experience of the map loading gen thingy"): the map lies in the rim of the
+## hall's map table (map_rim.gd) and is handled as New Game's is (map_table.gd): drag or WASD / arrows slide it, the wheel
+## leans in and out. A lean is a fraction of CAM_DIST: 1 the whole table, OPEN_LEAN where the board settles when it opens.
+const CAM_DIST := 142.0
+const CAM_FOV := 38.0
+const OPEN_LEAN := 0.58
+const NEAR := 33.0                  # the closest the camera comes, in map units: New Game's closest
+const LEAN_STEP := 0.07
+const LEAN_SPEED := 7.0
+const KEY_PAN_SPEED := 70.0         # map units a second, seen whole; half that leaning all the way in
+const SEA_SLACK := 4.0              # open sea the rim may show past the map's edge
+const NORTH_SLOPE := 1.5            # the north limit's slope beside the dark land, in units south per unit away from it
+const SEEN := 1.6                   # how much of the rim's opening the screen shows, leaned in: this many times the lean
+const CLICK_SLOP := 6.0             # pixels a press may move and still be a click
+const AWAY := Vector2(-9999.0, -9999.0)   # where a marker is while its hex lies outside the rim
+const HINT := "Drag or WASD / arrows: slide the map   ·   Wheel: lean in / out   ·   Click a scroll: the quest   ·   Esc: close"   # DRAFT
+## board_view(): the camera's place from what it looks at (New Game's angle, OPEN_LEAN of CAM_DIST back), the distance from
+## the tavern that view keeps (13 steps reach at most 29.1 units on HexGrid's 2 x 2 spacing, so the old island's contracts
+## never move it; the rim's opening is 30.5 deep), and how far it may pull back: then the map lies smaller in the same rim.
+const BOARD_CAM_OFFSET := Vector3(-22.95, 57.38, 54.65)
 const BOARD_REACH := 30.0
 const BOARD_MAX_PULL := 3.0
 
 var _sv: SubViewport
 var _map_we: WorldEnvironment   # the map's air: the painted look's, or none (the look before it)
+var _sea: StandardMaterial3D    # the open sea past the world's edge, as New Game's map has it (map_table.gd)
 var _svc: SubViewportContainer
 var _cam: Camera3D
+var _rim: SubViewportContainer      # the table round the map (map_rim.gd), over the map's own view
+var _pan := Vector3.ZERO            # the map's point in the middle of the rim
+var _pull := 1.0                    # how much smaller than usual the map lies in it (board_view)
+var _lean := OPEN_LEAN
+var _lean_target := OPEN_LEAN
+var _lo := Vector2.ZERO             # the map's extent in world units
+var _north := {}                    # the northmost ground by column (x -> z)
+var _hi := Vector2.ZERO
+var _press = null                   # a press on the map: where it was (Vector2), until it is let go
+var _grabbed = null                 # the map's point under that press (Vector3)
+var _press_moved := 0.0
+var _slid := false                  # the player moved the map: a change of contracts doesn't take it back
+var _rehover := false               # the map moved under the mouse: look again once it lies still
+var _tags: Array = []               # [{rec, node, offset}]: the tags on the map; offset null = the found stones' name
 
 var _bubble: PanelContainer
 var _bubble_biome: Label
@@ -144,14 +176,27 @@ func _ready() -> void:
 	_sv.add_child(hex_map)
 	_map_we = WorldEnvironment.new()
 	_sv.add_child(_map_we)
+	var sea := MeshInstance3D.new()
+	var water := PlaneMesh.new()
+	water.size = Vector2(4000.0, 4000.0)
+	sea.mesh = water
+	sea.position.y = -0.25   # just under the water tiles' tops (-0.2)
+	_sea = StandardMaterial3D.new()
+	_sea.albedo_color = Color(0.15, 0.29, 0.34)
+	_sea.roughness = 1.0
+	sea.material_override = _sea
+	_sv.add_child(sea)
 	_light_map(hex_map)
 	hex_map.look_changed.connect(_light_map.bind(hex_map))   # dev key 5
 
 	_cam = hex_map.get_node_or_null("Camera3D") as Camera3D
 	if _cam:
 		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-		_cam.fov = 50.0
-		_frame_camera()
+		_cam.fov = CAM_FOV
+	_rim = MAP_RIM.new()
+	_rim.build(_sv, CAM_FOV)
+	add_child(_rim)
+	_frame_camera()
 
 	# Marker layer sits above the SubViewport but below the hover bubble.
 	_marker_layer = Control.new()
@@ -163,16 +208,21 @@ func _ready() -> void:
 	_build_news_panel()
 	_build_header()
 
+	var foot := PanelContainer.new()
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	foot.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	foot.offset_top = -14.0
+	foot.offset_bottom = -14.0
+	foot.add_theme_stylebox_override("panel", _line_style())
+	add_child(foot)
 	var hint := Label.new()
-	hint.text = "Press ESC to close"
-	hint.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6, 1.0))
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint.offset_left = -220.0
-	hint.offset_top = -36.0
-	hint.offset_right = -12.0
-	hint.offset_bottom = -12.0
-	add_child(hint)
+	hint.text = HINT
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.add_theme_font_size_override("font_size", 15)
+	hint.add_theme_color_override("font_color", Color(0.90, 0.85, 0.74, 1.0))
+	foot.add_child(hint)
 
 
 ## The painted look's light on the map (hex_look.gd); the looks before it had the scene's sun and no environment.
@@ -185,7 +235,7 @@ func _light_map(hex_map: Node) -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		HEX_LOOK.light(env, null, null, true)
 		_map_we.environment = env
-	HEX_LOOK.light(null, hex_map.get_node_or_null("DirectionalLight3D"), null, painted)
+	HEX_LOOK.light(null, hex_map.get_node_or_null("DirectionalLight3D"), _sea, painted)
 
 
 ## Where the board's camera looks from and at (2026-11-08, World Gen v2 on New Game): at the tavern wherever it stands,
@@ -208,13 +258,142 @@ static func board_view(records: Array) -> Dictionary:
 
 
 ## Aims the camera with board_view() at the contracts as they are now: when the board is made, when it opens (the hall
-## may place the day's contracts only then) and when they change.
+## may place the day's contracts only then) and when they change (not once the player has slid the map).
 func _frame_camera() -> void:
 	if _cam == null:
 		return
 	var view := board_view(WorldManager.world_map)
-	_cam.position = view.position
-	_cam.look_at(view.target, Vector3.UP)
+	_pull = view.position.distance_to(view.target) / BOARD_CAM_OFFSET.length()
+	_lean = OPEN_LEAN
+	_lean_target = OPEN_LEAN
+	_slid = false
+	var at := map_extent(WorldManager.world_map)
+	_lo = at.position
+	_hi = at.end
+	_north = north_edge(WorldManager.world_map)
+	_set_pan(view.target)
+	_aim()
+
+
+## The map's extent on the ground (x, z), to its hexes' outer edges.
+static func map_extent(records: Array) -> Rect2:
+	var box := Rect2()
+	var first := true
+	for rec in records:
+		if rec is Dictionary:
+			var w := _hex_world(rec.get("coord"))
+			var hex := Rect2(w.x - 1.0, w.z - 1.15, 2.0, 2.3)
+			box = hex if first else box.merge(hex)
+			first = false
+	return box
+
+
+## The northmost ground of each column of hexes, by its x: the dark land past the Chasm reaches far north, on a part of the
+## map's width only.
+static func north_edge(records: Array) -> Dictionary:
+	var edge := {}
+	for rec in records:
+		if rec is Dictionary:
+			var w := _hex_world(rec.get("coord"))
+			edge[w.x] = minf(edge.get(w.x, INF), w.z - 1.15)
+	return edge
+
+
+## How far north the map goes at x: its limit slopes down from that land's coast to the world's own edge (NORTH_SLOPE),
+## so the rim never shows only the open sea past the world.
+func _north_at(x: float) -> float:
+	var z: float = _hi.y
+	for at in _north:
+		z = minf(z, _north[at] + absf(x - at) * NORTH_SLOPE)
+	return z
+
+
+## Puts the map's camera where the pan and the lean say, and the table's with it: the same pose, without the pan.
+func _aim() -> void:
+	var back := BOARD_CAM_OFFSET / OPEN_LEAN * _lean
+	_cam.position = _pan + back * _pull
+	_cam.look_at(_pan, Vector3.UP)
+	_rim.look(back)
+
+
+## Slides the map so that `p` lies in the middle of the rim, as far as the map's edge allows. Leaned in, the screen shows
+## only the rim's middle (SEEN), so the map may slide further: its corners can be read too.
+func _set_pan(p: Vector3) -> void:
+	var half := MAP_RIM.HALF * _pull * minf(_lean * SEEN, 1.0)
+	var x := clamp_centre(p.x, _lo.x, _hi.x, half.x)
+	_pan = Vector3(x, 0.0, clamp_centre(p.z, _north_at(x), _hi.y, half.y))
+
+
+## Where the rim's middle may lie along one axis of a map that reaches from lo to hi, with half its opening; a map narrower
+## than the opening stays centred.
+static func clamp_centre(c: float, lo: float, hi: float, half: float) -> float:
+	var a := lo - SEA_SLACK + half
+	var b := hi + SEA_SLACK - half
+	return (lo + hi) * 0.5 if a > b else clampf(c, a, b)
+
+
+func _lean_min() -> float:
+	return NEAR / (CAM_DIST * _pull)
+
+
+## The keys slide the map and the wheel's lean is caught up with; not while a scroll is open.
+func _process(delta: float) -> void:
+	if not visible or _cam == null:
+		return
+	var was := _cam.position
+	if absf(_lean_target - _lean) > 0.0005:
+		_lean = lerpf(_lean, _lean_target, 1.0 - exp(-delta * LEAN_SPEED))
+		_set_pan(_pan)   # leaning out tightens the edge's limit again
+	else:
+		_lean = _lean_target
+	if _detail_panel == null:
+		_key_pan(delta)
+	_aim()
+	if not _cam.position.is_equal_approx(was):
+		_map_moved()
+	elif _rehover and _press == null:
+		_rehover = false
+		_handle_hover(get_viewport().get_mouse_position())
+
+
+func _key_pan(delta: float) -> void:
+	var k := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
+	var ahead: float = k.call(KEY_W, KEY_UP) - k.call(KEY_S, KEY_DOWN)
+	var right: float = k.call(KEY_D, KEY_RIGHT) - k.call(KEY_A, KEY_LEFT)
+	if ahead == 0.0 and right == 0.0:
+		return
+	var fwd := -_cam.global_transform.basis.z
+	var side := _cam.global_transform.basis.x
+	var way := (Vector3(fwd.x, 0.0, fwd.z).normalized() * ahead + Vector3(side.x, 0.0, side.z).normalized() * right).normalized()
+	_slide(way * KEY_PAN_SPEED * _pull * lerpf(0.5, 1.0, inverse_lerp(_lean_min(), 1.0, _lean)) * delta)
+
+
+func _slide(by: Vector3) -> void:
+	_slid = true
+	_set_pan(_pan + by)
+
+
+## The markers and tags go with the map; what the mouse showed goes until the map lies still again.
+func _map_moved() -> void:
+	_place_markers()
+	_hide_preview()
+	_hide_bubble()
+	_rehover = true
+
+
+## The map's point under a screen position, or null (the sky).
+func _ground_at(mouse_pos: Vector2):
+	var rect := _svc.get_global_rect()
+	if rect.size.x < 1.0 or rect.size.y < 1.0:
+		return null
+	var at := (mouse_pos - rect.position) / rect.size * Vector2(_sv.size)
+	return Plane(Vector3.UP, 0.0).intersects_ray(_cam.project_ray_origin(at), _cam.project_ray_normal(at))
+
+
+## Whether a point of the map lies inside the rim's opening.
+func _in_rim(w: Vector3) -> bool:
+	var half := MAP_RIM.HALF * _pull
+	return absf(w.x - _pan.x) <= half.x and absf(w.z - _pan.z) <= half.y
 
 
 ## A record's coord (Vector2i in memory, [x, y] in a save) as the hex's world position; (0, 0) for anything else.
@@ -270,13 +449,8 @@ func attach_to(parent: Node) -> CanvasLayer:
 	return layer
 
 
-## The board's own top line (the hall's top bar is under the map): top centre, clear of Latest News (top left).
-func _build_header() -> void:
-	var panel := PanelContainer.new()
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.offset_top = 16.0
+## The dark plate under the board's top line and its bottom one.
+static func _line_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.10, 0.08, 0.07, 0.90)
 	style.border_color = Color(0.80, 0.60, 0.20, 0.70)
@@ -286,7 +460,17 @@ func _build_header() -> void:
 	style.content_margin_right = 14.0
 	style.content_margin_top = 6.0
 	style.content_margin_bottom = 6.0
-	panel.add_theme_stylebox_override("panel", style)
+	return style
+
+
+## The board's own top line (the hall's top bar is under the map): top centre, clear of Latest News (top left).
+func _build_header() -> void:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.offset_top = 16.0
+	panel.add_theme_stylebox_override("panel", _line_style())
 	add_child(panel)
 	_header = Label.new()
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -371,30 +555,19 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseMotion:
-		_handle_hover(event.position)
+		if _press != null:
+			_press_moved += event.relative.length()
+			var under = _ground_at(event.position)
+			if _press_moved >= CLICK_SLOP and _grabbed != null and under != null:
+				_slide(_grabbed - under)   # the point that was taken stays under the hand
+				_aim()
+				_map_moved()
+			get_viewport().set_input_as_handled()
+		else:
+			_handle_hover(event.position)
 
-	if event is InputEventMouseButton and event.pressed \
-			and event.button_index == MOUSE_BUTTON_LEFT:
-		# Review P4: a double-click, or a press in the frame a scroll closed or the next, doesn't open another one.
-		if event.double_click or Engine.get_process_frames() - _closed_frame <= 1:
-			if _detail_panel == null:
-				get_viewport().set_input_as_handled()
-			return
-		# While the scroll is open let its own buttons handle clicks.
-		if _detail_panel == null:
-			# Story 6.5: a click on a marker opens its hex; anywhere else, the hex under the cursor (raycast).
-			var hid := marker_hit(_markers, event.position, MARKER_HIT_RADIUS)
-			if hid != "" and _town_wins(hid, event.position):
-				hid = ""   # 2026-12-01: a town beside a contract's scroll is the town's click
-			var rec := _record_by_id(hid)
-			if rec.is_empty():
-				rec = _record_at_screen(event.position)
-			if not rec.is_empty() and rec.get("active_mission", null) != null:
-				_open_detail_panel(rec)
-				get_viewport().set_input_as_handled()
-			elif LISTEN_RULES.is_town(rec):
-				_open_listen_scroll(rec)   # 2026-11-30: Listen for work (a town never holds a contract)
-				get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton:
+		_mouse_button(event)
 
 	if event.is_action_pressed("ui_cancel"):
 		# ESC priority: close the scroll first; only close the board when no scroll is open.
@@ -403,6 +576,49 @@ func _input(event: InputEvent) -> void:
 		else:
 			_close()
 		get_viewport().set_input_as_handled()
+
+
+## While the scroll is open its own buttons handle the mouse. Else: the wheel leans; a press takes hold of the map, and let
+## go without having slid it, it is a click (New Game's map does the same).
+func _mouse_button(event: InputEventMouseButton) -> void:
+	if _detail_panel != null:
+		_press = null
+		return
+	match event.button_index:
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if event.pressed:
+				_lean_target = clampf(_lean_target + (-LEAN_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else LEAN_STEP), _lean_min(), 1.0)
+			get_viewport().set_input_as_handled()
+		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
+			get_viewport().set_input_as_handled()
+			if event.pressed:
+				# Review P4: a double-click, or a press in the frame a scroll closed or the next, doesn't open another one.
+				if event.double_click or Engine.get_process_frames() - _closed_frame <= 1:
+					return
+				_press = event.position
+				_press_moved = 0.0
+				_grabbed = _ground_at(event.position)
+				if _grabbed != null and not _in_rim(_grabbed):
+					_grabbed = null   # the rim and the floor stay where they are
+			elif _press != null:
+				_press = null
+				_rehover = true
+				if event.button_index == MOUSE_BUTTON_LEFT and _press_moved < CLICK_SLOP:
+					_click(event.position)
+
+
+## Story 6.5: a click on a marker opens its hex; anywhere else, the hex under the cursor (raycast).
+func _click(at: Vector2) -> void:
+	var hid := marker_hit(_markers, at, MARKER_HIT_RADIUS)
+	if hid != "" and _town_wins(hid, at):
+		hid = ""   # 2026-12-01: a town beside a contract's scroll is the town's click
+	var rec := _record_by_id(hid)
+	if rec.is_empty():
+		rec = _record_at_screen(at)
+	if not rec.is_empty() and rec.get("active_mission", null) != null:
+		_open_detail_panel(rec)
+	elif LISTEN_RULES.is_town(rec):
+		_open_listen_scroll(rec)   # 2026-11-30: Listen for work (a town never holds a contract)
 
 
 # ── Shared raycast helper — ONE implementation, called by hover AND click ──────
@@ -431,8 +647,8 @@ func _record_at_screen(mouse_pos: Vector2) -> Dictionary:
 	if result.is_empty():
 		return {}
 	var area: Object = result["collider"]
-	if not area.has_meta("hex_id"):
-		return {}
+	if not area.has_meta("hex_id") or not _in_rim(result["position"]):
+		return {}   # 2026-12-30: what lies under the table's rim can't be pointed at
 	return _record_by_id(str(area.get_meta("hex_id")))
 
 
@@ -706,6 +922,8 @@ func _close() -> void:
 func open_mission_board() -> void:
 	visible = true
 	_frame_camera()
+	_lean = 1.0   # the whole table first, then the player leans over it
+	_aim()
 	GameManager.missions_changed.connect(_on_missions_changed)
 	call_deferred("_build_markers")
 
@@ -714,7 +932,8 @@ func open_mission_board() -> void:
 
 func _on_missions_changed() -> void:
 	if visible:
-		_frame_camera()
+		if not _slid:
+			_frame_camera()
 		_build_markers()
 
 
@@ -731,6 +950,7 @@ func _clear_markers() -> void:
 		child.free()
 	_markers.clear()
 	_marker_nodes.clear()
+	_tags.clear()
 	_hide_preview()
 	_badges.clear()
 	_chips.clear()
@@ -746,7 +966,7 @@ func _build_markers() -> void:
 	if svc_rect.size.x < 1.0:
 		return  # layout not yet settled; open_mission_board defers so this rarely fires
 
-	var tags: Array = []   # [center, text]: spawned after every rune so a neighbour's marker never covers them
+	var tags: Array = []   # [record, offset, text]: spawned after every rune so a neighbour's marker never covers them
 	var stones := {}   # Story 10.9: the found ruin's record
 	var home := {}
 	for rec in WorldManager.world_map:
@@ -757,7 +977,7 @@ func _build_markers() -> void:
 		if rec.get("active_mission", null) == null:
 			continue
 
-		var screen_pos := _hex_on_screen(rec, svc_rect)
+		var screen_pos := _marker_spot(rec, svc_rect)
 		var hex_id := str(rec.get("id", ""))
 		var locked: bool = GameManager.is_hex_taken(rec)   # review P6: a stale lock (nobody out) is an open contract
 		_markers.append({"hex_id": hex_id, "pos": screen_pos})
@@ -766,20 +986,44 @@ func _build_markers() -> void:
 			# Story 6.5 (DD-8): the deployed token chip, under the dimmed rune.
 			var info: Dictionary = GameManager.deployment_info(hex_id)
 			_chips[hex_id] = chip_text(info.get("names", []), int(info.get("return_day", -1)))
-			tags.append([screen_pos + Vector2(0.0, 40.0), _chips[hex_id]])
+			tags.append([rec, Vector2(0.0, 40.0), _chips[hex_id]])
 		else:
 			var n: int = GameManager.required_party_size(rec.active_mission)
 			if n > 1:
 				# Story 6.5: a party mission shows how many it needs, beside its rune.
 				_badges[hex_id] = n
-				tags.append([screen_pos + Vector2(34.0, 12.0), "×%d" % n])
+				tags.append([rec, Vector2(34.0, 12.0), "×%d" % n])
 	for tag in tags:
-		_spawn_tag(tag[0], tag[1])
+		_tags.append({"rec": tag[0], "offset": tag[1], "node": _spawn_tag(tag[2])})
 	if not stones.is_empty():
-		var at := _hex_on_screen(stones, svc_rect)
-		var name_tag := _spawn_tag(at, str(ruin_words(stones, GameManager.town_talk_config().get("trail", {})).name))
-		name_tag.position = ruin_tag_pos(at, _hex_on_screen(home, svc_rect) if not home.is_empty() else at, name_tag.get_combined_minimum_size())
+		var stones_name := str(ruin_words(stones, GameManager.town_talk_config().get("trail", {})).name)
+		_tags.append({"rec": stones, "home": home, "offset": null, "node": _spawn_tag(stones_name)})
+	_place_markers()
 	_refresh_header()
+
+
+## Lays every marker and tag on its hex as the map lies now; those outside the rim go (their pos is AWAY).
+func _place_markers() -> void:
+	var rect := _svc.get_global_rect()
+	for m in _markers:
+		m.pos = _marker_spot(_record_by_id(m.hex_id), rect)
+		var marker: Control = _marker_nodes[m.hex_id]
+		marker.visible = m.pos != AWAY
+		marker.position = m.pos + Vector2(0.0, float(marker.get_meta("lift", 0.0)))
+	for tag in _tags:
+		var node: PanelContainer = tag.node
+		var at := _marker_spot(tag.rec, rect)
+		var box := node.get_combined_minimum_size()
+		node.visible = at != AWAY
+		if tag.offset == null:
+			node.position = ruin_tag_pos(at, _hex_on_screen(tag.home, rect) if not tag.home.is_empty() else at, box)
+		else:
+			node.position = at + tag.offset - box * 0.5
+
+
+## Where a hex's marker stands on the screen, or AWAY while the hex lies outside the rim.
+func _marker_spot(rec: Dictionary, svc_rect: Rect2) -> Vector2:
+	return _hex_on_screen(rec, svc_rect) if not rec.is_empty() and _in_rim(_hex_world(rec.get("coord"))) else AWAY
 
 
 ## Story 10.9: the top left corner of the found stones' name (`size`), beside the stones (`at`) on the side away from the
@@ -808,11 +1052,13 @@ func _spawn_marker(screen_pos: Vector2, is_locked: bool = false, danger: int = 1
 	marker.draw.connect(_draw_scroll_marker.bind(marker, danger, is_locked))
 	_marker_layer.add_child(marker)
 	if not is_locked:
-		var base_y := marker.position.y
+		var lift := func(y: float) -> void:   # over wherever the map has taken it
+			marker.position.y += y - float(marker.get_meta("lift", 0.0))
+			marker.set_meta("lift", y)
 		var bob := create_tween()
 		bob.set_loops()
-		bob.tween_property(marker, "position:y", base_y - 4.0, 1.1).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
-		bob.tween_property(marker, "position:y", base_y, 1.1).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		bob.tween_method(lift, 0.0, -4.0, 1.1).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		bob.tween_method(lift, -4.0, 0.0, 1.1).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 		_marker_tweens.append(bob)
 	return marker
 
@@ -845,8 +1091,8 @@ func _draw_scroll_marker(marker: Control, danger: int, is_locked: bool) -> void:
 	marker.draw_circle(Vector2(0.0, 0.5), 4.5, seal)
 
 
-## Story 6.5: a small dark tag centred on `center` (a party size, or a deployed chip). Not part of the pulsing marker.
-func _spawn_tag(center: Vector2, text: String) -> PanelContainer:
+## Story 6.5: a small dark tag (a party size, or a deployed chip); _place_markers lays it. Not part of the pulsing marker.
+func _spawn_tag(text: String) -> PanelContainer:
 	var tag := PanelContainer.new()
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
@@ -866,7 +1112,6 @@ func _spawn_tag(center: Vector2, text: String) -> PanelContainer:
 	label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.60, 1.0))
 	tag.add_child(label)
 	_marker_layer.add_child(tag)
-	tag.position = center - tag.get_combined_minimum_size() * 0.5
 	return tag
 
 
@@ -1124,7 +1369,7 @@ func tutorial_anchors() -> Dictionary:
 	var out := {"marker": null, "scroll": null, "send": null}
 	var at = null
 	for m in _markers:
-		if not (m is Dictionary and m.get("pos") is Vector2):
+		if not (m is Dictionary and m.get("pos") is Vector2) or m.pos == AWAY:
 			continue
 		var rec := _record_by_id(str(m.get("hex_id", "")))
 		var mission = rec.get("active_mission")
